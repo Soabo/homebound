@@ -121,7 +121,7 @@ func interact(_p: Node) -> void:
 		_apply()
 		Research.read_note("w17_info")
 		SoundBank.play_at(self, "signal", global_position + Vector3(0, 0.2, 0), -12.0, 0.5)
-		EventBus.notify("W-17. Es ist kalt – und das Funkgerät knackt, als ich es in die Hand nehme.", 4.0)
+		EventBus.notify("W-17. Kalt, und das Funkgerät knackt, als ich es in die Hand nehme. Es hat dieselbe Fassung wie die Buchse im Funkgerät – damit kann ich daraus ein Analysegerät bauen (Werkbank).", 7.0)
 		return
 	if Inventory.count("work_map") <= 0 and Inventory.add("work_map", 1) > 0:
 		EventBus.notify("Die alte Einsatzkarte nehme ich mit. [M]", 2.5)

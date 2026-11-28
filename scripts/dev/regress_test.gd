@@ -402,6 +402,7 @@ func _t_more() -> void:
 	await _t_fixes_2611()
 	await _t_siege_kids_2711()
 	await _t_fixes_2711()
+	await _t_fixes_2811()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -3976,6 +3977,70 @@ func _t_siege_kids_2711() -> void:
 
 
 ## Christians Liste 27.11. abends (bis Tag 7 gespielt).
+func _t_fixes_2811() -> void:
+	var sc := _scene()
+	var p := _player()
+	# 1. Messstelle: Wartungsprotokoll von innen anvisierbar, von hinten durch die Wand nicht
+	var c := sc.get_node_or_null("Places/messstelle/Container") as Node3D
+	_ok("Messstelle-Container da", c != null)
+	if c:
+		var space := c.get_world_3d().direct_space_state
+		var hit_from := func(a: Vector3, b: Vector3) -> String:
+			var q := PhysicsRayQueryParameters3D.create(c.to_global(a), c.to_global(b))
+			q.collide_with_areas = true
+			q.exclude = [p.get_rid()]
+			var h := space.intersect_ray(q)
+			if h.is_empty():
+				return ""
+			var n := h["collider"] as Node
+			return String(n.get_parent().name) if n else ""
+		var inside := String(hit_from.call(Vector3(1.9, 1.6, 0.6), Vector3(1.9, 1.42, -1.1)))
+		_ok("Messstelle: Protokoll von innen anklickbar", inside == "Note_messstelle_log", inside)
+		var behind := String(hit_from.call(Vector3(1.9, 1.42, -1.8), Vector3(1.9, 1.42, -0.9)))
+		_ok("Messstelle: Protokoll nicht durch die Rückwand", behind != "Note_messstelle_log", behind)
+	# 2. W-17: Gerät (auch Stufe 2) liest nur mit W-17; unverstanden kein Suchgerät
+	var keep_tier := Research.tier
+	var keep_w := Research.w17_in_device
+	Research.tier = 2
+	Research.w17_in_device = false
+	_ok("W-17: fremdes Gerät liest ohne W-17 nicht", not Research.device_reads())
+	Research.w17_in_device = true
+	_ok("W-17: mit W-17 liest es", Research.device_reads())
+	Research.tier = keep_tier
+	Research.w17_in_device = keep_w
+	# 3. Türschwelle füllt die Lücke zwischen Dielen und Gred
+	var sill := sc.get_node_or_null("Cabin/DoorSill")
+	_ok("Türschwelle vorhanden", sill != null)
+	var q2 := PhysicsRayQueryParameters3D.create(Vector3(-3.5, 1.5, Cabin.HALF_Z + 0.05), Vector3(-3.5, 0.0, Cabin.HALF_Z + 0.05))
+	q2.exclude = [p.get_rid()]
+	var h2: Dictionary = (p as Node3D).get_world_3d().direct_space_state.intersect_ray(q2)
+	var top := float(h2["position"].y) if not h2.is_empty() else -1.0
+	_ok("Türschwelle bündig mit dem Boden", absf(top - Cabin.FLOOR_Y) < 0.03, "%.3f" % top)
+	# 4. Teilbarrikade: immer auf 100 %, Kosten anteilig
+	var win: CabinWindow = null
+	for w in get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow:
+			win = w
+			break
+	if win:
+		var kb := win.barricade
+		win.barricade = win.max_barricade * 0.25
+		var cost := win.board_cost()
+		_ok("Barrikade 25 %: kostet 2 Bretter + 3 Nägel", cost == Vector2i(2, 3), str(cost))
+		win.barricade = win.max_barricade * 0.75
+		_ok("Barrikade 75 %: kostet 1 Brett + 1 Nagel", win.board_cost() == Vector2i(1, 1), str(win.board_cost()))
+		var had_p := Inventory.count("planks")
+		var had_n := Inventory.count("nails")
+		Inventory.add("planks", 2)
+		Inventory.add("nails", 4)
+		var ok := win.board_up()
+		_ok("Barrikade ausbessern füllt auf 100 %", ok and is_equal_approx(win.barricade, win.max_barricade))
+		Inventory.remove("planks", Inventory.count("planks") - had_p)
+		Inventory.remove("nails", Inventory.count("nails") - had_n)
+		win.barricade = kb
+		win._update_visuals()
+
+
 func _t_fixes_2711() -> void:
 	var sc := _scene()
 	var p := _player()

@@ -166,9 +166,16 @@ func has_power_for_analysis() -> bool:
 	return station_powered("device")
 
 
-## Kann das Gerät fremde Proben lesen? Das umgebaute Funkgerät nur mit W-17, das fremde Gerät immer.
+## Kann das Gerät fremde Proben lesen? Nur mit W-17 in der Fassung – W-17 übersetzt ihre Signale,
+## auch für das fremde Gerät (Christian 28.11.: W-17 muss einen echten Nutzen haben).
 func device_reads() -> bool:
-	return tier >= 2 or (tier >= 1 and w17_in_device)
+	return tier >= 1 and w17_in_device
+
+
+## Ist W-17 verstanden? Erst nach „Dieselbe Handschrift“ zeigt es als Suchgerät die Richtung,
+## vorher knistert es nur unruhig.
+func w17_understood() -> bool:
+	return links_done.has("link_w17")
 
 
 func set_tier(t: int) -> void:
@@ -211,7 +218,7 @@ func station_blocker(st: String) -> String:
 	if not station_powered(st):
 		return "kein Strom"
 	if st == "device" and not device_reads():
-		return "W-17 fehlt im Gerät"
+		return "W-17 fehlt in der Fassung am Funkgerät"
 	return ""
 
 

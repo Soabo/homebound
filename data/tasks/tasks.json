@@ -139,7 +139,7 @@
     {
       "id": "analyzer",
       "title": "Ein Analysegerät bauen",
-      "text": "Die Funde sind seltsam. Mit dem alten Funkgerät in der Werkstatt ließe sich ein Messgerät basteln (Werkbank) – aber dafür bräuchte ich ein Teil, das fremde Signale versteht. In meinem alten Umzugskarton unter dem Funktisch liegt noch Kram aus der Firma.",
+      "text": "Die Funde sind seltsam. Mit dem alten Funkgerät in der Werkstatt ließe sich ein Messgerät basteln (Werkbank) – aber dafür bräuchte ich ein Teil, das fremde Signale versteht. In meinem alten Umzugskarton unter dem Funktisch liegt noch Kram aus der Firma. Ohne dieses Teil (W-17) kann das Gerät nichts lesen.",
       "unlock": [
         "got:metal_fragment"
       ],

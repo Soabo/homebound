@@ -192,7 +192,7 @@
       "phase": 2,
       "main": true,
       "title": "W-17 versteht diese Anlagen",
-      "text": "Wenn W-17 zu dieser Anlage gehört, gehört es vielleicht auch zu den anderen. Im Analysegerät Symbolplatte und Metallfragment (Absturzstelle) untersuchen, ans Tablet senden und verknüpfen: „Dieselbe Handschrift“. Danach W-17 an der Fassung am Funkgerät herausnehmen und mitnehmen.",
+      "text": "Wenn W-17 zu dieser Anlage gehört, gehört es vielleicht auch zu den anderen. Im Analysegerät Symbolplatte und Metallfragment (Absturzstelle) untersuchen, ans Tablet senden und verknüpfen: „Dieselbe Handschrift“. Danach W-17 aus der Fassung am Funkgerät nehmen – dann knistert es nicht mehr nur, sondern zeigt mir den Weg (Suchgerät).",
       "start": [
         "step:p2_messstelle"
       ],
@@ -202,7 +202,7 @@
       "thought": "W-17 gehört zu dieser Anlage. Vielleicht findet es die anderen.",
       "finish": "Es piept. Je näher ich an etwas Fremdes komme, desto schneller.",
       "hint_days": 4,
-      "hint": "Forschung: die Verknüpfung „Dieselbe Handschrift“. Danach W-17 an der Fassung am Funkgerät herausnehmen."
+      "hint": "Forschung: die Verknüpfung „Dieselbe Handschrift“ (Symbolplatte + Metallfragment). Danach W-17 mitnehmen – aus der Fassung am Funkgerät oder aus der Truhe."
     },
     {
       "id": "p2_wendt",

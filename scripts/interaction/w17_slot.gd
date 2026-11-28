@@ -1,7 +1,7 @@
 class_name W17Slot
 extends Interactable
-## Fassung für W-17 am umgebauten Funkgerät. Erst nach der Verknüpfung „Dieselbe Handschrift“ (link_w17)
-## lässt sich W-17 ausbauen und als Suchgerät mitnehmen; solange es fehlt, liest das Gerät nichts.
+## Fassung für W-17 am umgebauten Funkgerät. Ohne W-17 liest das Analysegerät nichts (beide Stufen).
+## Erst nach der Verknüpfung „Dieselbe Handschrift“ (link_w17) lässt es sich ausbauen und als Suchgerät mitnehmen.
 
 var _part: Node3D
 
@@ -45,8 +45,8 @@ func get_prompt(_p: Node) -> String:
 			return "[E] W-17 ausbauen und mitnehmen (Suchgerät)"
 		return "W-17 – fest verbaut. Ich verstehe noch zu wenig, um es wieder auszubauen."
 	if Inventory.count("w17") > 0:
-		return "[E] W-17 wieder einsetzen (dann liest das Gerät wieder)"
-	return "Fassung für W-17 – leer"
+		return "[E] W-17 einsetzen – ohne W-17 kann das Analysegerät nichts lesen"
+	return "Fassung für W-17 – leer. Ohne W-17 kann das Analysegerät nichts lesen."
 
 
 func interact(_p: Node) -> void:
@@ -62,10 +62,11 @@ func interact(_p: Node) -> void:
 		Research.changed.emit()
 		Tasks.flag("w17_carried")
 		SoundBank.play_at(self, "static", global_position, -10.0, 1.4)
-		EventBus.notify("W-17 ausgebaut. Es summt leise in meiner Tasche. Das Analysegerät ist jetzt blind.", 4.0)
+		EventBus.notify("W-17 ausgebaut. Jetzt verstehe ich es: Es zeigt mir, wo ihre Orte sind. Das Analysegerät ist ohne W-17 aber blind.", 5.0)
 	elif Inventory.count("w17") > 0:
 		Inventory.remove("w17", 1)
 		Research.w17_in_device = true
 		Research.changed.emit()
 		SoundBank.play_at(self, "signal", global_position, -12.0, 0.7)
-		EventBus.notify("W-17 sitzt wieder. Das Gerät liest wieder.", 2.5)
+		Tasks.flag("w17_installed")
+		EventBus.notify("W-17 sitzt in der Fassung. Der Lautsprecher knackt – das Analysegerät kann jetzt lesen.", 3.5)

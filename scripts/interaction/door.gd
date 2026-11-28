@@ -87,17 +87,25 @@ func interact(_player: Node) -> void:
 ## Reparieren geht seit 25.11. mit Brettern in der Hand (Linksklick, BuildController).
 func board_prompt() -> String:
 	if is_entry and (is_broken() or health < max_health * 0.99):
-		return "Tür reparieren  (2 Bretter + 4 Nägel – du hast %d / %d)" % [Inventory.count("planks"), Inventory.count("nails")]
+		var cost := board_cost()
+		return "Tür auf 100 %% reparieren  (%d Bretter + %d Nägel – du hast %d / %d)" % [cost.x, cost.y, Inventory.count("planks"), Inventory.count("nails")]
 	return ""
+
+
+## Kosten bis 100 %: ganz kaputt = 2 Bretter + 4 Nägel, teilweise = anteilig weniger (Christian 28.11.).
+func board_cost() -> Vector2i:
+	var missing := clampf(1.0 - health / max_health, 0.0, 1.0)
+	return Vector2i(maxi(1, ceili(2.0 * missing - 0.001)), maxi(1, ceili(4.0 * missing - 0.001)))
 
 
 func board_up() -> bool:
 	if board_prompt() == "":
 		return false
-	if not Inventory.remove_all({"planks": 2, "nails": 4}):
-		EventBus.notify("Du brauchst 2 Bretter und 4 Nägel. Nägel gibt es an der Werkbank.", 3.0)
+	var cost := board_cost()
+	if not Inventory.remove_all({"planks": cost.x, "nails": cost.y}):
+		EventBus.notify("Du brauchst %d Bretter und %d Nägel. Nägel gibt es an der Werkbank." % [cost.x, cost.y], 3.0)
 		return false
-	health = minf(health + max_health * 0.6, max_health)
+	health = max_health
 	SoundBank.hammer_series(self, global_position + Vector3(width * 0.5, 1.0, 0), 4)
 	EventBus.noise_made.emit(global_position, 12.0)
 	if is_open:

@@ -65,6 +65,12 @@ func _process(delta: float) -> void:
 	var sig := signal_at(_player.global_position)
 	var s: float = sig[0]
 	_carried_for += delta
+	# Christian 28.11.: Vor „Dieselbe Handschrift“ ist W-17 noch kein Suchgerät – es knistert nur unruhig und leise.
+	if not Research.w17_understood():
+		_noise(delta, s)
+		return
+	if not Tasks.flags.has("w17_carried"):
+		Tasks.flag("w17_carried")
 	_explain(s)
 	if s >= HIT_AT and String(sig[1]) != "":
 		_mark_site(String(sig[1]))
@@ -75,6 +81,19 @@ func _process(delta: float) -> void:
 	if s > 0.02 and _beep <= 0.0:
 		_beep = lerpf(3.2, 0.3, s)
 		SoundBank.play_ui(self, "signal", lerpf(-26.0, -12.0, s), lerpf(0.7, 1.6, s))
+
+
+## Unverstanden: kein Balken, keine Markierung – nur unregelmäßiges, leises Knistern (etwas dichter in der Nähe von Fremdem).
+func _noise(delta: float, s: float) -> void:
+	_label.text = "W-17  · knistert ·"
+	_label.modulate.a = 0.4 + 0.2 * sin(_t * 1.3)
+	_beep -= delta
+	if _beep <= 0.0:
+		_beep = randf_range(2.5, 7.0) * lerpf(1.0, 0.6, s)
+		SoundBank.play_ui(self, "static", randf_range(-34.0, -28.0), randf_range(0.8, 1.3))
+	if _carried_for >= HINT_DELAY and not Tasks.flags.has("w17_hint_noise"):
+		Tasks.flag("w17_hint_noise")
+		EventBus.notify("W-17 knistert, aber ohne Muster. Ich verstehe es noch nicht. Es gehört in die Fassung am Funkgerät – nur damit kann das Analysegerät ihre Funde lesen.", 7.0)
 
 
 ## Christian 25.11.: Beim ersten Tragen soll klar werden, was W-17 tut und wohin es führt.

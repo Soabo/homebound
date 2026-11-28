@@ -142,6 +142,15 @@
   `w17_in_device`, gespeichert). Fassung `W17Slot` am Radio: Ausbau erst nach Verknüpfung `link_w17` („Dieselbe Handschrift“).
 - Mitgetragen = Suchgerät `W17Locator` (Balken + Piepen, Reichweite `RANGE`), Orte in map.json `w17_sites`
   (auch der alte Brunnen – Story-Hinweis). Der Sucher spürt W-17. Aufgaben moving_box, w17_locator. Test: `--night-test=w17`.
+- Christian 28.11. („W-17 war schon immer ein Suchgerät – Bock geschossen“), seine Wahl: **erst Rauschen, dann Suchgerät**.
+  `Research.device_reads()` = Stufe ≥ 1 UND W-17 in der Fassung (auch das fremde Gerät Stufe 2 liest nur mit W-17).
+  Getragen vor `link_w17` (`Research.w17_understood()`): nur leises, unregelmäßiges Knistern, kein Balken, keine Kartenmarken,
+  Gedanke `w17_hint_noise` (gehört in die Fassung). Danach Suchgerät; getragen setzt es selbst `w17_carried` (auch aus der Truhe).
+  Gedanke beim Aufheben nennt Fassung/Analysegerät, Fassung sagt „ohne W-17 kann das Analysegerät nichts lesen“.
+- Christian 28.11. weiter: Türschwelle `Cabin/DoorSill` (Lücke Dielen–Gred), Fenster- und Türreparatur immer auf 100 %,
+  Kosten anteilig (`CabinWindow.board_cost`, `Door.board_cost`), Messstelle: Klemmbrett/Pinnwand/Netzplan/Whiteboard vor
+  die Wandinnenseiten (Container-Innenwände bei z ±1,14, x ±2,95), Tasse auf dem Tisch, `PlaceDetail.clutter` ragt nie über
+  die Fläche hinaus. Prüfung `RegressTest._t_fixes_2811`.
 
 ## Forschung 2.0 (Christian: XCOM-artig, voller Umfang)
 - Christians Entscheidungen: Alien-Technik macht sichtbarer, bringt nützliche Werkzeuge gegen die Wesen / fürs Leben,

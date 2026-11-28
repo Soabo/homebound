@@ -388,6 +388,9 @@ func _build_porch() -> void:
 	var z0 := HALF_Z + 0.2
 	BuildKit.box_mm(self, Vector3(-5.6, FLOOR_Y - 0.08, z0), Vector3(1.2, FLOOR_Y, 6.6), joint, true, "PorchDeck")
 	WaldlerHouse.gred(self, -5.6, 1.2, z0, 6.6)
+	# Türschwelle (Christian 28.11.): Eichenbalken füllt die Lücke zwischen Dielen (bis z 4,4) und Gred (ab z 4,7)
+	var sill_mat: Material = m_floor
+	BuildKit.box_mm(self, Vector3(-4.02, FLOOR_Y - 0.12, HALF_Z - 0.12), Vector3(-2.98, FLOOR_Y, z0 + 0.02), sill_mat, true, "DoorSill")
 	BuildKit.box_mm(self, Vector3(-5.6, 0, z0), Vector3(1.2, FLOOR_Y - 0.08, 6.5), m_stone, true)
 	# Treppe: sichtbare Stufen, darunter eine unsichtbare Rampe zum Hochlaufen
 	BuildKit.box_mm(self, Vector3(-4.0, 0, 6.6), Vector3(-2.0, 0.3, 7.05), deck, false)

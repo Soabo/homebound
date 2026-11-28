@@ -140,30 +140,38 @@ func get_secondary_prompt(_player: Node) -> String:
 func board_prompt() -> String:
 	if barricade <= 0.0 and not Research.blueprints.has("bp_secure"):
 		return ""   # erst nach der ersten unruhigen Nacht (Christian)
-	if barricade <= 0.0:
-		return "Verbarrikadieren  (2 Bretter + 4 Nägel – du hast %d / %d)" % [Inventory.count("planks"), Inventory.count("nails")]
-	if barricade < max_barricade:
-		return "Barrikade ausbessern  (1 Brett + 2 Nägel – du hast %d / %d)" % [Inventory.count("planks"), Inventory.count("nails")]
-	return ""
+	if barricade >= max_barricade:
+		return ""
+	var cost := board_cost()
+	var what := "Verbarrikadieren" if barricade <= 0.0 else "Barrikade auf 100 %% ausbessern"
+	return "%s  (%d Bretter + %d Nägel – du hast %d / %d)" % [what, cost.x, cost.y, Inventory.count("planks"), Inventory.count("nails")]
+
+
+## Kosten (Bretter, Nägel) bis 100 %: volle Barrikade = 2 Bretter + 4 Nägel, teilweise kaputt = anteilig
+## weniger (Christian 28.11.), aufgerundet, mindestens 1 Brett + 1 Nagel.
+func board_cost() -> Vector2i:
+	var missing := clampf(1.0 - barricade / max_barricade, 0.0, 1.0)
+	return Vector2i(maxi(1, ceili(2.0 * missing - 0.001)), maxi(1, ceili(4.0 * missing - 0.001)))
 
 
 func secondary_interact(_player: Node) -> void:
 	board_up()
 
 
-## Bretter annageln. true = hat geklappt.
+## Bretter annageln – immer bis 100 %. true = hat geklappt.
 func board_up() -> bool:
-	var need := 2 if barricade <= 0.0 else 1
 	if barricade <= 0.0 and not Research.blueprints.has("bp_secure"):
 		return false
 	if barricade >= max_barricade:
 		return false
-	if not Inventory.remove_all({"planks": need, "nails": need * 2}):
-		EventBus.notify("Du brauchst %d Bretter und %d Nägel. Nägel gibt es an der Werkbank." % [need, need * 2], 3.0)
+	var cost := board_cost()
+	if not Inventory.remove_all({"planks": cost.x, "nails": cost.y}):
+		EventBus.notify("Du brauchst %d Bretter und %d Nägel. Nägel gibt es an der Werkbank." % [cost.x, cost.y], 3.0)
 		return false
-	barricade = max_barricade if need == 2 else minf(barricade + max_barricade * 0.5, max_barricade)
+	var fresh := barricade <= 0.0
+	barricade = max_barricade
 	Tasks.flag("barricaded")
-	SoundBank.hammer_series(self, global_position + Vector3(0, height * 0.5, 0), 4 if need == 2 else 3)
+	SoundBank.hammer_series(self, global_position + Vector3(0, height * 0.5, 0), 4 if fresh else 2 + cost.x)
 	EventBus.noise_made.emit(global_position, 12.0)
 	_update_visuals()
 	return true

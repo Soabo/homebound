@@ -224,18 +224,19 @@ static func _mess_inside(c: Node3D) -> void:
 	BuildKit.box(c, Vector3(0.2, 0.012, 0.15), Vector3(0.65, ty + 0.006, -1.04), dark, false)
 	BuildKit.box(c, Vector3(0.44, 0.02, 0.15), Vector3(0.7, ty + 0.01, -0.72), dark, false)
 	BuildKit.box(c, Vector3(0.06, 0.02, 0.1), Vector3(1.0, ty + 0.01, -0.7), dark, false)
-	BuildKit.lathe(c, PackedVector2Array([Vector2(0, 0), Vector2(0.04, 0), Vector2(0.042, 0.1), Vector2(0.038, 0.1), Vector2(0.036, 0.01), Vector2(0, 0.01)]), Vector3(0.25, ty, -0.7), PlaceDetail.col(Color(0.85, 0.82, 0.75), 0.3), 10)
+	BuildKit.lathe(c, PackedVector2Array([Vector2(0, 0), Vector2(0.04, 0), Vector2(0.042, 0.1), Vector2(0.038, 0.1), Vector2(0.036, 0.01), Vector2(0, 0.01)]), Vector3(0.56, ty, -0.56), PlaceDetail.col(Color(0.85, 0.82, 0.75), 0.3), 10)
 	PlaceDetail.clutter(c, Vector3(1.85, ty, -0.95), Vector2(0.4, 0.3), 77, 2, ["papers"])
 	PlaceDetail.office_chair(c, Vector3(1.0, y, -0.15), 160.0)
 	PlaceKit.loot(c, "Keycard", "keycard_m4", 1, Vector3(1.15, ty + 0.01, -0.62), "card")
 	PlaceKit.loot(c, "Protocols", "rz_protocol", 1, Vector3(1.5, ty + 0.01, -0.72), "paper")
 	PlaceKit.blueprint(c, "bp_winch", "Kabelwinde", Vector3(2.15, ty + 0.03, -0.62))
 	# Wartungsprotokoll: Klemmbrett an der Wand über dem Tisch – groß und beschriftet (Christian 27.11.: wurde übersehen)
-	PlaceKit.note(c, "messstelle_log", Vector3(1.9, 1.3, -1.06), true)
-	BuildKit.box(c, Vector3(0.34, 0.46, 0.015), Vector3(1.9, 1.42, -1.17), PlaceKit.mat("wood_old"), false)
-	BuildKit.box(c, Vector3(0.28, 0.38, 0.004), Vector3(1.9, 1.4, -1.16), PlaceKit.mat("paper"), false)
-	BuildKit.box(c, Vector3(0.12, 0.035, 0.02), Vector3(1.9, 1.63, -1.155), PlaceKit.mat("metal"), false)
-	var log_lab := label(c, "WARTUNGS-\nPROTOKOLL\nMP4-N", Vector3(1.9, 1.5, -1.156), 18, Color(0.08, 0.08, 0.1))
+	# Innenseite der Rückwand liegt bei z -1,14 – alles davor, die Anklickfläche liegt vor dem Brett im Raum
+	PlaceKit.note(c, "messstelle_log", Vector3(1.9, 1.25, -0.95), true)
+	BuildKit.box(c, Vector3(0.34, 0.46, 0.015), Vector3(1.9, 1.42, -1.13), PlaceKit.mat("wood_old"), false)
+	BuildKit.box(c, Vector3(0.28, 0.38, 0.004), Vector3(1.9, 1.4, -1.12), PlaceKit.mat("paper"), false)
+	BuildKit.box(c, Vector3(0.12, 0.035, 0.02), Vector3(1.9, 1.63, -1.115), PlaceKit.mat("metal"), false)
+	var log_lab := label(c, "WARTUNGS-\nPROTOKOLL\nMP4-N", Vector3(1.9, 1.5, -1.116), 18, Color(0.08, 0.08, 0.1))
 	log_lab.pixel_size = 0.0035
 	# Serverschrank mit blinkenden Lämpchen
 	var rack := Node3D.new()
@@ -266,16 +267,16 @@ static func _mess_inside(c: Node3D) -> void:
 		PlaceDetail.cable(c, Vector3(-2.35, 1.8 - k * 0.3, -0.52), Vector3(-1.95 + k * 0.05, 2.5, -1.1), 0.25, 0.01, [Color(0.05, 0.05, 0.05), Color(0.1, 0.2, 0.6), Color(0.6, 0.5, 0.1), Color(0.5, 0.1, 0.1)][k] as Color)
 	# Regal mit Ordnern und Kartons, Funde unten
 	PlaceDetail.shelf(c, Vector3(-1.35, y, -1.18), 0.0, Vector3(1.1, 1.9, 0.4), 4, "steel_dark")
-	PlaceDetail.clutter(c, Vector3(-1.35, y + 1.26, -0.98), Vector2(1.0, 0.36), 51, 4, ["binders"])
-	PlaceDetail.clutter(c, Vector3(-1.35, y + 1.86, -0.98), Vector2(1.0, 0.36), 52, 3, ["boxes", "binders"])
-	PlaceDetail.clutter(c, Vector3(-1.35, y + 0.66, -0.98), Vector2(1.0, 0.36), 53, 3, ["boxes", "tools"])
+	PlaceDetail.clutter(c, Vector3(-1.35, y + 1.286, -0.98), Vector2(1.0, 0.36), 51, 4, ["binders"])
+	PlaceDetail.clutter(c, Vector3(-1.35, y + 1.893, -0.98), Vector2(1.0, 0.36), 52, 3, ["boxes", "binders"])
+	PlaceDetail.clutter(c, Vector3(-1.35, y + 0.68, -0.98), Vector2(1.0, 0.36), 53, 3, ["boxes", "tools"])
 	PlaceKit.loot(c, "Electronics", "electronics", 3, Vector3(-1.6, y + 0.08, -0.98), "case")
 	PlaceKit.loot(c, "Batteries", "battery", 2, Vector3(-1.05, y + 0.08, -0.98), "case")
 	# Whiteboard an der linken Stirnseite (Skizze der Kabeltrasse), Kalender, Feuerlöscher, Erste Hilfe, Deckenleuchte
-	var wb := PlaceDetail.sign(c, "K4-NORD → MP4\nKopplung W-Serie ??\nDrift 17.09.: ↑↑\nW-17 → AUSSCHUSS?\n\n(nicht wegwischen!)", Vector3(-2.95, 1.55, -0.45), Vector2(0.9, 0.62), 90.0,
+	var wb := PlaceDetail.sign(c, "K4-NORD → MP4\nKopplung W-Serie ??\nDrift 17.09.: ↑↑\nW-17 → AUSSCHUSS?\n\n(nicht wegwischen!)", Vector3(-2.93, 1.55, -0.09), Vector2(0.8, 0.62), 90.0,
 			Color(0.95, 0.96, 0.95), Color(0.1, 0.2, 0.55), 30)
 	wb.name = "Whiteboard"
-	PlaceDetail.sign(c, "NOVEMBER\n\nMo Di Mi Do Fr Sa So\n2 3 4 5 6 7 8\n9 10 11 12 13 14 15\n16 ✕ 18 19 20 21 22", Vector3(2.95, 1.55, 0.3), Vector2(0.4, 0.5), -90.0,
+	PlaceDetail.sign(c, "NOVEMBER\n\nMo Di Mi Do Fr Sa So\n2 3 4 5 6 7 8\n9 10 11 12 13 14 15\n16 ✕ 18 19 20 21 22", Vector3(2.93, 1.55, 0.3), Vector2(0.4, 0.5), -90.0,
 			Color(0.95, 0.94, 0.9), Color(0.15, 0.15, 0.15), 22)
 	var red := PlaceDetail.col(Color(0.75, 0.08, 0.06), 0.4, 0.2)
 	BuildKit.cylinder(c, 0.075, 0.5, Vector3(2.65, y + 0.25, 1.05), red, false, Vector3.ZERO, -1.0, 12)
@@ -299,14 +300,15 @@ static func _mess_inside(c: Node3D) -> void:
 	var seam := PlaceDetail.col(Color(0.62, 0.63, 0.61), 0.7)
 	for k in 5:
 		var x := -2.4 + k * 1.2
-		BuildKit.box(c, Vector3(0.025, 2.5, 0.006), Vector3(x, 1.27, -1.175), seam, false)
-		BuildKit.box(c, Vector3(0.025, 2.5, 0.006), Vector3(x, 1.27, 1.175), seam, false)
+		BuildKit.box(c, Vector3(0.025, 2.5, 0.006), Vector3(x, 1.27, -1.137), seam, false)
+		if k != 1:  # nicht über das Fenster (x -2,1 … -1,1)
+			BuildKit.box(c, Vector3(0.025, 2.5, 0.006), Vector3(x, 1.27, 1.137), seam, false)
 	BuildKit.box(c, Vector3(5.9, 0.08, 0.06), Vector3(0, 2.42, -1.14), PlaceDetail.col(Color(0.88, 0.88, 0.86), 0.6), false)
 	BuildKit.box(c, Vector3(5.9, 0.06, 0.05), Vector3(0, 0.12, -1.15), PlaceDetail.col(Color(0.88, 0.88, 0.86), 0.6), false)
 	for k in 3:
-		BuildKit.box(c, Vector3(0.08, 0.05, 0.02), Vector3(0.3 + k * 0.9, 0.3, -1.165), PlaceDetail.col(Color(0.95, 0.95, 0.93), 0.5), false)
+		BuildKit.box(c, Vector3(0.08, 0.05, 0.02), Vector3(0.3 + k * 0.9, 0.3, -1.13), PlaceDetail.col(Color(0.95, 0.95, 0.93), 0.5), false)
 	var cork := Node3D.new()
-	cork.position = Vector3(-0.3, 1.55, 1.15)
+	cork.position = Vector3(-0.3, 1.55, 1.125)
 	cork.rotation_degrees.y = 180.0
 	c.add_child(cork)
 	BuildKit.box(cork, Vector3(0.9, 0.6, 0.02), Vector3.ZERO, PlaceDetail.col(Color(0.62, 0.45, 0.28), 1.0), false)
@@ -315,7 +317,7 @@ static func _mess_inside(c: Node3D) -> void:
 	for k in 9:
 		var nc := [Color(0.95, 0.92, 0.6), Color(0.95, 0.95, 0.93), Color(0.7, 0.85, 0.95), Color(0.95, 0.75, 0.7)][k % 4] as Color
 		BuildKit.box(cork, Vector3(nrng.randf_range(0.1, 0.2), nrng.randf_range(0.08, 0.2), 0.004), Vector3(nrng.randf_range(-0.35, 0.35), nrng.randf_range(-0.22, 0.22), 0.013), PlaceDetail.col(nc, 0.9), false, Vector3(0, 0, nrng.randf_range(-8, 8)))
-	var map := PlaceDetail.sign(c, "MESSNETZ MP4\n· N  · O  · W  · Außenst.\n— K4-Nord —", Vector3(0.9, 1.6, 1.155), Vector2(0.8, 0.55), 180.0, Color(0.88, 0.9, 0.82), Color(0.15, 0.3, 0.2), 26)
+	var map := PlaceDetail.sign(c, "MESSNETZ MP4\n· N  · O  · W  · Außenst.\n— K4-Nord —", Vector3(0.7, 1.6, 1.13), Vector2(0.8, 0.55), 180.0, Color(0.88, 0.9, 0.82), Color(0.15, 0.3, 0.2), 26)
 	for k in 6:
 		BuildKit.box(map, Vector3(0.012, 0.012, 0.002), Vector3(-0.3 + k * 0.12, -0.15 + sin(k * 1.7) * 0.08, 0.011), PlaceKit.mat("red"), false)
 	# Jacke am Haken neben der Tür
@@ -332,7 +334,7 @@ static func _mess_inside(c: Node3D) -> void:
 	for k in 3:
 		BuildKit.lathe(c, PackedVector2Array([Vector2(0, 0), Vector2(0.04, 0), Vector2(0.042, 0.1), Vector2(0.038, 0.1), Vector2(0.036, 0.01), Vector2(0, 0.01)]), Vector3(2.62 + (k % 2) * 0.1, y + 0.8, -0.35 + k * 0.08), PlaceDetail.col([Color(0.85, 0.82, 0.75), Color(0.6, 0.1, 0.08), Color(0.2, 0.3, 0.55)][k], 0.3), 10)
 	BuildKit.box(c, Vector3(0.3, 0.2, 0.2), Vector3(2.7, y + 0.9, -0.15), BuildKit.tex_mat("fabric", 0.3, Color(1.35, 1.12, 0.8)), false)
-	PlaceDetail.sign(c, "Bitte Kaffee\nnachkaufen!!\n– M.", Vector3(2.96, 1.35, -0.6), Vector2(0.18, 0.14), -90.0, Color(0.95, 0.92, 0.55), Color(0.15, 0.15, 0.3), 18, false)
+	PlaceDetail.sign(c, "Bitte Kaffee\nnachkaufen!!\n– M.", Vector3(2.935, 1.35, -0.6), Vector2(0.18, 0.14), -90.0, Color(0.95, 0.92, 0.55), Color(0.15, 0.15, 0.3), 18, false)
 	# Papierkorb mit zerknülltem Papier, Heizlüfter, Hocker
 	BuildKit.lathe(c, PackedVector2Array([Vector2(0, 0), Vector2(0.12, 0), Vector2(0.14, 0.32), Vector2(0.135, 0.32), Vector2(0.115, 0.01), Vector2(0, 0.01)]), Vector3(2.2, y, -0.4), PlaceDetail.col(Color(0.25, 0.25, 0.28), 0.6, 0.4), 12)
 	for k in 4:

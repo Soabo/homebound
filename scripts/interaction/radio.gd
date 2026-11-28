@@ -94,7 +94,7 @@ func interact(_player: Node) -> void:
 		Inventory.remove("alien_analyzer", 1)
 		Research.set_tier(2)
 		SoundBank.play_at(self, "signal", to_global(anchor), -2.0, 1.2)
-		EventBus.notify("Das fremde Gerät summt auf – es arbeitet doppelt so schnell und braucht keinen Strom.", 4.5)
+		EventBus.notify("Das fremde Gerät summt auf – doppelt so schnell und ohne Strom. Lesen kann es ihre Funde aber auch nur über W-17 in der Fassung.", 4.5)
 		return
 	if Research.tier >= 1:
 		get_tree().call_group("research_menu", "open_station")

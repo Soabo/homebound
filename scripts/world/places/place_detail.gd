@@ -320,6 +320,7 @@ static func shelf(parent: Node3D, pos: Vector3, rot_y: float, size: Vector3, boa
 
 ## Allerlei Kram auf einer Fläche (Bücher, Dosen, Flaschen, Kisten, Papier) – Zufall mit festem Startwert.
 ## area = Breite x Tiefe, kinds = Auswahl ("books", "jars", "cans", "bottles", "boxes", "tools", "papers", "binders").
+## Nichts ragt seitlich über die Fläche hinaus (Christian 28.11.: Ordner standen neben dem Regal).
 static func clutter(parent: Node3D, pos: Vector3, area: Vector2, seed_v: int, count: int = 6, kinds := ["books", "jars", "boxes"]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
@@ -334,6 +335,8 @@ static func clutter(parent: Node3D, pos: Vector3, area: Vector2, seed_v: int, co
 				var nb := rng.randi_range(3, 7)
 				for b in nb:
 					var bw := rng.randf_range(0.025, 0.05)
+					if x + bw > area.x * 0.5:
+						break
 					var bh := rng.randf_range(0.17, 0.26)
 					var c := Color.from_hsv(rng.randf(), rng.randf_range(0.3, 0.6), rng.randf_range(0.25, 0.55))
 					var lean := 0.0 if b < nb - 1 else rng.randf_range(0.0, 18.0)
@@ -341,22 +344,30 @@ static func clutter(parent: Node3D, pos: Vector3, area: Vector2, seed_v: int, co
 					x += bw + 0.002
 			"binders":
 				for b in rng.randi_range(3, 6):
+					if x + 0.072 > area.x * 0.5:
+						break
 					var c2 := [Color(0.15, 0.2, 0.45), Color(0.5, 0.1, 0.08), Color(0.2, 0.2, 0.22), Color(0.6, 0.55, 0.2)][rng.randi() % 4] as Color
 					BuildKit.box(parent, Vector3(0.07, 0.31, 0.28), pos + Vector3(x + 0.035, 0.155, z), col(c2, 0.6), false)
 					BuildKit.box(parent, Vector3(0.002, 0.08, 0.05), pos + Vector3(x + 0.035, 0.2, z + 0.141), col(Color(0.9, 0.9, 0.85)), false)
 					x += 0.072
 			"jars":
 				for b in rng.randi_range(2, 4):
+					if x + 0.1 > area.x * 0.5:
+						break
 					var c3 := Color.from_hsv(rng.randf_range(0.02, 0.12), 0.7, rng.randf_range(0.3, 0.7))
 					BuildKit.cylinder(parent, 0.045, 0.13, pos + Vector3(x + 0.045, 0.065, z), col(c3, 0.25), false, Vector3.ZERO, -1.0, 10)
 					BuildKit.cylinder(parent, 0.046, 0.02, pos + Vector3(x + 0.045, 0.14, z), m("metal"), false, Vector3.ZERO, -1.0, 10)
 					x += 0.1
 			"cans":
 				for b in rng.randi_range(2, 4):
+					if x + 0.095 > area.x * 0.5:
+						break
 					Icons.food_can(parent, pos + Vector3(x + 0.045, 0, z), 0.042, 0.11)
 					x += 0.095
 			"bottles":
 				for b in rng.randi_range(2, 4):
+					if x + 0.085 > area.x * 0.5:
+						break
 					var bm := BuildKit.lathe(parent, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.95, 0.0), Vector2(1.0, 0.05), Vector2(1.0, 0.62),
 							Vector2(0.45, 0.82), Vector2(0.35, 1.0), Vector2(0.0, 1.0)]), pos + Vector3(x + 0.04, 0, z),
 							col(Color(0.2, 0.32, 0.18) if rng.randf() < 0.6 else Color(0.35, 0.22, 0.1), 0.15), 10)
@@ -364,13 +375,19 @@ static func clutter(parent: Node3D, pos: Vector3, area: Vector2, seed_v: int, co
 					x += 0.085
 			"boxes":
 				var bs := Vector3(rng.randf_range(0.18, 0.32), rng.randf_range(0.1, 0.22), rng.randf_range(0.15, 0.25))
+				if x + bs.x > area.x * 0.5:
+					break
 				BuildKit.box(parent, bs, pos + Vector3(x + bs.x * 0.5, bs.y * 0.5, z), BuildKit.tex_mat("fabric", 0.3, Color(1.35, 1.12, 0.8)), false, Vector3(0, rng.randf_range(-8, 8), 0))
 				x += bs.x + 0.02
 			"tools":
+				if x + 0.25 > area.x * 0.5:
+					break
 				BuildKit.box(parent, Vector3(0.22, 0.03, 0.04), pos + Vector3(x + 0.11, 0.015, z), col(Color(0.5, 0.15, 0.1), 0.6), false, Vector3(0, rng.randf_range(-30, 30), 0))
 				BuildKit.box(parent, Vector3(0.12, 0.02, 0.02), pos + Vector3(x + 0.11, 0.035, z + 0.05), m("metal"), false, Vector3(0, rng.randf_range(-30, 30), 0))
 				x += 0.25
 			"papers":
+				if x + 0.22 > area.x * 0.5:
+					break
 				for b in rng.randi_range(1, 3):
 					BuildKit.box(parent, Vector3(0.21, 0.003, 0.297), pos + Vector3(x + 0.1, 0.002 + b * 0.003, z), m("paper"), false, Vector3(0, rng.randf_range(-25, 25), 0))
 				x += 0.24
