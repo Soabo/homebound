@@ -57,20 +57,32 @@ func _ready() -> void:
 	add_child(area)
 
 	_cfg = DataDB.load_json("res://data/house/house.json").get("fireplace", {})
-	burn_until = TimeManager.get_total_hours() + float(_cfg.get("burn_hours", 12.0))
+	burn_until = TimeManager.get_total_hours() + float(_cfg.get("burn_hours", 6.0))
 	add_to_group("persistent")
 	GameState.restore(self)
+
+
+## Restliche Brennstunden (0 = aus).
+func hours_left() -> float:
+	return maxf(burn_until - TimeManager.get_total_hours(), 0.0)
+
+
+## Passt noch ein Scheit hinein? Jedes Scheit gibt burn_hours dazu, höchstens max_hours (Christian 29.11.: 6 h, bis 12 h).
+func can_add() -> bool:
+	return hours_left() + float(_cfg.get("burn_hours", 6.0)) <= float(_cfg.get("max_hours", 12.0)) + 0.01
 
 
 func get_prompt(_player: Node) -> String:
 	var wood := int(_cfg.get("wood", 1))
 	var have := Inventory.count_fuel()
+	if _strength > 0.0 and not can_add():
+		return "Kachelofen – der Ofen ist voll, das Feuer brennt noch %d Std." % roundi(hours_left())
 	if _strength <= 0.0:
 		var state := "Kachelofen – erloschen, die Kacheln sind noch warm." if stored_heat() > 0.0 else "Kachelofen – erloschen und kalt."
 		return "%s  [E] Feuer anzünden (%d Holz – du hast %d)" % [state, wood, have]
 	if _strength < 1.0:
 		return "Kachelofen – das Feuer wird schwächer.  [E] Holz nachlegen (%d Holz – du hast %d)" % [wood, have]
-	return "Kachelofen – das Feuer brennt.  [E] Holz nachlegen (%d Holz)" % wood
+	return "Kachelofen – das Feuer brennt noch %d Std.  [E] Holz nachlegen (%d Holz)" % [roundi(hours_left()), wood]
 
 
 func get_secondary_prompt(_player: Node) -> String:
@@ -119,10 +131,16 @@ func interact(_player: Node) -> void:
 	if Inventory.count_fuel() < wood:
 		EventBus.notify("Dafür brauchst du %d Holz." % wood, 2.5)
 		return
+	if hours_left() > 0.0 and not can_add():
+		EventBus.notify("Der Ofen ist voll – erst nachlegen, wenn etwas heruntergebrannt ist.", 2.5)
+		return
+	var was_burning := hours_left() > 0.0
 	Inventory.remove_fuel(wood)
-	burn_until = TimeManager.get_total_hours() + float(_cfg.get("burn_hours", 12.0))
+	# Scheite addieren sich: jedes gibt burn_hours dazu, höchstens max_hours Vorrat
+	var now := TimeManager.get_total_hours()
+	burn_until = minf(maxf(burn_until, now) + float(_cfg.get("burn_hours", 6.0)), now + float(_cfg.get("max_hours", 12.0)))
 	SoundBank.play_at(self, "place", global_position + Vector3(0.2, 0.3, 0), -4.0)
-	EventBus.notify("Das Feuer brennt wieder.", 2.0)
+	EventBus.notify(("Nachgelegt – das Feuer brennt jetzt noch %d Std." % roundi(hours_left())) if was_burning else "Das Feuer brennt wieder.", 2.0)
 	Tasks.flag("fire_lit")
 
 

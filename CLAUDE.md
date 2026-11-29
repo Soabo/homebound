@@ -155,12 +155,13 @@
 ## Christians Liste 29.11.
 - Analysen im Analysegerät (Station device) dauern × research.json `lab.device_time_factor` (1,3) – `Research.hours_needed`.
 - Ausdauer +30 %: SurvivalConfig `stamina_drain_factor` (0,77) in `Survival.use_stamina` (alle Verbräuche laufen darüber).
-- Hauptmenü-Untertitel: „Der Wald hat dich erwartet.“ (`MainMenu`).
+- Hauptmenü-Untertitel: „Du wolltest allein sein. Du bist es nicht.“ (`MainMenu`, Christians Wahl).
 - Echte Texturen (nur klarer Stil, vorhandene CC0-Sätze über `Look.photo_mat`): alle Brettertüren (`Door`: plank_wall_v + Leisten furn_fine),
   Schuppen (`Shed`: Wände plank_wall_v, Boden wood_floor, Regal/Balken furn_fine), Bretter im Bretterlager + Rahmen (`PlankRack`) und
   Fensterbretter (`CabinWindow`) furn_fine. Neue Texturen kann der Workspace nicht herunterladen (Proxy) – Christian lädt sie hoch.
   `cabin_preview` baut jetzt auch den Schuppen.
-- Kachelofen: Nachlegen setzt `burn_until` neu auf jetzt + burn_hours (stapelt nicht) – Frage an Christian offen.
+- Kachelofen (Christian): 1 Scheit = 6 Std. (house.json `burn_hours`), Scheite addieren sich bis `max_hours` 12, `fade_hours` 3;
+  `Fireplace.hours_left/can_add`, voller Ofen nimmt nichts an. Prüfung `RegressTest._t_fixes_2911`.
 
 ## Forschung 2.0 (Christian: XCOM-artig, voller Umfang)
 - Christians Entscheidungen: Alien-Technik macht sichtbarer, bringt nützliche Werkzeuge gegen die Wesen / fürs Leben,

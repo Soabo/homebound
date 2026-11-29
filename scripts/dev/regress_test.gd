@@ -403,6 +403,7 @@ func _t_more() -> void:
 	await _t_siege_kids_2711()
 	await _t_fixes_2711()
 	await _t_fixes_2811()
+	await _t_fixes_2911()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -3977,6 +3978,26 @@ func _t_siege_kids_2711() -> void:
 
 
 ## Christians Liste 27.11. abends (bis Tag 7 gespielt).
+func _t_fixes_2911() -> void:
+	var fp := _scene().get_node_or_null("Cabin/Fireplace") as Fireplace
+	_ok("Kachelofen vorhanden", fp != null)
+	if fp == null:
+		return
+	var keep := fp.burn_until
+	var had := Inventory.count("wood")
+	Inventory.add("wood", 3)
+	fp.burn_until = TimeManager.get_total_hours() - 1.0
+	fp.interact(_player())
+	_ok("Kachelofen: 1 Scheit = 6 Std.", absf(fp.hours_left() - 6.0) < 0.05, "%.2f" % fp.hours_left())
+	fp.interact(_player())
+	_ok("Kachelofen: 2 Scheite = 12 Std.", absf(fp.hours_left() - 12.0) < 0.05, "%.2f" % fp.hours_left())
+	var before := Inventory.count("wood")
+	fp.interact(_player())
+	_ok("Kachelofen: voller Ofen nimmt kein drittes Scheit", Inventory.count("wood") == before and absf(fp.hours_left() - 12.0) < 0.05)
+	Inventory.remove("wood", maxi(Inventory.count("wood") - had, 0))
+	fp.burn_until = keep
+
+
 func _t_fixes_2811() -> void:
 	var sc := _scene()
 	var p := _player()

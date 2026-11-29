@@ -149,7 +149,7 @@ func _build_buttons() -> void:
 	title.add_theme_constant_override("shadow_offset_y", 4)
 	box.add_child(title)
 	var sub := Label.new()
-	sub.text = "Der Wald hat dich erwartet."
+	sub.text = "Du wolltest allein sein. Du bist es nicht."
 	sub.add_theme_font_override("font", UiStyle.font("thought"))
 	sub.add_theme_font_size_override("font_size", 32)
 	sub.add_theme_color_override("font_color", Color(0.75, 0.72, 0.66))
