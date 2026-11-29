@@ -40,6 +40,11 @@ func _ready() -> void:
 	var cabin := Cabin.new()
 	cabin.name = "Cabin"
 	add_child(cabin)
+	# Schuppen dazu (wie in der Welt bei 14 | 6,5)
+	var shed := Shed.new()
+	shed.name = "Shed"
+	shed.position = Vector3(14.0, 0.0, 6.5)
+	add_child(shed)
 	for i in 5:
 		await get_tree().process_frame
 	if open != "":

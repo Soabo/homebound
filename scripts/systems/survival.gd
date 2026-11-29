@@ -190,7 +190,7 @@ func stamina_cap() -> float:
 func use_stamina(amount: float) -> bool:
 	if stamina <= 0.0:
 		return false
-	stamina = maxf(stamina - amount, 0.0)
+	stamina = maxf(stamina - amount * (cfg.stamina_drain_factor if cfg else 1.0), 0.0)
 	return true
 
 

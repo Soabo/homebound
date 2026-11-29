@@ -2022,6 +2022,7 @@
     }
   },
   "lab": {
+    "device_time_factor": 1.3,
     "unlock": {
       "day": 4,
       "sent": 3

@@ -81,6 +81,10 @@ static func get_default() -> SurvivalConfig:
 ## Humpeln: Gehen × dieser Faktor, rennen geht nicht
 @export var leg_speed_factor: float = 0.78
 
+@export_group("Ausdauer")
+## Verbrauch (Rennen, Atem anhalten …) × dieser Faktor. 0,77 ≈ 30 % mehr Ausdauer (Christian 29.11.)
+@export var stamina_drain_factor: float = 0.77
+
 @export_group("Folgen")
 ## Unter diesem Wert friert man (Hinweis, Zittern, weniger Ausdauer)
 @export var cold_warn: float = 35.0

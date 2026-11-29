@@ -26,6 +26,9 @@ func _ready() -> void:
 	position = ORIGIN
 	var boards := BuildKit.tex_mat("planks_v", 0.9, Color(0.85, 0.85, 0.82))
 	var floor_mat := BuildKit.tex_mat("floor", 1.0, Color(0.8, 0.78, 0.75))
+	# Christian 29.11.: echte Texturen (nur klarer Stil) – verwitterte senkrechte Bretter, Dielenboden
+	boards = Look.photo_mat(boards, "plank_wall_v", 2.4, Color(0.78, 0.74, 0.7))
+	floor_mat = Look.photo_mat(floor_mat, "wood_floor", 2.0, Color(0.72, 0.68, 0.64))
 	var t := 0.1
 	BuildKit.box_mm(self, Vector3(-HALF.x, -0.1, -HALF.y), Vector3(HALF.x, 0.03, HALF.y), floor_mat, true, "Floor")
 	var hz := HALF.y - t * 0.5
@@ -81,7 +84,7 @@ func _ready() -> void:
 	locker.position = Vector3(0.36, 0.03, -1.05)
 	add_child(locker)
 	# Innen: Regal, Kanister, Werkzeug
-	var wood := BuildKit.tex_mat("planks_h", 0.7)
+	var wood := Look.photo_mat(BuildKit.tex_mat("planks_h", 0.7), "furn_fine", 1.0, Color(0.85, 0.8, 0.74))
 	for i in 3:
 		BuildKit.box_mm(self, Vector3(1.4, 0.4 + i * 0.55, -1.4), Vector3(1.9, 0.43 + i * 0.55, 1.4), wood, true)
 	BuildKit.box_mm(self, Vector3(1.85, 0.03, -1.4), Vector3(1.9, 1.6, 1.4), wood, false)
@@ -111,7 +114,7 @@ func _ready() -> void:
 
 
 func _build_roof(boards: Material, t: float) -> void:
-	var beam := BuildKit.tex_mat("planks_h", 0.6, Color(0.75, 0.68, 0.6))
+	var beam := Look.photo_mat(BuildKit.tex_mat("planks_h", 0.6, Color(0.75, 0.68, 0.6)), "furn_fine", 1.2, Color(0.7, 0.64, 0.58))
 	# Giebelstücke: Wände von der Wandoberkante schräg bis unters Dach (keine Lücken)
 	for zs: float in [-1.0, 1.0]:
 		var st := SurfaceTool.new()

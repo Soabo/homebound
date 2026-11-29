@@ -298,8 +298,12 @@ func take_out(st: String = "device") -> void:
 	changed.emit()
 
 
+## Analysen im Analysegerät (Station „device“) dauern × lab.device_time_factor (Christian 29.11.: ca. 30 % länger).
 func hours_needed(id: String) -> float:
-	return float(analysis(id).get("hours", 2.0))
+	var h := float(analysis(id).get("hours", 2.0))
+	if String(analysis(id).get("station", "device")) == "device":
+		h *= float(lab_def().get("device_time_factor", 1.0))
+	return h
 
 
 func progress_of(id: String) -> float:

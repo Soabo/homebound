@@ -41,9 +41,12 @@ func _build() -> void:
 
 	var tint := Color(color.r / 0.42, color.g / 0.28, color.b / 0.17)
 	var plank := BuildKit.tex_mat("planks_v", 0.9, tint)
+	# Christian 29.11.: echte Texturen (nur klarer Stil) – senkrechte Bretter, Leisten aus dunklerem Holz
+	var photo_tint := Color(minf(tint.r, 1.4), minf(tint.g, 1.4), minf(tint.b, 1.4)).lerp(Color.WHITE, 0.4) * 0.78
+	plank = Look.photo_mat(plank, "plank_wall_v", 1.6, photo_tint)
 	BuildKit.box(body, Vector3(width - 0.02, height, thickness), Vector3.ZERO, plank, false)
 	# Querleisten und Diagonalstrebe (Brettertür)
-	var batten := BuildKit.tex_mat("planks_h", 1.2, tint.darkened(0.25))
+	var batten := Look.photo_mat(BuildKit.tex_mat("planks_h", 1.2, tint.darkened(0.25)), "furn_fine", 0.9, photo_tint.darkened(0.3))
 	var diag := atan2(height * 0.64, width - 0.2)
 	BuildKit.box(body, Vector3(sqrt(pow(width - 0.2, 2) + pow(height * 0.64, 2)), 0.1, 0.02),
 			Vector3(0, 0, thickness * 0.5 + 0.01), batten, false, Vector3(0, 0, rad_to_deg(diag)))

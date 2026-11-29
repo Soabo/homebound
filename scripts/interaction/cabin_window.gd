@@ -77,7 +77,7 @@ func _ready() -> void:
 	_shards.visible = false
 
 	# Bretter der Barrikade (innen)
-	var board_mat := BuildKit.tex_mat("planks_h", 1.0, Color(1.2, 1.15, 1.0))
+	var board_mat := Look.photo_mat(BuildKit.tex_mat("planks_h", 1.0, Color(1.2, 1.15, 1.0)), "furn_fine", 1.0, Color(0.95, 0.9, 0.8))
 	for i in 3:
 		var y := height * (0.22 + i * 0.28)
 		var b := BuildKit.box(self, Vector3(width + 0.25, 0.16, 0.035), Vector3(0, y, -wall_thickness * 0.5 - 0.05),

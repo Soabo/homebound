@@ -35,7 +35,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var frame := BuildKit.tex_mat("planks_h", 0.8, Color(0.55, 0.42, 0.3))
+	var frame := Look.photo_mat(BuildKit.tex_mat("planks_h", 0.8, Color(0.55, 0.42, 0.3)), "furn_fine", 0.8, Color(0.55, 0.45, 0.36))
 	var iron := BuildKit.color_mat(Color(0.2, 0.2, 0.22), 0.5, 0.6)
 	var height: float = ARM_HEIGHTS[ARM_HEIGHTS.size() - 1] + 0.3
 	var posts := [z_from + 0.18, z_to - 0.18]
@@ -57,7 +57,8 @@ func _build() -> void:
 			for slot in PER_ARM_ACROSS:
 				var tint := rng.randf_range(0.92, 1.12)
 				# Maserung längs zum Brett (Welt-Triplanar: oben läuft planks_v entlang z)
-				var mat := BuildKit.tex_mat("planks_v", 1.4, Color(1.3 * tint, 1.2 * tint, 1.02 * tint))
+				var mat := Look.photo_mat(BuildKit.tex_mat("planks_v", 1.4, Color(1.3 * tint, 1.2 * tint, 1.02 * tint)),
+						"furn_fine", 1.0, Color(1.05 * tint, 0.98 * tint, 0.88 * tint))
 				var x := wall_x + 0.1 + slot * (PLANK_W + 0.03)
 				var y := floor_y + float(ARM_HEIGHTS[arm]) + PLANK_T * (layer + 0.5)
 				var z := z_from + length * 0.5 + rng.randf_range(-0.05, 0.05)
