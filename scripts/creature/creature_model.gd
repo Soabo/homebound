@@ -1,9 +1,11 @@
 class_name CreatureModel
 extends RefCounted
-## Detailliertes Modell der ersten Kreatur (ein "Grey"): ca. 2,2 m, ausgemergelt, lange Glieder,
-## großer Schädel mit Mandelaugen, drei lange Finger (passend zu den Handabdrücken).
-## Liefert dieselben Gelenk-Knoten wie früher, damit die Bewegungen weiter funktionieren:
-## hips, torso, neck, head, arm_±1, forearm_±1, leg_±1, knee_±1, eye_mat.
+## Modell der ersten Kreatur (ein "Grey").
+## Seit 07.12. (Christian): echtes Modell assets/models/creature/creature.glb (KI-Modell, geriggt),
+## Größe CreatureConfig.model_height (1,40 m). Die Bewegungen laufen weiter über dieselben Gelenk-Knoten
+## wie früher (hips, torso, neck, head, arm_±1, forearm_±1, leg_±1, knee_±1, eye_mat) – sie sind jetzt
+## unsichtbar und CreatureRig überträgt ihre Haltung aufs Skelett. Das frühere gebaute Modell gibt es noch
+## als build_procedural (die Hand durch die Spalte nutzt weiter _forearm_and_hand).
 
 static var skin: StandardMaterial3D
 static var skin_dark: StandardMaterial3D
@@ -36,7 +38,115 @@ static func _materials() -> void:
 	nail = BuildKit.color_mat(Color(0.12, 0.11, 0.1), 0.2)
 
 
+const MODEL_PATH := "res://assets/models/creature/creature.glb"
+## Höhe des Modells in der Datei (Kopf oben bei 2,0 m)
+const MODEL_FILE_HEIGHT := 2.0
+## Augen auf dem Modell (Kopf-Knochen bei y 1,674; Werte im Maßstab der Datei)
+const EYE_CENTER := Vector3(0.056, 1.71, 0.214)
+const EYE_SIZE := Vector3(0.05, 0.03, 0.026)
+static var _scene: PackedScene
+
+
+## Größenfaktor gegenüber dem früheren 2,2-m-Modell (für Höhen von Augen, Brust usw.).
+static func size_factor() -> float:
+	return CreatureConfig.get_default().model_height / 2.2
+
+
+## Augenhöhe über dem Boden bei aufrechter Haltung.
+static func eye_height() -> float:
+	return EYE_CENTER.y * CreatureConfig.get_default().model_height / MODEL_FILE_HEIGHT
+
+
 static func build(root: Node3D) -> Dictionary:
+	_materials()
+	if _scene == null:
+		_scene = load(MODEL_PATH) as PackedScene
+	if _scene == null:
+		return build_procedural(root)
+	var eye := StandardMaterial3D.new()
+	eye.albedo_color = Color(0.01, 0.01, 0.015)
+	eye.roughness = 0.12
+	eye.metallic_specular = 1.0
+	eye.clearcoat_enabled = true
+	eye.clearcoat = 1.0
+	eye.emission_enabled = true
+	eye.emission = Color(0.25, 0.45, 0.35)
+	eye.emission_energy_multiplier = 0.08
+	var p := {"eye_mat": eye}
+
+	# Unsichtbares Gelenkgerüst wie beim früheren Modell (gleiche Ruhehaltung)
+	var joints := Node3D.new()
+	joints.name = "Joints"
+	root.add_child(joints)
+	var hips := Node3D.new()
+	hips.position = Vector3(0, 1.05, 0)
+	joints.add_child(hips)
+	p["hips"] = hips
+	var torso := Node3D.new()
+	torso.rotation_degrees.x = 8.0
+	hips.add_child(torso)
+	p["torso"] = torso
+	var neck := Node3D.new()
+	neck.position = Vector3(0, 0.66, -0.02)
+	neck.rotation_degrees.x = 14.0
+	torso.add_child(neck)
+	p["neck"] = neck
+	var head := Node3D.new()
+	head.position = Vector3(0, 0.2, 0.0)
+	head.rotation_degrees.x = -10.0
+	neck.add_child(head)
+	p["head"] = head
+	for side: float in [-1.0, 1.0]:
+		var sh := Node3D.new()
+		sh.position = Vector3(side * 0.2, 0.58, -0.01)
+		sh.rotation_degrees.z = side * 4.0
+		torso.add_child(sh)
+		p["arm_%d" % int(side)] = sh
+		var el := Node3D.new()
+		el.position = Vector3(0, -0.42, 0)
+		sh.add_child(el)
+		p["forearm_%d" % int(side)] = el
+	for side: float in [-1.0, 1.0]:
+		var hip := Node3D.new()
+		hip.position = Vector3(side * 0.09, -0.02, 0)
+		hips.add_child(hip)
+		p["leg_%d" % int(side)] = hip
+		var knee := Node3D.new()
+		knee.position = Vector3(0, -0.5, 0)
+		hip.add_child(knee)
+		p["knee_%d" % int(side)] = knee
+
+	# Das echte Modell
+	var body := _scene.instantiate() as Node3D
+	body.name = "Body"
+	var s := CreatureConfig.get_default().model_height / MODEL_FILE_HEIGHT
+	body.scale = Vector3(s, s, s)
+	root.add_child(body)
+	for ap in body.find_children("*", "AnimationPlayer", true, false):
+		ap.queue_free()   # Bewegungen kommen aus den Gelenken
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = skin
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	p["skeleton"] = sk
+	# Große schwarze Mandelaugen am Kopf-Knochen
+	var att := BoneAttachment3D.new()
+	att.bone_name = "mixamorigHead"
+	sk.add_child(att)
+	var head_rest := sk.get_bone_global_rest(sk.find_bone("mixamorigHead"))
+	for side: float in [-1.0, 1.0]:
+		var c := Vector3(EYE_CENTER.x * side, EYE_CENTER.y, EYE_CENTER.z) - head_rest.origin
+		var e := BuildKit.sphere(att, 1.0, c, eye, EYE_SIZE, 14)
+		e.rotation_degrees = Vector3(-8.0, side * 20.0, side * 24.0)
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rig := CreatureRig.new()
+	rig.name = "Rig"
+	root.add_child(rig)
+	rig.setup(sk, joints, p)
+	return p
+
+
+static func build_procedural(root: Node3D) -> Dictionary:
 	_materials()
 	var eye := StandardMaterial3D.new()
 	eye.albedo_color = Color(0.01, 0.01, 0.015)

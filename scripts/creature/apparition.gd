@@ -65,7 +65,8 @@ static func spawn(scene: Node, what: String) -> Apparition:
 			dir = dir.normalized()
 			# Kopf auf Fensterhöhe, knapp vor der Scheibe
 			pos = Vector3(out.x, 0.0, out.z) - dir * 0.25
-			pos.y = Terrain.height_at(pos.x, pos.z) - 0.35
+			# Augen gut 30 cm über der Fensterbank (die kleine Kreatur reckt sich; die Füße verdeckt die Wand)
+			pos.y = maxf(Terrain.height_at(pos.x, pos.z) - 0.35, w.global_position.y + 0.3 - CreatureModel.eye_height())
 			look_at_pos = inner
 			a.lifetime = 40.0
 		"inside":
@@ -191,7 +192,7 @@ func _process(delta: float) -> void:
 ## Wie direkt schaut der Spieler her (cos des Winkels; 0 = nicht sichtbar, verdeckt oder zu weit).
 func _look_amount() -> float:
 	var cam := _player.camera.global_transform
-	var head := global_position + Vector3(0, 1.9 if kind != "window" else 2.2, 0)
+	var head := global_position + Vector3(0, CreatureModel.eye_height(), 0)
 	var to := head - cam.origin
 	if to.length() > 60.0:
 		return 0.0

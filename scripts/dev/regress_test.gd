@@ -404,6 +404,7 @@ func _t_more() -> void:
 	await _t_fixes_2711()
 	await _t_fixes_2811()
 	await _t_fixes_2911()
+	await _t_creature_glb_0712()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4173,3 +4174,32 @@ func _t_fixes_2711() -> void:
 	_ok("Konserve hat einen geschlossenen Deckel", top_center)
 	tmp.queue_free()
 	p.global_position = keep
+
+
+## Kreatur mit echtem Modell (Christian 07.12.): Skelett da, 1,40 m groß, Gelenke bewegen die Knochen
+func _t_creature_glb_0712() -> void:
+	var tmp := Node3D.new()
+	_scene().add_child(tmp)
+	var parts := CreatureModel.build(tmp)
+	var sk := parts.get("skeleton") as Skeleton3D
+	_ok("Kreatur: Modell mit Skelett geladen", sk != null)
+	if sk == null:
+		tmp.queue_free()
+		return
+	await get_tree().process_frame
+	var head := sk.find_bone("mixamorigHead")
+	var top := sk.find_bone("mixamorigHeadTop_End")
+	var h := (sk.global_transform * sk.get_bone_global_pose(top)).origin.y - tmp.global_position.y
+	_ok("Kreatur: etwa %.2f m groß (soll %.2f)" % [h, CreatureConfig.get_default().model_height],
+			absf(h - CreatureConfig.get_default().model_height) < 0.2)
+	var foot := sk.find_bone("mixamorigLeftFoot")
+	var before := sk.get_bone_global_pose(foot).origin
+	(parts["knee_1"] as Node3D).rotation_degrees.x = 90.0
+	await get_tree().process_frame
+	var after := sk.get_bone_global_pose(foot).origin
+	_ok("Kreatur: Knie beugen bewegt den Fuß nach hinten", after.z < before.z - 0.15, "%s -> %s" % [before, after])
+	CreatureModel.pose_crouch(parts)
+	await get_tree().process_frame
+	var head_low := (sk.global_transform * sk.get_bone_global_pose(head)).origin.y - tmp.global_position.y
+	_ok("Kreatur: in der Hocke ist der Kopf deutlich tiefer", head_low < CreatureModel.eye_height() - 0.3, "%.2f" % head_low)
+	tmp.queue_free()

@@ -1058,6 +1058,22 @@
   Beobachtungskamera „ObserverCam“, Messpflöcke). Altenreuth war schon ausgebaut.
   Vorschau auch für diese Klassen: place_preview `--place=hochsitz|hoehle|absturz|struktur` (Blick über Gelände bei y = 0).
 
+## Kreatur mit echtem Modell (Christian 07.12.2026)
+- Christians Wahl: Das neue KI-Modell ersetzt die gebaute Kreatur, gleiches Verhalten, gleiche Auftritte, 1,40 m groß.
+  Modell `assets/models/creature/creature.glb` (Hunyuan3D-2.1, auf 40 000 Dreiecke reduziert, geriggt mit Cinevva,
+  Mixamo-Knochen, 27 Animationen in der Datei – werden nicht benutzt, AnimationPlayer wird entfernt). Größe: CreatureConfig `model_height`.
+- `CreatureModel.build` liefert weiter dieselben Gelenk-Knoten (hips, torso, neck, head, arm/forearm/leg/knee_±1, eye_mat) – jetzt
+  unsichtbar unter „Joints“. `CreatureRig` (scripts/creature/creature_rig.gd) überträgt jedes Bild die Drehung gegenüber der Ruhehaltung
+  im Modellraum auf die Knochen (MAP), mit einmaliger Ausrichtung (AIM: Arme hängen wie früher statt A-Pose); Hüfthöhe anteilig.
+  Dadurch laufen Gehen, allen Vieren, Hocke (`pose_crouch`), Schlag, Kopfdrehen, capture/apply_pose unverändert.
+  Augen = zwei schwarze Ellipsoide an `BoneAttachment3D` (Kopf), `EYE_CENTER`/`EYE_SIZE` im Maßstab der Datei. Haut = `CreatureModel.skin`.
+  Altes Modell bleibt als `build_procedural` (Fallback; die Hand durch die Spalte nutzt weiter `_forearm_and_hand`).
+- Höhen: `CreatureModel.size_factor()` (= model_height / 2,2) in `Creature.body_height`, `CreatureModel.eye_height()`.
+  Fenster-Auftritte (Apparition „window“, Belagerungs-Fenster `SiegeNight._show_stalker`) heben die kleine Figur so, dass die Augen
+  ~30 cm über der Fensterbank sind (von innen verdeckt die Wand die Füße).
+- Vorschau: creature_preview `--what=creature --pose=up|lineup` (lineup = aufrecht, Schritt, allen Vieren, Hocke, Schlag).
+  Prüfung `RegressTest._t_creature_glb_0712`.
+
 - Engine: Godot 4.7.2 (Forward+), Physik: Jolt.
 - Die Welt wird per GDScript gebaut (`scripts/world/*`), damit alles als Text im Repo liegt
   und ohne Editor geändert werden kann. `BuildKit` liefert Kisten, Wände mit Öffnungen,

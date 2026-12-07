@@ -75,15 +75,19 @@ func _run() -> void:
 		get_tree().quit()
 		return
 	if what == "creature":
-		# Kreatur (CreatureModel), aufrecht
-		var holder := Node3D.new()
-		world.add_child(holder)
-		holder.rotation_degrees.y = angle
-		CreatureModel.build(holder)
+		# Kreatur (CreatureModel): --pose=up (aufrecht) | lineup (aufrecht, Schritt, allen Vieren, Hocke, Schlag)
+		var poses := ["up"] if pose != "lineup" else ["up", "walk", "crawl", "crouch", "strike"]
+		for i in poses.size():
+			var holder := Node3D.new()
+			world.add_child(holder)
+			holder.position.x = (i - (poses.size() - 1) * 0.5) * 1.3
+			holder.rotation_degrees.y = angle
+			var parts := CreatureModel.build(holder)
+			_creature_pose(parts, poses[i])
 		var cam4 := Camera3D.new()
 		world.add_child(cam4)
-		cam4.position = Vector3(0, 1.5, dist)
-		cam4.look_at(Vector3(0, 1.3, 0))
+		cam4.position = Vector3(0, 1.1 if poses.size() == 1 else 1.0, dist)
+		cam4.look_at(Vector3(0, 0.75 if dist > 2.0 else 1.1, 0))
 		cam4.fov = 50
 		for i in 12:
 			await get_tree().process_frame
@@ -151,3 +155,28 @@ func _changeling_lineup(world: Node3D, what: String, angle: float) -> void:
 	cam.position = Vector3(0, 3.2, 8.5)
 	cam.look_at(Vector3(0, 0.6, -1.3))
 	cam.fov = 58
+
+
+## Haltungen wie in Creature._animate (Schritt, allen Vieren) bzw. CreatureModel.pose_crouch / Creature._strike.
+func _creature_pose(p: Dictionary, pose: String) -> void:
+	match pose:
+		"walk":
+			for side: int in [-1, 1]:
+				(p["leg_%d" % side] as Node3D).rotation_degrees.x = 28.0 * side
+				(p["knee_%d" % side] as Node3D).rotation_degrees.x = maxf(0.0, -28.0 * side) * 1.2 + 6.0
+				(p["arm_%d" % side] as Node3D).rotation_degrees.x = -28.0 * side * 0.6 - 4.0
+				(p["forearm_%d" % side] as Node3D).rotation_degrees.x = -10.0
+		"crawl":
+			(p["hips"] as Node3D).position.y = 0.74
+			(p["torso"] as Node3D).rotation_degrees.x = 75.0
+			(p["neck"] as Node3D).rotation_degrees.x = -58.0
+			for side: int in [-1, 1]:
+				(p["leg_%d" % side] as Node3D).rotation_degrees.x = -50.0 + 20.0 * side
+				(p["knee_%d" % side] as Node3D).rotation_degrees.x = 95.0
+				(p["arm_%d" % side] as Node3D).rotation_degrees.x = -95.0 - 20.0 * side
+				(p["forearm_%d" % side] as Node3D).rotation_degrees.x = 35.0
+		"crouch":
+			CreatureModel.pose_crouch(p)
+		"strike":
+			(p["arm_1"] as Node3D).rotation_degrees.x = -110.0
+			(p["torso"] as Node3D).rotation_degrees.x = 22.0

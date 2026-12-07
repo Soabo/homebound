@@ -346,6 +346,8 @@ func _show_stalker() -> void:
 	var out := _window.outside_point()
 	out.y = Terrain.height_at(out.x, out.z)
 	_stalker.global_position = out + (out - _window.global_position).normalized() * Vector3(1, 0, 1) * 0.3
+	# Augen über der Fensterbank – die kleine Kreatur reckt sich (von innen verdeckt die Wand die Füße)
+	_stalker.global_position.y = maxf(_stalker.global_position.y, _window.global_position.y + 0.3 - CreatureModel.eye_height())
 	var look := _window.global_position
 	_stalker.look_at(Vector3(look.x, _stalker.global_position.y, look.z), Vector3.UP)
 	var rim := OmniLight3D.new()

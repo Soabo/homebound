@@ -356,8 +356,10 @@ func _player_looks_at_me() -> bool:
 
 
 ## Höhe eines Körperpunkts – auf allen Vieren ist sie nur gut halb so hoch.
+## Höhen beziehen sich aufs frühere 2,2-m-Modell und werden auf die echte Größe umgerechnet (CreatureModel.size_factor).
 func body_height(upright: float) -> float:
-	return lerpf(upright, upright * 0.55, _crawl_blend)
+	var h := upright * CreatureModel.size_factor()
+	return lerpf(h, h * 0.55, _crawl_blend)
 
 
 ## Ab einer bestimmten Nacht: Wer sie ansieht, dem dringt sie ins Hirn (Verzerrung + Schaden).

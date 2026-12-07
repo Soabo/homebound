@@ -15,6 +15,10 @@ static func get_default() -> CreatureConfig:
 	return _cached
 
 
+@export_group("Aussehen")
+## Größe der Kreatur in Metern (Modell assets/models/creature/creature.glb, Christian 07.12.: 1,40 m).
+@export var model_height: float = 1.4
+
 @export_group("Bewegung und Kraft")
 @export var walk_speed: float = 1.5
 @export var prowl_speed: float = 2.1
