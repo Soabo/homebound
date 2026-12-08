@@ -76,7 +76,25 @@ func _run() -> void:
 		return
 	if what == "creature":
 		# Kreatur (CreatureModel): --pose=up (aufrecht) | lineup (aufrecht, Schritt, allen Vieren, Hocke, Schlag)
+		if pose == "clips":
+			# Bewegungen aus der Datei (wie sie die Kreatur aufrecht nutzt), die letzte mit gedrehtem Kopf
+			var clips := ["Idle", "Zombie Walk Forward", "Walk Forward", "Zombie Run Forward Right", "Crouch Idle"]
+			for i in clips.size():
+				var h := Node3D.new()
+				world.add_child(h)
+				h.position.x = (i - 2) * 1.3
+				h.rotation_degrees.y = angle
+				var pp := CreatureModel.build(h)
+				var rg := pp["rig"] as CreatureRig
+				rg.clip_weight = 1.0
+				rg.play_clip(clips[i], 1.0, 0.0)
+				if i == 0:
+					(pp["head"] as Node3D).rotation_degrees.y = 60.0
+					(pp["head"] as Node3D).rotation_degrees.z = 18.0
+				rg.apply(0.4)
 		var poses := ["up"] if pose != "lineup" else ["up", "walk", "crawl", "crouch", "strike"]
+		if pose == "clips":
+			poses = []
 		for i in poses.size():
 			var holder := Node3D.new()
 			world.add_child(holder)

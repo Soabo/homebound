@@ -406,6 +406,7 @@ func _t_more() -> void:
 	await _t_fixes_2911()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
+	await _t_wishes_0812()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4269,4 +4270,95 @@ func _t_mauler_glb_0812() -> void:
 		diff += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
 	diff /= img.get_height() / 8.0 * 3.0
 	_ok("Zerfleischer: Hautkachel nahtlos (Randabweichung %.3f)" % diff, diff < 0.08)
+	m.queue_free()
+
+
+## Christian 08.12.: Kreatur mit echten Bewegungen, Augenreflex im LED-Licht, Kiefer des Zerfleischers.
+func _t_wishes_0812() -> void:
+	var p := _player()
+	# 1. Bewegungen aus der Datei mischen
+	var tmp := Node3D.new()
+	_scene().add_child(tmp)
+	var parts := CreatureModel.build(tmp)
+	var rig := parts.get("rig") as CreatureRig
+	var sk := parts.get("skeleton") as Skeleton3D
+	_ok("Kreatur: Bewegungen aus der Datei vorhanden", rig != null and rig.anim != null and rig.anim.has_animation("Zombie Walk Forward"))
+	if rig and rig.anim:
+		var leg := sk.find_bone("mixamorigLeftUpLeg")
+		rig.clip_weight = 0.0
+		rig.apply(0.0)
+		var proc := sk.get_bone_pose_rotation(leg)
+		rig.clip_weight = 1.0
+		rig.play_clip("Walk Forward", 1.0, 0.0)
+		rig.apply(0.3)
+		var clip := sk.get_bone_pose_rotation(leg)
+		_ok("Kreatur: Clip bewegt das Bein anders als das Gerüst", proc.angle_to(clip) > 0.05, "%.3f" % proc.angle_to(clip))
+		rig.arm_proc[1] = 1.0
+		rig.apply(0.1)
+		var arm := sk.find_bone("mixamorigLeftArm")
+		var a1 := sk.get_bone_global_pose(arm).basis.get_rotation_quaternion()
+		rig.clip_weight = 0.0
+		rig.apply(0.0)
+		var a0 := sk.get_bone_global_pose(arm).basis.get_rotation_quaternion()
+		_ok("Kreatur: Schlagarm bleibt beim Gerüst", a1.angle_to(a0) < 0.02, "%.3f" % a1.angle_to(a0))
+		rig.clip_weight = 1.0
+		rig.arm_proc[1] = 0.0
+		(parts["head"] as Node3D).rotation_degrees.y = 70.0
+		rig.apply(0.05)
+		var hd := sk.find_bone("mixamorigHead")
+		var turned := (sk.get_bone_global_pose(hd).basis * Vector3.FORWARD)
+		(parts["head"] as Node3D).rotation_degrees.y = 0.0
+		rig.apply(0.0)
+		var straight := (sk.get_bone_global_pose(hd).basis * Vector3.FORWARD)
+		_ok("Kreatur: Kopfdrehen wirkt auch mit Clip", turned.angle_to(straight) > 0.6, "%.2f" % turned.angle_to(straight))
+	# 2. Augenreflex
+	var shine := parts.get("eye_shine") as EyeShine
+	_ok("Kreatur: Augenreflex angehängt", shine != null)
+	if shine and p:
+		rig.clip_weight = 0.0
+		var cam := p.camera.global_transform
+		var fwd := -cam.basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		tmp.global_position = cam.origin + fwd * 2.2 - Vector3(0, CreatureModel.eye_height(), 0)   # nah, damit keine Wand dazwischen ist
+		tmp.look_at(Vector3(cam.origin.x, tmp.global_position.y, cam.origin.z), Vector3.UP)
+		tmp.rotate_y(PI)   # Figur schaut nach +z → zum Spieler
+		await get_tree().process_frame
+		# Kamera direkt auf die Augen richten
+		var eye := shine.eye_center()
+		var was_light := p.flashlight.visible
+		p.camera.look_at(eye, Vector3.UP)
+		p.set_flashlight(true)
+		for i in 12:
+			await get_tree().process_frame
+		_ok("Kreatur: Uhr-LED leuchtet für den Test", p.light_shining())
+		_ok("Kreatur: Augen blitzen im LED-Licht auf (%.1f)" % shine.mat.emission_energy_multiplier,
+				shine.lit and shine.mat.emission_energy_multiplier > 2.0, shine.why)
+		p.set_flashlight(false)
+		await get_tree().create_timer(1.2).timeout
+		_ok("Kreatur: ohne Licht kein Reflex", not shine.lit and shine.mat.emission_energy_multiplier < 1.0,
+				"%s %.2f" % [shine.why, shine.mat.emission_energy_multiplier])
+		p.set_flashlight(was_light)
+		p.camera.rotation = Vector3.ZERO
+	tmp.queue_free()
+	# 3. Kiefer des Zerfleischers
+	var m := Mauler.new()
+	_scene().add_child(m)
+	m.set_process(false)
+	_ok("Zerfleischer: Kiefer-Knochen vorhanden", m._jaw_idx >= 0)
+	_ok("Zerfleischer: Augenreflex angehängt", m.eye_shine != null)
+	if m._jaw_idx >= 0:
+		m._enter(Mauler.State.WARN)
+		for i in 30:
+			m._animate(0.05)
+		var open := m.jaw_angle
+		var chin := m._jaw_skel.get_bone_global_pose(m._jaw_idx).basis * Vector3.FORWARD
+		_ok("Zerfleischer: Warnschrei reißt das Maul auf (%.0f°)" % open, open > m.cfg.jaw_open_roar * 0.9)
+		m._enter(Mauler.State.STALK)
+		m._jaw_voice_until = 0
+		for i in 40:
+			m._animate(0.05)
+		_ok("Zerfleischer: danach fast zu (%.0f°)" % m.jaw_angle, m.jaw_angle < m.cfg.jaw_open_idle + 1.0)
+		var chin2 := m._jaw_skel.get_bone_global_pose(m._jaw_idx).basis * Vector3.FORWARD
+		_ok("Zerfleischer: Kiefer dreht sich wirklich", chin.angle_to(chin2) > 0.4, "%.2f" % chin.angle_to(chin2))
 	m.queue_free()

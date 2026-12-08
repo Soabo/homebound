@@ -52,6 +52,10 @@ var _head_track: float = 0.0
 var _seen_by_player: bool = false
 var _unseen_time: float = 0.0
 var _crawl: bool = false           ## gerade gebückt auf allen Vieren
+const CLIP_SNEAK_SPEED := 0.58   ## m/s je Abspieltempo 1 (gemessen am 1,40-m-Modell, Fuß rutscht dann nicht)
+const CLIP_WALK_SPEED := 0.59
+const CLIP_RUN_SPEED := 1.0
+var _strike_until: int = 0         ## bis wann der Schlagarm am Gerüst hängt (ms)
 var _crawl_blend: float = 0.0      ## 0 = aufrecht, 1 = auf allen Vieren (weicher Übergang)
 var _posture_timer: float = 3.0
 ## Verdacht in Stufen (Stealth): stutzt → sieht nach → entdeckt
@@ -447,6 +451,7 @@ func _reach_clear() -> bool:
 
 
 func _strike() -> void:
+	_strike_until = Time.get_ticks_msec() + 650
 	var arm := _parts.get("arm_1") as Node3D
 	if arm:
 		var tw := create_tween()
@@ -847,6 +852,7 @@ func _update_posture(delta: float) -> void:
 func _animate(delta: float, moving: bool) -> void:
 	var speed_factor := _speed / cfg.walk_speed if moving else 0.0
 	var c := smoothstep(0.0, 1.0, _crawl_blend)
+	_animate_clips(delta, moving, c)
 	if moving:
 		_walk_phase += delta * (2.4 + speed_factor * 1.6) * lerpf(1.0, 1.35, c)
 	var swing := sin(_walk_phase) * (28.0 if moving else 0.0) * clampf(speed_factor, 0.6, 1.6)
@@ -896,6 +902,36 @@ func _animate(delta: float, moving: bool) -> void:
 			head.rotation_degrees.z *= 0.2
 		else:
 			head.rotation_degrees.y = lerpf(head.rotation_degrees.y, 0.0, clampf(delta * 2.0, 0.0, 1.0))
+
+
+## Christian 08.12.: Aufrecht laufen die echten Bewegungen aus der Modelldatei (Gehen, Schleichen, Rennen,
+## Stehen). Auf allen Vieren bleibt das Gerüst (dafür gibt es keinen Clip). Der Schlagarm und das Hineingreifen
+## laufen weiter übers Gerüst, Kopfdrehen kommt obendrauf (CreatureRig).
+func _animate_clips(delta: float, moving: bool, c: float) -> void:
+	var rig := _parts.get("rig") as CreatureRig
+	if rig == null or rig.anim == null:
+		return
+	rig.clip_weight = 1.0 - c
+	var clip := "Idle"
+	var speed := 1.0
+	var sf := cfg.model_height / 1.4
+	if moving and _speed > 0.05:
+		if _speed > cfg.prowl_speed + 0.3:
+			clip = "Zombie Run Forward Right"
+			speed = _speed / (CLIP_RUN_SPEED * sf)
+		elif _speed > cfg.walk_speed + 0.2:
+			clip = "Walk Forward"
+			speed = _speed / (CLIP_WALK_SPEED * sf)
+		else:
+			clip = "Zombie Walk Forward"
+			speed = _speed / (CLIP_SNEAK_SPEED * sf)
+	elif state in [State.SUSPECT, State.INVESTIGATE]:
+		clip = "Crouch Idle"
+	rig.play_clip(clip, clampf(speed, 0.5, 3.2))
+	var k := delta * 6.0
+	var strike := Time.get_ticks_msec() < _strike_until or state == State.HIT_ENTRY
+	rig.arm_proc[1] = move_toward(float(rig.arm_proc[1]), 1.0 if strike or state == State.REACH else 0.0, k)
+	rig.arm_proc[-1] = move_toward(float(rig.arm_proc[-1]), 1.0 if state == State.REACH else 0.0, k)
 
 
 func _sounds(delta: float, moving: bool) -> void:

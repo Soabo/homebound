@@ -45,6 +45,9 @@ const MODEL_FILE_HEIGHT := 2.0
 const EYE_CENTER := Vector3(0.056, 1.71, 0.214)
 const EYE_SIZE := Vector3(0.05, 0.03, 0.026)
 static var _scene: PackedScene
+## Clips aus der Datei, die sich wiederholen
+const CLIP_LOOPS := ["Idle", "Walk", "Walk Forward", "Crouch Idle", "Crouch Forward", "Zombie Walk Forward",
+		"Zombie Run Forward Left", "Zombie Run Forward Right", "Spell Simple Idle"]
 
 
 ## Größenfaktor gegenüber dem früheren 2,2-m-Modell (für Höhen von Augen, Brust usw.).
@@ -135,8 +138,12 @@ static func build(root: Node3D) -> Dictionary:
 	var s := CreatureConfig.get_default().model_height / MODEL_FILE_HEIGHT
 	body.scale = Vector3(s, s, s)
 	root.add_child(body)
-	for ap in body.find_children("*", "AnimationPlayer", true, false):
-		ap.queue_free()   # Bewegungen kommen aus den Gelenken
+	# Bewegungen der Datei: die Kreatur mischt sie über CreatureRig dazu (play_clip/clip_weight),
+	# Auftritte ohne Kreatur-KI lassen clip_weight auf 0 (nur Gerüst wie früher).
+	var aps := body.find_children("*", "AnimationPlayer", true, false)
+	var ap: AnimationPlayer = aps[0] if aps.size() > 0 else null
+	for k in range(1, aps.size()):
+		aps[k].queue_free()
 	# Christian 08.12.: Körperstellen bemalt (Eckpunktfarben aus tools/bake_body_masks.py, Profil creature)
 	var body_skin := glb_skin(CreatureConfig.get_default().skin_tile_m / s)
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
@@ -149,15 +156,23 @@ static func build(root: Node3D) -> Dictionary:
 	att.bone_name = "mixamorigHead"
 	sk.add_child(att)
 	var head_rest := sk.get_bone_global_rest(sk.find_bone("mixamorigHead"))
+	var eye_nodes: Array = []
 	for side: float in [-1.0, 1.0]:
 		var c := Vector3(EYE_CENTER.x * side, EYE_CENTER.y, EYE_CENTER.z) - head_rest.origin
 		var e := BuildKit.sphere(att, 1.0, c, eye, EYE_SIZE, 14)
 		e.rotation_degrees = Vector3(-8.0, side * 20.0, side * 24.0)
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		eye_nodes.append(e)
+	# Augenreflex im LED-Licht (Christian 08.12.), blass grünlich
+	p["eye_shine"] = EyeShine.attach(root, eye, eye_nodes, Color(0.78, 1.0, 0.82))
 	var rig := CreatureRig.new()
 	rig.name = "Rig"
 	root.add_child(rig)
+	if ap:
+		ap.stop()
+		rig.use_animations(ap, CLIP_LOOPS)
 	rig.setup(sk, joints, p)
+	p["rig"] = rig
 	return p
 
 

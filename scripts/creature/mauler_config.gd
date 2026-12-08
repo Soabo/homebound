@@ -22,6 +22,13 @@ static func get_default() -> MaulerConfig:
 @export var model_height: float = 1.8
 ## Größe einer Hautkachel in der Welt (kleiner = feineres Muster)
 @export var skin_tile_m: float = 0.32
+## Unterkiefer (Grad): Warnschrei, Schlag, Ansturm, Knurren, Ruhe; Tempo in Grad pro Sekunde
+@export var jaw_open_roar: float = 34.0
+@export var jaw_open_strike: float = 24.0
+@export var jaw_open_charge: float = 14.0
+@export var jaw_open_snarl: float = 16.0
+@export var jaw_open_idle: float = 3.0
+@export var jaw_speed: float = 160.0
 
 @export_group("Bewegung")
 ## Heranschleichen (m/s)

@@ -6,6 +6,12 @@
 script = ExtResource("1_ml")
 model_height = 1.8
 skin_tile_m = 0.32
+jaw_open_roar = 34.0
+jaw_open_strike = 24.0
+jaw_open_charge = 14.0
+jaw_open_snarl = 16.0
+jaw_open_idle = 3.0
+jaw_speed = 160.0
 stalk_speed = 2.2
 charge_speed = 5.3
 retreat_speed = 4.4

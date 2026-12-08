@@ -31,6 +31,15 @@ var _speed_now: float = 0.0
 var _steps: AudioStreamPlayer3D = null  # eigene Schritte (Schleife, Lautstärke nach Tempo)
 var _swing: float = 0.0
 var _model: Node3D
+var eye_shine: EyeShine
+var _jaw_idx: int = -1
+var _jaw_axis: Vector3 = Vector3.RIGHT
+var _jaw_skel: Skeleton3D
+## aktueller Öffnungswinkel des Unterkiefers (Grad)
+var jaw_angle: float = 0.0
+var _jaw_voice_until: int = 0
+var _jaw_voice_open: float = 0.0
+var _jaw_flutter: float = 0.0
 var _anim: AnimationPlayer
 var _clip: String = ""
 
@@ -107,6 +116,7 @@ func _build_model() -> void:
 		(mi as MeshInstance3D).material_override = skin
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_add_eyes()
+	_setup_jaw()
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
 	if aps.size() > 0:
 		_anim = aps[0] as AnimationPlayer
@@ -149,12 +159,47 @@ func _add_eyes() -> void:
 	att.bone_name = "mixamorigHead"
 	sk.add_child(att)
 	var inv := sk.get_bone_global_rest(bi).affine_inverse()
+	var eye_nodes: Array = []
 	for side: float in [-1.0, 1.0]:
 		var e := BuildKit.sphere(att, 1.0, Vector3.ZERO, eye, Vector3.ONE, 14)
 		e.name = "Eye_L" if side > 0.0 else "Eye_R"
 		var basis := Basis.from_euler(Vector3(deg_to_rad(-6.0), deg_to_rad(side * 25.0), deg_to_rad(side * 20.0))).scaled(EYE_SIZE)
 		e.transform = inv * Transform3D(basis, Vector3(EYE_CENTER.x * side, EYE_CENTER.y, EYE_CENTER.z))
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		eye_nodes.append(e)
+	# Augenreflex im LED-Licht (Christian 08.12.), bernsteinfarben
+	eye_shine = EyeShine.attach(self, eye, eye_nodes, Color(1.0, 0.72, 0.32))
+
+
+## Unterkiefer (Knochen mixamorigJaw, nachgerüstet mit tools/add_jaw_bone.py). Seine Ruhelage ist wie der Kopf
+## ausgerichtet; gedreht wird um die Querachse der Figur.
+func _setup_jaw() -> void:
+	var sks := _model.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	_jaw_skel = sks[0] as Skeleton3D
+	_jaw_idx = _jaw_skel.find_bone("mixamorigJaw")
+	if _jaw_idx >= 0:
+		_jaw_axis = (_jaw_skel.get_bone_global_rest(_jaw_idx).basis.inverse() * Vector3.RIGHT).normalized()
+
+
+## Öffnung je Zustand: Warnschrei weit auf, beim Schlag und Ansturm halb, Knurren kurz, sonst fast zu.
+func _update_jaw(delta: float) -> void:
+	if _jaw_idx < 0 or not is_instance_valid(_jaw_skel):
+		return
+	var target := cfg.jaw_open_idle
+	match state:
+		State.WARN:
+			target = cfg.jaw_open_roar
+		State.STRIKE:
+			target = cfg.jaw_open_strike
+		State.CHARGE:
+			_jaw_flutter += delta * 11.0
+			target = cfg.jaw_open_charge * (0.75 + 0.25 * sin(_jaw_flutter))
+	if Time.get_ticks_msec() < _jaw_voice_until:
+		target = maxf(target, _jaw_voice_open)
+	jaw_angle = move_toward(jaw_angle, target, delta * (cfg.jaw_speed if target > jaw_angle else cfg.jaw_speed * 0.5))
+	_jaw_skel.set_bone_pose_rotation(_jaw_idx, Quaternion(_jaw_axis, deg_to_rad(jaw_angle)))
 
 
 ## Wechselt zum Clip (weich überblendet), falls er nicht schon läuft.
@@ -463,6 +508,10 @@ func _clear_line() -> bool:
 ## Eigene Stimme (Sound_Paket_III); fehlt die Aufnahme, klingt er wie bisher nach der Kreatur.
 func _voice(id: String, fallback: String, height: float, db: float, pitch: float, max_d: float) -> void:
 	var pos := global_position + Vector3(0, height, 0)
+	# Maul geht zur Stimme auf: Schrei weit, Knurren halb
+	var roar := id == "mauler_roar"
+	_jaw_voice_open = cfg.jaw_open_roar if roar else cfg.jaw_open_snarl
+	_jaw_voice_until = Time.get_ticks_msec() + (1300 if roar else 700)
 	if not SoundBank.play_rec(get_parent(), id, pos, db, max_d):
 		CreatureSounds.play(self, fallback, pos, db, pitch, max_d)
 
@@ -523,6 +572,7 @@ func _move_toward(goal: Vector3, speed: float, delta: float) -> void:
 # --- Bewegung der Glieder -----------------------------------------------------------
 
 func _animate(_delta: float) -> void:
+	_update_jaw(_delta)
 	# Bewegungen aus der Modelldatei, passend zu Zustand und Tempo
 	var v := _speed_now
 	match state:

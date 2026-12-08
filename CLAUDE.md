@@ -1079,6 +1079,21 @@
   grau-grünlicher Rücken, blasse Brust, fast weiße Kuppel mit Adern, weiche Flecken, dunkle Finger, rötliche Furchen, rotes Durchscheinen
   bei Gegenlicht. Kachel CreatureConfig `skin_tile_m` (0,25 m). Kreatur-Hauttexturen erzeugen jetzt Mipmaps. Vorschau `--what=creature --pose=face`.
 
+## Christians Wünsche 08.12. mittags (Bewegungen, Augenreflex, Kiefer)
+- Kreatur bewegt sich aufrecht mit den Clips der Modelldatei: `CreatureRig.use_animations/play_clip/clip_weight/arm_proc`
+  (AnimationPlayer von Hand weitergestellt, Gerüst und Clip werden je Knochen gemischt). `Creature._animate_clips`: stehend „Idle“,
+  langsam „Zombie Walk Forward“, schneller „Walk Forward“, Jagd „Zombie Run Forward Right“, SUSPECT/INVESTIGATE „Crouch Idle“;
+  Tempo = Geschwindigkeit / `CLIP_*_SPEED` (gemessen am 1,40-m-Modell). Auf allen Vieren (`clip_weight` = 1 − crawl), Schlagarm,
+  Hineingreifen und alle Auftritte ohne Kreatur-KI (clip_weight 0) laufen weiter übers Gerüst. Hals/Kopf nur `HEAD_CLIP_SHARE` (0,35)
+  aus dem Clip (Zombie-Clips lassen den Kopf hängen), Kopfdrehen/Neigen kommt obendrauf. Vorschau `--what=creature --pose=clips`.
+- Augenreflex `EyeShine` (scripts/creature/eye_shine.gd, Werte data/creatures/eye_shine.tres `EyeShineConfig`): nur LED (nicht Display),
+  Kegel `beam_cone_deg`, Entfernung, Augen schauen grob zur Lampe, freie Sicht über `Stealth.line_clear` (Fensterglas zählt nicht).
+  Kreatur blass grünlich (an jedem CreatureModel, also auch Fenstergesicht/Belagerung), Zerfleischer bernstein.
+- Zerfleischer-Kiefer: `tools/add_jaw_bone.py` rüstet Knochen „mixamorigJaw“ nach (Gelenk (0, 0,462, 0,40) im Datei-Maßstab, Hauer bleiben
+  am Kopf). Reihenfolge für ein neues Modell: decimate → add_jaw_bone → bake_body_masks. `Mauler._update_jaw`: Werte MaulerConfig `jaw_*`
+  (Warnschrei 34°, Schlag 24°, Ansturm 14° flatternd, Knurren 16°, Ruhe 3°), jede Stimme (`_voice`) öffnet kurz das Maul.
+- Prüfung `RegressTest._t_wishes_0812`.
+
 ## Zerfleischer mit echtem Modell (Christian 08.12.2026)
 - Christians neues KI-Modell `assets/models/mauler/mauler.glb` ersetzt den gebauten Zerfleischer (Verhalten unverändert).
   Original 190 000 Dreiecke → mit `tools/decimate_skinned.py QUELLE ZIEL 40000` auf 40 000 reduziert (Knochen-Gewichte vom nächsten
@@ -1086,7 +1101,7 @@
 - Anders als die Kreatur nutzt der Zerfleischer die 25 Bewegungen aus der Datei (`Mauler._animate` → `_play(clip, blend, speed)`):
   STALK/PROWL stehend „Crouch Idle“, langsam „Crouch Forward“, sonst „Walk“/„Sprint“ (Tempo über `CLIP_SPEED`), WARN „Idle Shield“,
   STRIKE „Overhand Throw“ (×2,4), RETREAT „Walk Backward“. Schleifen-Clips (`LOOPS`) werden beim Laden auf Wiederholen gestellt;
-  `_enter` startet den Clip neu. Kein Kiefer mehr (das Modell hat keinen Kieferknochen).
+  `_enter` startet den Clip neu. Kiefer seit 08.12. nachgerüstet (siehe „Christians Wünsche 08.12. mittags“).
 - Größe MaulerConfig `model_height` (Kopfhöhe in Grundhaltung, 1,8 m; Datei 0,592). Haut weiter `mauler_skin` (Kachel 0,75 m / Maßstab,
   weil das Muster am Modell liegt). Vorschau creature_preview `--pose=lineup` (Zerfleischer in fünf Zuständen) bzw. `--pose=warn|charge|stalk`.
   Prüfung `RegressTest._t_mauler_glb_0812`.

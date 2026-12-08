@@ -59,12 +59,12 @@ def weight(prefixes):
         if any(n.endswith(x) for x in prefixes):
             w += (W * (J == j)).sum(1)
     return w
-torso = weight(["Hips", "Spine", "Spine1", "Spine2"]); head = weight(["Head", "HeadTop_End", "Neck"])
+torso = weight(["Hips", "Spine", "Spine1", "Spine2"]); head = weight(["Head", "HeadTop_End", "Neck", "Jaw"])
 if profile == "mauler":
     thin = smooth(ss(0.035, 0.006, T), 0.004, 1)
     belly = torso * ss(0.05, 0.55, N[:, 2]) * ss(0.45, -0.2, N[:, 1]) + 0.6 * ss(0.0, -0.7, N[:, 1]) * (1 - head)
     belly = smooth(np.clip(belly, 0, 1), 0.012, 2) * (1 - ss(0.2, 0.6, thin))
-    last = weight(["Head", "HeadTop_End"]) * ss(0.6, 0.25, ao) * ss(*MOUTH_Z, P[:, 2]) * ss(*MOUTH_Y, P[:, 1])
+    last = weight(["Head", "HeadTop_End", "Jaw"]) * ss(0.6, 0.25, ao) * ss(*MOUTH_Z, P[:, 2]) * ss(*MOUTH_Y, P[:, 1])
     last = smooth(last, 0.006, 1) * (1 - ss(0.3, 0.7, thin))
 else:
     # Ruhehaltung der Knochen aus den inversen Bindematrizen
