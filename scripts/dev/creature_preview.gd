@@ -138,7 +138,7 @@ func _run() -> void:
 	world.add_child(m)
 	m.set_process(false)
 	m.rotation_degrees.y = angle
-	m.state = {"warn": Mauler.State.WARN, "charge": Mauler.State.CHARGE, "strike": Mauler.State.STRIKE}.get(pose, Mauler.State.STALK)
+	m.state = {"warn": Mauler.State.WARN, "face": Mauler.State.WARN, "charge": Mauler.State.CHARGE, "strike": Mauler.State.STRIKE}.get(pose, Mauler.State.STALK)
 	m._speed_now = m.cfg.charge_speed if pose == "charge" else (0.0 if pose != "stalk" else m.cfg.stalk_speed)
 	m._swing = 0.5
 	for k in 30:
@@ -148,6 +148,15 @@ func _run() -> void:
 	cam.position = Vector3(0, 1.3, dist)
 	cam.look_at(Vector3(0, 1.05, 0))
 	cam.fov = 50
+	if pose == "face":
+		# Nahaufnahme des Kopfes (Augen, Hauer, Zähne)
+		for i in 3:
+			await get_tree().process_frame
+		var em := m.find_child("EyeMount", true, false) as Node3D
+		var t := em.global_position if em else Vector3(0, 1.4, 0.5)
+		cam.position = t + Vector3(0.3, 0.02, 0.95)
+		cam.look_at(t + Vector3(0, -0.1, 0))
+		cam.fov = 40
 	for i in 12:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)

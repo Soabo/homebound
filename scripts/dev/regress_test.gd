@@ -4228,4 +4228,30 @@ func _t_mauler_glb_0812() -> void:
 	# Höhe im Modellraum × Maßstab (unabhängig davon, ob die Welttransformation schon aktualisiert ist)
 	var head := s3.get_bone_global_rest(s3.find_bone("mixamorigHead")).origin.y * m._model.scale.y
 	_ok("Zerfleischer: Kopf in sinnvoller Höhe (%.2f m)" % head, head > 0.8 and head < 2.6)
+	# 08.12. Weg 1: bemalte Körperstellen, Augen, nahtlose Haut
+	var mi := m.find_children("*", "MeshInstance3D", true, false)
+	var body: MeshInstance3D = null
+	for x in mi:
+		if (x as MeshInstance3D).mesh is ArrayMesh and x.get_parent() is Skeleton3D:
+			body = x
+	_ok("Zerfleischer: Körper mit Haut-Shader", body != null and body.material_override is ShaderMaterial)
+	if body:
+		var cols = (body.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var horn := 0
+		var gum := 0
+		if cols != null:
+			for c: Color in cols:
+				horn += int(c.g > 0.3)
+				gum += int(c.a > 0.5)
+		_ok("Zerfleischer: Körperstellen eingebacken (Horn %d, Maul %d)" % [horn, gum], horn > 1000 and gum > 20)
+	_ok("Zerfleischer: zwei Augen am Kopf", m.find_child("Eye_L", true, false) != null and m.find_child("Eye_R", true, false) != null)
+	var img := (load("res://assets/textures/creatures/mauler_skin_color.jpg") as Texture2D).get_image()
+	img.decompress()
+	var diff := 0.0
+	for y in range(0, img.get_height(), 8):
+		var a := img.get_pixel(0, y)
+		var b := img.get_pixel(img.get_width() - 1, y)
+		diff += absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+	diff /= img.get_height() / 8.0 * 3.0
+	_ok("Zerfleischer: Hautkachel nahtlos (Randabweichung %.3f)" % diff, diff < 0.08)
 	m.queue_free()

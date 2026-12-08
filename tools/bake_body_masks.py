@@ -1,0 +1,80 @@
+# Backt Körperstellen eines geriggten Wesens (ein Netz) als Eckpunktfarbe COLOR_0 ins GLB:
+#   r = Verdeckung/Vertiefung (1 = frei), g = Dünne (Hörner, Stacheln, Krallen, Zähne; 1 = Spitze),
+#   b = Bauch/Unterseite, a = Maulinneres. Aufruf: python3 tools/bake_body_masks.py QUELLE.glb ZIEL.glb
+# Die Maul-Grenzen (MOUTH_*) passen zum Zerfleischer (Datei-Maßstab, Blick nach +z).
+import sys, struct, numpy as np, trimesh
+from scipy.spatial import cKDTree
+from pygltflib import GLTF2, BufferView, Accessor
+MOUTH_Z = (0.40, 0.46); MOUTH_Y = (0.53, 0.49)
+src, dst = sys.argv[1], sys.argv[2]
+g = GLTF2().load(src); blob = bytearray(g.binary_blob())
+def read(i):
+    a = g.accessors[i]; bv = g.bufferViews[a.bufferView]
+    dt = {5126: np.float32, 5123: np.uint16, 5121: np.uint8, 5125: np.uint32}[a.componentType]
+    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a.type]
+    return np.frombuffer(bytes(blob), dt, count=a.count * n, offset=(bv.byteOffset or 0) + (a.byteOffset or 0)).reshape(a.count, n).copy()
+p = g.meshes[0].primitives[0]
+P = read(p.attributes.POSITION).astype(np.float64); N = read(p.attributes.NORMAL).astype(np.float64)
+J = read(p.attributes.JOINTS_0); W = read(p.attributes.WEIGHTS_0); F = read(p.indices).reshape(-1, 3).astype(np.int64)
+N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+names = [g.nodes[j].name for j in g.skins[0].joints]
+m = trimesh.Trimesh(P, F, process=False)
+tree = cKDTree(P)
+def ss(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def smooth(a, r, it):
+    idx = tree.query_ball_point(P, r)
+    for _ in range(it):
+        a = np.array([a[i].mean() for i in idx])
+    return a
+def cast(o, d):
+    loc, ri, _ = m.ray.intersects_location(o, d, multiple_hits=False)
+    out = np.full(len(o), np.inf); out[ri] = np.linalg.norm(loc - o[ri], axis=1); return out
+# Dicke: Strahlen nach innen (Kegel), Median
+t = np.cross(N, [0, 1, 0]); t[np.linalg.norm(t, axis=1) < 1e-3] = [1, 0, 0]
+t /= np.linalg.norm(t, axis=1, keepdims=True); b = np.cross(N, t); th = []
+for i in range(8):
+    a = 2 * np.pi * i / 8; s = np.sin(0.5) * (0.5 + 0.5 * (i % 2))
+    d = -N * np.cos(0.5) + (t * np.cos(a) + b * np.sin(a)) * s; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    th.append(cast(P + d * 1e-4, d))
+T = np.median(np.array(th), axis=0); T[~np.isfinite(T)] = 0.05
+# Verdeckung: 24 Strahlen nach außen, Treffer bis 0,07
+rng = np.random.default_rng(3); hit = np.zeros(len(P))
+for k in range(24):
+    d = rng.normal(size=(len(P), 3)); d /= np.linalg.norm(d, axis=1, keepdims=True)
+    d = np.where((np.einsum('ij,ij->i', d, N) < 0)[:, None], -d, d)
+    d = d * 0.7 + N * 0.3; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    hit += cast(P + N * 2e-4, d) < 0.07
+ao = 1 - hit / 24
+# feine Furchen dazu (Wölbung im kleinen Umkreis)
+idx = tree.query_ball_point(P, 0.008)
+conv = np.einsum('ij,ij->i', N, P - np.array([P[i].mean(0) for i in idx])) / 0.008
+ao = smooth(ao * (0.7 + 0.3 * ss(-0.15, 0.1, conv)), 0.006, 2)
+thin = smooth(ss(0.035, 0.006, T), 0.004, 1)
+def weight(prefixes):
+    w = np.zeros(len(P))
+    for j, n in enumerate(names):
+        if any(n.endswith(x) for x in prefixes):
+            w += (W * (J == j)).sum(1)
+    return w
+torso = weight(["Hips", "Spine", "Spine1", "Spine2"]); head = weight(["Head", "HeadTop_End", "Neck"])
+belly = torso * ss(0.05, 0.55, N[:, 2]) * ss(0.45, -0.2, N[:, 1]) + 0.6 * ss(0.0, -0.7, N[:, 1]) * (1 - head)
+belly = smooth(np.clip(belly, 0, 1), 0.012, 2) * (1 - ss(0.2, 0.6, thin))
+mouth = weight(["Head", "HeadTop_End"]) * ss(0.6, 0.25, ao) * ss(*MOUTH_Z, P[:, 2]) * ss(*MOUTH_Y, P[:, 1])
+mouth = smooth(mouth, 0.006, 1) * (1 - ss(0.3, 0.7, thin))
+C = np.stack([ao, thin, belly, mouth], 1).astype(np.float32)
+print("Punkte", len(P), "Horn", int((thin > 0.3).sum()), "Bauch", int((belly > 0.5).sum()), "Maul", int((mouth > 0.5).sum()))
+# COLOR_0 anhängen (vorhandenes ersetzen)
+while len(blob) % 4: blob.append(0)
+data = C.tobytes()
+g.bufferViews.append(BufferView(buffer=0, byteOffset=len(blob), byteLength=len(data), target=34962)); blob += data
+g.accessors.append(Accessor(bufferView=len(g.bufferViews) - 1, byteOffset=0, componentType=5126, count=len(C), type="VEC4"))
+p.attributes.COLOR_0 = len(g.accessors) - 1
+g.buffers[0].byteLength = len(blob); g.buffers[0].uri = None
+js = g.to_json().encode(); js += b" " * ((4 - len(js) % 4) % 4)
+bb = bytes(blob) + b"\0" * ((4 - len(blob) % 4) % 4)
+with open(dst, "wb") as f:
+    f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(bb)))
+    f.write(struct.pack("<II", len(js), 0x4E4F534A)); f.write(js)
+    f.write(struct.pack("<II", len(bb), 0x004E4942)); f.write(bb)
+print("gespeichert", dst)

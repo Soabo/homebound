@@ -37,6 +37,9 @@ var _clip: String = ""
 const MODEL_PATH := "res://assets/models/mauler/mauler.glb"
 ## Kopfhöhe des Modells in der Datei (Grundhaltung)
 const MODEL_FILE_HEIGHT := 0.592
+## Augen in den Höhlen (Datei-Maßstab, Blick nach +z); Größe = Halbachsen
+const EYE_CENTER := Vector3(0.039, 0.527, 0.479)
+const EYE_SIZE := Vector3(0.014, 0.0075, 0.007)
 ## Bewegungen aus der Modelldatei (Christian 08.12.: geriggtes KI-Modell) – Schleifen
 const LOOPS := ["Idle", "Idle Shield", "Walk", "Walk Backward", "Sprint", "Crouch Forward", "Crouch Idle", "Jog Forward Left"]
 ## Bei welchem Tempo (m/s) der Clip mit normaler Geschwindigkeit läuft
@@ -97,11 +100,13 @@ func _build_model() -> void:
 	var s := cfg.model_height / MODEL_FILE_HEIGHT
 	_model.scale = Vector3(s, s, s)
 	add_child(_model)
-	# Kachel im Maßstab der Modelldatei (Muster liegt am Modell): 0,75 m in der Welt
-	var skin := FleshKit.photo_skin("mauler_skin", Color(1.0, 1.0, 1.0), 0.75 / s)
+	# Christian 08.12.: Körperstellen bemalt (Eckpunktfarben aus tools/bake_body_masks.py): Hörner/Krallen/Zähne,
+	# dunkle Furchen, hellerer Bauch, Maul. Muster feiner: eine Kachel = cfg.skin_tile_m in der Welt.
+	var skin := skin_material(cfg.skin_tile_m / s)
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = skin
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_add_eyes()
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
 	if aps.size() > 0:
 		_anim = aps[0] as AnimationPlayer
@@ -109,6 +114,47 @@ func _build_model() -> void:
 			if _anim.has_animation(n):
 				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
 		_play("Crouch Idle", 0.0)
+
+
+## Hautmaterial mit Körperstellen (Shader mauler_skin). `tile_file` = Kachelgröße in Einheiten der Modelldatei.
+static func skin_material(tile_file: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/mauler_skin.gdshader")
+	var base := "res://assets/textures/creatures/mauler_skin_"
+	m.set_shader_parameter("skin_color", load(base + "color.jpg"))
+	m.set_shader_parameter("skin_normal", load(base + "normal.jpg"))
+	m.set_shader_parameter("skin_rough", load(base + "rough.jpg"))
+	m.set_shader_parameter("tile", 1.0 / maxf(tile_file, 0.001))
+	return m
+
+
+## Schwarze, glänzende Augen in den Höhlen unter dem Brauenwulst (am Kopf-Knochen, Werte im Datei-Maßstab).
+func _add_eyes() -> void:
+	var sks := _model.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	var sk := sks[0] as Skeleton3D
+	var bi := sk.find_bone("mixamorigHead")
+	if bi < 0:
+		return
+	var eye := StandardMaterial3D.new()
+	eye.albedo_color = Color(0.008, 0.008, 0.01)
+	eye.roughness = 0.06
+	eye.metallic_specular = 1.0
+	eye.clearcoat_enabled = true
+	eye.clearcoat = 1.0
+	eye.clearcoat_roughness = 0.02
+	var att := BoneAttachment3D.new()
+	att.name = "EyeMount"
+	att.bone_name = "mixamorigHead"
+	sk.add_child(att)
+	var inv := sk.get_bone_global_rest(bi).affine_inverse()
+	for side: float in [-1.0, 1.0]:
+		var e := BuildKit.sphere(att, 1.0, Vector3.ZERO, eye, Vector3.ONE, 14)
+		e.name = "Eye_L" if side > 0.0 else "Eye_R"
+		var basis := Basis.from_euler(Vector3(deg_to_rad(-6.0), deg_to_rad(side * 25.0), deg_to_rad(side * 20.0))).scaled(EYE_SIZE)
+		e.transform = inv * Transform3D(basis, Vector3(EYE_CENTER.x * side, EYE_CENTER.y, EYE_CENTER.z))
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Wechselt zum Clip (weich überblendet), falls er nicht schon läuft.

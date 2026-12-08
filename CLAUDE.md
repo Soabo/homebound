@@ -1085,6 +1085,12 @@
 - Größe MaulerConfig `model_height` (Kopfhöhe in Grundhaltung, 1,8 m; Datei 0,592). Haut weiter `mauler_skin` (Kachel 0,75 m / Maßstab,
   weil das Muster am Modell liegt). Vorschau creature_preview `--pose=lineup` (Zerfleischer in fünf Zuständen) bzw. `--pose=warn|charge|stalk`.
   Prüfung `RegressTest._t_mauler_glb_0812`.
+- Aussehen bemalt (Christian 08.12., „Weg 1“): `tools/bake_body_masks.py QUELLE ZIEL` backt Eckpunktfarben ins GLB (r = Furchen/Verdeckung,
+  g = Dünne → Hörner/Stacheln/Krallen/Zähne, b = Bauch, a = Maulinneres; Maul-Grenzen im Skript). Shader `shaders/mauler_skin.gdshader`
+  (`Mauler.skin_material`): Haut entsättigt/weniger Kontrast, Rücken dunkel, Bauch heller, Hörner dunkel mit knochenhellen Spitzen,
+  Maul dunkelrot und feucht. Kachel MaulerConfig `skin_tile_m` (0,32 m). Schwarze glänzende Augen am Kopf-Knochen (`Mauler.EYE_CENTER/EYE_SIZE`,
+  Knoten Eye_L/Eye_R). Hautkachel nahtlos gemacht (`tools/textures_prep5.py`). Vorschau creature_preview `--pose=face`.
+  Für ein neues Modell: Bake neu laufen lassen (Quelle ohne COLOR_0).
 
 - Engine: Godot 4.7.2 (Forward+), Physik: Jolt.
 - Die Welt wird per GDScript gebaut (`scripts/world/*`), damit alles als Text im Repo liegt

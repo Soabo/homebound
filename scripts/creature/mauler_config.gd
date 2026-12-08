@@ -20,6 +20,8 @@ static func get_default() -> MaulerConfig:
 @export_group("Aussehen")
 ## Höhe des Kopfes über dem Boden in der Grundhaltung (Modell assets/models/mauler/mauler.glb, Christian 08.12.)
 @export var model_height: float = 1.8
+## Größe einer Hautkachel in der Welt (kleiner = feineres Muster)
+@export var skin_tile_m: float = 0.32
 
 @export_group("Bewegung")
 ## Heranschleichen (m/s)
