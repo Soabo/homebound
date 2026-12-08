@@ -17,6 +17,10 @@ static func get_default() -> MaulerConfig:
 	return _cached
 
 
+@export_group("Aussehen")
+## Höhe des Kopfes über dem Boden in der Grundhaltung (Modell assets/models/mauler/mauler.glb, Christian 08.12.)
+@export var model_height: float = 1.8
+
 @export_group("Bewegung")
 ## Heranschleichen (m/s)
 @export var stalk_speed: float = 2.2

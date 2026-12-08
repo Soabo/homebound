@@ -29,14 +29,19 @@ var _circle_dir: float = 1.0
 var _flee_until: float = 0.0
 var _speed_now: float = 0.0
 var _steps: AudioStreamPlayer3D = null  # eigene Schritte (Schleife, Lautstärke nach Tempo)
-var _walk_phase: float = 0.0
 var _swing: float = 0.0
 var _model: Node3D
-var _torso: Node3D
-var _head: Node3D
-var _jaw: Node3D
-var _arms: Array[Node3D] = []
-var _legs: Array[Node3D] = []
+var _anim: AnimationPlayer
+var _clip: String = ""
+
+const MODEL_PATH := "res://assets/models/mauler/mauler.glb"
+## Kopfhöhe des Modells in der Datei (Grundhaltung)
+const MODEL_FILE_HEIGHT := 0.592
+## Bewegungen aus der Modelldatei (Christian 08.12.: geriggtes KI-Modell) – Schleifen
+const LOOPS := ["Idle", "Idle Shield", "Walk", "Walk Backward", "Sprint", "Crouch Forward", "Crouch Idle", "Jog Forward Left"]
+## Bei welchem Tempo (m/s) der Clip mit normaler Geschwindigkeit läuft
+const CLIP_SPEED := {"Walk": 2.4, "Walk Backward": 2.4, "Sprint": 5.3, "Crouch Forward": 1.8, "Jog Forward Left": 3.6}
+static var _scene: PackedScene
 ## Verdacht (Stealth): erst wenn er dich wirklich bemerkt hat, richtet er sich auf und greift an
 var awareness := Awareness.new()
 
@@ -84,145 +89,38 @@ static func _ground(p: Vector3) -> Vector3:
 # --- Aussehen -----------------------------------------------------------------
 
 func _build_model() -> void:
-	# Christian 23.11.: organischer und detaillierter – Muskeln, Sehnen, Rippen unter der Haut, Rückengrat,
-	# Grey-Schädel mit Wangenknochen und Brauenwulst, Maul mit Zahnfleisch und Reißzähnen, sichelförmige Klauen.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3601
-	# Haut: dunkle, rissige Platten mit fahlen Fugen (Foto von Christian, 26.11.)
-	var skin := FleshKit.photo_skin("mauler_skin", Color(1.0, 1.0, 1.0), 0.75)
-	var shade := FleshKit.photo_skin("mauler_skin", Color(0.75, 0.72, 0.75), 0.55)      # Muskelfurchen, Rückengrat
-	var dark := BuildKit.color_mat(Color(0.16, 0.15, 0.17), 0.45)
-	var vein_mat := BuildKit.color_mat(Color(0.27, 0.24, 0.32), 0.6)
-	var claw_mat := BuildKit.color_mat(Color(0.07, 0.065, 0.06), 0.2, 0.35)
-	var eye := StandardMaterial3D.new()
-	eye.albedo_color = Color(0.005, 0.005, 0.008)
-	eye.metallic = 0.3
-	eye.roughness = 0.04
-	eye.metallic_specular = 1.0
-	var tooth := BuildKit.color_mat(Color(0.88, 0.85, 0.76), 0.3)
-	var gum := FleshKit.skin(Color(0.45, 0.14, 0.16), 0.25, 0.11)
-	_model = Node3D.new()
+	# Christian 08.12.: echtes, geriggtes Modell statt des gebauten Körpers. Haut weiter „Dark Cracked Skin“ (26.11.).
+	if _scene == null:
+		_scene = load(MODEL_PATH) as PackedScene
+	_model = _scene.instantiate() as Node3D
 	_model.name = "Body"
+	var s := cfg.model_height / MODEL_FILE_HEIGHT
+	_model.scale = Vector3(s, s, s)
 	add_child(_model)
-	# Becken
-	FleshKit.limb(_model, [Vector3(0, 1.18, -0.08), Vector3(0, 1.06, -0.05), Vector3(0, 0.96, 0.0)], [Vector2(0.2, 0.15), Vector2(0.25, 0.17), Vector2(0.16, 0.12)], skin, 14)
-	# Beine (Zehengänger): kräftige Oberschenkel, Unterschenkel nach hinten, langer Mittelfuß, drei Krallenzehen
-	for sx: float in [-1.0, 1.0]:
-		var hip := Node3D.new()
-		hip.position = Vector3(sx * 0.19, 1.05, -0.05)
-		_model.add_child(hip)
-		FleshKit.limb(hip, [Vector3(0, 0.04, -0.02), Vector3(sx * 0.02, -0.18, 0.12), Vector3(0, -0.4, 0.23)], [0.14, Vector2(0.12, 0.13), 0.08], skin, 14)
-		FleshKit.spindle(hip, Vector3(sx * 0.02, -0.02, 0.08), Vector3(0, -0.36, 0.28), 0.07, skin, 0.4)          # vorderer Oberschenkelmuskel
-		FleshKit.spindle(hip, Vector3(sx * 0.05, -0.04, -0.06), Vector3(sx * 0.01, -0.36, 0.14), 0.06, shade, 0.45)   # hinterer
-		FleshKit.vein(hip, [Vector3(sx * 0.1, -0.02, 0.06), Vector3(sx * 0.11, -0.15, 0.14), Vector3(sx * 0.09, -0.28, 0.2), Vector3(sx * 0.07, -0.37, 0.24)], 0.008, vein_mat, rng)
-		var knee := Node3D.new()
-		knee.name = "Knee"
-		knee.position = Vector3(0, -0.4, 0.23)
-		hip.add_child(knee)
-		FleshKit.bulb(knee, Vector3(0, 0.01, 0.06), Vector3(0.05, 0.06, 0.03), shade)
-		FleshKit.limb(knee, [Vector3.ZERO, Vector3(0, -0.18, -0.15), Vector3(0, -0.37, -0.31)], [0.08, 0.06, 0.045], skin, 12)
-		FleshKit.spindle(knee, Vector3(0, -0.03, -0.06), Vector3(0, -0.3, -0.33), 0.055, skin, 0.3)   # Wade
-		FleshKit.limb(knee, [Vector3(0, -0.06, 0.02), Vector3(0, -0.2, -0.1), Vector3(0, -0.34, -0.25)], [0.012, 0.016, 0.01], shade, 6)   # Schienbeinkante
-		var ankle := Node3D.new()
-		ankle.position = Vector3(0, -0.37, -0.31)
-		knee.add_child(ankle)
-		FleshKit.bulb(ankle, Vector3(0, 0, -0.01), Vector3(0.055, 0.05, 0.06), skin)
-		FleshKit.limb(ankle, [Vector3.ZERO, Vector3(0, -0.14, 0.04), Vector3(0, -0.26, 0.1)], [Vector2(0.05, 0.045), Vector2(0.045, 0.04), Vector2(0.06, 0.035)], skin, 10)
-		for t in 3:
-			var tx := (t - 1) * 0.045
-			FleshKit.finger(ankle, Vector3(tx, -0.265, 0.11), Vector3(tx * 2.5, -0.15, 1.0), Vector3(1, 0, 0), [0.06, 0.05], 12.0, 0.022, skin, claw_mat, 0.09)
-		_legs.append(hip)
-	# Rumpf: weit nach vorn geneigt, kräftiger Brustkorb, Rippen, Brustmuskeln, Rückengrat aus Knochenplatten
-	_torso = Node3D.new()
-	_torso.position = Vector3(0, 1.05, -0.05)
-	_torso.rotation_degrees.x = 62.0
-	_model.add_child(_torso)
-	FleshKit.limb(_torso, [Vector3(0, 0.0, 0.0), Vector3(0, 0.2, 0.01), Vector3(0, 0.42, 0.04), Vector3(0, 0.66, 0.05), Vector3(0, 0.86, 0.04), Vector3(0, 1.0, 0.06)],
-			[Vector2(0.21, 0.16), Vector2(0.19, 0.15), Vector2(0.27, 0.21), Vector2(0.33, 0.25), Vector2(0.34, 0.22), Vector2(0.17, 0.15)], skin, 18)
-	for k in 6:
-		var y := 0.4 + k * 0.075
-		FleshKit.rib(_torso, Vector3(0, y, 0.04), 0.27 - absf(k - 2.5) * 0.02, 0.2 + 0.01 * minf(k, 3.0), 0.07, 0.016, shade)
-	for k in 4:
-		# Bauchmuskeln
-		for sx: float in [-1.0, 1.0]:
-			FleshKit.bulb(_torso, Vector3(sx * 0.055, 0.08 + k * 0.085, 0.16), Vector3(0.05, 0.036, 0.022), skin)
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.bulb(_torso, Vector3(sx * 0.13, 0.78, 0.2), Vector3(0.14, 0.1, 0.06), skin, Vector3(0, 0, sx * -20.0))     # Brustmuskel
-		FleshKit.spindle(_torso, Vector3(sx * 0.18, 0.3, -0.02), Vector3(sx * 0.3, 0.82, -0.04), 0.08, skin, 0.6)            # breiter Rückenmuskel
-		FleshKit.bulb(_torso, Vector3(sx * 0.15, 0.78, -0.17), Vector3(0.12, 0.15, 0.05), shade, Vector3(10, 0, sx * -15.0))  # Schulterblatt
-		FleshKit.vein(_torso, [Vector3(sx * 0.12, 0.15, 0.15), Vector3(sx * 0.17, 0.35, 0.19), Vector3(sx * 0.2, 0.52, 0.22), Vector3(sx * 0.15, 0.68, 0.24)], 0.008, vein_mat, rng)
-	for k in 11:
-		var y := 0.04 + k * 0.095
-		var plate := FleshKit.bulb(_torso, Vector3(0, y, -0.2 - sin(k * 0.35) * 0.04), Vector3(0.04, 0.045, 0.035), dark, Vector3(-25, 0, 0))
-		plate.name = "Spine%d" % k
-	# Hals und Kopf: großer Grey-Schädel, schräge schwarze Mandelaugen, Wangenknochen, Brauenwulst, Maul voller Reißzähne
-	var neck := Node3D.new()
-	neck.position = Vector3(0, 1.02, 0.12)
-	_torso.add_child(neck)
-	FleshKit.limb(neck, [Vector3(0, -0.1, -0.04), Vector3(0, 0.03, 0.0), Vector3(0, 0.15, 0.03)], [Vector2(0.15, 0.12), Vector2(0.1, 0.09), Vector2(0.09, 0.08)], skin, 12)
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.spindle(neck, Vector3(sx * 0.08, -0.1, 0.06), Vector3(sx * 0.03, 0.14, 0.09), 0.025, skin, 0.5, 7)
-	_head = Node3D.new()
-	_head.position = Vector3(0, 0.16, 0.02)
-	_head.rotation_degrees.x = -60.0
-	neck.add_child(_head)
-	FleshKit.bulb(_head, Vector3(0, 0.2, -0.08), Vector3(0.19, 0.21, 0.28), skin, Vector3(-12, 0, 0), 26)
-	FleshKit.limb(_head, [Vector3(0, 0.16, 0.02), Vector3(0, 0.07, 0.1), Vector3(0, -0.01, 0.16)], [Vector2(0.15, 0.12), Vector2(0.1, 0.085), Vector2(0.06, 0.05)], skin, 16)
-	FleshKit.limb(_head, [Vector3(-0.15, 0.22, 0.1), Vector3(0, 0.25, 0.165), Vector3(0.15, 0.22, 0.1)], [0.015, 0.03, 0.015], skin, 8)   # Brauenwulst
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.bulb(_head, Vector3(sx * 0.12, 0.08, 0.11), Vector3(0.05, 0.035, 0.045), skin, Vector3(0, 0, sx * 20.0))   # Wangenknochen
-		var sock := BuildKit.sphere(_head, 0.1, Vector3(sx * 0.088, 0.15, 0.135), dark, Vector3(1.0, 0.62, 0.45), 14)
-		sock.rotation_degrees.z = sx * -28.0
-		var e := BuildKit.sphere(_head, 0.095, Vector3(sx * 0.09, 0.15, 0.15), eye, Vector3(1.0, 0.55, 0.42), 16)
-		e.rotation_degrees.z = sx * -28.0
-		BuildKit.sphere(_head, 0.008, Vector3(sx * 0.018, 0.02, 0.185), dark, Vector3(1.0, 1.6, 0.6), 6)   # Nasenschlitze
-		FleshKit.vein(_head, [Vector3(sx * 0.08, 0.33, 0.0), Vector3(sx * 0.13, 0.3, -0.06), Vector3(sx * 0.17, 0.24, -0.1), Vector3(sx * 0.19, 0.14, -0.12)], 0.006, vein_mat, rng)
-	_jaw = Node3D.new()
-	_jaw.position = Vector3(0, -0.03, 0.1)
-	_head.add_child(_jaw)
-	FleshKit.limb(_jaw, [Vector3(-0.08, -0.04, -0.04), Vector3(-0.06, -0.06, 0.07), Vector3(0, -0.065, 0.12), Vector3(0.06, -0.06, 0.07), Vector3(0.08, -0.04, -0.04)], [0.02, 0.025, 0.028, 0.025, 0.02], skin, 8)
-	FleshKit.limb(_jaw, [Vector3(-0.06, -0.035, 0.0), Vector3(0, -0.04, 0.1), Vector3(0.06, -0.035, 0.0)], [0.012, 0.018, 0.012], gum, 6)
-	FleshKit.limb(_head, [Vector3(-0.07, -0.035, 0.08), Vector3(0, -0.04, 0.19), Vector3(0.07, -0.035, 0.08)], [0.012, 0.02, 0.012], gum, 6)
-	for i in 11:
-		var x := (i - 5) * 0.014
-		var long := i % 5 == 0
-		var bend := Vector3(8, 0, -x * 200.0)
-		BuildKit.cylinder(_jaw, 0.006, 0.055 if long else 0.03, Vector3(x, -0.02, 0.115 - absf(x) * 0.75), tooth, false, Vector3(180, 0, 0) + bend, 0.0, 5)
-		BuildKit.cylinder(_head, 0.006, 0.06 if long else 0.034, Vector3(x, -0.06, 0.19 - absf(x) * 0.75), tooth, false, bend, 0.0, 5)
-	# Arme: lang und sehnig, drei sichelförmige Klauen je Hand
-	for sx: float in [-1.0, 1.0]:
-		var sh := Node3D.new()
-		sh.position = Vector3(sx * 0.33, 0.82, 0.05)
-		_torso.add_child(sh)
-		FleshKit.bulb(sh, Vector3(sx * 0.02, -0.04, 0.0), Vector3(0.11, 0.13, 0.1), skin, Vector3(0, 0, sx * 10.0))     # Schultermuskel
-		FleshKit.limb(sh, [Vector3.ZERO, Vector3(sx * 0.01, -0.25, 0.01), Vector3(0, -0.5, 0)], [0.085, Vector2(0.07, 0.075), 0.055], skin, 12)
-		FleshKit.spindle(sh, Vector3(0, -0.08, 0.05), Vector3(0, -0.45, 0.04), 0.05, skin, 0.5)
-		FleshKit.spindle(sh, Vector3(0, -0.06, -0.05), Vector3(0, -0.48, -0.04), 0.05, shade, 0.4)
-		FleshKit.vein(sh, [Vector3(sx * 0.05, -0.1, 0.03), Vector3(sx * 0.06, -0.25, 0.05), Vector3(sx * 0.05, -0.4, 0.04), Vector3(sx * 0.03, -0.5, 0.03)], 0.007, vein_mat, rng)
-		var elbow := Node3D.new()
-		elbow.name = "Elbow"
-		elbow.position = Vector3(0, -0.5, 0)
-		elbow.rotation.x = -0.5
-		sh.add_child(elbow)
-		FleshKit.bulb(elbow, Vector3(0, 0, -0.03), Vector3(0.05, 0.055, 0.045), shade)
-		FleshKit.limb(elbow, [Vector3.ZERO, Vector3(0, -0.22, 0.015), Vector3(0, -0.45, 0.0)], [0.06, Vector2(0.055, 0.045), 0.04], skin, 11)
-		FleshKit.spindle(elbow, Vector3(0, -0.02, 0.03), Vector3(0, -0.36, 0.03), 0.04, skin, 0.35)
-		FleshKit.limb(elbow, [Vector3(0, -0.44, 0.0), Vector3(0, -0.5, 0.02), Vector3(0, -0.55, 0.04)], [Vector2(0.05, 0.03), Vector2(0.065, 0.032), Vector2(0.06, 0.028)], skin, 10)
-		for f in 3:
-			var claw := Node3D.new()
-			claw.name = "Claw%d" % f
-			elbow.add_child(claw)
-			var fx := (f - 1) * 0.038
-			FleshKit.finger(claw, Vector3(fx, -0.55, 0.04), Vector3(fx * 1.8, -1.0, 0.35), Vector3(1, 0, 0), [0.06, 0.05], -14.0, 0.02, skin, claw_mat, 0.3)
-		_arms.append(sh)
+	# Kachel im Maßstab der Modelldatei (Muster liegt am Modell): 0,75 m in der Welt
+	var skin := FleshKit.photo_skin("mauler_skin", Color(1.0, 1.0, 1.0), 0.75 / s)
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = skin
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var aps := _model.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() > 0:
+		_anim = aps[0] as AnimationPlayer
+		for n: String in LOOPS:
+			if _anim.has_animation(n):
+				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		_play("Crouch Idle", 0.0)
 
 
-## Ein Glied von a nach b (Zylinder entlang der Strecke, dicker am Anfang).
-func _limb(parent: Node3D, a: Vector3, b: Vector3, r0: float, r1: float, mat: Material) -> void:
-	var d := b - a
-	var mi := BuildKit.cylinder(parent, r0, d.length(), (a + b) * 0.5, mat, false, Vector3.ZERO, r1, 7)
-	mi.basis = Basis(Quaternion(Vector3.UP, d.normalized()))
-	mi.position = (a + b) * 0.5
+## Wechselt zum Clip (weich überblendet), falls er nicht schon läuft.
+func _play(clip: String, blend: float = 0.25, speed: float = 1.0) -> void:
+	if _anim == null or not _anim.has_animation(clip):
+		return
+	_anim.speed_scale = speed
+	if clip != _clip:
+		_clip = clip
+		if _anim.current_animation == clip:
+			_anim.stop()   # derselbe Clip von vorn (z. B. nächster Hieb)
+		_anim.play(clip, blend)
 
 
 # --- Verhalten -----------------------------------------------------------------
@@ -355,6 +253,7 @@ func _process(delta: float) -> void:
 
 
 func _enter(s: State) -> void:
+	_clip = ""   # Clip neu starten (z. B. jeder Hieb von vorn)
 	state = s
 	_t = 0.0
 	if s == State.LEAVE:
@@ -577,42 +476,22 @@ func _move_toward(goal: Vector3, speed: float, delta: float) -> void:
 
 # --- Bewegung der Glieder -----------------------------------------------------------
 
-func _animate(delta: float) -> void:
-	_walk_phase += delta * (_speed_now * 2.6 + 0.4)
-	var run := clampf(_speed_now / cfg.charge_speed, 0.0, 1.0)
-	var s := sin(_walk_phase)
-	for i in _legs.size():
-		var sgn := 1.0 if i == 0 else -1.0
-		_legs[i].rotation.x = s * sgn * lerpf(0.2, 0.55, run)
-		(_legs[i].get_node("Knee") as Node3D).rotation.x = maxf(0.0, -s * sgn) * 0.45 * run
-	_model.position.y = absf(cos(_walk_phase)) * 0.06 * run
-	# Oberkörper: auf der Jagd noch tiefer, zum Kreischen aufgerichtet
-	var lean := 62.0 + run * 12.0
-	if state == State.WARN:
-		lean = 50.0
-	elif state == State.STRIKE:
-		lean = 52.0
-	_torso.rotation_degrees.x = lerpf(_torso.rotation_degrees.x, lean, clampf(delta * 6.0, 0.0, 1.0))
-	_head.rotation_degrees.x = -lean + (-12.0 if state == State.WARN else 4.0)
-	# Kiefer: beim Kreischen, Zuschlagen und Hecheln offen
-	var jaw := 0.0
-	if state in [State.WARN, State.STRIKE]:
-		jaw = 38.0
-	elif state == State.CHARGE:
-		jaw = 12.0 + sin(_life * 9.0) * 6.0
-	_jaw.rotation_degrees.x = lerpf(_jaw.rotation_degrees.x, jaw, clampf(delta * 10.0, 0.0, 1.0))
-	# Arme (im geneigten Rumpf): hängen nach unten-vorn, beim Rennen pendelnd, beim Kreischen weit gespreizt,
-	# beim Hieb von oben nach vorn
-	var down := -deg_to_rad(_torso.rotation_degrees.x)
-	for i in _arms.size():
-		var sgn := 1.0 if i == 0 else -1.0
-		var a := _arms[i]
-		if state == State.STRIKE and i == 1:
-			a.rotation.x = down + lerpf(-2.2, 0.6, _swing)
-			a.rotation.z = 0.0
-		elif state == State.WARN:
-			a.rotation.x = down - 1.0
-			a.rotation.z = -sgn * 0.95
-		else:
-			a.rotation.x = down - 0.35 + s * sgn * lerpf(0.15, 0.5, run)
-			a.rotation.z = -sgn * 0.12
+func _animate(_delta: float) -> void:
+	# Bewegungen aus der Modelldatei, passend zu Zustand und Tempo
+	var v := _speed_now
+	match state:
+		State.WARN:
+			_play("Idle Shield", 0.2)        # aufgerichtet, Arme breit – dazu der Schrei
+		State.STRIKE:
+			_play("Overhand Throw", 0.08, 2.4)   # weit ausholender Hieb (Treffer bei 0,28 s)
+		State.RETREAT:
+			_play("Walk Backward", 0.2, clampf(v / CLIP_SPEED["Walk Backward"], 0.6, 2.0))
+		_:
+			if v < 0.25:
+				_play("Crouch Idle" if state in [State.STALK, State.PROWL] else "Idle", 0.35)
+			elif state in [State.STALK, State.PROWL, State.CIRCLE] and v < 3.0:
+				_play("Crouch Forward", 0.3, clampf(v / CLIP_SPEED["Crouch Forward"], 0.6, 2.0))
+			elif v < 4.0:
+				_play("Walk", 0.3, clampf(v / CLIP_SPEED["Walk"], 0.6, 1.8))
+			else:
+				_play("Sprint", 0.2, clampf(v / CLIP_SPEED["Sprint"], 0.7, 1.6))

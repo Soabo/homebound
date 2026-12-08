@@ -405,6 +405,7 @@ func _t_more() -> void:
 	await _t_fixes_2811()
 	await _t_fixes_2911()
 	await _t_creature_glb_0712()
+	await _t_mauler_glb_0812()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4203,3 +4204,28 @@ func _t_creature_glb_0712() -> void:
 	var head_low := (sk.global_transform * sk.get_bone_global_pose(head)).origin.y - tmp.global_position.y
 	_ok("Kreatur: in der Hocke ist der Kopf deutlich tiefer", head_low < CreatureModel.eye_height() - 0.3, "%.2f" % head_low)
 	tmp.queue_free()
+
+
+## Zerfleischer mit echtem Modell (Christian 08.12.): Modell + Bewegungen aus der Datei, passender Clip je Zustand
+func _t_mauler_glb_0812() -> void:
+	var m := Mauler.new()
+	_scene().add_child(m)
+	m.set_process(false)
+	_ok("Zerfleischer: Modell mit Bewegungen geladen", m._anim != null and m._anim.has_animation("Sprint"))
+	var sk := m.find_children("*", "Skeleton3D", true, false)
+	_ok("Zerfleischer: Skelett vorhanden", sk.size() > 0)
+	if m._anim == null or sk.is_empty():
+		m.queue_free()
+		return
+	var want := {Mauler.State.WARN: "Idle Shield", Mauler.State.STRIKE: "Overhand Throw", Mauler.State.CHARGE: "Sprint", Mauler.State.STALK: "Crouch Forward"}
+	for st: int in want:
+		m._enter(st)
+		m._speed_now = m.cfg.charge_speed if st == Mauler.State.CHARGE else (m.cfg.stalk_speed if st == Mauler.State.STALK else 0.0)
+		m._animate(0.016)
+		_ok("Zerfleischer: %s spielt %s" % [Mauler.State.keys()[st], want[st]], m._anim.current_animation == want[st], m._anim.current_animation)
+	await get_tree().process_frame
+	var s3 := sk[0] as Skeleton3D
+	# Höhe im Modellraum × Maßstab (unabhängig davon, ob die Welttransformation schon aktualisiert ist)
+	var head := s3.get_bone_global_rest(s3.find_bone("mixamorigHead")).origin.y * m._model.scale.y
+	_ok("Zerfleischer: Kopf in sinnvoller Höhe (%.2f m)" % head, head > 0.8 and head < 2.6)
+	m.queue_free()

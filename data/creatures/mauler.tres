@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_ml")
+model_height = 1.8
 stalk_speed = 2.2
 charge_speed = 5.3
 retreat_speed = 4.4

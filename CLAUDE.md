@@ -1074,6 +1074,18 @@
 - Vorschau: creature_preview `--what=creature --pose=up|lineup` (lineup = aufrecht, Schritt, allen Vieren, Hocke, Schlag).
   Prüfung `RegressTest._t_creature_glb_0712`.
 
+## Zerfleischer mit echtem Modell (Christian 08.12.2026)
+- Christians neues KI-Modell `assets/models/mauler/mauler.glb` ersetzt den gebauten Zerfleischer (Verhalten unverändert).
+  Original 190 000 Dreiecke → mit `tools/decimate_skinned.py QUELLE ZIEL 40000` auf 40 000 reduziert (Knochen-Gewichte vom nächsten
+  Originalpunkt; schreibt das GLB selbst, weil pygltflib.save die Puffer umpackt). Mixamo-Skelett mit Schwanz, Rückenstacheln.
+- Anders als die Kreatur nutzt der Zerfleischer die 25 Bewegungen aus der Datei (`Mauler._animate` → `_play(clip, blend, speed)`):
+  STALK/PROWL stehend „Crouch Idle“, langsam „Crouch Forward“, sonst „Walk“/„Sprint“ (Tempo über `CLIP_SPEED`), WARN „Idle Shield“,
+  STRIKE „Overhand Throw“ (×2,4), RETREAT „Walk Backward“. Schleifen-Clips (`LOOPS`) werden beim Laden auf Wiederholen gestellt;
+  `_enter` startet den Clip neu. Kein Kiefer mehr (das Modell hat keinen Kieferknochen).
+- Größe MaulerConfig `model_height` (Kopfhöhe in Grundhaltung, 1,8 m; Datei 0,592). Haut weiter `mauler_skin` (Kachel 0,75 m / Maßstab,
+  weil das Muster am Modell liegt). Vorschau creature_preview `--pose=lineup` (Zerfleischer in fünf Zuständen) bzw. `--pose=warn|charge|stalk`.
+  Prüfung `RegressTest._t_mauler_glb_0812`.
+
 - Engine: Godot 4.7.2 (Forward+), Physik: Jolt.
 - Die Welt wird per GDScript gebaut (`scripts/world/*`), damit alles als Text im Repo liegt
   und ohne Editor geändert werden kann. `BuildKit` liefert Kisten, Wände mit Öffnungen,

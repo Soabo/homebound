@@ -110,6 +110,30 @@ func _run() -> void:
 		get_viewport().get_texture().get_image().save_png(out)
 		get_tree().quit()
 		return
+	if pose == "lineup":
+		# Zerfleischer in fünf Zuständen nebeneinander (Bewegungen aus der Modelldatei)
+		var list := [["stalk", Mauler.State.STALK, 0.0], ["stalk", Mauler.State.STALK, 2.2], ["warn", Mauler.State.WARN, 0.0],
+				["charge", Mauler.State.CHARGE, 5.3], ["strike", Mauler.State.STRIKE, 0.0]]
+		for i in list.size():
+			var mm := Mauler.new()
+			world.add_child(mm)
+			mm.set_process(false)
+			mm.position.x = (i - 2) * 2.2
+			mm.rotation_degrees.y = angle
+			mm.state = list[i][1]
+			mm._speed_now = list[i][2]
+			mm._animate(0.0)
+			if mm._anim:
+				mm._anim.advance(0.5)
+		var cml := Camera3D.new()
+		world.add_child(cml)
+		cml.position = Vector3(0, 2.2, dist)
+		cml.look_at(Vector3(0, 0.9, 0))
+		for i in 12:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out)
+		get_tree().quit()
+		return
 	var m := Mauler.new()
 	world.add_child(m)
 	m.set_process(false)
