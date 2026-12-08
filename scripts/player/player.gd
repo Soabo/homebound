@@ -589,6 +589,7 @@ var _mind_shown: float = -1.0
 
 
 func mind_gaze() -> void:
+	Bestiary.note("creature_mind")
 	_gazed = true
 
 

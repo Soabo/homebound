@@ -19,6 +19,7 @@ var _current: String = ""
 var _flicker: float = 0.0
 var _screen_bg: ColorRect
 var _tab: String = "inbox"
+var _beast: String = ""       ## gewählter Steckbrief
 var _tabs: Dictionary = {}       ## Reiter-ID -> Button
 var _title: Label
 var _split: HBoxContainer
@@ -81,11 +82,11 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	v.add_child(tabs)
-	for t: Array in [["tasks", "Aufgaben"], ["inbox", "Posteingang"], ["archive", "Archiv"], ["tree", "Forschungsbaum"], ["notes", "Notizen"], ["journal", "Tagebuch"]]:
+	for t: Array in [["tasks", "Aufgaben"], ["inbox", "Posteingang"], ["archive", "Archiv"], ["bestiary", "Steckbriefe"], ["tree", "Forschungsbaum"], ["notes", "Notizen"], ["journal", "Tagebuch"]]:
 		var tb := Button.new()
 		tb.text = t[1]
 		tb.toggle_mode = true
-		tb.custom_minimum_size = Vector2(150, 36)
+		tb.custom_minimum_size = Vector2(138, 36)
 		tb.add_theme_font_size_override("font_size", 16)
 		tb.pressed.connect(_set_tab.bind(t[0]))
 		tabs.add_child(tb)
@@ -204,6 +205,8 @@ func _refresh() -> void:
 			if _couch.is_unread(m):
 				unread_count += 1
 	(_tabs["inbox"] as Button).text = "Posteingang" + ("  ● %d neu" % unread_count if unread_count > 0 and _tab != "inbox" else "")
+	var bn := Bestiary.unread_count()
+	(_tabs["bestiary"] as Button).text = "Steckbriefe" + ("  ● %d" % bn if bn > 0 and _tab != "bestiary" else "")
 	var tk := _tabs["tasks"] as Button
 	tk.text = "Aufgaben" + ("  ● %d neu" % Tasks.unseen if Tasks.unseen > 0 and _tab != "tasks" else "")
 	_split.visible = _tab == "inbox"
@@ -231,6 +234,12 @@ func _refresh() -> void:
 			_hint.text = "Ergebnisse kommen vom Analysegerät in der Werkstatt.     [E] Tablet weglegen und aufstehen"
 			ResearchMenu.fill_archive(_wide)
 			Research.mark_tablet_seen.call_deferred()
+		elif _tab == "bestiary":
+			_title.text = "Steckbriefe"
+			_hint.text = "Was du über die Wesen weißt. Neues kommt durch Begegnungen, Fotos und Forschung.     [E] Tablet weglegen und aufstehen"
+			_beast = BestiaryView.fill(_wide, _beast, func(id: String) -> void:
+				_beast = id
+				_refresh())
 		elif _tab == "journal":
 			_title.text = "Tagebuch"
 			_hint.text = "Was an welchem Tag passiert ist – neueste Tage oben.     [E] Tablet weglegen und aufstehen"

@@ -127,10 +127,23 @@ func _check_steps(announce: bool) -> void:
 			# Nach der Mastreparatur hilft Ilse über Funk – auf Bairisch („hint_ilse“), sonst der eigene Gedanke
 			if Tasks.flags.has("mast_repaired") and s.has("hint_ilse"):
 				_say("Ilse über Funk: »" + String(s["hint_ilse"]) + "«", 0.0)
+				Voice.say("ilse_" + id, "radio")
 			else:
 				_say(String(s.get("hint", "")), 0.0)
 	if dirty:
 		steps_changed.emit()
+
+
+## Erster Funkkontakt mit Ilse nach der Mastreparatur (story.json „ilse_contact“): Zeile für Zeile, mit Stimme, falls vertont.
+func ilse_contact() -> void:
+	var c: Dictionary = data().get("ilse_contact", {})
+	await get_tree().create_timer(float(c.get("delay", 4.0))).timeout
+	for l: Dictionary in c.get("lines", []):
+		var t := String(l.get("text", ""))
+		var len := Voice.say(String(l.get("voice", "")), "radio")
+		var wait := maxf(len + 0.6, clampf(t.length() / 14.0, 4.0, 9.0))
+		_say("Funk: »" + t + "«", wait)
+		await get_tree().create_timer(wait).timeout
 
 
 ## Gedanke am Bildschirmrand – lange Texte bleiben länger stehen.

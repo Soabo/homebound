@@ -1,0 +1,144 @@
+extends Node
+## Steckbriefe der Wesen (Christian 08.12.): Autoload „Bestiary“. Inhalte data/creatures/bestiary.json.
+## Ein Eintrag erscheint, sobald man dem Wesen begegnet ist (seen); einzelne Erkenntnisse (facts) kommen durch
+## Begegnungen, Forschung und Fotos dazu. Gelesene Erkenntnisse merkt sich Tasks.flags („bk_<id>_<n>“, ohne Signal).
+
+signal changed
+
+const DATA_PATH := "res://data/creatures/bestiary.json"
+const IMAGE_DIR := "res://assets/bestiary/"
+
+var _data: Dictionary = {}
+var _known: int = -1          ## Zahl freigeschalteter Dinge beim letzten Prüfen
+var _pending: bool = false
+
+
+func _ready() -> void:
+	_data = _load()
+	EventBus.flag_set.connect(func(_f: String) -> void: _queue_check())
+	Research.changed.connect(_queue_check)
+	Tasks.changed.connect(_queue_check)
+
+
+func _load() -> Dictionary:
+	var f := FileAccess.open(DATA_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var d = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+
+func entries() -> Array:
+	return _data.get("entries", [])
+
+
+func entry(id: String) -> Dictionary:
+	for e: Dictionary in entries():
+		if e["id"] == id:
+			return e
+	return {}
+
+
+## Merker setzen, aber nur einmal (für Dinge, die jedes Bild passieren können).
+func note(flag: String) -> void:
+	if not Tasks.flags.has(flag):
+		Tasks.flag(flag)
+
+
+func is_seen(e: Dictionary) -> bool:
+	return Tasks.check_all(e.get("seen", []))
+
+
+func has_photo(e: Dictionary) -> bool:
+	return Tasks.flags.has("photo_" + String(e["id"]))
+
+
+## Freigeschaltete Erkenntnisse eines Eintrags (Indizes in facts).
+func known_facts(e: Dictionary) -> Array:
+	var out := []
+	if not is_seen(e):
+		return out
+	var facts: Array = e.get("facts", [])
+	for i in facts.size():
+		if Tasks.check_all((facts[i] as Dictionary).get("when", [])):
+			out.append(i)
+	return out
+
+
+func image(e: Dictionary) -> Texture2D:
+	var file := IMAGE_DIR + String(e.get("image", e["id"])) + (".jpg" if is_seen(e) else "_unknown.jpg")
+	return load(file) as Texture2D if ResourceLoader.exists(file) else null
+
+
+## Noch nicht gelesene Erkenntnisse (für „● neu“ am Reiter).
+func unread_count() -> int:
+	var n := 0
+	for e: Dictionary in entries():
+		if is_seen(e) and not Tasks.flags.has("bk_%s_seen" % e["id"]):
+			n += 1
+		for i: int in known_facts(e):
+			if not Tasks.flags.has("bk_%s_%d" % [e["id"], i]):
+				n += 1
+		if has_photo(e) and not Tasks.flags.has("bk_%s_photo" % e["id"]):
+			n += 1
+	return n
+
+
+## Eintrag als gelesen merken (ohne Tasks.changed auszulösen).
+func mark_read(e: Dictionary) -> void:
+	if not is_seen(e):
+		return
+	var day := TimeManager.day if "day" in TimeManager else 0
+	Tasks.flags["bk_%s_seen" % e["id"]] = day
+	for i: int in known_facts(e):
+		Tasks.flags["bk_%s_%d" % [e["id"], i]] = day
+	if has_photo(e):
+		Tasks.flags["bk_%s_photo" % e["id"]] = day
+
+
+func progress(e: Dictionary) -> String:
+	return "%d / %d" % [known_facts(e).size(), (e.get("facts", []) as Array).size()]
+
+
+func _count() -> int:
+	var n := 0
+	for e: Dictionary in entries():
+		if is_seen(e):
+			n += 1 + known_facts(e).size() + (1 if has_photo(e) else 0)
+	return n
+
+
+func _queue_check() -> void:
+	if _pending:
+		return
+	_pending = true
+	_check.call_deferred()
+
+
+## Neue Erkenntnis? Dann ein stiller Eintrag auf der Uhr (ZULETZT) und „● neu“ auf dem Tablet.
+func _check() -> void:
+	_pending = false
+	var n := _count()
+	if _known >= 0 and n > _known:
+		EventBus.notify("Steckbrief ergänzt – auf dem Tablet nachlesen.", 3.0)
+	_known = n
+	changed.emit()
+
+
+## Schaut der Spieler gerade auf diesen Punkt (Blickkegel, freie Sicht, Fensterglas zählt nicht)?
+static func player_sees(node: Node3D, point: Vector3, max_dist: float = 40.0, cone_cos: float = 0.88) -> bool:
+	var p := node.get_tree().get_first_node_in_group("player") as Player
+	if p == null or not node.is_inside_tree():
+		return false
+	var cam := p.camera.global_transform
+	var to := point - cam.origin
+	var d := to.length()
+	if d > max_dist or d < 0.2 or (-cam.basis.z).dot(to / d) < cone_cos:
+		return false
+	var ex: Array = [p.get_rid()]
+	var n: Node = node
+	while n:
+		if n is CollisionObject3D:
+			ex.append((n as CollisionObject3D).get_rid())
+		n = n.get_parent()
+	return Stealth.line_clear(node.get_world_3d(), cam.origin, point - to / d * 0.4, ex)

@@ -55,6 +55,7 @@ var _crawl: bool = false           ## gerade gebückt auf allen Vieren
 const CLIP_SNEAK_SPEED := 0.58   ## m/s je Abspieltempo 1 (gemessen am 1,40-m-Modell, Fuß rutscht dann nicht)
 const CLIP_WALK_SPEED := 0.59
 const CLIP_RUN_SPEED := 1.0
+var _seen_check: float = 0.0
 var _strike_until: int = 0         ## bis wann der Schlagarm am Gerüst hängt (ms)
 var _crawl_blend: float = 0.0      ## 0 = aufrecht, 1 = auf allen Vieren (weicher Übergang)
 var _posture_timer: float = 3.0
@@ -133,6 +134,11 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	_attack_cooldown -= delta
 	_update_posture(delta)
+	_seen_check -= delta
+	if _seen_check <= 0.0:
+		_seen_check = 0.4
+		if Bestiary.player_sees(self, global_position + Vector3(0, body_height(1.7), 0), 45.0):
+			Bestiary.note("creature_seen")
 	var moving := false if is_instance_valid(_breaking) else _follow_path(delta)
 	_animate(delta, moving)
 	_sounds(delta, moving)
@@ -581,6 +587,7 @@ func _update_light(delta: float) -> void:
 		# Aus nächster Nähe geblendet: weicht zurück (Licht gezielt einsetzen, GDD 2.4)
 		_lit_time = 0.0
 		CreatureSounds.play(get_parent(), "recoil", global_position + Vector3(0, 1.8, 0), 3.0)
+		Bestiary.note("creature_repelled")
 		state = State.RECOIL
 		_timer = _rng.randf_range(12.0, 22.0)
 		var away := (global_position - _player.global_position)
@@ -724,6 +731,7 @@ func on_strobe(source: Vector3) -> void:
 ## (Töten kann man sie damit nicht.) strength 0..1 – die Axt wirkt länger als die Faust.
 ## damage: "blunt" (Faust), "chop" (Axt, Hieb), "stab" (Blechschere, Stich)
 func on_melee_hit(strength: float, from: Vector3, damage: String = "blunt") -> void:
+	Bestiary.note("creature_hit")
 	if state == State.LEAVE:
 		return
 	CreatureSounds.play(get_parent(), "pain", global_position + Vector3(0, 1.8, 0), 2.0, _rng.randf_range(0.95, 1.1))
@@ -964,3 +972,20 @@ func _sounds(delta: float, moving: bool) -> void:
 		_voice = CreatureSounds.play_phrase(self, kind, global_position + Vector3(0, 1.8, 0), vol, dur)
 		# Pausen dazwischen – Stille macht es unheimlicher
 		_breath_timer = dur + _rng.randf_range(2.0, 7.0)
+
+
+## Kamerablitz (PhotoCamera): blendet wie die LED aus nächster Nähe – sie weicht zurück; wer nur beobachtet, verschwindet.
+func on_camera_flash(from: Vector3) -> void:
+	if state in [State.LEAVE, State.RECOIL]:
+		return
+	if state in [State.REACH, State.CHASE, State.HIT_ENTRY, State.INVESTIGATE, State.SUSPECT]:
+		Bestiary.note("creature_repelled")
+		CreatureSounds.play(get_parent(), "recoil", global_position + Vector3(0, 1.8, 0), 3.0)
+		state = State.RECOIL
+		_timer = _rng.randf_range(10.0, 18.0)
+		var away := global_position - from
+		away.y = 0
+		_go([_ground(global_position + away.normalized() * 14.0)], cfg.chase_speed)
+	elif mode == "observe":
+		SoundBank.play_at(get_parent(), "twig", global_position, 0.0)
+		leave()

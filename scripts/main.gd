@@ -7,6 +7,7 @@ const WORLD_LIMIT := 1100.0
 
 
 func _ready() -> void:
+	Music.set_override("")   # im Spiel wählt der Musik-Regisseur selbst
 	add_child(DayNightEnvironment.new())
 	add_child(Terrain.new())
 	add_child(Forest.new())

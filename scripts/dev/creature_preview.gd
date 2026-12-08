@@ -39,6 +39,29 @@ func _run() -> void:
 	fm.albedo_color = Color(0.3, 0.38, 0.25)
 	floor.material_override = fm
 	world.add_child(floor)
+	if "--what=manipulator" in OS.get_cmdline_user_args():
+		# Manipulator vor schwarzem Grund (Steckbrief-Bild): nur sein schwaches Leuchten
+		e.background_color = Color(0, 0, 0)
+		e.ambient_light_energy = 0.05
+		sun.light_energy = 0.15
+		floor.visible = false
+		var mp := Manipulator.new()
+		world.add_child(mp)
+		mp.set_process(false)
+		mp.global_position = Vector3.ZERO
+		mp.rotation_degrees.y = angle
+		mp._model.visible = true
+		mp._eye.emission_energy_multiplier = 3.0
+		var cmp := Camera3D.new()
+		world.add_child(cmp)
+		cmp.position = Vector3(0, 1.55, 6.2)
+		cmp.look_at(Vector3(0, 1.5, 0))
+		cmp.fov = 34
+		for i in 12:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out)
+		get_tree().quit()
+		return
 	var cl := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--changeling="): cl = a.get_slice("=", 1)

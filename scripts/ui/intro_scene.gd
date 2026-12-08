@@ -50,6 +50,7 @@ var _flash_t := 6.0
 
 
 func _ready() -> void:
+	Music.set_override("")   # Büro/Telefon ohne Musik, erst der Nachspann
 	data = DataDB.load_json("res://data/story/intro.json")
 	_build_room()
 	_build_ui()
@@ -533,6 +534,7 @@ func _pick(i: int) -> void:
 # --- Nachspann: Zeilen auf Schwarz -------------------------------------------------------
 
 func _epilogue() -> void:
+	Music.set_override("intro")
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 2.0)
 	tw.tween_callback(func() -> void:

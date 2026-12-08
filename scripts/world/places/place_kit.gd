@@ -121,7 +121,7 @@ static func loot(root: Node3D, n: String, item: String, amount: int, pos: Vector
 	match look:
 		"crate": size = Vector3(0.7, 0.5, 0.5)
 		"cans", "jars", "bottles", "candles": size = Vector3(0.45, 0.3, 0.3)
-		"card", "paper": size = Vector3(0.3, 0.15, 0.3)
+		"card", "paper", "aa": size = Vector3(0.3, 0.15, 0.3)
 		"logs": size = Vector3(1.4, 0.7, 1.0)
 		"parts": size = Vector3(1.0, 0.5, 0.8)
 		"canister": size = Vector3(0.4, 0.5, 0.25)
@@ -174,6 +174,14 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 			for i in clampi(amount, 1, 6):
 				var v: Node3D = piece.call()
 				BuildKit.cylinder(v, 0.02, 0.18, Vector3(-0.12 + (i % 3) * 0.12, 0.09, (i / 3) * 0.1), BuildKit.color_mat(Color(0.95, 0.92, 0.82)), false, Vector3.ZERO, -1.0, 8)
+		"aa":
+			# Blisterpackung Mignon-Batterien
+			for i in clampi(amount, 1, 3):
+				var v: Node3D = piece.call()
+				var ox := -0.05 + i * 0.05
+				BuildKit.box(v, Vector3(0.045, 0.004, 0.07), Vector3(ox, 0.002, 0), BuildKit.color_mat(Color(0.85, 0.15, 0.1), 0.6), false)
+				for k in 4:
+					BuildKit.cylinder(v, 0.007, 0.05, Vector3(ox - 0.015 + k * 0.01, 0.011, 0), BuildKit.color_mat(Color(0.12, 0.12, 0.12), 0.4, 0.4), false, Vector3(90, 0, 0), -1.0, 8)
 		"case":
 			var v: Node3D = piece.call()
 			BuildKit.box(v, Vector3(0.48, 0.16, 0.34), Vector3(0, 0.08, 0), mat("steel_dark"), false)

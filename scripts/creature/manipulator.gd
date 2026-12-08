@@ -120,10 +120,13 @@ func _update_visibility() -> void:
 	# "gesehen" (für den Ortswechsel): angeleuchtet, nah oder man schaut gerade in seine Richtung
 	_seen = lit or d < cfg.visible_distance or (d < cfg.glow_distance and (-cam.basis.z).dot(to.normalized()) > 0.75)
 	_model.visible = lit or d < cfg.glow_distance
+	if _seen and _model.visible and (-cam.basis.z).dot(to.normalized()) > 0.85:
+		Bestiary.note("manipulator_seen")
 	_eye.emission_energy_multiplier = 2.5 if lit else 1.0
 
 
 func _lure() -> void:
+	Bestiary.note("manipulator_heard")
 	var at := global_position + Vector3(0, 1.5, 0)
 	var scene := get_parent()
 	var lures := cfg.lures

@@ -44,6 +44,7 @@ static func build(parent: Node, model: String) -> Node3D:
 		"meat_cooked": _meat(n, true)
 		"alien_fruit": _alien_fruit(n)
 		"dictaphone": _dictaphone(n)
+		"digicam", "camera": _digicam(n)
 		"watering_can": _watering_can(n)
 		"hammer": _hammer(n)
 		_: n.set_meta("grip", 0.0)
@@ -638,6 +639,58 @@ static func _dictaphone(n: Node3D) -> void:
 	n.set_meta("tilt", Vector3(-14, 16, 0))
 	n.set_meta("base", Vector3(0, -h * 0.5, 0))
 	n.set_meta("lie", 0.012)
+
+
+# --- Alte Digitalkamera (Christian 08.12.: „wie vor etwa 20 Jahren“) -----------
+## Kompakte silberne Kamera: Objektiv vorn (-z), Blitzfenster oben links, Display hinten (+z, zum Spieler).
+## Gehalten an der rechten Seite (Ursprung = Griff), Meta parts: screen (Display-Material), flash (Blitzfenster).
+static func _digicam(n: Node3D) -> void:
+	var silver := BuildKit.color_mat(Color(0.7, 0.71, 0.74), 0.3, 0.7)
+	var dark := BuildKit.color_mat(Color(0.1, 0.1, 0.11), 0.5, 0.2)
+	var glass := BuildKit.color_mat(Color(0.02, 0.03, 0.05), 0.05, 0.4)
+	var w := 0.096
+	var h := 0.06
+	var t := 0.026
+	var cx := -w * 0.5 + 0.012      # Mitte der Kamera liegt links vom Griff
+	BuildKit.box(n, Vector3(w, h, t), Vector3(cx, 0, 0), silver, false)
+	# Griffwulst rechts vorn
+	BuildKit.box(n, Vector3(0.016, h * 0.92, 0.008), Vector3(cx + w * 0.5 - 0.009, 0, -t * 0.5 - 0.003), dark, false)
+	# Objektiv: Ring, Tubus, Glas
+	var lx := cx - 0.008
+	BuildKit.cylinder(n, 0.019, 0.006, Vector3(lx, -0.002, -t * 0.5 - 0.003), silver, false, Vector3(90, 0, 0), -1.0, 18)
+	BuildKit.cylinder(n, 0.015, 0.012, Vector3(lx, -0.002, -t * 0.5 - 0.01), dark, false, Vector3(90, 0, 0), -1.0, 18)
+	BuildKit.cylinder(n, 0.011, 0.002, Vector3(lx, -0.002, -t * 0.5 - 0.0165), glass, false, Vector3(90, 0, 0), -1.0, 16)
+	# Blitzfenster und Sucher
+	var flash := BuildKit.emissive_mat(Color(0.95, 0.97, 1.0), 0.0)
+	flash.albedo_color = Color(0.85, 0.86, 0.88)
+	BuildKit.box(n, Vector3(0.022, 0.009, 0.002), Vector3(cx - w * 0.5 + 0.017, h * 0.5 - 0.009, -t * 0.5 - 0.001), flash, false)
+	BuildKit.box(n, Vector3(0.008, 0.006, 0.002), Vector3(cx + 0.02, h * 0.5 - 0.009, -t * 0.5 - 0.001), glass, false)
+	# Auslöser und Ein-Knopf oben
+	BuildKit.cylinder(n, 0.005, 0.004, Vector3(cx + w * 0.5 - 0.016, h * 0.5 + 0.002, 0), silver, false, Vector3.ZERO, -1.0, 10)
+	BuildKit.box(n, Vector3(0.008, 0.002, 0.004), Vector3(cx + w * 0.5 - 0.034, h * 0.5 + 0.001, 0), dark, false)
+	# Display hinten und Tasten daneben
+	var screen := StandardMaterial3D.new()
+	screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	screen.albedo_color = Color(0.12, 0.16, 0.22)
+	BuildKit.box(n, Vector3(0.052, 0.04, 0.002), Vector3(cx - 0.014, 0.0, t * 0.5 + 0.001), dark, false)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.048, 0.036)
+	q.mesh = qm
+	q.material_override = screen
+	q.position = Vector3(cx - 0.014, 0.0, t * 0.5 + 0.0024)
+	n.add_child(q)
+	for k in 4:
+		BuildKit.cylinder(n, 0.0028, 0.002, Vector3(cx + 0.026, 0.014 - k * 0.009, t * 0.5 + 0.001), dark, false, Vector3(90, 0, 0), -1.0, 8)
+	# Handschlaufe
+	HandKit.tube(n, HandKit.arc(Vector3(cx + w * 0.5 + 0.004, -h * 0.5 - 0.012, 0), 0.01, 0, 360, 8, Vector3.RIGHT, Vector3.UP, 0.02), 0.0012, dark, 4, Vector3(0, 0, 1))
+	n.set_meta("parts", {"screen": screen, "flash": flash})
+	n.set_meta("grip", 0.016)
+	n.set_meta("tight", 0.7)
+	n.set_meta("up", 0.0)
+	n.set_meta("tilt", Vector3(0, 0, 0))
+	n.set_meta("base", Vector3(0, -h * 0.5, 0))
+	n.set_meta("lie", 0.013)
 
 
 # --- Gießkanne ---------------------------------------------------------------

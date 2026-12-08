@@ -30,6 +30,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().paused = false
+	Music.set_override("menu")
 	_build_background()
 	_build_buttons()
 	_build_panel()

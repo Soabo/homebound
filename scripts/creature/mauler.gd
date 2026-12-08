@@ -286,6 +286,7 @@ func _process(delta: float) -> void:
 				if dist <= cfg.strike_range + 0.5 and reachable:
 					hits += 1
 					_player.take_damage(cfg.hit_damage, global_position, "mauler")
+					Bestiary.note("mauler_hit")
 					EventBus.screen_shake.emit(0.35)
 					_voice("mauler_snarl", "shriek", 1.5, -2.0, 1.15, 40.0)
 				elif not SoundBank.has_recording("mauler_swipe"):
@@ -344,6 +345,8 @@ func _process(delta: float) -> void:
 
 
 func _enter(s: State) -> void:
+	if s == State.PROWL:
+		Bestiary.note("mauler_prowled")
 	_clip = ""   # Clip neu starten (z. B. jeder Hieb von vorn)
 	state = s
 	_t = 0.0
@@ -591,3 +594,11 @@ func _animate(_delta: float) -> void:
 				_play("Walk", 0.3, clampf(v / CLIP_SPEED["Walk"], 0.6, 1.8))
 			else:
 				_play("Sprint", 0.2, clampf(v / CLIP_SPEED["Sprint"], 0.7, 1.6))
+
+
+## Kamerablitz (PhotoCamera): helles Licht – er flieht wie vor dem LED-Kegel (zählt als „Licht“, nicht als LED).
+func on_camera_flash(from: Vector3) -> void:
+	if state in [State.FLEE, State.LEAVE]:
+		return
+	Bestiary.note("mauler_repelled")
+	_flee("light", from)

@@ -1028,5 +1028,18 @@
     "stack": 1,
     "category": "Werkzeug",
     "signature": 0.05
+  },
+  "digicam": {
+    "name": "Alte Digitalkamera",
+    "weight": 0.25,
+    "stack": 1,
+    "category": "Werkzeug",
+    "hand": "camera"
+  },
+  "aa_batteries": {
+    "name": "Mignon-Batterien (AA)",
+    "weight": 0.1,
+    "stack": 8,
+    "category": "Ressource"
   }
 }

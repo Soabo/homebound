@@ -13,6 +13,7 @@ var _bg: ColorRect
 var _text: Label
 var _title: Label
 var _lines: Array = []
+var _voices: Dictionary = {}
 var _credits: Array = []
 var _t: float = 0.0
 var _stage: String = "fade"   ## fade | lines | gift | title | credits | done
@@ -32,6 +33,7 @@ func _ready() -> void:
 	var data: Dictionary = Story.endings_data()
 	var e: Dictionary = data.get("endings", {}).get(ending_id, {})
 	_lines = (e.get("lines", []) as Array).duplicate()
+	_voices = e.get("voices", {})
 	if bool(e.get("gift", false)):
 		_lines.append("Darin: eine Zeichnung. Wir vier vor der Hütte, die Sonne mit Gesicht. Darunter, in Lenas Schrift: »Für Papa, damit du nicht allein bist.«")
 	_credits = (data.get("credits", []) as Array).duplicate()
@@ -117,6 +119,7 @@ func _process(delta: float) -> void:
 			_title.modulate.a = clampf(minf(_t / 1.2, (5.0 - _t) / 1.0), 0.0, 1.0)
 			if _t >= 5.0:
 				_stage = "credits"
+				Music.set_override("credits")
 				_t = 0.0
 				_index = 0
 				_line_t = 0.0
@@ -132,6 +135,10 @@ func _process(delta: float) -> void:
 
 func _show_line() -> void:
 	_text.text = String(_lines[_index]) if _index < _lines.size() else ""
+	# vertonte Zeilen (endings.json „voices“: Zeilennummer -> Sprachdatei)
+	var v: Dictionary = _voices
+	if v.has(str(_index)):
+		Voice.say(String(v[str(_index)]), "radio")
 
 
 static func _kind_text(kind: String) -> String:
@@ -143,6 +150,7 @@ static func _kind_text(kind: String) -> String:
 
 func _finish() -> void:
 	finished = true
+	Music.set_override("")
 	if _audio:
 		_audio.stop()
 	get_tree().paused = false

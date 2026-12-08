@@ -32,6 +32,7 @@ const REST := {
 	"food": {"pos": Vector3(0.24, -0.225, -0.4), "rot": Vector3(6, 14, 0), "wrist": Vector3(0, 0, -90)},
 	"water": {"pos": Vector3(0.24, -0.225, -0.4), "rot": Vector3(6, 14, 0), "wrist": Vector3(0, 0, -90)},
 	"dictaphone": {"pos": Vector3(0.22, -0.225, -0.38), "rot": Vector3(10, 16, 0), "wrist": Vector3(0, 0, -90)},
+	"camera": {"pos": Vector3(0.18, -0.19, -0.35), "rot": Vector3(6, 10, 0), "wrist": Vector3(0, 0, -90)},
 	"watering_can": {"pos": Vector3(0.275, -0.2, -0.4), "rot": Vector3(5, 10, 0), "wrist": Vector3(0, 0, -90)},
 }
 ## Dauer der Benutzen-Animationen in Sekunden
@@ -500,6 +501,8 @@ func toggle_screen_mode() -> void:
 
 ## true, solange mit dem Werkzeug gearbeitet wird (Holz hacken): das Werkzeug bleibt in der Hand.
 var working: bool = false
+var _cam_shot: float = -1.0           ## Zeit seit dem Auslösen (-1 = ruhig)
+var _cam_shown: Image                  ## Foto, das gerade auf dem Kamera-Display liegt
 
 
 ## Diktiergerät: Linksklick halten = aufnehmen. Ruft der Manipulator währenddessen in Hörweite, oder läuft
@@ -631,6 +634,11 @@ func _primary() -> void:
 		"food":
 			_start_action("eat", EAT_TIME)
 			_cooldown = EAT_TIME + 0.1
+		"camera":
+			# Alte Digitalkamera: Foto mit Blitz (PhotoCamera)
+			if PhotoCamera.ready_to_shoot():
+				_cam_shot = 0.0
+				PhotoCamera.shoot(player, self)
 		"watering_can":
 			# Linksklick gießt. Über einem Beet muss man kurz draufhalten (water_pour_seconds), dann ist es gegossen.
 			start_pour()
@@ -1014,6 +1022,16 @@ func _pose_right(delta: float) -> void:
 			press["t"][4] = float(press["t"][4]) + 22.0
 			finger = HandRig.mix(_r_pose, press, r)
 		_animate_dictaphone(delta)
+	# Kamera: zum Auslösen kurz vors Auge heben
+	if _right_kind == "camera":
+		if _cam_shot >= 0.0:
+			_cam_shot += delta
+			var up := _bell(clampf(_cam_shot / 0.7, 0.0, 1.0), 0.0, 0.15, 0.45, 1.0)
+			pos = pos.lerp(Vector3(0.1, -0.13, -0.3), up)
+			rot = rot.lerp(Vector3(2, 4, 0), up)
+			if _cam_shot > 0.7:
+				_cam_shot = -1.0
+		_animate_camera()
 	if _action != "":
 		_action_t += delta
 		var p := clampf(_action_t / _action_len, 0.0, 1.0)
@@ -1150,6 +1168,24 @@ func _use_equipped() -> void:
 
 
 ## Diktiergerät: Spulen drehen sich, die rote Leuchte blinkt, die Taste ist gedrückt.
+## Kamera: Blitzfenster leuchtet beim Auslösen auf, das Display zeigt das letzte Foto.
+func _animate_camera() -> void:
+	if _r_item == null:
+		return
+	var parts: Dictionary = _r_item.get_meta("parts", {})
+	if parts.has("flash"):
+		(parts["flash"] as StandardMaterial3D).emission_energy_multiplier = 9.0 if _cam_shot >= 0.0 and _cam_shot < 0.12 else 0.0
+	if parts.has("screen") and PhotoCamera.last_image != _cam_shown:
+		_cam_shown = PhotoCamera.last_image
+		var sm := parts["screen"] as StandardMaterial3D
+		sm.albedo_texture = ImageTexture.create_from_image(_cam_shown) if _cam_shown else null
+		sm.albedo_color = Color(0.85, 0.85, 0.85) if _cam_shown else Color(0.12, 0.16, 0.22)
+	elif parts.has("screen") and _cam_shown != null and (parts["screen"] as StandardMaterial3D).albedo_texture == null:
+		var sm2 := parts["screen"] as StandardMaterial3D
+		sm2.albedo_texture = ImageTexture.create_from_image(_cam_shown)
+		sm2.albedo_color = Color(0.85, 0.85, 0.85)
+
+
 func _animate_dictaphone(delta: float) -> void:
 	if _r_item == null:
 		return

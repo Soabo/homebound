@@ -1,0 +1,56 @@
+{
+ "_info": "Musik (Christian 08.12.: liefert er per KI). Datei assets/audio/music/<id>.ogg – fehlt sie, bleibt es still. Ebenen werden weich überblendet (fade). Stinger = kurze Schreckmusik bei fear_spike ab stinger_from. Lautstärke in dB.",
+ "fade": 3.0,
+ "stinger_from": 0.6,
+ "stinger_gap": 25.0,
+ "danger_fear": 0.55,
+ "chase_fear": 0.85,
+ "tracks": {
+  "menu": {
+   "db": -8.0,
+   "loop": true
+  },
+  "day": {
+   "db": -16.0,
+   "loop": true
+  },
+  "night": {
+   "db": -14.0,
+   "loop": true
+  },
+  "danger": {
+   "db": -10.0,
+   "loop": true
+  },
+  "chase": {
+   "db": -7.0,
+   "loop": true
+  },
+  "siege": {
+   "db": -9.0,
+   "loop": true
+  },
+  "underground": {
+   "db": -10.0,
+   "loop": true
+  },
+  "credits": {
+   "db": -8.0,
+   "loop": false
+  },
+  "intro": {
+   "db": -10.0,
+   "loop": false
+  }
+ },
+ "stingers": [
+  "stinger_1",
+  "stinger_2",
+  "stinger_3"
+ ],
+ "day_chance": 0.5,
+ "day_pause": [
+  90.0,
+  240.0
+ ]
+}

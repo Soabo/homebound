@@ -45,6 +45,7 @@ func _ready() -> void:
 
 
 func _reset() -> void:
+	PhotoCamera.set_state({})
 	beds.clear()
 	for i in BED_COUNT:
 		beds.append(_empty_bed())
@@ -401,7 +402,7 @@ func wild_store(key: String, amount: int, full: int) -> void:
 func get_state() -> Dictionary:
 	return {"beds": beds.duplicate(true), "can": can_water, "sick": sick_until, "gen": generator_condition,
 		"gasifier": gasifier, "adapter": cell_adapter, "spots": scrap_spots.duplicate(true), "next_spot": _next_spot_id,
-		"cameras": cameras.duplicate(true), "wild": wild.duplicate(true)}
+		"cameras": cameras.duplicate(true), "wild": wild.duplicate(true), "camera": PhotoCamera.get_state()}
 
 
 func set_state(s: Dictionary) -> void:
@@ -409,6 +410,7 @@ func set_state(s: Dictionary) -> void:
 		_reset()
 		changed.emit()
 		return
+	PhotoCamera.set_state(s.get("camera", {}))
 	beds = (s.get("beds", []) as Array).duplicate(true)
 	while beds.size() < BED_COUNT:
 		beds.append(_empty_bed())

@@ -407,6 +407,7 @@ func _t_more() -> void:
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
+	await _t_bestiary_camera_0812()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4362,3 +4363,81 @@ func _t_wishes_0812() -> void:
 		var chin2 := m._jaw_skel.get_bone_global_pose(m._jaw_idx).basis * Vector3.FORWARD
 		_ok("Zerfleischer: Kiefer dreht sich wirklich", chin.angle_to(chin2) > 0.4, "%.2f" % chin.angle_to(chin2))
 	m.queue_free()
+
+
+## Christian 08.12.: Steckbriefe der Gegner, alte Digitalkamera, Stimmen (Ilse/Wendt), Musik-Regisseur
+func _t_bestiary_camera_0812() -> void:
+	var p := _player()
+	# Steckbriefe: Daten und Bilder
+	var es: Array = Bestiary.entries()
+	_ok("Steckbriefe: 7 Gegner", es.size() == 7, str(es.size()))
+	var pics := true
+	var facts_ok := true
+	for e: Dictionary in es:
+		for suf in ["", "_unknown"]:
+			if not ResourceLoader.exists("res://assets/bestiary/%s%s.jpg" % [e.get("image", e["id"]), suf]):
+				pics = false
+		var kinds := {}
+		for f: Dictionary in e.get("facts", []):
+			kinds[f.get("kind", "")] = true
+		if not (kinds.has("help") and kinds.has("bad")):
+			facts_ok = false
+	_ok("Steckbriefe: Bild + Fragezeichen-Bild je Gegner", pics)
+	_ok("Steckbriefe: jeder hat „hilft“ und „hilft nicht“", facts_ok)
+	# Freischalten
+	var drone: Dictionary = Bestiary.entry("drone")
+	var had := Tasks.flags.has("drone_seen")
+	Tasks.flags.erase("drone_seen")
+	_ok("Steckbrief: Drohne vor der Sichtung unbekannt", not Bestiary.is_seen(drone) and Bestiary.known_facts(drone).is_empty())
+	Bestiary.note("drone_seen")
+	_ok("Steckbrief: Drohne nach der Sichtung bekannt", Bestiary.is_seen(drone) and not Bestiary.known_facts(drone).is_empty())
+	_ok("Steckbrief: Bild wechselt vom Fragezeichen zum Bild", Bestiary.image(drone) != null)
+	if not had:
+		Tasks.flags.erase("drone_seen")
+	_ok("Aufgaben-Bedingung „sent:“", Tasks.check("sent:gibt_es_nicht") == false)
+	# Tablet-Reiter
+	var box := VBoxContainer.new()
+	add_child(box)
+	BestiaryView.fill(box, "creature", func(_id: String) -> void: pass)
+	_ok("Tablet: Steckbrief-Ansicht baut sich auf", box.get_child_count() > 0)
+	box.queue_free()
+	# Kamera
+	var items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items/items.json"))
+	var flat := str(items)
+	_ok("Kamera + Batterien in items.json", flat.contains("digicam") and flat.contains("aa_batteries"))
+	_ok("Kamera liegt im Büro", _scene().find_child("OfficeCamera", true, false) != null)
+	var saved := PhotoCamera.get_state()
+	PhotoCamera.set_state({"charge": 3, "photos": []})
+	var cam := p.camera
+	var dummy := Node3D.new()
+	dummy.add_to_group("drone")
+	_scene().add_child(dummy)
+	dummy.global_position = cam.global_position + (-cam.global_transform.basis.z) * 3.0
+	PhotoCamera._shot_msec = -100000
+	var subj := PhotoCamera.shoot(p, p)
+	_ok("Kamera: Drohne auf dem Foto erkannt", subj.has("drone"), str(subj))
+	_ok("Kamera: Merker photo_drone", Tasks.flags.has("photo_drone"))
+	_ok("Kamera: Batterie zählt runter", PhotoCamera.shots_left() == 2, str(PhotoCamera.shots_left()))
+	for i in 6:
+		await get_tree().process_frame
+	PhotoCamera.charge = 0
+	PhotoCamera._shot_msec = -100000
+	var aa := Inventory.count("aa_batteries")
+	Inventory.add("aa_batteries", 1)
+	PhotoCamera.shoot(p, p)
+	_ok("Kamera: leere Batterien werden ersetzt", PhotoCamera.shots_left() == PhotoCamera.cfg().shots_per_battery - 1, str(PhotoCamera.shots_left()))
+	Inventory.remove("aa_batteries", maxi(0, Inventory.count("aa_batteries") - aa))
+	dummy.queue_free()
+	var st := PhotoCamera.get_state()
+	_ok("Kamera im Spielstand", st.has("charge") and st.has("photos"))
+	PhotoCamera.set_state(saved)
+	for i in 4:
+		await get_tree().process_frame
+	# Stimmen + Musik: fehlende Dateien = still, keine Fehler
+	_ok("Stimme ohne Datei bleibt stumm", Voice.say("gibt_es_nicht") == 0.0)
+	var sd: Dictionary = Story.data()
+	_ok("Ilses erster Funkkontakt hat 3 Zeilen", (sd.get("ilse_contact", {}).get("lines", []) as Array).size() == 3)
+	_ok("Musik-Regisseur: Nacht/Tag/Gefahr wählbar", Music.choose() in ["", "day", "night", "danger", "chase", "siege", "underground"], Music.choose())
+	Music.set_override("menu")
+	_ok("Musik-Regisseur: Vorgabe gewinnt", Music.choose() == "menu")
+	Music.set_override("")

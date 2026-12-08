@@ -628,7 +628,16 @@ static func fill_notes(list: VBoxContainer) -> void:
 		return
 	for nid: String in Research.notes:
 		var n: Dictionary = Research.data().get("notes", {}).get(nid, {})
-		list.add_child(_text(String(n.get("name", nid)), 21, Color(0.95, 0.88, 0.7)))
+		var head := HBoxContainer.new()
+		var nl := _text(String(n.get("name", nid)), 21, Color(0.95, 0.88, 0.7))
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(nl)
+		# vertonte Notiz (Wendt, Ilse): ▶ spielt sie noch einmal ab
+		if Voice.has("note_" + nid):
+			var pb := _button("▶ Anhören")
+			pb.pressed.connect(func() -> void: Voice.say("note_" + nid, "radio" if nid == "hoehle_funkgeraet" else "note"))
+			head.add_child(pb)
+		list.add_child(head)
 		list.add_child(_text(String(n.get("text", "")), 17, Color(0.85, 0.82, 0.72)))
 
 

@@ -136,6 +136,8 @@ func check(c: String) -> bool:
 		return Research.links_done.has(c.substr(5))
 	if c.begins_with("note:"):
 		return Research.notes.has(c.substr(5))
+	if c.begins_with("sent:"):
+		return Research.sent.has(c.substr(5))
 	if c.begins_with("step:"):
 		return Story.steps_done.has(c.substr(5))
 	if c == "ws:structure_off":

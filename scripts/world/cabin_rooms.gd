@@ -199,6 +199,20 @@ func _office_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 	station.chair_feet = Vector3(2.6, y, iz0 + 1.0)
 	station.face_dir = Vector3(0, 0, -1)
 	c.add_child(station)
+	# Stefanies alte Digitalkamera und ein Päckchen Mignon-Batterien (Christian 08.12.)
+	var camp := ItemPickup.new()
+	camp.name = "OfficeCamera"
+	camp.item_id = "digicam"
+	camp.amount = 1
+	camp.per_take = 1
+	camp.collider_size = Vector3(0.18, 0.1, 0.14)
+	camp.collider_offset = Vector3(2.15, y + 0.81, iz0 + 0.56)
+	c.add_child(camp)
+	var cv := Node3D.new()
+	camp.add_child(cv)
+	HandItems.place(cv, "digicam", Vector3(2.15, y + 0.762, iz0 + 0.56), 18.0, true)
+	camp.visuals.append(cv)
+	PlaceKit.loot(c, "OfficeBatteries", "aa_batteries", 1, Vector3(2.92, y + 0.762, iz0 + 0.55), "aa", 1, 30.0)
 	var bf := Babyfon.new()
 	bf.name = "Babyfon"
 	bf.position = Vector3(1.62, y + 0.762, iz0 + 0.55)

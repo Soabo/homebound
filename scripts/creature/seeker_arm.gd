@@ -191,6 +191,7 @@ func on_melee_hit(_kind: String) -> void:
 
 
 func retreat() -> void:
+	Bestiary.note("seeker_arm_repelled")
 	if _leaving:
 		return
 	_leaving = true

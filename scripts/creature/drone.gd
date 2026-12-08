@@ -166,6 +166,8 @@ func _build_model() -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
+	if fmod(_t, 0.5) < delta and Bestiary.player_sees(self, global_position, 70.0, 0.8):
+		Bestiary.note("drone_seen")
 	_ring.rotation.y += delta * 3.0
 	_blink.emission_energy_multiplier = 4.0 if fmod(_t, 1.0) < 0.12 else 0.2
 	# Morgengrauen: Die Drohne zieht ab, bei Tag späht sie niemanden aus (Christian 14.11.)
@@ -310,6 +312,7 @@ func _scan() -> void:
 		if n == null or _aim == null:
 			return
 	_alarm_done = true
+	Bestiary.note("drone_scanned")
 	_spot.light_color = Color(1.0, 0.25, 0.2)
 	SoundBank.play_at(get_parent(), "signal", global_position, 6.0, 2.2)
 	EventBus.notify("Der Lichtkegel bleibt auf dir stehen – du wurdest gesehen!" if _aim == null else "Das Licht durchs Fenster bleibt auf dir stehen – du wurdest gesehen!", 3.5)

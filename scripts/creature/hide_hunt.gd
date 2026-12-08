@@ -27,6 +27,7 @@ static var current: HideHunt = null
 
 
 static func start(scene: Node, at_spot: HideSpot, n_uses: int, threat_cfg: ThreatConfig) -> HideHunt:
+	Bestiary.note("hide_searched")
 	if is_instance_valid(current) or at_spot == null:
 		return null
 	var h := HideHunt.new()

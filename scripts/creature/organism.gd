@@ -67,6 +67,10 @@ func _process(delta: float) -> void:
 	if not WorldState.source_alive:
 		return
 	_t += delta
+	if fmod(_t, 0.5) < delta:
+		var pl := get_tree().get_first_node_in_group("player") as Node3D
+		if pl and pl.global_position.distance_to(global_position) < 14.0:
+			Bestiary.note("organism_seen")
 	var beat := 1.0 + sin(_t * 2.2) * 0.04 + maxf(sin(_t * 4.4), 0.0) * 0.03
 	_mass.scale = Vector3(beat, beat * 0.97, beat)
 	_light.light_energy = 0.9 + sin(_t * 2.2) * 0.3
@@ -196,4 +200,5 @@ class Patch extends Interactable:
 				if now >= Patch._next_hurt_msec:
 					Patch._next_hurt_msec = now + 1400
 					EventBus.player_hurt.emit(4.0)
+					Bestiary.note("organism_hurt")
 					SoundBank.play_ui(_player, "hurt", -6.0, randf_range(0.72, 0.82))

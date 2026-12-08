@@ -1178,3 +1178,24 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Zufahrt läuft vom Tor (x -3, z 18) nach Süden bis zur Autobahn (z ≈ 1086). Spielfeldgrenze ±1100 m (Gelände ±1150).
   Tal-Wald (`Forest`) ±108 m, danach `WildForest`. Alle Orte und ihre Koordinaten: `data/world/map.json`.
 - Orte: Absturzstelle (-42,-30), fremde Struktur (-78, 40), Höhle am Bach (49, -72), Förster-Hochsitz (7.2, -81.2) (seit 14.11. neben dem Nordweg).
+
+## Steckbriefe, alte Digitalkamera, Stimmen, Musik (Christian 08.12.2026)
+- Steckbriefe der Gegner (Tablet-Reiter „Steckbriefe“, `BestiaryView`): Autoload `Bestiary`, Inhalte `data/creatures/bestiary.json`
+  (7 Einträge: seen, stats, intro, facts mit kind help|bad|info + when = Bedingungen wie tasks.json, neu `sent:<analyse>`).
+  Bilder `assets/bestiary/<id>.jpg` + `<id>_unknown.jpg` (Christians KI-Bilder umgestaltet, Drohne/Wucherung/Manipulator selbst gemacht;
+  Quellen/Skripte /home/claude/cards nur im Workspace). Merker setzen die Gegner selbst über `Bestiary.note("…")` (einmalig);
+  `Bestiary.player_sees(node, punkt, weite)` für Sichtungen. Neue Erkenntnis = stiller Eintrag „Steckbrief ergänzt“.
+- Alte Digitalkamera `digicam` (Hand-Art „camera“, liegt auf Stefanies Schreibtisch `OfficeCamera`), Mignon-Batterien `aa_batteries`
+  (Büro, Ferienlager, Rasthaus, Grenze). `PhotoCamera` (scripts/player/photo_camera.gd), Werte `data/player/camera.tres` (`CameraConfig`).
+  Linksklick = Foto mit Blitz (laut, lockt), Wesen im Bild → Merker `photo_<id>`, Foto im Steckbrief (user://photos/slot_N/, Datumsstempel).
+  Blitz trifft Gegner mit `on_camera_flash(from)`: Kreatur weicht zurück, Zerfleischer flieht, Sucher sieht nach, Wechselbalg zeigt sich.
+  Eigene Bildkamera sieht die wahre Gestalt des Wechselbalgs. Spielstand in `Supplies` („camera“).
+- Stimmen `Voice` (scripts/audio/voice.gd): Datei `assets/audio/voice/<id>.ogg|mp3|wav`, sonst still. Ilse-Hinweise `ilse_<spur-id>`
+  (Story), erster Funkkontakt nach der Mastreparatur `Story.ilse_contact()` (story.json `ilse_contact`, Dateien ilse_kontakt_1..3),
+  Notizen `note_<notiz-id>` (beim ersten Lesen + ▶ Anhören auf dem Tablet), Enden endings.json `voices` (Zeile → Datei, „Gehört“ = ilse_ende_gehoert).
+  Funk-Klang (Bus VoiceRadio) und Zettel-Klang (VoiceNote) macht das Spiel.
+- Musik `Music` (Autoload, scripts/audio/music_director.gd, Liste + Lautstärken `data/audio/music.json`): Dateien `assets/audio/music/<id>.ogg`,
+  fehlt eine, bleibt es still. Wahl: Vorgabe (menu/intro/credits über `Music.set_override`) > siege > underground (y < -20) > chase/danger
+  (Angst-Schwellen) > night > day (nur ab und zu). Stinger bei `fear_spike` ≥ stinger_from.
+- Liste für Christian (Texte Bairisch, Anleitung, Musik-Prompts): https://claude.ai/artifact/QpRfkqHjpPGhucg3xQMEhQ
+- Prüfung `RegressTest._t_bestiary_camera_0812`.

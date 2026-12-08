@@ -62,6 +62,7 @@ static func _aussenstelle(root: Node3D) -> void:
 	BuildKit.box(main, Vector3(1.0, 1.2, 0.8), Vector3(-2.2, 1.55, -4.2), PlaceKit.mat("glass"), false)
 	BuildKit.box(main, Vector3(2.0, 0.95, 0.9), Vector3(0.8, 0.475, 1.5), PlaceKit.mat("white"), true)
 	PlaceKit.loot(main, "Cells", "battery", 3, Vector3(0.8, 0.96, 1.5), "case")
+	PlaceKit.loot(main, "AABatteries", "aa_batteries", 1, Vector3(0.4, 0.96, 1.5), "aa")
 	PlaceKit.note(main, "ast_schutzstatus", Vector3(-1.0, 0.96, -4.1))
 	var tank := BuildKit.cylinder(main, 0.5, 1.8, Vector3(2.6, 0.9, -4.2), PlaceKit.mat("glass"), false, Vector3.ZERO, -1.0, 12)
 	BuildKit.sphere(tank, 0.25, Vector3(0, -0.2, 0), PlaceKit.mat("alien"), Vector3(1.0, 1.4, 1.0), 9)
@@ -501,6 +502,7 @@ static func _raststation(root: Node3D) -> void:
 	PlaceKit.loot(shop, "Fuel", "fuel_can", 3, Vector3(4.6, 0.06, -3.0), "canister")
 	PlaceKit.loot(shop, "CarParts", "car_parts", 2, Vector3(-4.8, 0.06, -3.2), "parts", 1)
 	PlaceKit.loot(shop, "Battery", "battery", 1, Vector3(-4.0, 0.06, -2.2), "case")
+	PlaceKit.loot(shop, "AABatteries", "aa_batteries", 3, Vector3(-3.4, 0.06, -2.2), "aa")
 	# Verlassene Autos auf dem Parkplatz
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 55

@@ -1,0 +1,118 @@
+{
+  "_info": "Steckbriefe der Wesen (Christian 08.12.). seen = Bedingungen, ab wann der Eintrag mit Bild erscheint; facts: kind help|bad|info, when = Bedingungen (wie Tasks.check: flag:, link:, sent:, note:, …). photo = Text, sobald ein Foto mit der Digitalkamera gelungen ist (Merker photo_<id>).",
+  "entries": [
+    {
+      "id": "creature", "name": "Die Kreatur", "image": "creature",
+      "seen": ["flag:creature_seen"],
+      "stats": {"Größe": "etwa 1,40 m", "Unterwegs": "nachts", "Tödlich": "ja, ab der sechsten Nacht"},
+      "intro": "Klein, grau, viel zu große schwarze Augen. Steht am Waldrand oder am Fenster und schaut. Manchmal geht sie auf allen Vieren – dann ist sie schneller.",
+      "facts": [
+        {"kind": "info", "text": "In den ersten Nächten schaut sie nur. Später rüttelt sie an Türen und Fenstern, ab der sechsten Nacht greift sie an.", "when": ["flag:creature_seen"]},
+        {"kind": "help", "text": "Das LED-Licht der Uhr aus nächster Nähe treibt sie zurück, wenn sie zugreift oder jagt.", "when": ["flag:creature_repelled"]},
+        {"kind": "help", "text": "In einem Versteck mit geschlossener Tür sieht sie dich nicht. Atem anhalten (Alt), wenn sie davorsteht.", "when": ["flag:hidden", "flag:creature_seen"]},
+        {"kind": "bad", "text": "Nicht zu lange hinsehen: ab der sechsten Nacht dringt ihr Blick ins Hirn und tut weh. Wegsehen hilft.", "when": ["flag:creature_mind"]},
+        {"kind": "bad", "text": "Wer immer dasselbe Versteck nimmt, wird gefunden – sie lernt.", "when": ["flag:hide_searched"]},
+        {"kind": "bad", "text": "Axt und Faust verscheuchen sie nur. Töten lässt sie sich nicht.", "when": ["flag:creature_hit"]},
+        {"kind": "help", "text": "Das Dämpfer-Stirnband schwächt ihren Blick.", "when": ["link:link_mind"]},
+        {"kind": "help", "text": "Der Nervenfühler kribbelt, wenn sie in der Nähe ist.", "when": ["link:link_alarm"]},
+        {"kind": "help", "text": "Geruchstarnung macht es ihr schwerer, dich zu wittern.", "when": ["link:link_scent"]}
+      ],
+      "photo": "Auf dem Foto glänzen ihre Augen im Blitz wie nasses Glas. Der Blitz hat sie kurz geblendet."
+    },
+    {
+      "id": "mauler", "name": "Der Zerfleischer", "image": "mauler",
+      "seen": ["flag:mauler_seen"],
+      "stats": {"Größe": "etwa 1,80 m (gebückt)", "Unterwegs": "nachts, selten tagsüber tief im Wald", "Tödlich": "ja – drei Treffer"},
+      "intro": "Ein Jäger. Schleicht heran, richtet sich auf, kreischt – und rennt los. Klauen wie Sicheln, Hauer am Maul, ein Schwanz voller Stacheln.",
+      "facts": [
+        {"kind": "info", "text": "Er warnt, bevor er angreift: Er richtet sich auf und kreischt. Das ist der Moment fürs Licht.", "when": ["flag:mauler_seen"]},
+        {"kind": "help", "text": "Der LED-Kegel der Uhr vertreibt ihn zuverlässig. Das weiße Display reicht nicht.", "when": ["flag:mauler_repelled"]},
+        {"kind": "help", "text": "Helles Licht hält ihn fern: Lagerfeuer, Scheinwerfer, Lichtköder, Außenlampen – und der Kamerablitz.", "when": ["flag:mauler_repelled"]},
+        {"kind": "bad", "text": "Wegrennen bringt nichts – er ist so schnell wie du im Sprint.", "when": ["flag:mauler_hit"]},
+        {"kind": "info", "text": "Nach jedem Treffer weicht er zurück und läuft einen Halbkreis, bevor er wieder kommt.", "when": ["flag:mauler_hit"]},
+        {"kind": "help", "text": "In Hütte, Zelt und Verstecke kommt er nicht. Er schleicht nur draußen herum.", "when": ["flag:mauler_prowled"]},
+        {"kind": "help", "text": "Der Nervenfühler schlägt jetzt auch bei ihm an.", "when": ["link:link_brood"]},
+        {"kind": "help", "text": "Der Blendaufsatz macht den LED-Kegel weiter und breiter.", "when": ["link:link_blind"]}
+      ],
+      "photo": "Im Blitz reißt er das Maul auf und weicht zurück. Auf dem Bild sieht man die zweite Zahnreihe."
+    },
+    {
+      "id": "seeker", "name": "Der Sucher", "image": "seeker",
+      "seen": ["flag:seeker_seen"],
+      "stats": {"Größe": "etwa 2,70 m", "Unterwegs": "nachts, vor allem draußen im Wald", "Tödlich": "nein – aber er verletzt"},
+      "intro": "Dürr, viel zu groß, die Rippen zeichnen sich ab. Kein Gesicht, nur ein senkrechter Spalt voller kleiner Lichter. Er steht lange still und sucht.",
+      "facts": [
+        {"kind": "info", "text": "Er tötet nicht. Aber er schlägt zu, reißt Zelte auf und verschwindet dann in einem Blitz.", "when": ["flag:seeker_struck"]},
+        {"kind": "bad", "text": "Licht und Lärm locken ihn an: Uhr, Zeltlampe, Lagerfeuer, Rennen.", "when": ["flag:seeker_drawn"]},
+        {"kind": "bad", "text": "W-17 und fremde Funde am Körper spürt er über weite Entfernung.", "when": ["flag:seeker_seen", "flag:w17_carried"]},
+        {"kind": "help", "text": "In Hütte und Schuppen kommt er nicht. Aber er leuchtet durch die Fenster – und seine Arme brechen durch Wände.", "when": ["flag:seeker_house"]},
+        {"kind": "help", "text": "Seine Arme weichen vor der Uhr-LED, der Axt und der Faust zurück.", "when": ["flag:seeker_arm_repelled"]},
+        {"kind": "help", "text": "Licht aus, ducken, ins dichte Gebüsch: dann sieht er dich nur ganz aus der Nähe.", "when": ["link:link_lure"]},
+        {"kind": "help", "text": "Das Fadenpendel schlägt aus, wenn er nah ist.", "when": ["link:link_tether"]},
+        {"kind": "help", "text": "Die Dämpfertasche verbirgt fremde Funde vor ihm.", "when": ["link:link_pouch"]}
+      ],
+      "photo": "Im Blitz leuchten alle Augen im Spalt gleichzeitig auf. Er hat sich danach zu dir gedreht."
+    },
+    {
+      "id": "changeling", "name": "Der Wechselbalg", "image": "changeling",
+      "seen": ["flag:changeling_seen"],
+      "stats": {"Größe": "wechselt", "Unterwegs": "nachts im Haus, tagsüber auf den Wegen", "Tödlich": "nein – er nimmt dich mit"},
+      "intro": "Ein Stuhl zu viel. Eine zweite Bank. Ein Wegweiser, der gestern nicht da war. Er tarnt sich als Ding – immer mit einem kleinen Fehler.",
+      "facts": [
+        {"kind": "info", "text": "Jede Tarnung hat einen Fehler: ein Bein zu viel, ein Griff an der falschen Stelle, ein Schatten mit Fingern.", "when": ["flag:changeling_seen"]},
+        {"kind": "bad", "text": "Er bewegt sich nur, wenn du wegschaust – und jedes Mal ein Stück näher.", "when": ["flag:changeling_seen"]},
+        {"kind": "help", "text": "Axt oder Faust enttarnen ihn sofort. Er schreit und verschwindet.", "when": ["flag:changeling_revealed"]},
+        {"kind": "help", "text": "Packt er dich: [E] halten, die LED auf ihn oder mit der Faust. Mit der Axt bist du sofort frei.", "when": ["flag:changeling_grabbed"]},
+        {"kind": "bad", "text": "Wer sich mitnehmen lässt, wacht verletzt im Wald auf – und Sachen fehlen.", "when": ["flag:abducted"]},
+        {"kind": "bad", "text": "Tagsüber geschlagen, kommt er in der Nacht sicher wieder – und schneller.", "when": ["flag:changeling_offended"]},
+        {"kind": "help", "text": "Überwachungskameras, Blitze und der Badezimmerspiegel zeigen seine wahre Gestalt.", "when": ["flag:photo_changeling"]},
+        {"kind": "help", "text": "Der Echtheitsprüfer piept, wenn du ein falsches Ding ansiehst.", "when": ["link:link_mimic"]}
+      ],
+      "photo": "Auf dem Foto ist kein Stuhl. Da steht etwas mit zu vielen Gelenken und lächelt bis zu den Ohren."
+    },
+    {
+      "id": "drone", "name": "Die Drohne", "image": "drone",
+      "seen": ["flag:drone_seen"],
+      "stats": {"Größe": "etwa 1,2 m breit", "Unterwegs": "nachts", "Tödlich": "nein – aber sie ruft andere"},
+      "intro": "Eine flache Scheibe, die lautlos über die Wipfel gleitet. Ein blasser Lichtkegel tastet den Boden ab, vier rote Lichter blinken am Rand.",
+      "facts": [
+        {"kind": "info", "text": "Sie fliegt Bahnen, kreist, sucht – und schwebt manchmal vor einem Fenster und leuchtet hinein.", "when": ["flag:drone_seen"]},
+        {"kind": "bad", "text": "Bleibt der Lichtkegel auf dir stehen, färbt er sich rot – kurz darauf kommt etwas.", "when": ["flag:drone_scanned"]},
+        {"kind": "help", "text": "Im dichten Gebüsch und im Haus findet ihr Lichtkegel dich nicht.", "when": ["flag:drone_seen", "flag:hidden"]},
+        {"kind": "bad", "text": "Geräusche und fremde Technik im Haus ziehen sie an.", "when": ["sent:an_drone"]},
+        {"kind": "info", "text": "Im Morgengrauen zieht sie ab. Tagsüber späht sie nicht.", "when": ["flag:drone_seen", "day>=3"]},
+        {"kind": "help", "text": "Ein Drohnenköder lenkt sie von dir weg.", "when": ["link:link_decoy"]}
+      ],
+      "photo": "Der Blitz spiegelt sich in der Hülle. Die roten Lichter haben aufgehört zu blinken – sie hat dich bemerkt."
+    },
+    {
+      "id": "manipulator", "name": "Der Manipulator", "image": "manipulator",
+      "seen": ["flag:manipulator_heard"],
+      "stats": {"Größe": "sehr groß, sehr dünn", "Unterwegs": "nachts", "Tödlich": "nicht er selbst"},
+      "intro": "Man hört ihn, bevor man ihn sieht. Eine Stimme, die deinen Namen ruft. Schritte im Haus, obwohl niemand da ist. Ein schwacher grüner Umriss zwischen den Stämmen.",
+      "facts": [
+        {"kind": "bad", "text": "Er ahmt Stimmen und Hausgeräusche nach, um dich hinauszulocken. Folg ihnen nicht.", "when": ["flag:manipulator_heard"]},
+        {"kind": "info", "text": "Er leuchtet schwach grünlich und wechselt die Stelle, sobald niemand hinsieht.", "when": ["flag:manipulator_seen"]},
+        {"kind": "help", "text": "Mit dem Diktiergerät lässt sich seine Stimme aufnehmen – und erforschen.", "when": ["sent:an_voice"]},
+        {"kind": "help", "text": "Der Stimmfilter entlarvt falsche Stimmen.", "when": ["link:link_voice"]}
+      ],
+      "photo": "Das Foto ist verwackelt. Nur der helle Schlitz ist scharf – als hätte er stillgehalten, um gesehen zu werden."
+    },
+    {
+      "id": "organism", "name": "Die Wucherung", "image": "organism",
+      "seen": ["flag:organism_seen"],
+      "stats": {"Größe": "wächst", "Unterwegs": "immer – sie bleibt, wo sie ist", "Tödlich": "auf Dauer"},
+      "intro": "Ein pulsierender Knoten aus Fleisch, der violett von innen leuchtet. Von ihm aus kriechen Wurzeln durch den Boden – zum Bach, zur Hütte.",
+      "facts": [
+        {"kind": "info", "text": "Sie wächst verzweigt: mal gar nicht, mal in Schüben, mit wechselnden Zielen.", "when": ["flag:organism_seen"]},
+        {"kind": "bad", "text": "Wer auf ihr steht, verbrennt sich – rotes Aufblitzen, Stöhnen.", "when": ["flag:organism_hurt"]},
+        {"kind": "help", "text": "Die Sporenmaske schützt vor ihr.", "when": ["link:link_spores"]},
+        {"kind": "help", "text": "Wurzelsalz (E an der Wucherung) lässt sie absterben.", "when": ["link:link_salt"]},
+        {"kind": "help", "text": "Der Knoten lässt sich mit der Axt zerschlagen.", "when": ["flag:organism_seen", "sent:an_organism"]},
+        {"kind": "bad", "text": "Sie verseucht das Wasser im Bach. Abkochen oder filtern.", "when": ["water_bad"]},
+        {"kind": "bad", "text": "Später springen ihre Sporen weit über den Boden.", "when": ["sent:an_spores"]}
+      ],
+      "photo": "Im Blitz zieht sich die Wucherung zusammen. Das Leuchten flackert danach eine Weile."
+    }
+  ]
+}

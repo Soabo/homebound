@@ -488,6 +488,7 @@ func on_melee_hit(kind: String) -> void:
 	_drop_skin()
 	if mode == "day":
 		ThreatDirector.changeling_offended()
+		Bestiary.note("changeling_offended")
 		get_tree().create_timer(2.5).timeout.connect(func() -> void: EventBus.notify(Changeling.text("offended"), 3.5))
 	EventBus.screen_shake.emit(0.25)
 	flee()
@@ -676,3 +677,8 @@ static func scatter_items(tree: SceneTree, from: Vector3, to: Vector3, n: int, r
 		drops.spawn(id, p, true)
 		out.append(id)
 	return out
+
+
+## Kamerablitz (PhotoCamera): zeigt kurz die wahre Gestalt – wie ein Blitz am Himmel.
+func on_camera_flash(_from: Vector3) -> void:
+	on_lightning()

@@ -447,6 +447,7 @@ func _sees(p: Vector3) -> bool:
 
 
 func _investigate(pos: Vector3) -> void:
+	Bestiary.note("seeker_drawn")
 	if state == State.INVESTIGATE and _lure.distance_to(pos) < 2.0:
 		return
 	state = State.INVESTIGATE
@@ -571,6 +572,7 @@ func _house_check() -> bool:
 	var inside := _player_in_house() and Vector2(global_position.x, global_position.z).length() < cfg.house_range \
 			and SiegeNight.current == null
 	if inside and state != State.HOUSE:
+		Bestiary.note("seeker_house")
 		state = State.HOUSE
 		_eye_mat.emission_energy_multiplier = 3.0
 		_eye_light.light_energy = 0.8
@@ -706,3 +708,8 @@ func _house_arms(delta: float) -> void:
 	var arm := SeekerArm.spawn(get_parent(), _player, cfg, _rng, _rng.randf() < cfg.reach_behind_chance)
 	if arm and _rng.randf() < cfg.reach_double_chance:
 		_reach_t = _rng.randf_range(1.5, 3.0)
+
+
+## Kamerablitz (PhotoCamera): Licht lockt ihn an – er kommt nachsehen.
+func on_camera_flash(from: Vector3) -> void:
+	_investigate(from)

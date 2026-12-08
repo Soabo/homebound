@@ -483,6 +483,7 @@ static func _funkmast(root: Node3D) -> void:
 	if fix.done:
 		apply.call()
 	fix.acted.connect(apply)
+	fix.acted.connect(func() -> void: Story.ilse_contact())
 	_funkmast_details(root, hut)
 
 
@@ -651,6 +652,7 @@ static func _ferienlager(root: Node3D) -> void:
 	PlaceKit.loot(canteen, "Tent", "tent", 1, Vector3(-2.8, 0.06, -1.6), "bag")
 	PlaceKit.loot(canteen, "Food", "food", 3, Vector3(1.8, 0.78, 0.0), "cans")
 	PlaceKit.loot(canteen, "Batteries", "battery", 2, Vector3(3.0, 0.06, -1.7), "case")
+	PlaceKit.loot(canteen, "AABatteries", "aa_batteries", 2, Vector3(1.2, 0.78, 0.2), "aa")
 	label(canteen, "FERIENLAGER WALDFUCHS", Vector3(0, 2.25, 2.58), 44, Color(0.15, 0.3, 0.12))
 	BuildKit.box(canteen, Vector3(3.6, 0.4, 0.03), Vector3(0, 2.25, 2.56), BuildKit.color_mat(Color(0.95, 0.9, 0.75)), false)
 	for i in 5:

@@ -800,6 +800,7 @@ func read_note(id: String) -> void:
 	if not notes.has(id):
 		notes.append(id)
 		Journal.note(id)
+		Voice.say("note_" + id, "radio" if id == "hoehle_funkgeraet" else "note")
 		changed.emit()
 
 

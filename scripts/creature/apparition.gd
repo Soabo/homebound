@@ -165,6 +165,7 @@ func _process(delta: float) -> void:
 	var look := _look_amount()
 	if look >= LOOK_SEEN:
 		_seen_once = true
+		Bestiary.note("creature_seen")
 	if look >= LOOK_DIRECT:
 		_direct_time += delta
 	else:
@@ -253,3 +254,9 @@ static func flash(parent: Node, pos: Vector3, scare: bool = false) -> void:
 	if scare:
 		SoundBank.play_ui(parent, "sting_creature", -4.0)
 	EventBus.screen_shake.emit(0.12)
+
+
+## Kamerablitz (PhotoCamera): sie verschwindet im Teleporterblitz.
+func on_camera_flash(_from: Vector3) -> void:
+	if not _gone:
+		_vanish(true)
