@@ -1073,6 +1073,11 @@
   ~30 cm über der Fensterbank sind (von innen verdeckt die Wand die Füße).
 - Vorschau: creature_preview `--what=creature --pose=up|lineup` (lineup = aufrecht, Schritt, allen Vieren, Hocke, Schlag).
   Prüfung `RegressTest._t_creature_glb_0712`.
+- Aussehen bemalt (Christian 08.12.): `tools/bake_body_masks.py QUELLE ZIEL creature` (r = Furchen, g = Finger-/Zehenspitzen,
+  b = Brust/Bauch, a = Schädelkuppel). Shader `shaders/creature_skin.gdshader` (`CreatureModel.glb_skin`, nur am echten Modell;
+  `CreatureModel.skin` bleibt für Spaltenhand/Fallback): gleicht das grobe Kreuzmuster der Vorlage aus (Mittelwert aus Mipmap-Stufe 5,5),
+  grau-grünlicher Rücken, blasse Brust, fast weiße Kuppel mit Adern, weiche Flecken, dunkle Finger, rötliche Furchen, rotes Durchscheinen
+  bei Gegenlicht. Kachel CreatureConfig `skin_tile_m` (0,25 m). Kreatur-Hauttexturen erzeugen jetzt Mipmaps. Vorschau `--what=creature --pose=face`.
 
 ## Zerfleischer mit echtem Modell (Christian 08.12.2026)
 - Christians neues KI-Modell `assets/models/mauler/mauler.glb` ersetzt den gebauten Zerfleischer (Verhalten unverändert).

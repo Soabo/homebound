@@ -57,6 +57,19 @@ static func eye_height() -> float:
 	return EYE_CENTER.y * CreatureConfig.get_default().model_height / MODEL_FILE_HEIGHT
 
 
+## Haut des echten Modells (Shader creature_skin): Furchen, blasse Brust, helle Schädelkuppel mit Adern, dunkle Finger.
+## `tile_file` = Kachelgröße in Einheiten der Modelldatei.
+static func glb_skin(tile_file: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/creature_skin.gdshader")
+	var base := "res://assets/textures/creatures/creature_skin_"
+	m.set_shader_parameter("skin_color", load(base + "color.jpg"))
+	m.set_shader_parameter("skin_normal", load(base + "normal.jpg"))
+	m.set_shader_parameter("skin_rough", load(base + "rough.jpg"))
+	m.set_shader_parameter("tile", 1.0 / maxf(tile_file, 0.001))
+	return m
+
+
 static func build(root: Node3D) -> Dictionary:
 	_materials()
 	if _scene == null:
@@ -124,8 +137,10 @@ static func build(root: Node3D) -> Dictionary:
 	root.add_child(body)
 	for ap in body.find_children("*", "AnimationPlayer", true, false):
 		ap.queue_free()   # Bewegungen kommen aus den Gelenken
+	# Christian 08.12.: Körperstellen bemalt (Eckpunktfarben aus tools/bake_body_masks.py, Profil creature)
+	var body_skin := glb_skin(CreatureConfig.get_default().skin_tile_m / s)
 	for mi in body.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = skin
+		(mi as MeshInstance3D).material_override = body_skin
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var sk := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	p["skeleton"] = sk

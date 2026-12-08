@@ -4203,6 +4203,21 @@ func _t_creature_glb_0712() -> void:
 	await get_tree().process_frame
 	var head_low := (sk.global_transform * sk.get_bone_global_pose(head)).origin.y - tmp.global_position.y
 	_ok("Kreatur: in der Hocke ist der Kopf deutlich tiefer", head_low < CreatureModel.eye_height() - 0.3, "%.2f" % head_low)
+	# 08.12.: bemalte Körperstellen (Shader + Eckpunktfarben)
+	var body: MeshInstance3D = null
+	for x in sk.get_children():
+		if x is MeshInstance3D and (x as MeshInstance3D).mesh is ArrayMesh:
+			body = x
+	_ok("Kreatur: Körper mit Haut-Shader", body != null and body.material_override is ShaderMaterial)
+	if body:
+		var cols = (body.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var tips := 0
+		var dome := 0
+		if cols != null:
+			for c: Color in cols:
+				tips += int(c.g > 0.5)
+				dome += int(c.a > 0.5)
+		_ok("Kreatur: Körperstellen eingebacken (Finger %d, Kuppel %d)" % [tips, dome], tips > 300 and dome > 1000)
 	tmp.queue_free()
 
 

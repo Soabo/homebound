@@ -89,6 +89,12 @@ func _run() -> void:
 		cam4.position = Vector3(0, 1.1 if poses.size() == 1 else 1.0, dist)
 		cam4.look_at(Vector3(0, 0.75 if dist > 2.0 else 1.1, 0))
 		cam4.fov = 50
+		if pose == "face":
+			# Nahaufnahme des Kopfes
+			var eh := CreatureModel.eye_height()
+			cam4.position = Vector3(0.22, eh + 0.02, 0.7)
+			cam4.look_at(Vector3(0, eh - 0.08, 0))
+			cam4.fov = 45
 		for i in 12:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out)

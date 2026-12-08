@@ -18,6 +18,8 @@ static func get_default() -> CreatureConfig:
 @export_group("Aussehen")
 ## Größe der Kreatur in Metern (Modell assets/models/creature/creature.glb, Christian 07.12.: 1,40 m).
 @export var model_height: float = 1.4
+## Größe einer Hautkachel in der Welt (kleiner = feineres Muster)
+@export var skin_tile_m: float = 0.25
 
 @export_group("Bewegung und Kraft")
 @export var walk_speed: float = 1.5
