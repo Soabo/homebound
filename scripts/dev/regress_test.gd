@@ -408,6 +408,7 @@ func _t_more() -> void:
 	await _t_fixes_0912b()
 	await _t_radio_0912()
 	await _t_siege_away_0912()
+	await _t_siege_postpone_0912()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4142,6 +4143,35 @@ func _t_siege_away_0912() -> void:
 	td._siege_pack_day = -1
 	TimeManager.hour = keep_hour
 	p.global_position = keep
+	await get_tree().process_frame
+
+
+## Wer morgens schon weit weg ist, bei dem rutscht die Belagerung auf die nächste Nacht daheim (Christian 09.12., Variante 2).
+func _t_siege_postpone_0912() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var td := ThreatDirector
+	var keep_kind: String = td.night_kind
+	var keep_last: int = td.last_siege_day
+	var keep_count: int = td.siege_count
+	var keep_arc: int = td._arc_day
+	var night := 40
+	td.last_siege_day = night - td.config.siege_every
+	td._arc_day = -1
+	p.global_position = Vector3(260.0, Terrain.height_at(260.0, 40.0) + 1.0, 40.0)
+	td.plan_night(night)
+	_ok("Weit weg am Morgen: keine Belagerung heute", td.night_kind != "siege" and td.last_siege_day == night - td.config.siege_every)
+	p.global_position = keep
+	td._arc_day = -1
+	td.plan_night(night + 1)
+	_ok("Am nächsten Morgen daheim: Belagerung wird nachgeholt", td.night_kind == "siege" and td.last_siege_day == night + 1)
+	_ok("Endspurt: Belagerung nur etwa alle 4 Nächte", td.config.endgame_siege_every == 4)
+	td.night_kind = keep_kind
+	td.last_siege_day = keep_last
+	td.siege_count = keep_count
+	td._arc_day = keep_arc
+	td.events.clear()
+	td._planned_for_day = -1
 	await get_tree().process_frame
 
 

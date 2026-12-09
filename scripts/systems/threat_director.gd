@@ -206,7 +206,12 @@ func plan_night(night_day: int) -> void:
 			night_kind = "visit" if _rng.randf() < config.endgame_visit_chance else "hunt"
 		var every := config.endgame_siege_every if endgame else config.siege_every
 		# Belagerungsnacht: ab siege_from_night, frühestens alle siege_every Nächte
-		if night_day >= config.siege_from_night and night_day - last_siege_day >= every:
+		# Christian 09.12.: Wer morgens schon weit weg ist (Mehrtagesmarsch, Zeltnacht), bei dem rutscht die Belagerung
+		# auf die nächste Nacht, in der er daheim aufwacht (last_siege_day bleibt, dann ist sie morgen wieder fällig)
+		var away_morning := far_from_home()
+		if away_morning and night_day >= config.siege_from_night and night_day - last_siege_day >= every:
+			print("[ThreatDirector] Nacht %d: Belagerung verschoben – Spieler ist weit weg" % night_day)
+		elif night_day >= config.siege_from_night and night_day - last_siege_day >= every:
 			night_kind = "siege"
 			last_siege_day = night_day
 			siege_count += 1

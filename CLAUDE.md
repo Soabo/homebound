@@ -490,7 +490,7 @@
 - Flucht: `EscapeTruck` (Christians Pickup, `EscapeTruck.HOME` (6.5, 0, 13.6), persistent): Autoteile 2, Batterie, Benzin 2 → repariert → wegfahren.
 - `EndingScreen` (Schlussszene Zeile für Zeile, Titel „Ende: …“, Abspann, `Settings.reach_ending`, Hauptmenü; Tests: `EndingScreen.speed`,
   ohne Speicherplatz bleibt man im Spiel). `ChoiceDialog` (Auswahlfenster, Esc = zurück, Pausenmenü gesperrt).
-- Endspurt-Druck: ThreatConfig `endgame_siege_every` (2), `endgame_visit_chance` – keine ruhigen Nächte mehr.
+- Endspurt-Druck: ThreatConfig `endgame_siege_every` (seit 09.12. 4 wie sonst, Christian: „sonst zu viel“), `endgame_visit_chance` – keine ruhigen Nächte mehr.
 - Prüfung `RegressTest._t_endings`, Tour-Bilder C0–C3 (Kammer, Fassung, offener Brunnen, Pickup; Schlüssel `shaft_open`, `abs_y`).
 
 ## Weitere Punkte 14.11.2026
@@ -1295,3 +1295,6 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Meute = `Mauler.relentless`: kein Licht/Feuer vertreibt, Gebüsch/Zelt/Verstecke draußen helfen nicht, gibt nicht auf, kennt deinen Ort;
   nur Hütte oder Schuppen sind sicher (dann `away_home` + Belagerung drinnen). Zieht ab, wenn die Belagerung endet oder es Tag wird.
   Todesgrund `siege_pack` (data/ui/deaths.json). Prüfung `RegressTest._t_siege_away_0912` (auch echter Lauf: erster Treffer nach ~7 s).
+- Variante 2 (Christian 09.12.): Wer beim Planen der Nacht (morgens, `plan_night`) schon weit weg ist (Mehrtagesmarsch/Zelt), bekommt
+  keine Belagerung – sie rutscht auf die nächste Nacht, in der man daheim aufwacht (`last_siege_day` bleibt). Wer daheim aufwacht und
+  dann wegläuft, bekommt Warnung + Meute. Endspurt jetzt auch etwa alle 4 Nächte. Prüfung `RegressTest._t_siege_postpone_0912`.

@@ -50,7 +50,7 @@ extends Resource
 @export var siege_from_night: int = 5
 @export var siege_every: int = 4
 ## Endspurt (Schacht offen, Story-Bibel Phase 5): Belagerung frühestens alle N Nächte, ruhige Nächte werden zu Besuch (Chance) oder Jagd
-@export var endgame_siege_every: int = 2
+@export var endgame_siege_every: int = 4
 ## Zelt an einem Rastplatz (map.json rest_spots): so nah dran zählt, so viele der Zeltnacht-Ereignisse bleiben
 @export var camp_rest_radius: float = 14.0
 @export var camp_rest_factor: float = 0.5
