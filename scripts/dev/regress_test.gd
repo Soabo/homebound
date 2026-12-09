@@ -404,6 +404,7 @@ func _t_more() -> void:
 	await _t_fixes_2711()
 	await _t_fixes_2811()
 	await _t_fixes_2911()
+	await _t_fixes_0912()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -3984,6 +3985,24 @@ func _t_siege_kids_2711() -> void:
 
 
 ## Christians Liste 27.11. abends (bis Tag 7 gespielt).
+func _t_fixes_0912() -> void:
+	# Kamera: Display hat einen Bildzähler, Fotos ansehen blättert
+	var cam := Node3D.new()
+	var item := HandItems.build(cam, "digicam")
+	var parts: Dictionary = item.get_meta("parts", {})
+	_ok("Kamera: Bildzähler im Display", parts.get("count") is Label3D)
+	cam.free()
+	var hands = _player().hands
+	_ok("Hände: Fotos ansehen vorhanden", hands != null and hands.has_method("reviewing_photos"))
+	# Fahrzeuge: ohne Modelldatei bleibt das gebaute Fahrzeug
+	_ok("Fahrzeuge: Liste vorhanden", not VehicleModel.cfg("police_car").is_empty())
+	var car := _scene().find_child("PoliceCar", true, false)
+	_ok("Polizeiwagen da", car != null)
+	# Kontrollpunkt: Zelte mit Giebel statt zwei Platten
+	var tent := _scene().find_child("Tent1", true, false) as Node3D
+	_ok("Kontrollpunkt: Zelt gebaut", tent != null and tent.get_child_count() > 20)
+
+
 func _t_fixes_2911() -> void:
 	var fp := _scene().get_node_or_null("Cabin/Fireplace") as Fireplace
 	_ok("Kachelofen vorhanden", fp != null)

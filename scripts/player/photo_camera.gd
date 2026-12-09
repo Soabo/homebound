@@ -132,6 +132,9 @@ static func shoot(player: Player, parent: Node) -> Array:
 		for id: String in subjects:
 			names.append(String(Bestiary.entry(id).get("name", id)))
 		EventBus.notify("Hab's auf dem Bild: %s." % ", ".join(names), 3.0)
+	if not Tasks.flags.has("hint_cam_review"):
+		Tasks.flag("hint_cam_review")
+		EventBus.notify("Rechtsklick halten: Fotos ansehen, Mausrad blättert.", 3.5)
 	return subjects
 
 

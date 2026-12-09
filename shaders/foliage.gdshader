@@ -62,6 +62,19 @@ void vertex() {
 	wnrm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
+// Weiches Wertrauschen (statt Würfelzellen – die gaben blockige Schneeflecken, Christian 09.12.)
+float hash3(vec3 p) {
+	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+}
+float vnoise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
+	float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
+	return mix(a, b, f.z);
+}
+
 void fragment() {
 	vec4 tex;
 	if (triplanar) {
@@ -73,10 +86,15 @@ void fragment() {
 		tex = texture(albedo_tex, UV * tex_scale);
 	}
 	vec3 col = tex.rgb * COLOR.rgb * tint.rgb * mix(1.0, 0.78 + 0.22 * snow, wetness);
-	float n = fract(sin(dot(floor(wpos * 4.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+	float n = vnoise(wpos * 3.1) * 0.6 + vnoise(wpos * 9.0) * 0.4;
+	float patches = vnoise(wpos * 0.9 + vec3(7.3, 1.1, 3.7));
 	float up = wnrm.y * (FRONT_FACING ? 1.0 : -1.0);
-	float cap = snow * snow_hold * smoothstep(0.1, 0.65, up + (n - 0.5) * 0.5);
-	col = mix(col, vec3(0.88, 0.9, 0.95), clamp(cap, 0.0, 0.92));
+	// Schnee nur auf nach oben gewandten Stellen, in weichen, teils angetauten Flecken; Blattstruktur scheint durch
+	float cap = snow * snow_hold * smoothstep(0.2, 0.75, up * 0.85 + (n - 0.5) * 0.55);
+	cap *= smoothstep(0.25, 0.6, patches + snow * 0.25);
+	float lum = dot(tex.rgb, vec3(0.33));
+	vec3 snow_col = vec3(0.82, 0.85, 0.9) * (0.82 + 0.25 * lum) * (0.92 + 0.08 * n);
+	col = mix(col, snow_col, clamp(cap, 0.0, 0.85));
 	col = mix(col, vec3(0.72, 0.76, 0.82), frost * 0.3 * (0.4 + 0.6 * n));
 	ALBEDO = col;
 	if (use_alpha) {

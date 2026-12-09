@@ -503,6 +503,11 @@ func toggle_screen_mode() -> void:
 var working: bool = false
 var _cam_shot: float = -1.0           ## Zeit seit dem Auslösen (-1 = ruhig)
 var _cam_shown: Image                  ## Foto, das gerade auf dem Kamera-Display liegt
+## Fotos ansehen (Christian 09.12.): Rechtsklick halten hebt die Kamera vors Gesicht, Mausrad blättert.
+var cam_review: float = 0.0            ## 0 = in der Hand, 1 = vor dem Gesicht
+var review_index: int = -1             ## welches Foto gezeigt wird (Index in PhotoCamera.photos)
+var _review_file: String = ""
+var _review_img: Image
 
 
 ## Diktiergerät: Linksklick halten = aufnehmen. Ruft der Manipulator währenddessen in Hörweite, oder läuft
@@ -578,6 +583,13 @@ func current_kind() -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if player == null or player.input_locked or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or get_tree().paused:
 		return
+	# Fotos ansehen: Mausrad blättert, solange die Kamera vor dem Gesicht ist
+	if reviewing_photos() and (event.is_action_pressed("slot_next") or event.is_action_pressed("slot_prev")):
+		var n := PhotoCamera.photos.size()
+		if n > 0:
+			review_index = posmod(review_index + (-1 if event.is_action_pressed("slot_next") else 1), n)
+		get_viewport().set_input_as_handled()
+		return
 	for i in Inventory.SLOTS:
 		if event.is_action_pressed("slot_%d" % (i + 1)):
 			Inventory.select(i)
@@ -595,8 +607,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Kamera vor dem Gesicht (Rechtsklick gehalten)?
+func reviewing_photos() -> bool:
+	return _right_kind == "camera" and cam_review > 0.5
+
+
 func _primary() -> void:
 	if _cooldown > 0.0 or _action != "" or _right_out > 0.2 or blocking:
+		return
+	if _right_kind == "camera" and cam_review > 0.05:
 		return
 	match _right_kind:
 		"axe":
@@ -1031,7 +1050,16 @@ func _pose_right(delta: float) -> void:
 			rot = rot.lerp(Vector3(2, 4, 0), up)
 			if _cam_shot > 0.7:
 				_cam_shot = -1.0
+		var want := 1.0 if Input.is_action_pressed("block") and not player.input_locked and _cam_shot < 0.0 else 0.0
+		if want > 0.0 and cam_review <= 0.0:
+			review_index = PhotoCamera.photos.size() - 1   # beginnt beim neuesten Foto
+		cam_review = move_toward(cam_review, want, delta / 0.28)
+		var lift := smoothstep(0.0, 1.0, cam_review)
+		pos = pos.lerp(Vector3(0.035, -0.05, -0.2), lift)
+		rot = rot.lerp(Vector3(0, 0, 0), lift)
 		_animate_camera()
+	else:
+		cam_review = 0.0
 	if _action != "":
 		_action_t += delta
 		var p := clampf(_action_t / _action_len, 0.0, 1.0)
@@ -1175,6 +1203,29 @@ func _animate_camera() -> void:
 	var parts: Dictionary = _r_item.get_meta("parts", {})
 	if parts.has("flash"):
 		(parts["flash"] as StandardMaterial3D).emission_energy_multiplier = 9.0 if _cam_shot >= 0.0 and _cam_shot < 0.12 else 0.0
+	# Beim Ansehen: das gewählte Foto + Zähler „3/14“
+	var count := parts.get("count") as Label3D
+	var n := PhotoCamera.photos.size()
+	if cam_review > 0.05 and n > 0 and parts.has("screen"):
+		review_index = clampi(review_index, 0, n - 1)
+		var file := String(PhotoCamera.photos[review_index].get("file", ""))
+		if file != _review_file:
+			_review_file = file
+			_review_img = PhotoCamera.load_photo(file)
+		if _review_img != null and _review_img != _cam_shown:
+			_cam_shown = _review_img
+			var rs := parts["screen"] as StandardMaterial3D
+			rs.albedo_texture = ImageTexture.create_from_image(_cam_shown)
+			rs.albedo_color = Color(0.85, 0.85, 0.85)
+		if count:
+			count.visible = true
+			count.text = "%d/%d" % [review_index + 1, n]
+		return
+	if count:
+		count.visible = cam_review > 0.05
+		count.text = "keine Fotos" if n == 0 else ""
+	if cam_review <= 0.05 and _review_img != null and _cam_shown == _review_img and PhotoCamera.last_image != null:
+		_cam_shown = null   # zurück zum letzten Foto
 	if parts.has("screen") and PhotoCamera.last_image != _cam_shown:
 		_cam_shown = PhotoCamera.last_image
 		var sm := parts["screen"] as StandardMaterial3D

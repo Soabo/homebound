@@ -616,9 +616,7 @@ static func _kontrollpunkt(root: Node3D) -> void:
 		tent.position = tp
 		tent.rotation_degrees.y = 90.0
 		root.add_child(tent)
-		for sx: float in [-1.0, 1.0]:
-			BuildKit.box(tent, Vector3(3.0, 0.05, 5.0), Vector3(sx * 1.2, 1.1, 0), olive, true, Vector3(0, 0, sx * 48.0))
-		BuildKit.box(tent, Vector3(3.6, 1.8, 0.05), Vector3(0, 0.9, -2.5), olive, false)
+		_army_tent(tent)
 		if t == 0:
 			BuildKit.box(tent, Vector3(1.6, 0.05, 0.8), Vector3(0, 0.75, -1.0), PlaceKit.mat("wood"), true)
 			PlaceKit.note(tent, "kontrollpunkt_funk", Vector3(-0.3, 0.78, -1.0))
@@ -645,6 +643,50 @@ static func _kontrollpunkt(root: Node3D) -> void:
 	tm.position.y = -tsz.y * 0.5          # Drehpunkt in der Mitte der Höhe
 	BuildKit.collider_box(truck, Vector3(tsz.y * 0.95, tsz.x * 0.95, tsz.z * 0.96), Vector3(0, tsz.x * 0.475, 0))
 	_kontrollpunkt_details(root)
+
+
+## Mannschaftszelt der Grenzpolizei (Christian 09.12.: vorher zwei riesige dunkle Platten): Firststange, Satteldach aus Plane,
+## niedrige Seitenwände, Giebel hinten, vorn offene, aufgerollte Eingangsplanen, Spannseile mit Heringen.
+## Innenmaß 4 x 5 m, Eingang nach +z – die Funde im Zelt bleiben, wo sie waren.
+static func _army_tent(tent: Node3D) -> void:
+	var cloth := PlaceKit.mat("canvas")
+	var dark := PlaceDetail.col(Color(0.22, 0.24, 0.16), 1.0)
+	var pole := PlaceKit.mat("metal")
+	const HW := 2.0
+	const L := 5.0
+	const EAVE := 1.05
+	const RIDGE := 2.35
+	var roof_len := Vector2(HW, RIDGE - EAVE).length()
+	var ang := rad_to_deg(atan2(RIDGE - EAVE, HW))
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(tent, Vector3(roof_len + 0.12, 0.03, L + 0.3), Vector3(sx * HW * 0.5, (RIDGE + EAVE) * 0.5, 0), cloth, true, Vector3(0, 0, -sx * ang))
+		# Seitenwand, unten leicht nach außen gespannt
+		BuildKit.box(tent, Vector3(0.03, EAVE, L), Vector3(sx * (HW + 0.04), EAVE * 0.5, 0), cloth, true, Vector3(0, 0, sx * 4.0))
+		# Saum und Traufkante
+		BuildKit.box(tent, Vector3(0.05, 0.05, L + 0.3), Vector3(sx * (HW + 0.03), EAVE, 0), dark, false)
+	# Firststange und Stützen
+	BuildKit.cylinder(tent, 0.03, L + 0.4, Vector3(0, RIDGE + 0.02, 0), pole, false, Vector3(90, 0, 0), -1.0, 8)
+	for z: float in [-L * 0.5 + 0.05, 0.0, L * 0.5 - 0.05]:
+		BuildKit.cylinder(tent, 0.025, RIDGE, Vector3(0, RIDGE * 0.5, z), pole, false, Vector3.ZERO, -1.0, 8)
+	# Giebel hinten (geschlossen), vorn nur das Dreieck über dem Eingang
+	var outline := PackedVector2Array([Vector2(-HW, 0), Vector2(HW, 0), Vector2(HW, EAVE), Vector2(0, RIDGE), Vector2(-HW, EAVE)])
+	var back := HandKit.extrude(tent, outline, 0.015, cloth)
+	back.position.z = -L * 0.5
+	var top := HandKit.extrude(tent, PackedVector2Array([Vector2(-HW, EAVE + 0.35), Vector2(HW, EAVE + 0.35), Vector2(0, RIDGE)]), 0.015, cloth)
+	top.position.z = L * 0.5
+	# Eingangsplanen seitlich aufgerollt und festgebunden
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(tent, Vector3(0.9, EAVE + 0.3, 0.03), Vector3(sx * (HW - 0.45), (EAVE + 0.3) * 0.5, L * 0.5 + 0.02), cloth, false, Vector3(0, sx * 35.0, 0))
+		BuildKit.cylinder(tent, 0.09, EAVE + 0.3, Vector3(sx * (HW - 0.05), (EAVE + 0.3) * 0.5, L * 0.5 + 0.15), cloth, false, Vector3.ZERO, -1.0, 10)
+	# Spannseile mit Heringen an jeder Seite
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [-L * 0.5 + 0.3, 0.0, L * 0.5 - 0.3]:
+			var a := Vector3(sx * (HW + 0.03), EAVE, z)
+			var b := Vector3(sx * (HW + 1.1), 0.05, z)
+			PlaceDetail.cable(tent, a, b, 0.02, 0.006, Color(0.75, 0.72, 0.6))
+			BuildKit.box(tent, Vector3(0.03, 0.22, 0.03), b + Vector3(0, 0.05, 0), pole, false, Vector3(0, 0, -sx * 20.0))
+	# Bodenplane
+	BuildKit.box(tent, Vector3(HW * 2.0 - 0.1, 0.02, L - 0.1), Vector3(0, 0.01, 0), dark, false)
 
 
 ## Ferienlager Waldfuchs: kleine Hütten im Halbkreis, Speisehütte, Fahnenmast. Die Betten sind frisch gemacht.
@@ -1193,7 +1235,7 @@ static func _kontrollpunkt_details(root: Node3D) -> void:
 	# Schild auf Ständer
 	var hp := PlaceKit.on_ground(root, -5.0, -5.0)
 	BuildKit.box(root, Vector3(0.05, 1.6, 0.05), hp + Vector3(0, 0.8, 0), PlaceKit.mat("metal"), true)
-	PlaceDetail.sign(root, "HALT\nPOLIZEI\nGrenzkontrolle", hp + Vector3(0, 1.45, 0.04), Vector2(0.6, 0.6), 0.0, Color(0.9, 0.9, 0.88), Color(0.1, 0.35, 0.15), 40)
+	PlaceDetail.sign(root, "HALT\nPOLIZEI\nGrenzkontrolle", hp + Vector3(0, 1.45, 0.04), Vector2(0.75, 0.6), 0.0, Color(0.9, 0.9, 0.88), Color(0.1, 0.35, 0.15), 28)
 	var tri := PlaceKit.on_ground(root, 6.0, -1.0, 0.0)
 	for k in 3:
 		var a := k * 120.0

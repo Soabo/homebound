@@ -1213,6 +1213,18 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   gemerkt, Gelenk im Ursprung, Richtung +y), ein Maßstab (Unterarm = SEG2), Schulter steckt `SINK` in der Fläche, `hand_position` nach Handlänge.
 - Vorschau: creature_preview `--what=seeker --pose=lineup|face`, `--what=arm`. Prüfung `RegressTest._t_seeker_glb_0912`.
 
+## Christians Liste 09.12. (Kontrollpunkt, Fahrzeuge, Kamera, Schnee)
+- Kontrollpunkt Mauth: Mannschaftszelte `PlacesDay._army_tent` (Firststange, Satteldach-Plane, Seitenwände, Giebel, aufgerollte
+  Eingangsplanen, Spannseile, Bodenplane; Knoten Tent1/Tent2 + Funde unverändert). Schild „HALT POLIZEI Grenzkontrolle“ ohne Umbruch.
+- Fahrzeug-Modelle: die Vorbereitung `VehicleModel.swap` ist durch den Einbau weiter unten ersetzt („Fahrzeuge als echte Modelle + Segway“).
+- Kamera: Rechtsklick halten = Kamera vors Gesicht (`PlayerHands.cam_review`, `reviewing_photos()`), Mausrad blättert (`review_index`),
+  Zähler „3/14“ als Label3D „count“ im Display (`HandItems._digicam`). Einmaliger Hinweis nach dem ersten Foto (Flag `hint_cam_review`).
+- Schnee auf Pflanzen (`shaders/foliage.gdshader`): weiches Wertrauschen statt 25-cm-Würfelzellen, angetaute Flecken (`patches`),
+  Blattstruktur scheint durch.
+- Belagerung, wenn man nicht daheim ist: > 150 m weg (`far_from_home`) startet sie gar nicht; in Hausnähe draußen: nach
+  `siege_outside_seconds` Treffer, dann „Es ist im Haus“ (nur Verstecke retten). Frage an Christian, ob Weglaufen Folgen haben soll.
+- Prüfung `RegressTest._t_fixes_0912`.
+
 ## Fahrzeuge als echte Modelle + Segway (Christian 09.12.2026)
 - Christians KI-Modelle mit Textur (je 40 000 Dreiecke, Front +z, auf ~2 Einheiten normiert): `assets/models/vehicles/` pickup (Christians
   Pickup = `EscapeTruck`), pickup_wreck (`CarWreck`, Front lokal +x → Modell um 90° gedreht), police_car (Kontrollpunkt Mauth, „PoliceCar“, jetzt
