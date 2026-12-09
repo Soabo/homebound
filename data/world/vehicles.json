@@ -69,5 +69,17 @@
  },
  "deadwood_1": {
   "file": "res://assets/models/props/deadwood_1.glb"
+ },
+ "rock_2": {
+  "file": "res://assets/models/props/rock_2.glb"
+ },
+ "rock_3": {
+  "file": "res://assets/models/props/rock_3.glb"
+ },
+ "deadwood_2": {
+  "file": "res://assets/models/props/deadwood_2.glb"
+ },
+ "deadwood_3": {
+  "file": "res://assets/models/props/deadwood_3.glb"
  }
 }

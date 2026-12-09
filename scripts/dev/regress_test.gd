@@ -3449,8 +3449,11 @@ func _rock_count(wf: WildForest, at: Vector3) -> int:
 	var root := wf.get_node_or_null("W_%d_%d_2" % [key.x, key.y])
 	if root == null:
 		return -1
-	var mm := root.get_node_or_null("Rocks") as MultiMeshInstance3D
-	return mm.multimesh.instance_count if mm else 0
+	var n := 0
+	for c in root.get_children():
+		if c is MultiMeshInstance3D and String(c.name).begins_with("Rocks"):
+			n += (c as MultiMeshInstance3D).multimesh.instance_count
+	return n
 
 
 ## Etappe 4 (Christian 24.11.): Grenzübergang Bučina, Radarkuppeln am Rachel, Reschbachklause, Stollen im Granitbruch,
@@ -4032,7 +4035,8 @@ func _t_fixes_0912b() -> void:
 	var stand := _scene().find_child("Stand_0", true, false)
 	_ok("Friedhof: Hochsitz-Modell", stand != null and stand.get_node_or_null("Model") != null)
 	_ok("Wucherung: Modell da", OrganismNode.Patch.has_model())
-	_ok("Felsen: Form aus Christians Modell", not (PropMeshes.rock() is SphereMesh))
+	_ok("Felsen: drei Formen aus Christians Modellen", not (PropMeshes.rock() is SphereMesh) and PropMeshes.rock_variants() == 3)
+	_ok("Totholz: drei Stämme", FallenTree.DEADWOODS.all(func(d): return FallenTree.has(String(d["id"]))))
 	_ok("Totholz/abgebrochener Stamm/Wurzel: Modelle da", FallenTree.has(FallenTree.DEADWOOD) and FallenTree.has(FallenTree.SNAG) and FallenTree.has(FallenTree.ROOT))
 	_ok("Umgestürzte Bäume: Wurzelteller-Modell", FallenTree.available() and _scene().find_child("FallenTree", true, false) != null)
 	# Morgengrauen: Wesen verschwinden nach kurzer Zeit

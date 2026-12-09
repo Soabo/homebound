@@ -71,9 +71,10 @@ func _ready() -> void:
 		FallenTree._lying_snag(self, null, Vector3(-3, 0, 4), -15.0, 0.3, rng)
 		FallenTree.snag(self, null, Vector3(5, 0, -1), 0.0, 0.3)
 		FallenTree.root_piece(self, Vector3(-1, 0, 2.5), 30.0, 2.0)
-		FallenTree.deadwood(self, null, Vector3(-6, 0, 1), 70.0, 0.3, 5.0)
+		for k in 3:
+			FallenTree.deadwood(self, null, Vector3(-7 + k * 1.2, 0, 1 - k * 1.5), 70.0, 0.3, 5.0, k)
 		var rmm := MeshInstance3D.new()
-		rmm.mesh = PropMeshes.rock()
+		rmm.mesh = PropMeshes.rock(0.8, 1)
 		rmm.material_override = BuildKit.tex_mat("rock", 1.2)
 		rmm.scale = Vector3(1.2, 0.8, 1.0)
 		rmm.position = Vector3(6, 0.2, 3)

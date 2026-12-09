@@ -4,16 +4,48 @@ extends RefCounted
 ## das Aussehen weiter aus den bekannten Materialien (Stein-Foto dreiseitig, Moos, Schnee).
 
 static var _cache := {}
+## Christians Felsformen (09.12.), gleichmäßig verteilt über die Lage des Brockens
+const ROCKS := ["rock_1", "rock_2", "rock_3"]
+
+
+## Wie viele Felsformen es gibt (mindestens 1 = Kugel).
+static func rock_variants() -> int:
+	var n := 0
+	for id in ROCKS:
+		if ResourceLoader.exists(String(VehicleModel.cfg(id).get("file", ""))):
+			n += 1
+	return maxi(n, 1)
+
+
+## Welche Form ein Brocken bekommt – hängt nur von x ab, damit das Moospolster dieselbe Form erhält.
+static func rock_variant(x: float) -> int:
+	return int(floorf(absf(x) * 13.7)) % rock_variants()
+
+
+## Teilt Brocken (und ihre Farben) nach Form auf: Rückgabe [[Transforms, Farben], …] je Form.
+static func split_rocks(transforms: Array[Transform3D], cols: Array[Color]) -> Array:
+	var n := rock_variants()
+	var out := []
+	for v in n:
+		var tv: Array[Transform3D] = []
+		var cv: Array[Color] = []
+		out.append([tv, cv])
+	for i in transforms.size():
+		var v := rock_variant(transforms[i].origin.x)
+		(out[v][0] as Array).append(transforms[i])
+		(out[v][1] as Array).append(cols[i] if i < cols.size() else Color.WHITE)
+	return out
 
 
 ## Felsbrocken (rock_1.glb, verkleinert mit tools/decimate_static.py), auf x/z ±1 und y ±`half_y` gebracht.
 ## Ohne Datei: die alte Kugel.
-static func rock(half_y: float = 0.8) -> Mesh:
-	var key := "rock_%.2f" % half_y
+static func rock(half_y: float = 0.8, variant: int = 0) -> Mesh:
+	var key := "rock_%.2f_%d" % [half_y, variant]
 	if _cache.has(key):
 		return _cache[key]
 	var mesh: Mesh = null
-	var path := String(VehicleModel.cfg("rock_1").get("file", ""))
+	var avail: Array = ROCKS.filter(func(id): return ResourceLoader.exists(String(VehicleModel.cfg(id).get("file", ""))))
+	var path := String(VehicleModel.cfg(avail[variant % avail.size()]).get("file", "")) if not avail.is_empty() else ""
 	if ResourceLoader.exists(path):
 		var scn := (load(path) as PackedScene).instantiate()
 		var mis := scn.find_children("*", "MeshInstance3D", true, false)

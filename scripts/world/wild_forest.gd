@@ -25,6 +25,9 @@ var _job: NearJob = null           ## nahes Stück, das gerade gebaut wird
 
 func _ready() -> void:
 	name = "WildForest"
+	FallenTree.warm()   # Christians Totholz-Modelle vorab laden (kein Ruckler beim ersten Waldstück)
+	for v in PropMeshes.rock_variants():
+		PropMeshes.rock(0.8, v)
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.55
 	trunk.bottom_radius = 1.0
@@ -582,11 +585,16 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	Cover.remove_owner(key)
 	for c: Vector4 in gp.cover:
 		Cover.add(key, c.x, c.y, c.z, c.w)
-	_mm(root, "Rocks", _meshes["rock"], gp.rocks, gp.rock_cols, _mats["stone"], true)
+	# je Felsform ein eigenes MultiMesh (Christians Felsen, gleichmäßig verteilt)
+	var rs := PropMeshes.split_rocks(gp.rocks, gp.rock_cols)
+	for v in rs.size():
+		_mm(root, "Rocks" + ("" if v == 0 else str(v)), PropMeshes.rock(0.8, v), rs[v][0], rs[v][1], _mats["stone"], true)
 	var mc: Array[Color] = []
 	for i in gp.moss.size():
 		mc.append(Color(0.7, 0.85, 0.55) * rng.randf_range(0.8, 1.1))
-	_mm(root, "RockMoss", _meshes["rock"], gp.moss, mc, _mats["moss_tri"], false)
+	var ms := PropMeshes.split_rocks(gp.moss, mc)
+	for v in ms.size():
+		_mm(root, "RockMoss" + ("" if v == 0 else str(v)), PropMeshes.rock(0.8, v), ms[v][0], ms[v][1], _mats["moss_tri"], false)
 	# Waldboden: dürre Zweige und Pilzgruppen
 	var twigs: Array[Transform3D] = []
 	var twig_cols: Array[Color] = []

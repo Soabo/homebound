@@ -19,9 +19,29 @@ const SNAG_TRUNK_Z := -0.14
 const ROOT := "root_1"
 ## Liegendes Totholz (Datei: Länge 1,99 entlang z, Radius ~0,19)
 const DEADWOOD := "deadwood_1"
-const DEADWOOD_LEN := 1.99
-const DEADWOOD_R := 0.19
+## Christians tote Stämme (09.12.): Längsachse der Datei, Länge und Radius in Datei-Einheiten
+const DEADWOODS := [
+	{"id": "deadwood_1", "axis": "z", "len": 1.99, "r": 0.19},
+	{"id": "deadwood_2", "axis": "x", "len": 1.99, "r": 0.12},
+	{"id": "deadwood_3", "axis": "x", "len": 1.99, "r": 0.19},
+]
 const ROOT_LEN := 1.98
+
+
+## Alle Modelle schon beim Start laden (sonst ruckelt das erste nahe Waldstück, das eins braucht).
+static var _warm := false
+static var _keep: Array = []   ## hält die geladenen Dateien im Speicher
+static func warm() -> void:
+	if _warm:
+		return
+	_warm = true
+	var ids := [MODEL, SNAG, ROOT]
+	for d in DEADWOODS:
+		ids.append(String(d["id"]))
+	for id in ids:
+		if has(id):
+			_keep.append(load(String(VehicleModel.cfg(id)["file"])))
+			VehicleModel.size(id)   # merkt sich die Maße
 
 
 static func available() -> bool:
@@ -41,7 +61,7 @@ static func lying(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, 
 	if has(SNAG) and roll < 0.55:
 		return _lying_snag(parent, body, pos, yaw, r, rng)
 	if has(DEADWOOD):
-		return deadwood(parent, body, pos, yaw, r, len)
+		return deadwood(parent, body, pos, yaw, r, len, rng.randi())
 	var root := Node3D.new()
 	root.name = "FallenTree"
 	root.position = pos
@@ -162,18 +182,24 @@ static func root_piece(parent: Node3D, pos: Vector3, yaw: float, len: float, til
 
 
 ## Liegendes Totholz (Christians Modell), Stamm von `pos` in Richtung `yaw` (Grad), Radius `r`, Länge `len`.
-static func deadwood(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, len: float) -> Node3D:
+static func deadwood(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, len: float, pick: int = 0) -> Node3D:
+	# eine der vorhandenen Stammformen, gleichmäßig verteilt
+	var avail: Array = DEADWOODS.filter(func(d): return has(String(d["id"])))
+	var d: Dictionary = avail[absi(pick) % avail.size()]
 	var root := Node3D.new()
 	root.name = "FallenTree"
 	root.position = pos
 	root.rotation_degrees.y = yaw
 	parent.add_child(root)
 	var holder := Node3D.new()
-	holder.rotation_degrees.y = 90.0          # Modell-Länge (z) → Stammrichtung (+x)
+	# Modell-Länge (z oder x der Datei) → Stammrichtung (+x)
+	holder.rotation_degrees.y = 90.0 if String(d["axis"]) == "z" else 0.0
 	holder.position = Vector3(len * 0.5, -r * 0.15, 0)
 	root.add_child(holder)
-	var m := VehicleModel.build(holder, DEADWOOD)
-	m.scale = Vector3(r / DEADWOOD_R, r / DEADWOOD_R, len / DEADWOOD_LEN)
+	var m := VehicleModel.build(holder, String(d["id"]))
+	var k := r / float(d["r"])
+	var kl := len / float(d["len"])
+	m.scale = Vector3(k, k, kl) if String(d["axis"]) == "z" else Vector3(kl, k, k)
 	if body:
 		var b := Basis(Vector3.UP, deg_to_rad(yaw))
 		var cs := CollisionShape3D.new()

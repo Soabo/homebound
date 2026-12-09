@@ -1270,7 +1270,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Abends Teil 2 (weitere Modelle von Christian): `fallen_tree_2.glb` = abgebrochener Stamm mit Wurzeln → `FallenTree._lying_snag`
   (umgestürzt, 55 %) und `FallenTree.snag` (stehend im Totholz, WildForest), `deadwood_1.glb` = liegendes Totholz → `FallenTree.deadwood`
   (Rest; der alte Zylinder bleibt nur als Rückfall), `root_1.glb` = lose Wurzel → `FallenTree.root_piece` (Tal neben Stümpfen, großer Wald),
-  `rock_1.glb` = Felsform für alle Felsbrocken-MultiMeshes (`PropMeshes.rock()`, x/z ±1, y ±0,8; Aussehen weiter Stein-Foto dreiseitig + Moos).
+  `rock_1|2|3.glb` = drei Felsformen für alle Felsbrocken-MultiMeshes (`PropMeshes.rock(half_y, variant)`, x/z ±1, y ±0,8; Form nach x verteilt
+  `rock_variant`/`split_rocks`, Knoten Rocks, Rocks1, Rocks2 + RockMoss…; Aussehen weiter Stein-Foto dreiseitig + Moos). Totholz `deadwood_1|2|3`
+  (`FallenTree.DEADWOODS`: Längsachse z bzw. x, Radius in Datei-Einheiten), gleichmäßig per Zufall.
   rock_1/deadwood_1 mit `tools/decimate_static.py QUELLE ZIEL DREIECKE` verkleinert (UV vom nächsten Original-Dreieck; bei feinen
   Texturatlanten verschmiert die Textur – darum Felsen mit eigenem Material).
 - Wurzeln lebender Bäume (`TreeKit`, nur nah): Wurzelhals (breiter Fuß) + je Wurzel zwei Stücke (`_root_seg`): steil vom Stamm zum Boden,

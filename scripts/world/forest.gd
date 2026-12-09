@@ -102,7 +102,6 @@ func _build_trees() -> void:
 
 
 func _build_rocks() -> void:
-	var rock_mesh := PropMeshes.rock()   # Christians Felsen (09.12.), sonst Kugel
 	var rocks: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	var moss: Array[Transform3D] = []
@@ -144,8 +143,15 @@ func _build_rocks() -> void:
 			cs.position = Vector3(x, g, z)
 			body.add_child(cs)
 		placed += 1
-	_add_multimesh("Rocks", rock_mesh, rocks, cols, SnowCover.register(_textured("stone", 1.2)), true)
-	_add_multimesh("RockMoss", rock_mesh, moss, moss_cols, SnowCover.register(_textured("moss", 0.7)), false)
+	# je Felsform ein eigenes MultiMesh (Rocks, Rocks1, Rocks2 …)
+	var stone := SnowCover.register(_textured("stone", 1.2))
+	var moss_m := SnowCover.register(_textured("moss", 0.7))
+	var rs := PropMeshes.split_rocks(rocks, cols)
+	var ms := PropMeshes.split_rocks(moss, moss_cols)
+	for v in rs.size():
+		var suffix := "" if v == 0 else str(v)
+		_add_multimesh("Rocks" + suffix, PropMeshes.rock(0.8, v), rs[v][0], rs[v][1], stone, true)
+		_add_multimesh("RockMoss" + suffix, PropMeshes.rock(0.8, v), ms[v][0], ms[v][1], moss_m, false)
 
 
 func _build_ground_plants() -> void:
