@@ -409,6 +409,7 @@ func _t_more() -> void:
 	await _t_wishes_0812()
 	await _t_bestiary_camera_0812()
 	await _t_seeker_glb_0912()
+	await _t_vehicles_0912()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4488,3 +4489,39 @@ func _t_seeker_glb_0912() -> void:
 	_ok("Sucher-Arm: drei Modellteile eingehängt", meshes.size() == 3, str(meshes.size()))
 	_ok("Sucher-Arm: Hand reicht weiter als der Unterarm", arm._hand_len > 0.1 and arm._seg1 > 0.3, "%.2f / %.2f" % [arm._hand_len, arm._seg1])
 	arm.queue_free()
+
+
+## Christian 09.12.: Fahrzeuge als echte Modelle, Segway X2 im Schuppen
+func _t_vehicles_0912() -> void:
+	var ok := true
+	var info := ""
+	for id in ["pickup", "pickup_wreck", "police_car", "army_truck", "semi_truck", "segway"]:
+		var sz := VehicleModel.size(id)
+		var c := VehicleModel.cfg(id)
+		var want := float(c.get("length", 0.0))
+		if want > 0.0 and absf(sz.z - want) > 0.05:
+			ok = false
+			info += "%s Länge %.2f " % [id, sz.z]
+		if sz.y < 0.5 or sz.y > 5.0:
+			ok = false
+			info += "%s Höhe %.2f " % [id, sz.y]
+	_ok("Fahrzeuge: Modelle laden, Maße wie in vehicles.json", ok, info)
+	var n := Node3D.new()
+	add_child(n)
+	var m := VehicleModel.build(n, "police_car")
+	var lo := INF
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		var b := g.get_aabb()
+		for k in 8:
+			lo = minf(lo, (g.global_transform * b.get_endpoint(k)).y)
+	_ok("Fahrzeuge: Räder stehen auf dem Boden", absf(lo) < 0.03, "%.3f" % lo)
+	n.queue_free()
+	var sc := _scene()
+	var truck := sc.get_node_or_null("EscapeTruck")
+	_ok("Pickup am Hof ist das Modell", truck != null and truck.get_node_or_null("Model") != null)
+	var wreck := sc.get_node_or_null("CarWreck")
+	_ok("Autowrack ist das Modell, Fundstellen da", wreck != null and wreck.get_node_or_null("Model") != null and wreck.get_node_or_null("Battery") != null)
+	var look := sc.find_child("SegwayLook", true, false) as PlaceInspect
+	_ok("Segway steht im Schuppen", look != null and Shed.is_inside(look.global_position))
+	_ok("Segway: Gedanke zur defekten Batterie", look != null and look.text.contains("Batterie"))

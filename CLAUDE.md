@@ -1212,3 +1212,16 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Arm durch Wand/Boden/Decke (`SeekerArm`): Ober-, Unterarm und Hand aus dem rechten Arm des Modells herausgelöst (`SeekerArm.arm_parts()`, einmal
   gemerkt, Gelenk im Ursprung, Richtung +y), ein Maßstab (Unterarm = SEG2), Schulter steckt `SINK` in der Fläche, `hand_position` nach Handlänge.
 - Vorschau: creature_preview `--what=seeker --pose=lineup|face`, `--what=arm`. Prüfung `RegressTest._t_seeker_glb_0912`.
+
+## Fahrzeuge als echte Modelle + Segway (Christian 09.12.2026)
+- Christians KI-Modelle mit Textur (je 40 000 Dreiecke, Front +z, auf ~2 Einheiten normiert): `assets/models/vehicles/` pickup (Christians
+  Pickup = `EscapeTruck`), pickup_wreck (`CarWreck`, Front lokal +x → Modell um 90° gedreht), police_car (Kontrollpunkt Mauth, „PoliceCar“, jetzt
+  am Straßenrand (1,6 | 7,5) statt am Hang), army_truck (umgekippt am Kontrollpunkt, „ArmyTruck“), semi_truck (Sattelzug am Rasthaus, „SemiTruck“,
+  Kennzeichen-Label + blauer Lacksplitter + Notiz `lkw_raststation` bleiben). `assets/models/props/segway.glb` = Christians Segway X2.
+- `VehicleModel` (scripts/world/vehicle_model.gd): `build(parent, id)` (Unterkante y = 0, mittig, Schnee über `SnowCover.register`),
+  `size(id)`, `settle(node, id, ground)` (Höhe + Neigung aus vier Radpunkten, Front des Knotens +z). Maße `data/world/vehicles.json`
+  (length bzw. height; width/height mit length stauchen einzelne Achsen – Sattelzug 16,5 × 3,0 × 4,1).
+- Pickup: Motorhaube/plattes Rad gibt es am Modell nicht mehr – kaputt/repariert sieht gleich aus, der Hinweis nennt den Zustand.
+- Segway im Schuppen an der Südwand (`Shed/Segway`, `SegwayLook` = PlaceInspect), Text in house.json `segway`.
+- Schnelle Modellvorschau (vier Seiten, Maße): `scenes/dev/model_preview.tscn -- --model=res://… --out=BILD.png`.
+- Prüfung `RegressTest._t_vehicles_0912`.

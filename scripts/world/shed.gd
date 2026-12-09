@@ -90,6 +90,23 @@ func _ready() -> void:
 	BuildKit.box_mm(self, Vector3(1.85, 0.03, -1.4), Vector3(1.9, 1.6, 1.4), wood, false)
 	Cabin.fuel_can(self, Vector3(1.65, 0.43, -1.0), 90.0, "FuelCan")
 	BuildKit.box_mm(self, Vector3(1.5, 0.98, 0.2), Vector3(1.85, 1.15, 0.8), BuildKit.color_mat(Color(0.15, 0.3, 0.55), 0.5, 0.4), false, "Toolbox")
+	# Christians Segway X2 an der Südwand (Modell 09.12.2026) – nur ansehen, Batterie defekt (house.json „segway“)
+	var seg := Node3D.new()
+	seg.name = "Segway"
+	seg.position = Vector3(-0.35, 0.03, 1.08)
+	seg.rotation_degrees.y = 180.0
+	add_child(seg)
+	VehicleModel.build(seg, "segway", false)
+	var ssz := VehicleModel.size("segway")
+	BuildKit.collider_box(seg, Vector3(ssz.x * 0.9, 0.7, ssz.z * 0.9), Vector3(0, 0.35, 0))
+	var sd: Dictionary = DataDB.load_json("res://data/house/house.json").get("segway", {})
+	var look := PlaceInspect.new()
+	look.name = "SegwayLook"
+	look.prompt = String(sd.get("prompt", "[E] Segway ansehen"))
+	look.text = String(sd.get("text", "Mein X2. Leider ist die Batterie defekt."))
+	look.area_size = Vector3(ssz.x, ssz.y, maxf(ssz.z, 0.6))
+	look.position = Vector3(0, ssz.y * 0.5, 0)
+	seg.add_child(look)
 	# Brennholzstapel an der Südseite (außen)
 	var log_mat := BuildKit.tex_mat("logs", 0.5)
 	for row in 5:

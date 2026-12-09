@@ -532,13 +532,19 @@ static func _raststation(root: Node3D) -> void:
 	var truck := Node3D.new()
 	truck.position = PlaceKit.on_ground(root, 30.0, hz - 2.0)
 	root.add_child(truck)
-	BuildKit.box(truck, Vector3(13.0, 3.4, 2.5), Vector3(0, 2.2, 0), PlaceKit.mat("white"), true)
-	BuildKit.box(truck, Vector3(3.0, 3.0, 2.5), Vector3(8.2, 2.0, 0), PlaceKit.mat("red"), true)
-	_label(truck, "DEG-RZ 117", Vector3(9.72, 0.9, 0), 40, Color(0.1, 0.1, 0.1), 90.0)
-	# Eingedrückte Stoßstange mit blauem Lacksplitter (Story: Maßnahme 11)
-	BuildKit.box(truck, Vector3(0.25, 0.3, 2.4), Vector3(9.8, 0.55, 0.0), PlaceKit.mat("steel_dark"), false, Vector3(0, 8, 0))
-	BuildKit.box(truck, Vector3(0.03, 0.12, 0.2), Vector3(9.95, 0.62, 0.7), BuildKit.color_mat(Color(0.15, 0.3, 0.75), 0.4), false)
-	PlaceKit.note(truck, "lkw_raststation", Vector3(10.3, 0.0, 0.4), true)
+	# Christians Modell (09.12.2026): Zugmaschine vorn bei +x, wie bisher
+	truck.name = "SemiTruck"
+	var ssz := VehicleModel.size("semi_truck")
+	var sm := VehicleModel.build(truck, "semi_truck")
+	sm.rotation_degrees.y = 90.0
+	sm.position.x = 9.85 - ssz.z * 0.5
+	BuildKit.collider_box(truck, Vector3(ssz.z * 0.97, ssz.y * 0.95, ssz.x * 0.85), Vector3(sm.position.x, ssz.y * 0.475, 0))
+	var front := 9.85
+	_label(truck, "DEG-RZ 117", Vector3(front + 0.06, 0.55, 0), 40, Color(0.1, 0.1, 0.1), 90.0)
+	BuildKit.box(truck, Vector3(0.01, 0.16, 0.5), Vector3(front + 0.05, 0.55, 0), BuildKit.color_mat(Color(0.95, 0.95, 0.9), 0.5), false)
+	# Blauer Lacksplitter an der Stoßstange (Story: Maßnahme 11)
+	BuildKit.box(truck, Vector3(0.03, 0.12, 0.2), Vector3(front + 0.04, 0.62, 0.7), BuildKit.color_mat(Color(0.15, 0.3, 0.75), 0.4), false)
+	PlaceKit.note(truck, "lkw_raststation", Vector3(front + 0.5, 0.0, 0.4), true)
 	_raststation_details(root, canopy, shop, truck)
 
 
@@ -1083,7 +1089,7 @@ static func _wal_details(root: Node3D, hull: Node3D) -> void:
 
 ## Lebendige Orte: Zapfsäulen mit Schläuchen und Preisanzeige, Preistafel, Mülleimer, Luftdruckstation, Picknicktische,
 ## Laternen, Telefonzelle, Container; Laden mit Regalen voller Waren, Kasse, Kühlregal, Kaffeeautomat, Zeitungsständer;
-## Sattelzug mit Rädern, Spiegeln, Scheiben.
+## Sattelzug = Christians Modell.
 static func _raststation_details(root: Node3D, canopy: Vector3, shop: Node3D, truck: Node3D) -> void:
 	var dark := PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.5)
 	for k in 2:
@@ -1137,12 +1143,6 @@ static func _raststation_details(root: Node3D, canopy: Vector3, shop: Node3D, tr
 	BuildKit.box(shop, Vector3(0.6, 1.2, 0.4), Vector3(2.2, 0.6, 3.5), PlaceKit.mat("metal"), false)
 	PlaceDetail.clutter(shop, Vector3(2.2, 1.2, 3.5), Vector2(0.5, 0.3), 720, 2, ["papers"])
 	PlaceDetail.litter(shop, Vector3(0, 0.06, 0), 4.0, 721, 25, ["paper", "leaf"])
-	# Sattelzug: Räder, Spiegel, Scheiben
-	for sx: float in [-1.0, 1.0]:
-		for x: float in [-5.0, -3.8, 4.5, 8.8]:
-			BuildKit.cylinder(truck, 0.5, 0.35, Vector3(x, 0.5, sx * 1.1), PlaceKit.mat("dark"), false, Vector3(90, 0, 0), -1.0, 14)
-		BuildKit.box(truck, Vector3(0.05, 0.4, 0.2), Vector3(9.2, 2.6, sx * 1.4), dark, false)
-	BuildKit.box(truck, Vector3(0.04, 1.2, 2.3), Vector3(9.71, 2.6, 0), PlaceKit.mat("glass"), false)
 	PlaceDetail.litter(root, Vector3(0, 0, 0), 24.0, 722, 90, ["leaf", "paper", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 

@@ -630,17 +630,20 @@ static func _kontrollpunkt(root: Node3D) -> void:
 			PlaceKit.loot(tent, "Fuel", "fuel_can", 1, Vector3(-0.9, 0.0, -1.2), "canister")
 			for k in 4:
 				BuildKit.box(tent, Vector3(0.7, 0.3, 1.8), Vector3(-1.0 + (k % 2) * 2.0, 0.15, -1.5 + (k / 2) * 2.2), olive, false)
-	# Umgekippter Militär-LKW
+	# Umgekippter Militär-LKW (Christians Modell, auf der Seite liegend)
 	var truck := Node3D.new()
-	truck.position = PlaceKit.on_ground(root, -13.0, 9.0, 1.2)
-	truck.rotation_degrees = Vector3(0, 70, 84)
+	truck.name = "ArmyTruck"
+	truck.position = PlaceKit.on_ground(root, -13.0, 9.0, 0.0)
+	truck.rotation_degrees = Vector3(0, 70, 0)
 	root.add_child(truck)
-	BuildKit.box(truck, Vector3(2.4, 2.4, 2.2), Vector3(0, 0, 3.0), olive, false)
-	BuildKit.box(truck, Vector3(2.4, 2.6, 5.0), Vector3(0, 0.2, -0.8), olive, false)
-	for sz: float in [3.0, -0.5, -2.5]:
-		for sx: float in [-1.1, 1.1]:
-			BuildKit.cylinder(truck, 0.5, 0.4, Vector3(sx, -1.2, sz), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 12)
-	BuildKit.collider_box(root, Vector3(3.0, 2.6, 7.5), PlaceKit.on_ground(root, -13.0, 9.0, 1.2), Vector3(0, 70, 0))
+	var tsz := VehicleModel.size("army_truck")
+	var lay := Node3D.new()
+	lay.rotation_degrees.z = 86.0          # kippt über die rechte Seite
+	lay.position = Vector3(0, tsz.x * 0.5 - 0.05, 0)
+	truck.add_child(lay)
+	var tm := VehicleModel.build(lay, "army_truck")
+	tm.position.y = -tsz.y * 0.5          # Drehpunkt in der Mitte der Höhe
+	BuildKit.collider_box(truck, Vector3(tsz.y * 0.95, tsz.x * 0.95, tsz.z * 0.96), Vector3(0, tsz.x * 0.475, 0))
 	_kontrollpunkt_details(root)
 
 
@@ -1195,28 +1198,16 @@ static func _kontrollpunkt_details(root: Node3D) -> void:
 	for k in 3:
 		var a := k * 120.0
 		BuildKit.box(root, Vector3(0.5, 0.06, 0.03), tri + Vector3(0, 0.25, 0) + Vector3(0, 0.15, 0).rotated(Vector3.FORWARD, deg_to_rad(a + 90.0)), PlaceDetail.col(Color(0.85, 0.1, 0.08), 0.4), false, Vector3(0, 0, a))
-	# Polizeiwagen (verlassen, Tür offen, Blaulicht aus)
+	# Polizeiwagen (verlassen, Blaulicht aus) – Christians Modell (09.12.2026)
 	var car := Node3D.new()
 	car.name = "PoliceCar"
-	car.position = PlaceKit.on_ground(root, 4.0, 6.5, 0.3)
-	car.rotation_degrees.y = 100.0
+	car.position = PlaceKit.on_ground(root, 1.6, 7.5, 0.0)   # am Straßenrand, nicht am Hang
+	car.rotation_degrees.y = 165.0
 	root.add_child(car)
-	var paint := PlaceDetail.col(Color(0.9, 0.9, 0.88), 0.4, 0.2)
-	var green := PlaceDetail.col(Color(0.1, 0.35, 0.6), 0.4, 0.2)
-	BuildKit.box(car, Vector3(1.8, 0.7, 4.6), Vector3(0, 0.45, 0), paint, true)
-	BuildKit.box(car, Vector3(1.6, 0.55, 2.4), Vector3(0, 1.08, -0.2), paint, false)
-	BuildKit.box(car, Vector3(1.82, 0.18, 4.62), Vector3(0, 0.5, 0), green, false)
-	BuildKit.box(car, Vector3(1.55, 0.45, 0.04), Vector3(0, 1.1, 1.0), PlaceKit.mat("glass"), false, Vector3(-30, 0, 0))
-	BuildKit.box(car, Vector3(1.0, 0.1, 0.25), Vector3(0, 1.42, -0.2), PlaceDetail.col(Color(0.15, 0.2, 0.8), 0.3), false)
-	PlaceDetail.sign(car, "POLIZEI", Vector3(0.92, 0.72, 0.6), Vector2(0.9, 0.16), 90.0, Color(0.1, 0.35, 0.6), Color(0.95, 0.95, 0.95), 40, false)
-	for sx: float in [-0.92, 0.92]:
-		for sz: float in [-1.4, 1.4]:
-			BuildKit.cylinder(car, 0.32, 0.22, Vector3(sx, 0.15, sz), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 12)
-	var door := Node3D.new()
-	door.position = Vector3(0.9, 0.45, 0.7)
-	door.rotation_degrees.y = 60.0
-	car.add_child(door)
-	BuildKit.box(door, Vector3(0.05, 0.65, 1.1), Vector3(0, 0, -0.55), paint, false)
+	VehicleModel.settle(car, "police_car", func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
+	VehicleModel.build(car, "police_car")
+	var csz := VehicleModel.size("police_car")
+	BuildKit.collider_box(car, Vector3(csz.x * 0.85, csz.y * 0.9, csz.z * 0.97), Vector3(0, csz.y * 0.45, 0))
 	# Feldbetten und Funktisch in den Zelten, Kisten, Kanister
 	for t in 2:
 		var tent := root.get_node_or_null("Tent%d" % (t + 1)) as Node3D
