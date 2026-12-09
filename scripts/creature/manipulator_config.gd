@@ -14,6 +14,15 @@ static func get_default() -> ManipulatorConfig:
 	return _cached
 
 
+@export_group("Aussehen")
+## Größe des Modells (assets/models/manipulator/manipulator.glb), Fußsohle bis Scheitel
+@export var model_height: float = 2.9
+## Bewegung beim Stehen und beim Locken (Clips aus der Modelldatei)
+@export var clip_idle: String = "Idle"
+@export var clip_lure: String = "Spell Double Idle"
+## Wie lange er nach einem Lockruf die Lock-Haltung behält (Sekunden)
+@export var lure_pose_seconds: float = 3.5
+
 @export_group("Auftritt")
 ## Wie lange er bleibt (Sekunden, zufällig dazwischen).
 @export var lifetime: Vector2 = Vector2(70.0, 140.0)

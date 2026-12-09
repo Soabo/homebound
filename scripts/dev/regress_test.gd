@@ -411,6 +411,7 @@ func _t_more() -> void:
 	await _t_bestiary_camera_0812()
 	await _t_seeker_glb_0912()
 	await _t_vehicles_0912()
+	await _t_changeling_manip_0912()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4544,3 +4545,29 @@ func _t_vehicles_0912() -> void:
 	var look := sc.find_child("SegwayLook", true, false) as PlaceInspect
 	_ok("Segway steht im Schuppen", look != null and Shed.is_inside(look.global_position))
 	_ok("Segway: Gedanke zur defekten Batterie", look != null and look.text.contains("Batterie"))
+
+
+## Christian 09.12.: Wechselbalg (wahre Gestalt) und Manipulator als echte, geriggte Modelle
+func _t_changeling_manip_0912() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var info := ChangelingModel.build_true(root, "stand")
+	var model := root.get_node_or_null("Model")
+	_ok("Wechselbalg: wahre Gestalt ist das Modell", model != null and model.find_children("*", "Skeleton3D", true, false).size() > 0)
+	var ap := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer if model else null
+	_ok("Wechselbalg: aufgerichtet bewegt er sich", ap != null and ap.is_playing() and ap.current_animation == ChangelingConfig.get_default().true_clip_stand)
+	_ok("Wechselbalg: Kopf für Blicke vorhanden", info.get("head") is BoneAttachment3D)
+	root.queue_free()
+	var mp := Manipulator.new()
+	_scene().add_child(mp)
+	mp.set_process(false)
+	await get_tree().process_frame
+	_ok("Manipulator: Modell geladen", mp._model != null and mp._model.name == "Model" and mp._anim != null)
+	var glow := false
+	for mi in mp._model.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).material_override as StandardMaterial3D
+		glow = glow or (m != null and m.emission_enabled)
+	_ok("Manipulator: leuchtet schwach", glow)
+	mp._lure()
+	_ok("Manipulator: Lock-Haltung beim Ruf", mp._anim.current_animation == mp.cfg.clip_lure)
+	mp.queue_free()

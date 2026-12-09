@@ -54,7 +54,70 @@ func _relocate() -> void:
 	_place(a, d)
 
 
+const MODEL_PATH := "res://assets/models/manipulator/manipulator.glb"
+const FILE_HEIGHT := 1.0                               ## Größe in der Datei (Fußsohle bis Scheitel)
+const FILE_HEAD := Vector3(0.002, 0.893, 0.018)        ## Kopfknochen in der Datei
+const FILE_EYES := [Vector3(-0.022, 0.928, 0.074), Vector3(0.022, 0.928, 0.074)]   ## Augen (Datei)
+static var _scene: PackedScene
+var _anim: AnimationPlayer
+var _lure_pose_t := 0.0
+
+
+## Christians geriggtes Modell (09.12.2026): bleich, dürr, Fühler am Rücken. Leuchtet ganz schwach von sich aus –
+## ein blasser Umriss in der Dunkelheit; die Augen glimmen, im Licht der Uhr heller.
 func _build_model() -> void:
+	_eye = BuildKit.emissive_mat(Color(0.95, 0.9, 0.75), 0.0)
+	if _scene == null and ResourceLoader.exists(MODEL_PATH):
+		_scene = load(MODEL_PATH) as PackedScene
+	if _scene == null:
+		_build_model_built()
+		return
+	_model = _scene.instantiate() as Node3D
+	_model.name = "Model"
+	var sc := cfg.model_height / FILE_HEIGHT
+	_model.scale = Vector3.ONE * sc
+	_model.rotation_degrees.y = 180.0   # Gesicht der Datei (+z) zur Hütte (look_at in _place richtet -z dorthin)
+	add_child(_model)
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		var base := g.mesh.surface_get_material(0) as StandardMaterial3D
+		if base:
+			var m := base.duplicate() as StandardMaterial3D
+			m.emission_enabled = true
+			m.emission = Color(0.42, 0.5, 0.46)
+			m.emission_texture = base.albedo_texture
+			m.emission_energy_multiplier = cfg.glow_energy
+			m.rim_enabled = true
+			m.rim = 0.4
+			m.rim_tint = 0.2
+			g.material_override = m
+	var sks := _model.find_children("*", "Skeleton3D", true, false)
+	if sks.size() > 0:
+		var sk := sks[0] as Skeleton3D
+		var att := BoneAttachment3D.new()
+		att.bone_name = "mixamorigHead"
+		sk.add_child(att)
+		var hb := sk.get_bone_global_rest(sk.find_bone("mixamorigHead")).basis
+		for e: Vector3 in FILE_EYES:
+			BuildKit.sphere(att, 0.008, hb.inverse() * (e - FILE_HEAD), _eye, Vector3(1.0, 1.6, 0.6), 8)
+	var aps := _model.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() > 0:
+		_anim = aps[0] as AnimationPlayer
+		for c: String in [cfg.clip_idle, cfg.clip_lure]:
+			if _anim.has_animation(c):
+				_anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
+		_pose(cfg.clip_idle)
+		_anim.seek(_rng.randf() * maxf(_anim.current_animation_length, 0.1), true)
+	_model.visible = false
+
+
+func _pose(clip: String) -> void:
+	if _anim and _anim.has_animation(clip) and _anim.current_animation != clip:
+		_anim.play(clip, 0.6)
+
+
+## Die frühere, aus Teilen gebaute Gestalt (Rückfall ohne Modelldatei).
+func _build_model_built() -> void:
 	_model = Node3D.new()
 	add_child(_model)
 	var dark := StandardMaterial3D.new()
@@ -86,6 +149,10 @@ func _process(delta: float) -> void:
 	if _gone:
 		return
 	_t += delta
+	if _lure_pose_t > 0.0:
+		_lure_pose_t -= delta
+		if _lure_pose_t <= 0.0:
+			_pose(cfg.clip_idle)
 	if _t > _lifetime:
 		_vanish(false)
 		return
@@ -127,6 +194,8 @@ func _update_visibility() -> void:
 
 func _lure() -> void:
 	Bestiary.note("manipulator_heard")
+	_pose(cfg.clip_lure)
+	_lure_pose_t = cfg.lure_pose_seconds
 	var at := global_position + Vector3(0, 1.5, 0)
 	var scene := get_parent()
 	var lures := cfg.lures

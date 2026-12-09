@@ -1237,3 +1237,15 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Segway im Schuppen an der Südwand (`Shed/Segway`, `SegwayLook` = PlaceInspect), Text in house.json `segway`.
 - Schnelle Modellvorschau (vier Seiten, Maße): `scenes/dev/model_preview.tscn -- --model=res://… --out=BILD.png`.
 - Prüfung `RegressTest._t_vehicles_0912`.
+
+## Wechselbalg und Manipulator als echte Modelle (Christian 09.12.2026)
+- Christians geriggte KI-Modelle MIT Textur (je 40 000 Dreiecke, Mixamo-Skelett mit Fingern, Front +z, Größe 1,0 in der Datei, kein Bake nötig).
+- Wechselbalg: `assets/models/changeling/changeling.glb` (vier Arme) = wahre Gestalt. `ChangelingModel.build_true(root, pose)` lädt das Modell
+  (Rückfall ohne Datei: `build_true_built`), Größe ChangelingConfig `true_height` (2,3 m), Clips `true_clip_crouch` („Crouch Idle“) /
+  `true_clip_stand` („Idle“ – „Spell Simple Idle“ verzerrt die Zusatzarme), läuft mit eigener Wiedergabe. Rückgabe {height, head (BoneAttachment)}.
+  Tarnungen und Spiegel-Gesicht (`face_texture`) bleiben gebaut.
+- Manipulator: `assets/models/manipulator/manipulator.glb` (bleich, dürr, Fühler am Rücken). `Manipulator._build_model` (Rückfall
+  `_build_model_built`): ManipulatorConfig `model_height` 2,9 m, Modell um 180° gedreht (Gesicht zur Hütte), Material-Kopie mit schwachem
+  Eigenleuchten (`glow_energy`, Albedo als Leuchttextur) + Randlicht, zwei Augenglimmer am Kopfknochen (`FILE_EYES`, Material `_eye` wie bisher).
+  Clips `clip_idle` / beim Locken `clip_lure` („Spell Double Idle“) für `lure_pose_seconds`.
+- Vorschau: creature_preview `--changeling=true`, `--what=manipulator --angle=180`. Prüfung `RegressTest._t_changeling_manip_0912`.

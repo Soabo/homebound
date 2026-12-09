@@ -263,7 +263,48 @@ static func _tent(root: Node3D, subtle: bool) -> Dictionary:
 ## Zu lang, zu viele Gelenke, zusammengefaltet. Ein fast menschliches Gesicht: breites Lächeln, weit
 ## aufgerissene, ängstliche Augen (Christian: besonders furchteinflößend, Forschung zum Unheimlichen).
 ## pose: "crouch" (zusammengefaltet wie ein Ding) | "stand" (aufgerichtet hinter dir)
+## Wahre Gestalt. Seit 09.12.2026 Christians geriggtes Modell (assets/models/changeling/changeling.glb, mit Textur,
+## vier Arme); fehlt die Datei, die gebaute Gestalt (`build_true_built`). pose: crouch (geduckt) | stand (aufgerichtet).
+const TRUE_MODEL := "res://assets/models/changeling/changeling.glb"
+const FILE_HEIGHT := 1.0      ## Größe in der Datei (Fußsohle bis Scheitel)
+static var _true_scene: PackedScene
+
+
 static func build_true(root: Node3D, pose: String = "crouch") -> Dictionary:
+	if _true_scene == null and ResourceLoader.exists(TRUE_MODEL):
+		_true_scene = load(TRUE_MODEL) as PackedScene
+	if _true_scene == null:
+		return build_true_built(root, pose)
+	var cfg := ChangelingConfig.get_default()
+	var m := _true_scene.instantiate() as Node3D
+	m.name = "Model"
+	var sc := cfg.true_height / FILE_HEIGHT
+	m.scale = Vector3.ONE * sc
+	root.add_child(m)
+	var head: Node3D = m
+	var sks := m.find_children("*", "Skeleton3D", true, false)
+	if sks.size() > 0:
+		var att := BoneAttachment3D.new()
+		att.name = "Head"
+		att.bone_name = "mixamorigHead"
+		(sks[0] as Skeleton3D).add_child(att)
+		head = att
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var aps := m.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() > 0:
+		var ap := aps[0] as AnimationPlayer
+		var clip := cfg.true_clip_stand if pose == "stand" else cfg.true_clip_crouch
+		if ap.has_animation(clip):
+			ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			ap.play(clip)
+			ap.seek(randf() * ap.current_animation_length, true)
+	var h := cfg.true_height * (1.0 if pose == "stand" else 0.62)
+	return {"height": h, "head": head}
+
+
+## Die frühere, aus Teilen gebaute wahre Gestalt (Rückfall ohne Modelldatei).
+static func build_true_built(root: Node3D, pose: String = "crouch") -> Dictionary:
 	var skin := _m("skin")
 	var dark := _m("skin_dark")
 	var stand := pose == "stand"

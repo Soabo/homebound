@@ -49,6 +49,11 @@ static func get_default() -> ChangelingConfig:
 @export var drag_range: float = 22.0
 
 @export_group("Licht und wahre Gestalt")
+## Größe der wahren Gestalt (Modell assets/models/changeling/changeling.glb, aufrecht, Fußsohle bis Scheitel)
+@export var true_height: float = 2.3
+## Bewegung der wahren Gestalt aus der Modelldatei: geduckt bzw. aufgerichtet (Zupacken)
+@export var true_clip_crouch: String = "Crouch Idle"
+@export var true_clip_stand: String = "Idle"
 ## Uhr-LED zeigt den falschen Schatten: Reichweite und Kegel (Grad)
 @export var led_range: float = 12.0
 @export var led_cone: float = 16.0
