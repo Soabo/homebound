@@ -1212,3 +1212,18 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Arm durch Wand/Boden/Decke (`SeekerArm`): Ober-, Unterarm und Hand aus dem rechten Arm des Modells herausgelöst (`SeekerArm.arm_parts()`, einmal
   gemerkt, Gelenk im Ursprung, Richtung +y), ein Maßstab (Unterarm = SEG2), Schulter steckt `SINK` in der Fläche, `hand_position` nach Handlänge.
 - Vorschau: creature_preview `--what=seeker --pose=lineup|face`, `--what=arm`. Prüfung `RegressTest._t_seeker_glb_0912`.
+
+## Christians Liste 09.12. (Kontrollpunkt, Fahrzeuge, Kamera, Schnee)
+- Kontrollpunkt Mauth: Mannschaftszelte `PlacesDay._army_tent` (Firststange, Satteldach-Plane, Seitenwände, Giebel, aufgerollte
+  Eingangsplanen, Spannseile, Bodenplane; Knoten Tent1/Tent2 + Funde unverändert). Schild „HALT POLIZEI Grenzkontrolle“ ohne Umbruch.
+- Fahrzeug-Modelle: `VehicleModel.swap(knoten, id, front)` (scripts/world/vehicle_model.gd) – liegt `assets/models/vehicles/<id>.glb`
+  vor, werden die gebauten Teile ausgeblendet (Kollision, Bedienung, Schilder/Label3D bleiben), Modell auf Länge skaliert. Werte
+  data/world/vehicles.json (length, yaw, lift): police_car, army_truck (Kontrollpunkt), pickup (EscapeTruck), pickup_wreck (CarWreck),
+  semi_truck (Rasthaus). Ohne Datei bleibt alles wie bisher. Christian erzeugt die Modelle selbst (Bild-KI → Hunyuan3D), HF-ZeroGPU-Kontingent reicht hier nicht.
+- Kamera: Rechtsklick halten = Kamera vors Gesicht (`PlayerHands.cam_review`, `reviewing_photos()`), Mausrad blättert (`review_index`),
+  Zähler „3/14“ als Label3D „count“ im Display (`HandItems._digicam`). Einmaliger Hinweis nach dem ersten Foto (Flag `hint_cam_review`).
+- Schnee auf Pflanzen (`shaders/foliage.gdshader`): weiches Wertrauschen statt 25-cm-Würfelzellen, angetaute Flecken (`patches`),
+  Blattstruktur scheint durch.
+- Belagerung, wenn man nicht daheim ist: > 150 m weg (`far_from_home`) startet sie gar nicht; in Hausnähe draußen: nach
+  `siege_outside_seconds` Treffer, dann „Es ist im Haus“ (nur Verstecke retten). Frage an Christian, ob Weglaufen Folgen haben soll.
+- Prüfung `RegressTest._t_fixes_0912`.

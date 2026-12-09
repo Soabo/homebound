@@ -684,7 +684,18 @@ static func _digicam(n: Node3D) -> void:
 		BuildKit.cylinder(n, 0.0028, 0.002, Vector3(cx + 0.026, 0.014 - k * 0.009, t * 0.5 + 0.001), dark, false, Vector3(90, 0, 0), -1.0, 8)
 	# Handschlaufe
 	HandKit.tube(n, HandKit.arc(Vector3(cx + w * 0.5 + 0.004, -h * 0.5 - 0.012, 0), 0.01, 0, 360, 8, Vector3.RIGHT, Vector3.UP, 0.02), 0.0012, dark, 4, Vector3(0, 0, 1))
-	n.set_meta("parts", {"screen": screen, "flash": flash})
+	# Bildzähler „3/14“ unten links im Display (nur beim Ansehen der Fotos sichtbar)
+	var count := Label3D.new()
+	count.text = ""
+	count.font_size = 40
+	count.outline_size = 8
+	count.pixel_size = 0.00016
+	count.modulate = Color(1.0, 1.0, 0.92)
+	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	count.position = Vector3(cx - 0.036, -0.013, t * 0.5 + 0.0032)
+	count.visible = false
+	n.add_child(count)
+	n.set_meta("parts", {"screen": screen, "flash": flash, "count": count})
 	n.set_meta("grip", 0.016)
 	n.set_meta("tight", 0.7)
 	n.set_meta("up", 0.0)

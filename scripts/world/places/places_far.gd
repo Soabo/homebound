@@ -539,6 +539,7 @@ static func _raststation(root: Node3D) -> void:
 	BuildKit.box(truck, Vector3(0.25, 0.3, 2.4), Vector3(9.8, 0.55, 0.0), PlaceKit.mat("steel_dark"), false, Vector3(0, 8, 0))
 	BuildKit.box(truck, Vector3(0.03, 0.12, 0.2), Vector3(9.95, 0.62, 0.7), BuildKit.color_mat(Color(0.15, 0.3, 0.75), 0.4), false)
 	PlaceKit.note(truck, "lkw_raststation", Vector3(10.3, 0.0, 0.4), true)
+	VehicleModel.swap(truck, "semi_truck", Vector3(1, 0, 0))
 	_raststation_details(root, canopy, shop, truck)
 
 

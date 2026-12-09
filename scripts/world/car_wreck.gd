@@ -35,6 +35,7 @@ func _ready() -> void:
 	_build_bed()
 	_build_wheels()
 	_build_overgrowth()
+	VehicleModel.swap(self, "pickup_wreck", Vector3(1, 0, 0))
 	_build_colliders()
 
 	_node("Scrap", "scrap", 1, 8, 0, "tin_snips", "Schrott abschneiden", 2.0, "collect_metal", Vector3(-1.4, 0.95, 0), Vector3(1.8, 0.6, 1.6))

@@ -16,6 +16,7 @@ func _ready() -> void:
 	add_to_group("persistent")
 	add_to_group("escape_truck")
 	_build()
+	VehicleModel.swap(self, "pickup", Vector3(0, 0, 1))
 	GameState.restore(self)
 	_update_visuals()
 

@@ -1,0 +1,8 @@
+{
+  "_info": "Fahrzeug-Modelle (Christian 09.12.): Liegt assets/models/vehicles/<id>.glb vor, ersetzt es das gebaute Fahrzeug (Kollision und Bedienung bleiben). length = Länge in Metern (längste Seite), yaw = Drehung des Modells in Grad, damit die Front zur Front des alten Fahrzeugs zeigt, lift = Höhe über dem Boden. Fehlt die Datei, bleibt das gebaute Fahrzeug.",
+  "police_car":  {"length": 4.7, "yaw": 0.0, "lift": 0.0, "where": "Kontrollpunkt Mauth (PoliceCar)"},
+  "army_truck":  {"length": 7.5, "yaw": 0.0, "lift": 0.0, "where": "Kontrollpunkt Mauth, umgekippt"},
+  "pickup":      {"length": 4.9, "yaw": 0.0, "lift": 0.0, "where": "Christians Pickup im Hof (EscapeTruck)"},
+  "pickup_wreck":{"length": 4.8, "yaw": 0.0, "lift": 0.0, "where": "Rostiger Pickup an der Zufahrt (CarWreck)"},
+  "semi_truck":  {"length": 16.0, "yaw": 0.0, "lift": 0.0, "where": "Sattelzug am Rasthaus"}
+}
