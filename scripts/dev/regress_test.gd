@@ -407,6 +407,7 @@ func _t_more() -> void:
 	await _t_fixes_0912()
 	await _t_fixes_0912b()
 	await _t_radio_0912()
+	await _t_siege_away_0912()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4074,6 +4075,74 @@ func _t_radio_0912() -> void:
 		Tasks.flags.erase("visit_crash")
 	radio.heard_events = saved_events
 	radio.heard_day = saved_day
+
+
+## Belagerung, aber weit weg (Christian 09.12.): Warnung mit Frist, dann eine Meute Zerfleischer, die kein Licht vertreibt.
+func _t_siege_away_0912() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var td := ThreatDirector
+	var keep_kind: String = td.night_kind
+	var keep_hour := TimeManager.hour
+	var keep_done: int = td.siege_done_day
+	for m in get_tree().get_nodes_in_group("mauler"):
+		m.free()
+	td.night_kind = "siege"
+	td.siege_done_day = -1
+	TimeManager.hour = 22.0
+	td._siege_started_day = td._planned_for_day
+	td._siege_pack_day = -1
+	td._siege_away_left = -1.0
+	var far := Vector3(210.0, 0.0, 30.0)
+	far.y = Terrain.height_at(far.x, far.z) + 1.0
+	var terrain := _scene().find_child("Terrain", true, false)
+	if terrain and terrain.has_method("load_around"):
+		terrain.load_around(far, 60.0)
+	p.global_position = far
+	td._check_siege_away(0.1)
+	_ok("Weit weg: Warnung mit Frist", td._siege_away_left > 0.0 and (get_tree().get_first_node_in_group("hud") as Hud).current_notification().contains("LAUF"))
+	td._check_siege_away(td.config.siege_away_grace + 1.0)
+	var pack := get_tree().get_nodes_in_group("mauler")
+	_ok("Weit weg: Meute aus %d Zerfleischern" % pack.size(), pack.size() == td.config.siege_away_maulers and pack.all(func(m): return m.relentless))
+	var m0 := pack[0] as Mauler if not pack.is_empty() else null
+	if m0:
+		# echt laufen lassen: die Meute holt einen stehenden Spieler ein und schlägt zu (nach dem ersten Treffer abbrechen)
+		var hp0: float = Survival.health
+		Survival.health = 100.0
+		var hit := [false]
+		var on_hurt := func(_a: float) -> void: hit[0] = true
+		EventBus.player_hurt.connect(on_hurt)
+		var waited := 0.0
+		while waited < 30.0 and not hit[0] and not GameState.dead:
+			await get_tree().process_frame
+			waited += get_process_delta_time()
+		EventBus.player_hurt.disconnect(on_hurt)
+		for m in get_tree().get_nodes_in_group("mauler"):
+			m.set_process(false)
+		_ok("Meute: holt dich ein und schlägt zu (%.1f s)" % waited, hit[0] or GameState.dead)
+		Survival.health = hp0
+		_ok("Meute: schneller als Sprinten", m0.cfg.charge_speed > p.sprint_speed)
+		p.flashlight.visible = true
+		_ok("Meute: findet dich trotz Licht", m0._player_reachable())
+		p.flashlight.visible = false
+		var inside := Vector3(-2.0, 0.6, -1.0)
+		p.global_position = inside
+		_ok("Meute: in der Hütte bist du sicher", not m0._player_reachable())
+		td._check_siege_away(0.1)
+		_ok("Heimgerettet: Belagerung geht drinnen weiter", SiegeNight.current != null)
+		_ok("Todesgrund Meute hat eigenen Text", (JSON.parse_string(FileAccess.get_file_as_string("res://data/ui/deaths.json")) as Dictionary).has("siege_pack"))
+	for m in get_tree().get_nodes_in_group("mauler"):
+		m.free()
+	if SiegeNight.current:
+		SiegeNight.current.queue_free()
+		SiegeNight.current = null
+	td.night_kind = keep_kind
+	td.siege_done_day = keep_done
+	td._siege_started_day = -1
+	td._siege_pack_day = -1
+	TimeManager.hour = keep_hour
+	p.global_position = keep
+	await get_tree().process_frame
 
 
 func _t_fixes_2911() -> void:

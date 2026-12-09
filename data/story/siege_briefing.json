@@ -1,5 +1,5 @@
 {
-  "_info": "Belagerungsnacht: Hinweis am Morgen, Erklärung vor der ersten Belagerung (Spiel hält an). Gelesen von ThreatDirector._check_siege_morning/_brief_siege.",
+  "_info": "Belagerungsnacht: Hinweis am Morgen, Erklärung vor der ersten Belagerung (Spiel hält an). Gelesen von ThreatDirector._check_siege_morning/_brief_siege. away_* = man ist bei Einbruch der Belagerung weiter als 150 m von der Hütte weg (ThreatDirector._check_siege_away): away_evening am Nachmittag, away_warning beim Beginn (%d = Sekunden), away_pack wenn die Meute losgeht, away_home wer es noch heimschafft.",
   "morning_from_hour": 8.0,
   "morning": "Die Vögel sind still. Am Fenster sind Kratzer, die gestern nicht da waren – drei lange Striche, wie eine Strichliste. Heute Nacht wird anders. Ich sollte die Hütte vorbereiten.",
   "watch_line": "Heute Nacht: Belagerung – Hütte vorbereiten, nicht schlafen",
@@ -22,5 +22,9 @@
     "„Es ist im Haus“: sofort verstecken (Schrank, Spind, Deckenburg … oder Keller mit geschlossener Luke). Steht es davor: [Alt] Atem anhalten."
   ],
   "note": "belagerung_regeln",
-  "ok": "Verstanden"
+  "ok": "Verstanden",
+  "away_evening": "Ich bin zu weit von der Hütte weg. Heute Nacht kommen sie – wer dann draußen ist, überlebt das nicht. Sofort zurück!",
+  "away_warning": "Sie sind da. Ich bin zu weit weg von der Hütte – ich höre sie im Wald, überall. Noch %d Sekunden, dann haben sie mich. LAUF HEIM!",
+  "away_pack": "Zu spät. Kreischen aus allen Richtungen. Sie jagen mich – und diesmal hält sie kein Licht auf.",
+  "away_home": "Die Tür. Ich bin drin. Draußen kreischen sie – aber hier kommen sie nicht herein. Die Nacht ist noch nicht vorbei."
 }

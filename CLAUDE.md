@@ -1222,7 +1222,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Schnee auf Pflanzen (`shaders/foliage.gdshader`): weiches Wertrauschen statt 25-cm-Würfelzellen, angetaute Flecken (`patches`),
   Blattstruktur scheint durch.
 - Belagerung, wenn man nicht daheim ist: > 150 m weg (`far_from_home`) startet sie gar nicht; in Hausnähe draußen: nach
-  `siege_outside_seconds` Treffer, dann „Es ist im Haus“ (nur Verstecke retten). Frage an Christian, ob Weglaufen Folgen haben soll.
+  `siege_outside_seconds` Treffer, dann „Es ist im Haus“ (nur Verstecke retten). Weit weg: siehe „Belagerung – wer wegläuft, stirbt“.
 - Prüfung `RegressTest._t_fixes_0912`.
 
 ## Fahrzeuge als echte Modelle + Segway (Christian 09.12.2026)
@@ -1284,3 +1284,14 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Durchsagen, Zahlensender „Messpunkt“, Grenzfunk Bučina. `events` = Fortschritts-Meldungen mit `when` (Story.condition), einmalig, Vorrang,
   grüne Leuchte; danach bleibt die Tagesnachricht neu (`Radio.heard_events`, im Spielstand). `later_by_phase` / `night_by_phase` je Story-Phase.
 - Vertonung optional: `Voice.say("radio_<schlüssel>")` (day_N, ev_…, later_P_N, night_N, crash_hint). Prüfung `RegressTest._t_radio_0912`.
+
+## Belagerung – wer wegläuft, stirbt (Christian 09.12. abends)
+- Christian: „Wer wegläuft, soll quasi sterben. Mehrere Zerfleischer sollen einen jagen … Ein Warnhinweis sagt das dem Spieler.“
+- ThreatDirector: um 15:30 (Abendhinweis) und weit weg (> `FAR_FROM_HOME` 150 m) → Text `away_evening`. Beim Beginn (Ereignis „siege“,
+  `_siege_started_day`) weit weg → `_siege_away_warn` (Text `away_warning`, ThreatConfig `siege_away_grace` 25 s Frist). Schafft man es in
+  der Frist näher als 150 m → normale Belagerung (`_start_siege_night`). Sonst `Mauler.spawn_pack` (`siege_away_maulers` 3, Tempo ×
+  `siege_away_speed`, aus verschiedenen Richtungen, Text `away_pack`). Läuft man mitten in der Belagerung weg: dieselbe Warnung + Frist.
+  Texte data/story/siege_briefing.json `away_*`. Weckt im Zelt (Ereignis „siege“ weckt).
+- Meute = `Mauler.relentless`: kein Licht/Feuer vertreibt, Gebüsch/Zelt/Verstecke draußen helfen nicht, gibt nicht auf, kennt deinen Ort;
+  nur Hütte oder Schuppen sind sicher (dann `away_home` + Belagerung drinnen). Zieht ab, wenn die Belagerung endet oder es Tag wird.
+  Todesgrund `siege_pack` (data/ui/deaths.json). Prüfung `RegressTest._t_siege_away_0912` (auch echter Lauf: erster Treffer nach ~7 s).

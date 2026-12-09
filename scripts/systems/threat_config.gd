@@ -80,6 +80,12 @@ extends Resource
 @export var siege_hit_damage: float = 30.0
 @export var siege_hide_seconds: float = 14.0
 @export var siege_outside_seconds: float = 8.0
+## Belagerung, aber man ist weit weg (> 150 m, Christian 09.12.: „wer wegläuft, soll quasi sterben“): Warnung, dann so viele
+## Sekunden Zeit, heimzukommen – sonst jagt einen eine Meute Zerfleischer, die sich von nichts vertreiben lässt
+@export var siege_away_grace: float = 25.0
+@export var siege_away_maulers: int = 3
+## Tempo der Meute (× Zerfleischer-Werte), damit Wegrennen nicht reicht
+@export var siege_away_speed: float = 1.12
 ## Schleichen: Lautes im Haus (Schritte, knarrende Dielen) hört es auf dem Dach/vor dem Fenster – Druck je 9 m Hörweite
 @export var siege_noise_pressure: float = 0.05
 ## Nach überstandenem Eindringen so viele Sekunden Ruhe, bevor die Aufgaben wieder drängen

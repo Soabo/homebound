@@ -56,9 +56,34 @@ const CLIP_SPEED := {"Walk": 2.4, "Walk Backward": 2.4, "Sprint": 5.3, "Crouch F
 static var _scene: PackedScene
 ## Verdacht (Stealth): erst wenn er dich wirklich bemerkt hat, richtet er sich auf und greift an
 var awareness := Awareness.new()
+## Meute in der Belagerungsnacht (Christian 09.12.): kein Licht, kein Gebüsch, kein Zelt hält sie auf, sie geben nicht auf.
+## Nur in Hütte oder Schuppen ist man sicher. Bis zum Morgengrauen.
+var relentless := false
 
 
 ## Erscheint außer Sicht im Wald rund um den Spieler (nur einer gleichzeitig).
+## Meute für Belagerungsnächte, in denen man weit weg ist: n Zerfleischer aus verschiedenen Richtungen.
+static func spawn_pack(scene: Node, player_pos: Vector3, n: int, speed: float) -> Array:
+	var out: Array = []
+	for i in n:
+		var m := Mauler.new()
+		m.name = "MaulerPack%d" % i
+		scene.add_child(m)
+		m.relentless = true
+		m.cfg = m.cfg.duplicate()
+		m.cfg.charge_speed *= speed
+		m.cfg.stalk_speed *= speed * 2.0   # schließt schnell auf
+		m.cfg.retreat_speed *= speed
+		m.cfg.charge_warning *= 0.6
+		var a := TAU * float(i) / float(n) + m._rng.randf_range(-0.4, 0.4)
+		var q := player_pos + Vector3(cos(a), 0, sin(a)) * m._rng.randf_range(28.0, 40.0)
+		m.global_position = _ground(q)
+		m.awareness.value = 1.0   # wissen genau, wo man ist
+		m._enter(State.STALK)
+		out.append(m)
+	return out
+
+
 static func spawn_near(scene: Node, player_pos: Vector3) -> Mauler:
 	for m in scene.get_tree().get_nodes_in_group("mauler"):
 		return m as Mauler
@@ -232,10 +257,14 @@ func _process(delta: float) -> void:
 	to_p.y = 0.0
 	var dist := to_p.length()
 	# Am Morgen oder nach der Jagdzeit: weg
-	if state != State.LEAVE and state != State.FLEE and (_life > cfg.hunt_time or (not TimeManager.is_night() and not _day_hunt_ok())):
+	if relentless:
+		awareness.value = 1.0
+		if (not TimeManager.is_night() or not ThreatDirector.siege_tonight()) and state != State.LEAVE:   # Belagerung vorbei / Morgen
+			_enter(State.LEAVE)
+	elif state != State.LEAVE and state != State.FLEE and (_life > cfg.hunt_time or (not TimeManager.is_night() and not _day_hunt_ok())):
 		_enter(State.LEAVE)
-	# Licht vertreibt ihn – immer
-	if state in [State.STALK, State.WARN, State.CHARGE, State.RETREAT, State.CIRCLE, State.PROWL]:
+	# Licht vertreibt ihn – immer (außer die Meute in der Belagerungsnacht)
+	if not relentless and state in [State.STALK, State.WARN, State.CHARGE, State.RETREAT, State.CIRCLE, State.PROWL]:
 		if _led_on_me(dist):
 			_lit += delta
 			if _lit >= cfg.led_time:
@@ -285,7 +314,7 @@ func _process(delta: float) -> void:
 				SoundBank.play_rec(get_parent(), "mauler_swipe", global_position + Vector3(0, 1.3, 0), 0.0, 35.0)
 				if dist <= cfg.strike_range + 0.5 and reachable:
 					hits += 1
-					_player.take_damage(cfg.hit_damage, global_position, "mauler")
+					_player.take_damage(cfg.hit_damage, global_position, "siege_pack" if relentless else "mauler")
 					Bestiary.note("mauler_hit")
 					EventBus.screen_shake.emit(0.35)
 					_voice("mauler_snarl", "shriek", 1.5, -2.0, 1.15, 40.0)
@@ -320,7 +349,7 @@ func _process(delta: float) -> void:
 			if reachable:
 				_lost = 0.0
 				_enter(State.STALK)
-			elif _lost > cfg.lose_time:
+			elif _lost > cfg.lose_time and not relentless:
 				_enter(State.LEAVE)
 		State.FLEE:
 			if _flat(_goal - global_position).length() > 2.0:
@@ -457,6 +486,10 @@ func _bright_at(p: Vector3) -> Vector3:
 
 
 func _player_reachable() -> bool:
+	if relentless:
+		# die Meute findet dich überall – außer in Hütte oder Schuppen
+		var p0 := _player.global_position
+		return not GameState.dead and not Cabin.is_inside(p0) and not Shed.is_inside(p0)
 	if GameState.dead or not _player.detectable_from(global_position, cfg.cover_sniff_range):
 		return false   # versteckt oder getarnt im Gebüsch – er schleicht nur herum
 	var pp := _player.global_position

@@ -447,6 +447,7 @@ var _evening_warned: int = -1
 func _process(delta: float) -> void:
 	_check_evening()
 	_check_siege_morning()
+	_check_siege_away(delta)
 	_check_forest_stalker(delta)
 	_check_mauler(delta)
 	_check_night_roam(delta)
@@ -473,6 +474,9 @@ func _check_evening() -> void:
 		_evening_warned = TimeManager.day
 		if siege_tonight():
 			SoundBank.play_ui(self, "sting_dusk", -4.0)
+			if far_from_home():
+				EventBus.notify(String(siege_briefing().get("away_evening", "")), 8.0)
+				return
 			if not brief_siege():
 				EventBus.notify(String(siege_briefing().get("evening_again", "")), 7.0)
 			return
@@ -737,13 +741,13 @@ func _fire(type: String) -> void:
 	if type == "siege":
 		_kinds_tonight.append_array(["creature", "manipulator"])
 		_activity_tonight = true
-		if far_from_home() or SiegeNight.current != null:
+		_siege_started_day = _planned_for_day
+		if SiegeNight.current != null:
 			return
-		var s := SiegeNight.new()
-		s.cfg = config
-		s.index = siege_count
-		s.end_total = float(_planned_for_day) * 24.0 + config.siege_end_hour
-		scene.add_child(s)
+		if far_from_home():
+			_siege_away_warn()   # Christian 09.12.: wer weit weg ist, wird gewarnt – und dann gejagt
+			return
+		_start_siege_night()
 		return
 	if type == "changeling":
 		if not _changeling_tonight:   # war er heute schon da (weil man wach war), kommt er nicht noch einmal
@@ -1217,3 +1221,63 @@ func dawn_vanish() -> void:
 			if g == "seeker":
 				SoundBank.play_rec(n.get_parent(), "seeker_teleport", at, 0.0, 60.0)
 			n.queue_free()
+
+
+
+# --- Belagerung, aber man ist weit weg (Christian 09.12.) --------------------------------------------------
+
+var _siege_started_day: int = -1
+var _siege_pack_day: int = -1
+var _siege_away_left: float = -1.0   ## Sekunden bis die Meute losgeht (-1 = läuft nicht)
+
+
+func _start_siege_night() -> void:
+	var scene := get_tree().current_scene
+	if scene == null or SiegeNight.current != null:
+		return
+	var s := SiegeNight.new()
+	s.cfg = config
+	s.index = siege_count
+	s.end_total = float(_planned_for_day) * 24.0 + config.siege_end_hour
+	scene.add_child(s)
+
+
+func _siege_away_warn() -> void:
+	if _siege_away_left >= 0.0 or _siege_pack_day == _planned_for_day:
+		return
+	_siege_away_left = config.siege_away_grace
+	EventBus.notify(String(siege_briefing().get("away_warning", "")).replace("%d", str(int(config.siege_away_grace))), 8.0)
+	SoundBank.play_ui(self, "sting_dusk", 0.0, 0.8)
+	EventBus.fear_spike.emit(0.8)
+
+
+## Läuft in der Belagerungsnacht: weit weg → Warnung + Frist → Meute. Wer heimkommt, für den beginnt die normale Belagerung.
+func _check_siege_away(delta: float) -> void:
+	if not siege_tonight() or _siege_started_day != _planned_for_day or not GameState.in_game():
+		_siege_away_left = -1.0
+		return
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player == null or GameState.dead:
+		return
+	var far := far_from_home()
+	if _siege_away_left >= 0.0:
+		if not far:
+			# noch rechtzeitig zurück: die Belagerung beginnt ganz normal
+			_siege_away_left = -1.0
+			_start_siege_night()
+			return
+		_siege_away_left -= delta
+		if _siege_away_left <= 0.0:
+			_siege_away_left = -1.0
+			_siege_pack_day = _planned_for_day
+			Mauler.spawn_pack(get_tree().current_scene, player.global_position, config.siege_away_maulers, config.siege_away_speed)
+			EventBus.notify(String(siege_briefing().get("away_pack", "")), 6.0)
+			EventBus.fear_spike.emit(1.0)
+		return
+	if far and _siege_pack_day != _planned_for_day:
+		# mitten in der Belagerung weggelaufen
+		_siege_away_warn()
+	elif _siege_pack_day == _planned_for_day and not far and SiegeNight.current == null and Cabin.is_inside(player.global_position):
+		# vor der Meute heimgerettet: drinnen geht die Belagerung weiter
+		EventBus.notify(String(siege_briefing().get("away_home", "")), 6.0)
+		_start_siege_night()
