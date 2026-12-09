@@ -35,12 +35,36 @@ static func build(parent: Node3D, id: String, outdoor := true) -> Node3D:
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		var g := mi as MeshInstance3D
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		# Farbe umstellen (vehicles.json): paint = gräulich lackiert, Reifen schwarz; albedo = andere Farbtextur
+		if c.has("paint") or c.has("albedo"):
+			_recolor(g, c)
 		if outdoor and c.get("snow", true):
 			for k in g.mesh.get_surface_count():
 				var mat := g.mesh.surface_get_material(k) as BaseMaterial3D
 				if mat:
 					SnowCover.register(mat)
 	return root
+
+
+## Umgefärbtes Material: albedo = andere Farbtextur (z. B. gelbes Wrack, tools/recolor_albedo.py),
+## paint = einfarbig gräulich lackiert, Reifen (Teile unten an den Seiten, in Datei-Einheiten) bleiben schwarz.
+static func _recolor(g: MeshInstance3D, c: Dictionary) -> void:
+	for k in g.mesh.get_surface_count():
+		var src := g.get_active_material(k) as BaseMaterial3D
+		if src == null:
+			continue
+		if c.has("paint"):
+			var pd: Dictionary = c["paint"]
+			var sm := ShaderMaterial.new()
+			sm.shader = load("res://shaders/vehicle_paint.gdshader")
+			sm.set_shader_parameter("body", Color(float(pd.get("gray", 0.5)), float(pd.get("gray", 0.5)), float(pd.get("gray", 0.5)) * 1.03))
+			sm.set_shader_parameter("tire_x", float(pd.get("tire_x", 0.4)))
+			sm.set_shader_parameter("tire_y", float(pd.get("tire_y", -0.3)))
+			g.set_surface_override_material(k, sm)
+		elif c.has("albedo"):
+			var mat := src.duplicate() as BaseMaterial3D
+			mat.albedo_texture = load(String(c["albedo"]))
+			g.set_surface_override_material(k, mat)
 
 
 ## Stellt ein Fahrzeug auf unebenen Boden: Höhe aus den vier Radpunkten, Neigung längs und quer.

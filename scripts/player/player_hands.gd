@@ -12,6 +12,8 @@ extends Node3D
 
 const LEFT_REST := Vector3(-0.2, -0.215, -0.36)
 const WATCH_LIGHT_ROT := Vector3(2, 10, 0)
+## Ausrichtung des LED-Kegels gegenüber der Blickrichtung (Grad: x = hoch/runter, y = links/rechts); -y = nach rechts zur Bildmitte
+const LED_AIM := Vector2(-1.5, -1.0)
 const HIDE_DROP := 0.5
 const SWITCH_SPEED := 6.5
 
@@ -505,6 +507,10 @@ var _cam_shot: float = -1.0           ## Zeit seit dem Auslösen (-1 = ruhig)
 var _cam_shown: Image                  ## Foto, das gerade auf dem Kamera-Display liegt
 ## Fotos ansehen (Christian 09.12.): Rechtsklick halten hebt die Kamera vors Gesicht, Mausrad blättert.
 var cam_review: float = 0.0            ## 0 = in der Hand, 1 = vor dem Gesicht
+var force_review: float = -1.0         ## nur Vorschau/Tests: feste Stellung statt Rechtsklick
+## Kamera beim Ansehen: dicht vor dem Gesicht, Display mittig (Christian 09.12.: näher, ohne Arm im Bild)
+var review_pos := Vector3(0.062, -0.03, -0.105)
+var review_rot := Vector3(4, -2, 0)
 var review_index: int = -1             ## welches Foto gezeigt wird (Index in PhotoCamera.photos)
 var _review_file: String = ""
 var _review_img: Image
@@ -1054,12 +1060,26 @@ func _pose_right(delta: float) -> void:
 		if want > 0.0 and cam_review <= 0.0:
 			review_index = PhotoCamera.photos.size() - 1   # beginnt beim neuesten Foto
 		cam_review = move_toward(cam_review, want, delta / 0.28)
+		if force_review >= 0.0:
+			cam_review = force_review
 		var lift := smoothstep(0.0, 1.0, cam_review)
-		pos = pos.lerp(Vector3(0.035, -0.05, -0.2), lift)
-		rot = rot.lerp(Vector3(0, 0, 0), lift)
+		pos = pos.lerp(review_pos, lift)
+		rot = rot.lerp(review_rot, lift)
+		# Unterarm ausblenden, sobald die Kamera vor dem Gesicht ist – sonst schaut man in den eigenen Ärmel
+		for c in _r_wrist.get_parent().get_children():
+			if c != _r_wrist and c is Node3D:
+				(c as Node3D).visible = lift < 0.35
+		if _r_hand:
+			_r_hand.visible = lift < 0.6   # ganz nah vor dem Gesicht nur noch die Kamera
 		_animate_camera()
 	else:
 		cam_review = 0.0
+		if _r_wrist and is_instance_valid(_r_wrist) and _r_wrist.get_parent():
+			for c in _r_wrist.get_parent().get_children():
+				if c != _r_wrist and c is Node3D and not (c as Node3D).visible:
+					(c as Node3D).visible = true
+			if _r_hand and not _r_hand.visible:
+				_r_hand.visible = true
 	if _action != "":
 		_action_t += delta
 		var p := clampf(_action_t / _action_len, 0.0, 1.0)
@@ -1345,8 +1365,13 @@ func _pose_left(delta: float = 0.0) -> void:
 	# Mit dem Babyfon in der Hand ist das Handgelenk gedreht – die LED leuchtet trotzdem dorthin, wohin man schaut
 	if _left_mode == "babyfon" and is_inside_tree():
 		watch_light.global_basis = global_basis * Basis.from_euler(Vector3(deg_to_rad(-3.0), deg_to_rad(5.0), 0.0))
-	elif watch_light.rotation_degrees != WATCH_LIGHT_ROT:
+	elif is_inside_tree():
+		# Christian 09.12.: Kegel lag rechts oben – jetzt größtenteils in Blickrichtung (leicht zur Bildmitte),
+		# ein Viertel folgt weiter dem Handgelenk (Wippen, Zittern bei Angst)
 		watch_light.rotation_degrees = WATCH_LIGHT_ROT
+		var wrist := watch_light.global_basis.orthonormalized()
+		var view := (global_basis * Basis.from_euler(Vector3(deg_to_rad(LED_AIM.x), deg_to_rad(LED_AIM.y), 0.0))).orthonormalized()
+		watch_light.global_basis = Basis(wrist.get_rotation_quaternion().slerp(view.get_rotation_quaternion(), 0.75))
 
 
 ## Display beim Blick auf die Aufgaben: Checkliste statt Kompass, Display leuchtet von selbst.

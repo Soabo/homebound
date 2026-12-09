@@ -1249,3 +1249,16 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Eigenleuchten (`glow_energy`, Albedo als Leuchttextur) + Randlicht, zwei Augenglimmer am Kopfknochen (`FILE_EYES`, Material `_eye` wie bisher).
   Clips `clip_idle` / beim Locken `clip_lure` („Spell Double Idle“) für `lure_pose_seconds`.
 - Vorschau: creature_preview `--changeling=true`, `--what=manipulator --angle=180`. Prüfung `RegressTest._t_changeling_manip_0912`.
+
+## Christians Liste 09.12. nachmittags
+- Segway im Schuppen lehnt an der Wand (`Shed`, um 180° gedreht, 9° geneigt), gräulich lackiert, Reifen schwarz: vehicles.json `paint`
+  → `shaders/vehicle_paint.gdshader` (Maske in Datei-Einheiten `tire_x`/`tire_y`). Andere Farbtextur: `albedo` (`tools/recolor_albedo.py`).
+- Rachelsee: Vorräte stehen auf den Regalbrettern, Konserven nehmbar (`ShelfFood`). Schwebendes Auto ersetzt durch gelben Pickup-Wrack
+  (`SunkenCar`, vehicles.json `pickup_wreck_yellow`), mit Blechschere zu Schrott (`Scrap`, ResourceNode).
+- Kamera ansehen (Rechtsklick): näher am Gesicht (`PlayerHands.review_pos`), Unterarm und Hand ausgeblendet.
+- Steckbriefe: alle unentdeckten Wesen zeigen denselben Umriss (`Bestiary.UNKNOWN_IMAGE` = creature_unknown.jpg).
+- Uhr-LED: Kegel folgt zu 3/4 der Blickrichtung (`PlayerHands.LED_AIM`), 1/4 dem Handgelenk – mittiger.
+- Morgengrauen: Kreatur, Zerfleischer, Sucher verschwinden nach ThreatConfig `dawn_vanish_seconds` (5 s) im Blitz (`ThreatDirector.dawn_vanish`).
+- Christians Ölfass + Motorblock (`assets/models/props/oil_drum|engine_block.glb`, vehicles.json): `PlaceDetail.barrel` (mit Kollision)
+  und Schrottstellen „barrel“/„engine“. Offen: umgefallene Bäume – Christian liefert ein Modell (Stamm mit Wurzelteller).
+- Prüfung `RegressTest._t_fixes_0912b`.

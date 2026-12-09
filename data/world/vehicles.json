@@ -1,9 +1,48 @@
 {
- "_info": "Christians Fahrzeug-Modelle (09.12.2026). file = Modelldatei (Front +z), length = echte Länge in m (oder height = Höhe; width/height zusammen mit length stauchen einzelne Achsen), lift = Anheben, snow = Schnee auf dem Dach.",
- "pickup":       {"file": "res://assets/models/vehicles/pickup.glb",       "length": 5.2},
- "pickup_wreck": {"file": "res://assets/models/vehicles/pickup_wreck.glb", "length": 5.0},
- "police_car":   {"file": "res://assets/models/vehicles/police_car.glb",   "length": 4.7},
- "army_truck":   {"file": "res://assets/models/vehicles/army_truck.glb",   "length": 7.2},
- "semi_truck":   {"file": "res://assets/models/vehicles/semi_truck.glb",   "length": 16.5, "width": 3.0, "height": 4.1},
- "segway":       {"file": "res://assets/models/props/segway.glb",          "height": 1.3, "snow": false}
+ "_info": "Christians Fahrzeug-Modelle (09.12.2026). file = Modelldatei (Front +z), length = echte Länge in m (oder height = Höhe; width/height zusammen mit length stauchen einzelne Achsen), lift = Anheben, snow = Schnee auf dem Dach. paint = einfarbig gräulich lackiert {gray, tire_x, tire_y in Datei-Einheiten} – Reifen bleiben schwarz; albedo = andere Farbtextur (tools/recolor_albedo.py). Auch Requisiten: oil_drum (Ölfass, Christian 09.12.), engine_block (Motorblock).",
+ "pickup": {
+  "file": "res://assets/models/vehicles/pickup.glb",
+  "length": 5.2
+ },
+ "pickup_wreck": {
+  "file": "res://assets/models/vehicles/pickup_wreck.glb",
+  "length": 5.0
+ },
+ "police_car": {
+  "file": "res://assets/models/vehicles/police_car.glb",
+  "length": 4.7
+ },
+ "army_truck": {
+  "file": "res://assets/models/vehicles/army_truck.glb",
+  "length": 7.2
+ },
+ "semi_truck": {
+  "file": "res://assets/models/vehicles/semi_truck.glb",
+  "length": 16.5,
+  "width": 3.0,
+  "height": 4.1
+ },
+ "segway": {
+  "file": "res://assets/models/props/segway.glb",
+  "height": 1.3,
+  "snow": false,
+  "paint": {
+   "gray": 0.52,
+   "tire_x": 0.4,
+   "tire_y": -0.3
+  }
+ },
+ "pickup_wreck_yellow": {
+  "file": "res://assets/models/vehicles/pickup_wreck.glb",
+  "length": 5.0,
+  "albedo": "res://assets/models/vehicles/pickup_wreck_yellow_0.jpg"
+ },
+ "oil_drum": {
+  "file": "res://assets/models/props/oil_drum.glb",
+  "height": 0.88
+ },
+ "engine_block": {
+  "file": "res://assets/models/props/engine_block.glb",
+  "length": 0.8
+ }
 }

@@ -101,6 +101,7 @@ mauler_chance_per_stage = 0.05
 mauler_window_hours = 2.5
 mauler_day_chance_per_hour = 0.05
 mauler_day_from_hour = 10.0
+dawn_vanish_seconds = 5.0
 mauler_day_density = 0.55
 peephole_from_night = 3
 peephole_scare_chance = 0.35

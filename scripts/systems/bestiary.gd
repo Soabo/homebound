@@ -6,6 +6,7 @@ extends Node
 signal changed
 
 const DATA_PATH := "res://data/creatures/bestiary.json"
+const UNKNOWN_IMAGE := "creature_unknown.jpg"
 const IMAGE_DIR := "res://assets/bestiary/"
 
 var _data: Dictionary = {}
@@ -66,7 +67,8 @@ func known_facts(e: Dictionary) -> Array:
 
 
 func image(e: Dictionary) -> Texture2D:
-	var file := IMAGE_DIR + String(e.get("image", e["id"])) + (".jpg" if is_seen(e) else "_unknown.jpg")
+	# Unbekannte Wesen zeigen alle denselben Umriss (der Kreatur), damit man nichts vorab erahnt (Christian 09.12.)
+	var file := IMAGE_DIR + (String(e.get("image", e["id"])) + ".jpg" if is_seen(e) else UNKNOWN_IMAGE)
 	return load(file) as Texture2D if ResourceLoader.exists(file) else null
 
 

@@ -116,7 +116,7 @@ func _run_fp() -> void:
 	var hands := player.hands
 	var item := _arg("item", "")
 	if item != "":
-		Inventory.add(item, 2)
+		Inventory.add(item, 1)
 		Inventory.set_slot(0, item)
 		Inventory.select(0)
 	if item == "watering_can":
@@ -154,6 +154,11 @@ func _run_fp() -> void:
 	if _args.has("logoff"):
 		var o := _arg("logoff", "0,0,0").split(",")
 		hands.log_offset = Vector3(float(o[0]), float(o[1]), float(o[2]))
+	if _args.has("review"):
+		hands.force_review = float(_arg("review", "1"))
+	if _args.has("revpos"):
+		var rp := _arg("revpos", "0,0,0").split(",")
+		hands.review_pos = Vector3(float(rp[0]), float(rp[1]), float(rp[2]))
 	var action := _arg("action", "")
 	var out := _arg("out", "/tmp/hands.png")
 	var ps := _arg("p", "0").split(",")
@@ -162,5 +167,8 @@ func _run_fp() -> void:
 		hands.preview_freeze(action, float(ps[i]), float(_arg("len", "1.0")))
 		for k in (40 if action == "pour" else 3):
 			await get_tree().process_frame
+		if _args.has("probe") and hands._r_item:
+			var camn := get_viewport().get_camera_3d()
+			print("PROBE item=", camn.global_transform.affine_inverse() * hands._r_item.global_position, " right=", hands._right.position)
 		var path := out if ps.size() == 1 else out.replace(".png", "_%d.png" % i)
 		get_viewport().get_texture().get_image().save_png(path)

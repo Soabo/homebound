@@ -413,6 +413,20 @@ static func barrel(parent: Node3D, pos: Vector3, kind: String = "rust", tipped: 
 	if tipped:
 		n.position.y += 0.29
 	parent.add_child(n)
+	# Christians Ölfass-Modell (09.12.); ohne Datei das alte gebaute Fass
+	if ResourceLoader.exists(String(VehicleModel.cfg("oil_drum").get("file", ""))):
+		var drum := VehicleModel.build(n, "oil_drum")
+		drum.position.y = 0.0
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = 0.29
+		sh.height = 0.88
+		cs.shape = sh
+		cs.position = Vector3(0, 0.44, 0)
+		var body := StaticBody3D.new()
+		body.add_child(cs)
+		n.add_child(body)
+		return
 	var mt := m(kind)
 	BuildKit.cylinder(n, 0.29, 0.88, Vector3(0, 0.44, 0), mt, true, Vector3.ZERO, -1.0, 16)
 	for yy: float in [0.12, 0.44, 0.76]:

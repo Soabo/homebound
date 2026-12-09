@@ -93,8 +93,9 @@ func _ready() -> void:
 	# Christians Segway X2 an der Südwand (Modell 09.12.2026) – nur ansehen, Batterie defekt (house.json „segway“)
 	var seg := Node3D.new()
 	seg.name = "Segway"
-	seg.position = Vector3(-0.35, 0.03, 1.08)
-	seg.rotation_degrees.y = 180.0
+	# Christian 09.12.: umgedreht, lehnt mit der Lenkstange an der Südwand
+	seg.position = Vector3(-0.35, 0.03, 0.96)
+	seg.rotation_degrees = Vector3(9.0, 0.0, 0.0)
 	add_child(seg)
 	VehicleModel.build(seg, "segway", false)
 	var ssz := VehicleModel.size("segway")

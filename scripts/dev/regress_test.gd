@@ -405,6 +405,7 @@ func _t_more() -> void:
 	await _t_fixes_2811()
 	await _t_fixes_2911()
 	await _t_fixes_0912()
+	await _t_fixes_0912b()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4002,6 +4003,33 @@ func _t_fixes_0912() -> void:
 	# Kontrollpunkt: Zelte mit Giebel statt zwei Platten
 	var tent := _scene().find_child("Tent1", true, false) as Node3D
 	_ok("Kontrollpunkt: Zelt gebaut", tent != null and tent.get_child_count() > 20)
+
+
+func _t_fixes_0912b() -> void:
+	# Steckbriefe: alle unentdeckten Wesen zeigen denselben Umriss
+	_ok("Steckbrief: ein gemeinsamer Umriss", Bestiary.UNKNOWN_IMAGE == "creature_unknown.jpg" and ResourceLoader.exists(Bestiary.IMAGE_DIR + Bestiary.UNKNOWN_IMAGE))
+	# Rachelsee: Konserven im Regal nehmbar, Wrack = gelber Pickup mit Schrott
+	var shelf := _scene().find_child("ShelfFood", true, false)
+	_ok("Rachelsee: Konserven im Regal", shelf is ItemPickup)
+	var car := _scene().find_child("SunkenCar", true, false)
+	_ok("Rachelsee: Wrack als Pickup", car != null and car.find_child("Model", true, false) != null)
+	var scrap := car.find_child("Scrap", true, false) if car else null
+	_ok("Rachelsee: Wrack mit Blechschere zerlegbar", scrap is ResourceNode and String(scrap.get("tool")) == "tin_snips")
+	_ok("Segway grau lackiert", VehicleModel.cfg("segway").has("paint"))
+	_ok("Ölfass/Motorblock: Modelle da", ResourceLoader.exists("res://assets/models/props/oil_drum.glb") and ResourceLoader.exists("res://assets/models/props/engine_block.glb"))
+	var spot := ScrapSpot.new()
+	spot.kind = "engine"
+	var host := Node3D.new()
+	_scene().add_child(host)
+	host.add_child(spot)
+	_ok("Schrottstelle: Motorblock-Modell", spot.find_child("Model", true, false) != null)
+	host.queue_free()
+	# Kamera ansehen: Arm/Hand verschwinden, Display nah am Gesicht
+	var hands = _player().hands
+	if hands:
+		_ok("Kamera ansehen: nah am Gesicht", hands.review_pos.z > -0.13)
+	# Morgengrauen: Wesen verschwinden nach kurzer Zeit
+	_ok("Morgengrauen: Wesen verschwinden schnell", ThreatDirector.config.dawn_vanish_seconds <= 10.0 and ThreatDirector.has_method("dawn_vanish"))
 
 
 func _t_fixes_2911() -> void:

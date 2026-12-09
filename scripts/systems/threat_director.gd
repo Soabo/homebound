@@ -153,6 +153,8 @@ func _on_phase_changed(is_night: bool) -> void:
 	_roam_last = -99.0
 	get_tree().call_group("seeker", "dawn")
 	get_tree().call_group("changeling", "dawn")
+	# Christian 09.12.: nicht gemütlich abziehen – kurz darauf sind alle weg (Blitz), auch wer gerade beobachtet wird
+	get_tree().create_timer(config.dawn_vanish_seconds).timeout.connect(dawn_vanish)
 	# Nach einer Nacht mit dem Wechselbalg: ein Stuhl im Schlafzimmer, der zum Bett schaut
 	if scene and _changeling_tonight and changeling_count >= 2 and not far_from_home() and _rng.randf() < config.changeling_morning_chance:
 		var sp := Changeling.spots("morning")
@@ -1200,3 +1202,18 @@ func _update_menace() -> void:
 			menace = maxf(menace - config.menace_drop_sighting, 0.0)
 		_:
 			menace = maxf(menace - config.menace_drop_visit, 0.0)
+
+
+## Morgengrauen: Kreatur, Zerfleischer und Sucher, die noch da sind, verschwinden im Teleporterblitz.
+func dawn_vanish() -> void:
+	if not is_inside_tree() or TimeManager.is_night():
+		return
+	for g in ["creature", "mauler", "seeker"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if not (n is Node3D) or n.is_queued_for_deletion():
+				continue
+			var at: Vector3 = n.global_position + Vector3(0, 1.4, 0)
+			Apparition.flash(n.get_parent(), at, true)
+			if g == "seeker":
+				SoundBank.play_rec(n.get_parent(), "seeker_teleport", at, 0.0, 60.0)
+			n.queue_free()

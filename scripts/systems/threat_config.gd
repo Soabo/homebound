@@ -177,6 +177,8 @@ extends Resource
 @export var mauler_day_chance_per_hour: float = 0.05
 ## Tagsüber erst ab dieser Uhrzeit (nach dem Morgengrauen ist erst einmal Ruhe) und nicht am eigenen Zelt
 @export var mauler_day_from_hour: float = 10.0
+## Morgengrauen (Christian 09.12.): Wer nach so vielen Sekunden noch da ist (Kreatur, Zerfleischer, Sucher), verschwindet im Blitz
+@export var dawn_vanish_seconds: float = 5.0
 ## Ab dieser Baumdichte (WorldMap.tree_density) gilt der Wald als dicht
 @export var mauler_day_density: float = 0.55
 

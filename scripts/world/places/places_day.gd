@@ -525,19 +525,30 @@ static func _see(root: Node3D) -> void:
 	water.contaminable = true
 	water.collider_size = Vector3(1.6, 0.9, 1.0)
 	root.add_child(water)
-	# Auto halb im Wasser
+	# Gelbes Pickup-Wrack am Ufer (Christian 09.12.: das gebaute Auto schwebte) – echtes Modell, mit der Blechschere zerlegbar
 	var car := Node3D.new()
 	car.name = "SunkenCar"
-	car.position = Vector3(-9.0, PlaceKit.ground(root, -9.0, 17.0) + 0.3, 17.0)
-	car.rotation_degrees = Vector3(6, 160, -8)
+	car.position = Vector3(-9.0, 0.0, 15.5)
+	car.rotation_degrees.y = 160.0
 	root.add_child(car)
-	var paint := BuildKit.tex_mat("car_paint", 1.0, Color(0.35, 0.4, 0.5))
-	BuildKit.box(car, Vector3(1.8, 0.7, 4.3), Vector3(0, 0.45, 0), paint, true)
-	BuildKit.box(car, Vector3(1.6, 0.55, 2.2), Vector3(0, 1.08, -0.2), paint, false)
-	BuildKit.box(car, Vector3(1.55, 0.45, 0.04), Vector3(0, 1.1, 0.92), PlaceKit.mat("glass"), false, Vector3(-30, 0, 0))
-	for sx: float in [-0.92, 0.92]:
-		for sz: float in [-1.3, 1.3]:
-			BuildKit.cylinder(car, 0.32, 0.22, Vector3(sx, 0.15, sz), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 12)
+	VehicleModel.build(car, "pickup_wreck_yellow")
+	VehicleModel.settle(car, "pickup_wreck_yellow", func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
+	var csz := VehicleModel.size("pickup_wreck_yellow")
+	BuildKit.collider_box(car, Vector3(csz.x * 0.9, csz.y * 0.7, csz.z * 0.92), Vector3(0, csz.y * 0.35, 0))
+	var scrap := ResourceNode.new()
+	scrap.name = "Scrap"
+	scrap.item_id = "scrap"
+	scrap.per_action = 1
+	scrap.amount = 6
+	scrap.max_amount = 6
+	scrap.regrow_per_day = 0
+	scrap.tool = "tin_snips"
+	scrap.action_label = "Schrott abschneiden"
+	scrap.action_time = 2.0
+	scrap.sound = "collect_metal"
+	scrap.anchor = Vector3(0, csz.y * 0.45, -csz.z * 0.3)
+	scrap.collider_size = Vector3(csz.x + 0.3, csz.y * 0.8, csz.z * 0.5)
+	car.add_child(scrap)
 	PlaceKit.note(car, "see_ausweis", Vector3(0.95, 0.95, 0.3), true)
 	_see_details(root, house, car, level)
 
@@ -1096,8 +1107,11 @@ static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float)
 	for k in 3:
 		BuildKit.sphere(house, 0.11, Vector3(1.85, 0.75 + k * 0.08, -1.2 - k * 0.3), PlaceDetail.col([Color(0.9, 0.4, 0.1), Color(0.95, 0.95, 0.9), Color(0.85, 0.15, 0.1)][k], 0.5), Vector3(1, 1.2, 1), 8)
 	PlaceDetail.shelf(house, Vector3(0.0, 0.06, -2.4), 0.0, Vector3(1.4, 1.6, 0.35), 4, "wood_old")
-	PlaceDetail.clutter(house, Vector3(0.0, 0.88, -2.22), Vector2(1.3, 0.3), 88, 4, ["jars", "tools", "boxes"])
-	PlaceDetail.clutter(house, Vector3(0.0, 1.38, -2.22), Vector2(1.3, 0.3), 89, 3, ["bottles", "cans"])
+	# Kram liegt auf den Brettern (Oberkanten bei 0,64 / 1,15 / 1,65 – Christian 09.12.: schwebte vorher),
+	# die Konserven oben sind echte Funde
+	PlaceDetail.clutter(house, Vector3(0.0, 0.64, -2.22), Vector2(1.3, 0.3), 88, 4, ["jars", "tools", "boxes"])
+	PlaceDetail.clutter(house, Vector3(-0.35, 1.146, -2.22), Vector2(0.6, 0.3), 89, 2, ["bottles"])
+	PlaceKit.loot(house, "ShelfFood", "food", 2, Vector3(0.35, 1.146, -2.22), "cans")
 	PlaceDetail.lamp(house, Vector3(0, 2.2, 0), "hanging", false)
 	# Steg: Poller, Leiter am Ende, Laternenpfahl, Taue
 	for k in 4:
@@ -1131,23 +1145,7 @@ static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float)
 		BuildKit.cylinder(root, 0.008, h, Vector3(x, y + h * 0.5, z), reed, false, Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-12, 12)), 0.003, 3)
 		if k % 4 == 0:
 			BuildKit.cylinder(root, 0.025, 0.14, Vector3(x, y + h - 0.05, z), PlaceDetail.col(Color(0.3, 0.2, 0.12), 1.0), false, Vector3.ZERO, -1.0, 6)
-	# Auto: Scheinwerfer, Stoßstangen, Rückleuchten, Kennzeichen, offene Fahrertür
-	var chrome := PlaceDetail.col(Color(0.6, 0.62, 0.64), 0.3, 0.8)
-	for sx: float in [-0.65, 0.65]:
-		BuildKit.box(car, Vector3(0.35, 0.15, 0.03), Vector3(sx, 0.6, 2.16), PlaceDetail.col(Color(0.85, 0.85, 0.8), 0.2), false)
-		BuildKit.box(car, Vector3(0.3, 0.12, 0.03), Vector3(sx, 0.62, -2.16), PlaceDetail.col(Color(0.6, 0.05, 0.05), 0.3), false)
-	for sz: float in [2.17, -2.17]:
-		BuildKit.box(car, Vector3(1.85, 0.12, 0.08), Vector3(0, 0.25, sz), chrome, false)
-	PlaceDetail.sign(car, "PA-RZ 404", Vector3(0, 0.38, 2.22), Vector2(0.52, 0.11), 0.0, Color(0.95, 0.95, 0.92), Color(0.05, 0.05, 0.05), 40)
-	var door := Node3D.new()
-	door.position = Vector3(0.9, 0.45, 0.6)
-	door.rotation_degrees.y = 55.0
-	car.add_child(door)
-	BuildKit.box(door, Vector3(0.05, 0.65, 1.1), Vector3(0, 0, -0.55), BuildKit.tex_mat("car_paint", 1.0, Color(0.35, 0.4, 0.5)), false)
-	BuildKit.box(door, Vector3(0.03, 0.4, 0.9), Vector3(0, 0.55, -0.5), PlaceKit.mat("glass"), false)
-	BuildKit.box(car, Vector3(1.4, 0.4, 0.5), Vector3(0, 0.75, -0.6), PlaceDetail.col(Color(0.15, 0.13, 0.12), 0.9), false)
-	BuildKit.box(car, Vector3(1.4, 0.4, 0.5), Vector3(0, 0.75, 0.4), PlaceDetail.col(Color(0.15, 0.13, 0.12), 0.9), false)
-	BuildKit.cylinder(car, 0.18, 0.04, Vector3(0.4, 1.0, 0.75), PlaceDetail.col(Color(0.08, 0.08, 0.08)), false, Vector3(60, 0, 0), -1.0, 12)
+	# Auto = echtes Modell (gelbes Pickup-Wrack, siehe _see)
 	PlaceDetail.litter(root, Vector3(0, 0, 5.0), 7.0, 909, 50, ["leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 

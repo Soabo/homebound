@@ -19,11 +19,11 @@ func _ready() -> void:
 			BuildKit.cylinder(self, 0.04, 0.3, Vector3(-0.8, 0.12, 0.05), dark, false, Vector3(0, 30, 70), -1.0, 6)
 			size = Vector3(1.6, 0.4, 0.4)
 		"engine":
-			BuildKit.box(self, Vector3(0.7, 0.5, 0.5), Vector3(0, 0.22, 0), dark, false, Vector3(0, 0, 6))
-			for k in 4:
-				BuildKit.cylinder(self, 0.06, 0.12, Vector3(-0.24 + k * 0.16, 0.52, 0), rust, false, Vector3.ZERO, -1.0, 8)
-			BuildKit.cylinder(self, 0.16, 0.06, Vector3(0.38, 0.2, 0), rust, false, Vector3(0, 0, 90), -1.0, 12)
-			size = Vector3(0.9, 0.7, 0.7)
+			# Christians Motorblock (09.12.), leicht schief im Laub
+			var eng := VehicleModel.build(self, "engine_block")
+			eng.rotation_degrees = Vector3(0, float(spot_id * 37 % 360), 5)
+			eng.position.y = -0.04
+			size = Vector3(0.9, 0.6, 0.9)
 		"silo":
 			# gebogenes Stück Silowand, halb im Boden
 			for k in 6:
@@ -36,9 +36,10 @@ func _ready() -> void:
 			BuildKit.box(self, Vector3(0.9, 0.08, 0.2), Vector3(0.6, 0.08, 0.3), rust, false, Vector3(0, 30, 0))
 			size = Vector3(1.4, 0.6, 1.0)
 		"barrel":
-			BuildKit.cylinder(self, 0.28, 0.85, Vector3(0, 0.28, 0), rust, false, Vector3(85, 0, 0), -1.0, 14)
+			# Christians Ölfass (09.12.): meist umgekippt, manchmal stehend
+			PlaceDetail.barrel(self, Vector3.ZERO, "rust", spot_id % 3 != 0, float(spot_id * 53 % 360))
 			BuildKit.box(self, Vector3(0.5, 0.01, 0.4), Vector3(0.1, 0.005, 0.5), BuildKit.color_mat(Color(0.05, 0.05, 0.04), 0.1), false)
-			size = Vector3(1.0, 0.6, 1.0)
+			size = Vector3(1.0, 0.9 if spot_id % 3 == 0 else 0.6, 1.0)
 	# etwas Moos und Laub darauf
 	BuildKit.box(self, Vector3(0.3, 0.02, 0.2), Vector3(0.05, size.y * 0.9, 0), moss, false, Vector3(0, 30, 5))
 	var area := Area3D.new()
