@@ -1262,3 +1262,16 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Christians Ölfass + Motorblock (`assets/models/props/oil_drum|engine_block.glb`, vehicles.json): `PlaceDetail.barrel` (mit Kollision)
   und Schrottstellen „barrel“/„engine“. Offen: umgefallene Bäume – Christian liefert ein Modell (Stamm mit Wurzelteller).
 - Prüfung `RegressTest._t_fixes_0912b`.
+- Abends (Christians Modelle): Hochsitz `assets/models/props/hochsitz.glb` am Hochstand-Friedhof (`PlacesNear._friedhof_stand_model`:
+  stehend / umgekippt auf der Seite / eingeknickt; Knoten Stand_N bleiben), Wucherung `growth.glb` (`OrganismNode.Patch._build_model`,
+  zufällig gedreht/groß, an den Hang gekippt; auch der Knoten in der Höhle), Baumstumpf mit Wurzeln `fallen_tree.glb` → `FallenTree`
+  (scripts/world/fallen_tree.gd): `lying` = auf die Seite gelegt als Wurzelteller + liegender Stamm (Tal `Forest`, großer Wald `WildForest`),
+  `stump` = Baumstumpf im Tal. Alle Modelle in vehicles.json, Größen dort; Vorschau model_preview `--fallen=1`.
+- Abends Teil 2 (weitere Modelle von Christian): `fallen_tree_2.glb` = abgebrochener Stamm mit Wurzeln → `FallenTree._lying_snag`
+  (umgestürzt, 55 %) und `FallenTree.snag` (stehend im Totholz, WildForest), `deadwood_1.glb` = liegendes Totholz → `FallenTree.deadwood`
+  (Rest; der alte Zylinder bleibt nur als Rückfall), `root_1.glb` = lose Wurzel → `FallenTree.root_piece` (Tal neben Stümpfen, großer Wald),
+  `rock_1.glb` = Felsform für alle Felsbrocken-MultiMeshes (`PropMeshes.rock()`, x/z ±1, y ±0,8; Aussehen weiter Stein-Foto dreiseitig + Moos).
+  rock_1/deadwood_1 mit `tools/decimate_static.py QUELLE ZIEL DREIECKE` verkleinert (UV vom nächsten Original-Dreieck; bei feinen
+  Texturatlanten verschmiert die Textur – darum Felsen mit eigenem Material).
+- Wurzeln lebender Bäume (`TreeKit`, nur nah): Wurzelhals (breiter Fuß) + je Wurzel zwei Stücke (`_root_seg`): steil vom Stamm zum Boden,
+  dann flach am Gelände (`Terrain.height_at`) entlang, dünner werdend, taucht ab; 45 % mit Seitenwurzel. Vorschau model_preview `--trees=1`.

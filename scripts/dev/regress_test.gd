@@ -4028,6 +4028,13 @@ func _t_fixes_0912b() -> void:
 	var hands = _player().hands
 	if hands:
 		_ok("Kamera ansehen: nah am Gesicht", hands.review_pos.z > -0.13)
+	# Christians Modelle 09.12. abends: Hochsitze am Friedhof, Wucherung, umgestürzte Bäume
+	var stand := _scene().find_child("Stand_0", true, false)
+	_ok("Friedhof: Hochsitz-Modell", stand != null and stand.get_node_or_null("Model") != null)
+	_ok("Wucherung: Modell da", OrganismNode.Patch.has_model())
+	_ok("Felsen: Form aus Christians Modell", not (PropMeshes.rock() is SphereMesh))
+	_ok("Totholz/abgebrochener Stamm/Wurzel: Modelle da", FallenTree.has(FallenTree.DEADWOOD) and FallenTree.has(FallenTree.SNAG) and FallenTree.has(FallenTree.ROOT))
+	_ok("Umgestürzte Bäume: Wurzelteller-Modell", FallenTree.available() and _scene().find_child("FallenTree", true, false) != null)
 	# Morgengrauen: Wesen verschwinden nach kurzer Zeit
 	_ok("Morgengrauen: Wesen verschwinden schnell", ThreatDirector.config.dawn_vanish_seconds <= 10.0 and ThreatDirector.has_method("dawn_vanish"))
 

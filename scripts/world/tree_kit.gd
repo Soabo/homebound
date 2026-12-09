@@ -219,15 +219,28 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 		var bark_col := Color(1.1, 1.08, 1.0) if smooth_bark else (Color(0.8, 0.78, 0.76) if kind == "snag" else Color(0.85, 0.8, 0.75))
 		var arr := p.smooth if smooth_bark else p.trunks
 		var cols := p.smooth_cols if smooth_bark else p.trunk_cols
-		for i in rng.randi_range(3, 5):
-			var a := yaw + TAU * float(i) / 4.0 + rng.randf_range(-0.4, 0.4)
-			var v := Vector3(cos(a) * 0.93, -0.36, sin(a) * 0.93).normalized()
-			var len := r * rng.randf_range(3.0, 5.0)
-			var bx := v.cross(Vector3.UP).normalized()
-			var bz := bx.cross(v).normalized()
-			var b := Basis(bx, v, bz).scaled_local(Vector3(r * 0.42, len, r * 0.42))   # lokal skalieren – global wurden daraus senkrechte Stacheln
-			arr.append(Transform3D(b, Vector3(x, g + 0.12, z) + v * len * 0.42))
-			cols.append(bark_col * rng.randf_range(0.85, 1.05))
+		# Christian 09.12.: Wurzeln authentischer – jede Wurzel biegt vom Stammfuß in einer Kurve auf den Boden,
+		# läuft dann flach und dünner werdend am Hang entlang und taucht ab; manche teilen sich.
+		var n := rng.randi_range(4, 6)
+		# Stammfuß wird nach unten breiter (Wurzelhals), damit die Wurzeln nicht wie angesteckt wirken
+		_root_seg(arr, cols, Vector3(x, g - 0.15, z), Vector3(x, g + r * 2.2, z), r * 1.3, bark_col, rng)
+		for i in n:
+			var a := yaw + TAU * float(i) / float(n) + rng.randf_range(-0.35, 0.35)
+			var d1 := Vector3(cos(a), 0, sin(a))
+			var p0 := Vector3(x, g + r * rng.randf_range(1.2, 1.8), z) + d1 * r * 0.25
+			var p1 := Vector3(x, 0, z) + d1 * r * rng.randf_range(1.5, 1.9)
+			p1.y = Terrain.height_at(p1.x, p1.z) + r * 0.12
+			_root_seg(arr, cols, p0, p1, r * 0.7, bark_col, rng)
+			var a2 := a + rng.randf_range(-0.4, 0.4)
+			var p2 := p1 + Vector3(cos(a2), 0, sin(a2)) * r * rng.randf_range(2.5, 5.0)
+			p2.y = Terrain.height_at(p2.x, p2.z) - r * 0.18
+			_root_seg(arr, cols, p1 - (p1 - p0).normalized() * r * 0.2, p2, r * 0.42, bark_col, rng)
+			if rng.randf() < 0.45:
+				var a3 := a2 + (0.9 if rng.randf() < 0.5 else -0.9) * rng.randf_range(0.6, 1.0)
+				var pm := p1.lerp(p2, rng.randf_range(0.3, 0.6))
+				var p3 := pm + Vector3(cos(a3), 0, sin(a3)) * r * rng.randf_range(1.2, 2.4)
+				p3.y = Terrain.height_at(p3.x, p3.z) - r * 0.12
+				_root_seg(arr, cols, pm, p3, r * 0.2, bark_col, rng)
 	if near and kind == "spruce":
 		for i in rng.randi_range(3, 6):
 			var a := rng.randf() * TAU
@@ -244,6 +257,23 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 		cs.shape = shape
 		cs.position = Vector3(x, g + 1.8, z)
 		body.add_child(cs)
+
+
+## Ein Wurzelstück von a nach b (Radius t am Anfang, das Stammnetz verjüngt sich zum Ende hin).
+static func _root_seg(arr: Array[Transform3D], cols: Array[Color], a: Vector3, b: Vector3, t: float, col: Color, rng: RandomNumberGenerator) -> void:
+	var v := b - a
+	var len := v.length()
+	if len < 0.01:
+		return
+	var vy := v / len
+	var bx := vy.cross(Vector3.UP)
+	bx = bx.normalized() if bx.length() > 0.01 else Vector3.RIGHT
+	var bz := bx.cross(vy).normalized()
+	var basis := Basis(bx, vy, bz).scaled_local(Vector3(t, len * 1.08, t * 0.8))   # lokal skalieren, etwas flach
+	arr.append(Transform3D(basis, (a + b) * 0.5))
+	var c := col * rng.randf_range(0.85, 1.05)
+	c.a = 1.0
+	cols.append(c)
 
 
 static func _trunk(arr: Array[Transform3D], cols: Array[Color], x: float, z: float, g: float, r: float, th: float, yaw: float,

@@ -1,5 +1,5 @@
 {
- "_info": "Christians Fahrzeug-Modelle (09.12.2026). file = Modelldatei (Front +z), length = echte Länge in m (oder height = Höhe; width/height zusammen mit length stauchen einzelne Achsen), lift = Anheben, snow = Schnee auf dem Dach. paint = einfarbig gräulich lackiert {gray, tire_x, tire_y in Datei-Einheiten} – Reifen bleiben schwarz; albedo = andere Farbtextur (tools/recolor_albedo.py). Auch Requisiten: oil_drum (Ölfass, Christian 09.12.), engine_block (Motorblock).",
+ "_info": "Christians Fahrzeug-Modelle (09.12.2026). file = Modelldatei (Front +z), length = echte Länge in m (oder height = Höhe; width/height zusammen mit length stauchen einzelne Achsen), lift = Anheben, snow = Schnee auf dem Dach. paint = einfarbig gräulich lackiert {gray, tire_x, tire_y in Datei-Einheiten} – Reifen bleiben schwarz; albedo = andere Farbtextur (tools/recolor_albedo.py). Auch Requisiten: oil_drum (Ölfass, Christian 09.12.), engine_block (Motorblock). fallen_tree = Baumstumpf mit Wurzeln in Datei-Maßen (FallenTree), hochsitz = Hochsitz am Hochstand-Friedhof, growth = Wucherung (Christian 09.12.). fallen_tree_2 = abgebrochener Stamm mit Wurzeln, root_1 = lose Wurzel (Datei-Maße, FallenTree). rock_1 = Felsform für die Felsbrocken (PropMeshes.rock), deadwood_1 = liegendes Totholz (FallenTree.deadwood). Beide mit tools/decimate_static.py verkleinert.",
  "pickup": {
   "file": "res://assets/models/vehicles/pickup.glb",
   "length": 5.2
@@ -44,5 +44,30 @@
  "engine_block": {
   "file": "res://assets/models/props/engine_block.glb",
   "length": 0.8
+ },
+ "fallen_tree": {
+  "file": "res://assets/models/props/fallen_tree.glb"
+ },
+ "hochsitz": {
+  "file": "res://assets/models/props/hochsitz.glb",
+  "height": 4.8
+ },
+ "growth": {
+  "file": "res://assets/models/props/growth.glb",
+  "length": 2.1,
+  "height": 0.5,
+  "snow": false
+ },
+ "fallen_tree_2": {
+  "file": "res://assets/models/props/fallen_tree_2.glb"
+ },
+ "root_1": {
+  "file": "res://assets/models/props/root_1.glb"
+ },
+ "rock_1": {
+  "file": "res://assets/models/props/rock_1.glb"
+ },
+ "deadwood_1": {
+  "file": "res://assets/models/props/deadwood_1.glb"
  }
 }

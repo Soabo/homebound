@@ -24,6 +24,69 @@ func _ready() -> void:
 	pm.size = Vector2(40, 40)
 	floor.mesh = pm
 	add_child(floor)
+	if args.has("trees"):
+		# Wurzeln lebender Bäume (TreeKit, nah) an einer echten Stelle im Tal
+		var g0 := Terrain.height_at(30.0, -40.0)
+		floor.position = Vector3(30.0, g0 - 0.02, -40.0)
+		var parts := TreeKit.Parts.new()
+		var kinds := ["spruce", "beech", "pine", "leaf"]
+		for i in 4:
+			var x := 26.0 + i * 3.2
+			var t := TreeKit.make(x, -40.0, Terrain.height_at(x, -40.0), kinds[i], 0.9, i * 1.3, 11 + i)
+			TreeKit.build(t, 2, parts, null)
+		var tm := CylinderMesh.new()
+		tm.top_radius = 0.55
+		tm.bottom_radius = 1.0
+		tm.height = 1.0
+		for pair in [[parts.trunks, parts.trunk_cols, "bark"], [parts.smooth, parts.smooth_cols, "smooth_bark"]]:
+			var arr: Array = pair[0]
+			for k in arr.size():
+				var mi := MeshInstance3D.new()
+				mi.mesh = tm
+				mi.transform = arr[k]
+				mi.material_override = BuildKit.tex_mat(String(pair[2]), 1.0)
+				add_child(mi)
+		var cam3 := Camera3D.new()
+		add_child(cam3)
+		cam3.position = Vector3(31.0, g0 + 2.2, -34.0)
+		cam3.look_at(Vector3(31.0, g0 + 0.3, -40.0))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
+	if args.has("fallen"):
+		# umgestürzte Bäume (FallenTree) und ein Baumstumpf, von schräg vorn
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var bark := BuildKit.tex_mat("bark", 1.0)
+		var moss := BuildKit.tex_mat("moss", 0.6)
+		FallenTree.lying(self, null, Vector3(-4, 0, 0), 20.0, 0.35, 6.0, bark, moss, rng)
+		FallenTree.lying(self, null, Vector3(2, 0, -3), 160.0, 0.28, 4.5, bark, moss, rng)
+		FallenTree.stump(self, Vector3(3, 0, 3), 0.0, 0.35, 0.7)
+		rng.seed = 1
+		while rng.randf() >= 0.5:
+			pass
+		rng.seed = 2
+		FallenTree._lying_snag(self, null, Vector3(-3, 0, 4), -15.0, 0.3, rng)
+		FallenTree.snag(self, null, Vector3(5, 0, -1), 0.0, 0.3)
+		FallenTree.root_piece(self, Vector3(-1, 0, 2.5), 30.0, 2.0)
+		FallenTree.deadwood(self, null, Vector3(-6, 0, 1), 70.0, 0.3, 5.0)
+		var rmm := MeshInstance3D.new()
+		rmm.mesh = PropMeshes.rock()
+		rmm.material_override = BuildKit.tex_mat("rock", 1.2)
+		rmm.scale = Vector3(1.2, 0.8, 1.0)
+		rmm.position = Vector3(6, 0.2, 3)
+		add_child(rmm)
+		var cam2 := Camera3D.new()
+		add_child(cam2)
+		cam2.position = Vector3(2, 3.5, 10)
+		cam2.look_at(Vector3(0, 0.5, 0))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
 	var shots := 4
 	var span := 0.0
 	var models: Array[Node3D] = []

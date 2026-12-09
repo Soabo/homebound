@@ -25,10 +25,15 @@ func _ready() -> void:
 	_mat.emission = Color(0.6, 0.35, 0.9)
 	_mat.emission_energy_multiplier = 0.4
 	_mat.uv1_triplanar = true
-	BuildKit.sphere(_mass, 0.8, Vector3(0, 0.6, 0), _mat, Vector3(1.2, 0.85, 1.0), 14)
-	for k in 5:
-		var a := TAU * k / 5.0
-		BuildKit.sphere(_mass, 0.3, Vector3(cos(a) * 0.75, 0.35 + (k % 2) * 0.3, sin(a) * 0.6), _mat, Vector3(1.0, 0.8, 1.0), 8)
+	if Patch.has_model():
+		# Christian 09.12.: sein Wucherungs-Modell, hier groß und hoch aufgewölbt
+		var big := VehicleModel.build(_mass, "growth")
+		big.scale = Vector3(1.5, 3.2, 1.5)
+	else:
+		BuildKit.sphere(_mass, 0.8, Vector3(0, 0.6, 0), _mat, Vector3(1.2, 0.85, 1.0), 14)
+		for k in 5:
+			var a := TAU * k / 5.0
+			BuildKit.sphere(_mass, 0.3, Vector3(cos(a) * 0.75, 0.35 + (k % 2) * 0.3, sin(a) * 0.6), _mat, Vector3(1.0, 0.8, 1.0), 8)
 	# Ranken zu Boden und Wänden
 	var vein := BuildKit.color_mat(Color(0.32, 0.3, 0.33), 0.35, 0.1)
 	for k in 10:
@@ -127,6 +132,29 @@ class Patch extends Interactable:
 		var glow := BuildKit.emissive_mat(Color(0.75, 0.55, 1.0), 1.2)
 		var r := RandomNumberGenerator.new()
 		r.seed = patch_id * 31 + 7
+		if has_model():
+			_build_model(r)
+		else:
+			_build_strands(r, vein, glow)
+		# nur für das Anvisieren (Area), man soll hindurchlaufen können
+		_finish_ready()
+
+	static func has_model() -> bool:
+		return ResourceLoader.exists(String(VehicleModel.cfg("growth").get("file", "")))
+
+	## Christian 09.12.: sein Wucherungs-Modell, jede etwas anders gedreht/groß, an den Hang gekippt
+	func _build_model(r: RandomNumberGenerator) -> void:
+		var m := VehicleModel.build(self, "growth")
+		var k := r.randf_range(0.8, 1.2)
+		m.scale = Vector3(k, k * r.randf_range(0.8, 1.25), k)
+		m.rotation.y = r.randf() * TAU
+		var gx := Terrain.height_at(global_position.x + 0.8, global_position.z) - Terrain.height_at(global_position.x - 0.8, global_position.z)
+		var gz := Terrain.height_at(global_position.x, global_position.z + 0.8) - Terrain.height_at(global_position.x, global_position.z - 0.8)
+		m.rotation.x = atan2(gz, 1.6)
+		m.rotation.z = -atan2(gx, 1.6)
+		m.position.y = Terrain.height_at(global_position.x, global_position.z) - global_position.y - 0.04
+
+	func _build_strands(r: RandomNumberGenerator, vein: Material, glow: Material) -> void:
 		# Geflecht aus Fäden mit Knoten, flach am Boden
 		for k in 14:
 			var a := r.randf() * TAU
@@ -138,13 +166,14 @@ class Patch extends Interactable:
 			var p := Vector3(r.randf_range(-1, 1), 0, r.randf_range(-1, 1))
 			var g := Terrain.height_at(global_position.x + p.x, global_position.z + p.z) - global_position.y
 			BuildKit.sphere(self, r.randf_range(0.08, 0.16), p + Vector3(0, g + 0.05, 0), glow if k % 2 == 0 else vein, Vector3(1.0, 0.6, 1.0), 8)
-		# nur für das Anvisieren (Area), man soll hindurchlaufen können
+
+	func _finish_ready() -> void:
 		var sh := BoxShape3D.new()
-		sh.size = Vector3(2.2, 0.3, 2.2)
+		sh.size = Vector3(2.2, 0.6, 2.2)
 		var area := Area3D.new()
 		var acs := CollisionShape3D.new()
 		acs.shape = sh
-		acs.position = Vector3(0, 0.15, 0)
+		acs.position = Vector3(0, 0.3, 0)
 		area.add_child(acs)
 		add_child(area)
 		if fresh:
@@ -157,7 +186,7 @@ class Patch extends Interactable:
 			return "[E] Wurzelsalz streuen (tötet auch Wucherungen in der Nähe)"
 		if Inventory.equipped() == "axe":
 			return "[Linksklick] Wucherung weghacken"
-		return "Graue Wucherung – mit der Axt entfernen"
+		return "Wucherung – mit der Axt entfernen"
 
 	## Wurzelsalz (Forschung): diese und alle Wucherungen im Umkreis sterben ab.
 	func interact(_p: Node) -> void:

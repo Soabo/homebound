@@ -457,6 +457,9 @@ static func _friedhof(root: Node3D) -> void:
 		var fallen := i % 3 != 0
 		if fallen:
 			stand.rotation_degrees.x = rng.randf_range(-78.0, -62.0)
+		if VehicleModel.cfg("hochsitz").has("file") and ResourceLoader.exists(String(VehicleModel.cfg("hochsitz")["file"])):
+			_friedhof_stand_model(root, stand, i, fallen, rng, p)
+			continue
 		for sx: float in [-1.0, 1.0]:
 			for sz: float in [-1.0, 1.0]:
 				BuildKit.cylinder(stand, 0.07, 3.2, Vector3(sx * 0.6, 1.6, sz * 0.6), wood, false, Vector3(sz * 4.0, 0, -sx * 4.0), 0.06, 6)
@@ -485,13 +488,37 @@ static func _friedhof(root: Node3D) -> void:
 	_friedhof_details(root, rng)
 
 
+## Christian 09.12.: sein Hochsitz-Modell statt der gebauten Kisten. Stehend, umgekippt (auf der Seite, halb im Laub)
+## oder eingeknickt (vorn abgesackt, Leiter weggebrochen) – jeder etwas anders gedreht.
+static func _friedhof_stand_model(root: Node3D, stand: Node3D, i: int, fallen: bool, rng: RandomNumberGenerator, p: Vector3) -> void:
+	stand.rotation_degrees.x = 0.0
+	var m := VehicleModel.build(stand, "hochsitz")
+	var sz := VehicleModel.size("hochsitz")
+	var kind := 0 if not fallen else (1 if i % 3 == 1 else 2)
+	match kind:
+		0:
+			m.rotation_degrees = Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
+			BuildKit.collider_box(root, Vector3(1.4, sz.y, 1.4), p + Vector3(0, sz.y * 0.5, 0))
+		1:
+			# umgekippt: liegt auf der Seite, Kanzel zur Mitte
+			stand.rotation_degrees.x = 0.0
+			m.rotation_degrees = Vector3(-84.0 + rng.randf_range(-5, 5), 0, rng.randf_range(-12, 12))
+			m.position = Vector3(0, sz.z * 0.42, 0)
+			BuildKit.collider_box(stand, Vector3(sz.x, sz.z * 0.8, sz.y), Vector3(0, sz.z * 0.4, -sz.y * 0.5))
+		2:
+			# eingeknickt: vorn abgesackt, schräg, halb im Boden
+			m.rotation_degrees = Vector3(-32.0 + rng.randf_range(-6, 6), 0, rng.randf_range(-14, 14))
+			m.position = Vector3(0, -0.6, 0)
+			BuildKit.collider_box(stand, Vector3(1.6, sz.y * 0.65, 1.8), Vector3(0, sz.y * 0.3, -0.8))
+
+
 ## Lebendige Orte: Sitzbretter, Schießscharten, Strichlisten in den Pfosten, herumliegende Sprossen und Bretter,
 ## verkohlte Scheite in der Mitte, Geweih, Blechdose als Laterne, Zettelpfosten mit Schutzdach, Laub.
 static func _friedhof_details(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var wood := PlaceKit.mat("wood_old")
 	for i in 12:
 		var stand := root.get_node_or_null("Stand_%d" % i) as Node3D
-		if stand == null:
+		if stand == null or stand.get_node_or_null("Model") != null:
 			continue
 		BuildKit.box(stand, Vector3(1.2, 0.05, 0.3), Vector3(0, 3.65, -0.45), wood, false)
 		BuildKit.box(stand, Vector3(1.3, 0.05, 0.2), Vector3(0, 3.95, 0.68), wood, false)

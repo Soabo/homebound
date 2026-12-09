@@ -37,11 +37,7 @@ func _ready() -> void:
 	trunk_lod.height = 1.0
 	trunk_lod.radial_segments = 5
 	trunk_lod.rings = 1
-	var rock := SphereMesh.new()
-	rock.radius = 1.0
-	rock.height = 2.0
-	rock.radial_segments = 7
-	rock.rings = 4
+	var rock := PropMeshes.rock()   # Christians Felsen (09.12.), sonst Kugel
 	_meshes = {"trunk": trunk, "trunk_lod": trunk_lod, "cone": Forest._fir_layer_mesh(11), "cone_lod": Forest._fir_layer_mesh(5),
 		"crown": Forest._leaf_cluster_mesh(), "cross": Forest._cross_quad_mesh(), "rock": rock,
 		"bush0": Forest.bush_mesh(300), "bush1": Forest.bush_mesh(307), "bush2": Forest.bush_mesh(314),
@@ -527,17 +523,21 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 		var r := rng.randf_range(0.2, 0.35)
 		var len := rng.randf_range(3.0, 7.0)
 		var yaw := rng.randf() * 180.0
-		var lg := BuildKit.cylinder(root, r, len, Vector3(x, g + r * 0.7, z), _mats["log"], false, Vector3(0, yaw, 90), r * 0.8, 8)
-		var moss := BuildKit.cylinder(lg, r * 1.02, len * 0.6, Vector3(-r * 0.25, 0, 0), _mats["moss"], false, Vector3.ZERO, r * 0.85, 8)
-		moss.scale = Vector3(1.0, 1.0, 0.6)
-		var cs := CollisionShape3D.new()
-		var shape := CylinderShape3D.new()
-		shape.radius = r
-		shape.height = len
-		cs.shape = shape
-		cs.position = Vector3(x, g + r * 0.7, z)
-		cs.rotation_degrees = Vector3(0, yaw, 90)
-		gp.body.add_child(cs)
+		if FallenTree.available():
+			# Christian 09.12.: umgestürzter Baum mit Wurzelteller (sein Modell) statt glattem Zylinder
+			FallenTree.lying(root, gp.body, Vector3(x, g - 0.05, z), yaw, r * 1.15, len, _mats["log"], _mats["moss"], rng)
+		else:
+			var lg := BuildKit.cylinder(root, r, len, Vector3(x, g + r * 0.7, z), _mats["log"], false, Vector3(0, yaw, 90), r * 0.8, 8)
+			var moss := BuildKit.cylinder(lg, r * 1.02, len * 0.6, Vector3(-r * 0.25, 0, 0), _mats["moss"], false, Vector3.ZERO, r * 0.85, 8)
+			moss.scale = Vector3(1.0, 1.0, 0.6)
+			var cs := CollisionShape3D.new()
+			var shape := CylinderShape3D.new()
+			shape.radius = r
+			shape.height = len
+			cs.shape = shape
+			cs.position = Vector3(x, g + r * 0.7, z)
+			cs.rotation_degrees = Vector3(0, yaw, 90)
+			gp.body.add_child(cs)
 		# Holz hacken (Axt) – Stand in Supplies.wild, weil das Stück entladen wird
 		var wood := ResourceNode.new()
 		wood.name = "WildLog_%d" % k
@@ -555,6 +555,19 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 		wood.collider_size = Vector3(1.4, r * 2.0 + 0.4, 1.4)
 		wood.solid = false
 		root.add_child(wood)
+	# Christian 09.12.: abgebrochene Stämme im Totholz und lose Wurzeln im Laub (seine Modelle)
+	if FallenTree.has(FallenTree.SNAG) or FallenTree.has(FallenTree.ROOT):
+		for k in rng.randi_range(0, 2) + (rng.randi_range(1, 4) if dwc.x > 0.15 else 0):
+			var x := x0 + rng.randf_range(5.0, CHUNK - 5.0)
+			var z := z0 + rng.randf_range(5.0, CHUNK - 5.0)
+			var g := Terrain.height_at(x, z)
+			if maxf(absf(x), absf(z)) <= INNER or WorldMap.tree_density(x, z, g) < 0.4 or WorldMap.trail_info(x, z).x < 2.5 \
+					or Terrain.water_level_at(x, z) > g - 0.1:
+				continue
+			if k % 2 == 0 and FallenTree.has(FallenTree.SNAG):
+				FallenTree.snag(root, gp.body, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(0.2, 0.34))
+			elif FallenTree.has(FallenTree.ROOT):
+				FallenTree.root_piece(root, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(1.4, 2.6), rng.randf_range(-6, 6))
 	_stone_pile(key, root, rng)
 	_mm(root, "Grass", _meshes["cross"], gp.grass, gp.grass_cols, _mats["grass"], false)
 	_mm(root, "Ferns", _meshes["cross"], gp.ferns, gp.fern_cols, _mats["fern"], false)

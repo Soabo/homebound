@@ -102,11 +102,7 @@ func _build_trees() -> void:
 
 
 func _build_rocks() -> void:
-	var rock_mesh := SphereMesh.new()
-	rock_mesh.radius = 1.0
-	rock_mesh.height = 2.0
-	rock_mesh.radial_segments = 7
-	rock_mesh.rings = 4
+	var rock_mesh := PropMeshes.rock()   # Christians Felsen (09.12.), sonst Kugel
 	var rocks: Array[Transform3D] = []
 	var cols: Array[Color] = []
 	var moss: Array[Transform3D] = []
@@ -302,28 +298,43 @@ func _build_forest_details() -> void:
 			# Baumstumpf
 			var r := _rng.randf_range(0.25, 0.45)
 			var h := _rng.randf_range(0.3, 0.7)
-			var stump := BuildKit.cylinder(self, r, h, p + Vector3(0, h * 0.5 - 0.05, 0), bark, false, Vector3(_rng.randf_range(-4, 4), 0, 0), r * 0.92, 10)
-			# Schnittfläche: sitzt am (leicht schiefen) Stumpf, Jahresringe auf die Stumpfgröße skaliert
-			var cut := BuildKit.cylinder(stump, 0.16, 0.01, Vector3(0, h * 0.5 + 0.003, 0), ends, false, Vector3.ZERO, -1.0, 10)
-			cut.scale = Vector3(r * 0.9 / 0.16, 1.0, r * 0.9 / 0.16)
+			var tilt := _rng.randf_range(-4, 4)
+			if FallenTree.available():
+				FallenTree.stump(self, p, _rng.randf() * 360.0, r, h + 0.25)   # Christians Stumpf mit Wurzeln
+				if i % 4 == 0 and FallenTree.has(FallenTree.ROOT):
+					# lose Wurzel daneben
+					var ra := _rng.randf() * TAU
+					var rp := p + Vector3(cos(ra), 0, sin(ra)) * 2.2
+					rp.y = Terrain.height_at(rp.x, rp.z)
+					FallenTree.root_piece(self, rp, _rng.randf() * 360.0, _rng.randf_range(1.2, 2.0))
+			else:
+				var stump := BuildKit.cylinder(self, r, h, p + Vector3(0, h * 0.5 - 0.05, 0), bark, false, Vector3(tilt, 0, 0), r * 0.92, 10)
+				# Schnittfläche: sitzt am (leicht schiefen) Stumpf, Jahresringe auf die Stumpfgröße skaliert
+				var cut := BuildKit.cylinder(stump, 0.16, 0.01, Vector3(0, h * 0.5 + 0.003, 0), ends, false, Vector3.ZERO, -1.0, 10)
+				cut.scale = Vector3(r * 0.9 / 0.16, 1.0, r * 0.9 / 0.16)
 			_add_col_cylinder(body, r, h, p + Vector3(0, h * 0.5, 0))
 		else:
 			# Umgestürzter, moosiger Stamm
 			var r := _rng.randf_range(0.2, 0.35)
 			var len := _rng.randf_range(3.0, 7.0)
 			var yaw := _rng.randf() * 180.0
-			var log := BuildKit.cylinder(self, r, len, p + Vector3(0, r * 0.7, 0), bark, false, Vector3(0, yaw, 90), r * 0.8, 10)
-			var moss := BuildKit.cylinder(log, r * 1.02, len * 0.6, Vector3(0, 0, 0), BuildKit.tex_mat("moss", 0.6), false, Vector3(0, 0, 0), r * 0.85, 10)
-			moss.scale = Vector3(1.0, 1.0, 0.6)
-			moss.position = Vector3(-r * 0.25, _rng.randf_range(-0.5, 0.5), 0)
-			var cs := CollisionShape3D.new()
-			var shape := CylinderShape3D.new()
-			shape.radius = r
-			shape.height = len
-			cs.shape = shape
-			cs.position = log.position
-			cs.rotation_degrees = Vector3(0, yaw, 90)
-			body.add_child(cs)
+			var moss_y := _rng.randf_range(-0.5, 0.5)
+			if FallenTree.available():
+				# Christian 09.12.: umgestürzter Baum mit Wurzelteller statt glattem Zylinder
+				FallenTree.lying(self, body, p + Vector3(0, -0.05, 0), yaw, r * 1.15, len, bark, BuildKit.tex_mat("moss", 0.6), _rng)
+			else:
+				var log := BuildKit.cylinder(self, r, len, p + Vector3(0, r * 0.7, 0), bark, false, Vector3(0, yaw, 90), r * 0.8, 10)
+				var moss := BuildKit.cylinder(log, r * 1.02, len * 0.6, Vector3(0, 0, 0), BuildKit.tex_mat("moss", 0.6), false, Vector3(0, 0, 0), r * 0.85, 10)
+				moss.scale = Vector3(1.0, 1.0, 0.6)
+				moss.position = Vector3(-r * 0.25, moss_y, 0)
+				var cs := CollisionShape3D.new()
+				var shape := CylinderShape3D.new()
+				shape.radius = r
+				shape.height = len
+				cs.shape = shape
+				cs.position = log.position
+				cs.rotation_degrees = Vector3(0, yaw, 90)
+				body.add_child(cs)
 			# Holz hacken (braucht die Axt), wächst langsam nach
 			var wood := ResourceNode.new()
 			wood.name = "WoodLog_%d" % i
