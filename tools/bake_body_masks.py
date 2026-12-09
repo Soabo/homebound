@@ -3,10 +3,13 @@
 #   mauler:   r = Verdeckung/Vertiefung (1 = frei), g = Dünne (Hörner, Stacheln, Krallen, Zähne; 1 = Spitze),
 #             b = Bauch/Unterseite, a = Maulinneres (Grenzen MOUTH_*, Datei-Maßstab, Blick nach +z).
 #   creature: r = Verdeckung, g = Finger-/Zehenspitzen, b = Brust/Bauch, a = Schädelkuppel (blasser, Adern).
+#   seeker:   r = Verdeckung, g = Finger-/Zehenspitzen, b = Brust/Bauch, a = Augenspalt (vorn im Gesicht, vertieft).
 import sys, struct, numpy as np, trimesh
 from scipy.spatial import cKDTree
 from pygltflib import GLTF2, BufferView, Accessor
 MOUTH_Z = (0.40, 0.46); MOUTH_Y = (0.53, 0.49)
+# Augenspalt des Suchers (relativ zum Kopfknochen, Datei-Maßstab): Normale nach vorn (z), halbe Breite, Höhe (unten an, unten voll, oben voll, oben aus)
+SLIT_N, SLIT_W = (0.35, 0.75), 0.014; SLIT_Y = (0.0, 0.03, 0.17, 0.21)
 src, dst = sys.argv[1], sys.argv[2]
 profile = sys.argv[3] if len(sys.argv) > 3 else "mauler"
 g = GLTF2().load(src); blob = bytearray(g.binary_blob())
@@ -66,6 +69,28 @@ if profile == "mauler":
     belly = smooth(np.clip(belly, 0, 1), 0.012, 2) * (1 - ss(0.2, 0.6, thin))
     last = weight(["Head", "HeadTop_End", "Jaw"]) * ss(0.6, 0.25, ao) * ss(*MOUTH_Z, P[:, 2]) * ss(*MOUTH_Y, P[:, 1])
     last = smooth(last, 0.006, 1) * (1 - ss(0.3, 0.7, thin))
+elif profile == "seeker":
+    ib = read(g.skins[0].inverseBindMatrices).reshape(-1, 4, 4).transpose(0, 2, 1)
+    rest = np.array([np.linalg.inv(x)[:3, 3] for x in ib])
+    def bone(n): return rest[names.index("mixamorig" + n)]
+    tips = np.zeros(len(P))
+    for side in ["Left", "Right"]:
+        hand, fore = bone(side + "Hand"), bone(side + "ForeArm")
+        ax = (hand - fore) / np.linalg.norm(hand - fore)
+        hw = weight([side + "Hand"]); along = (P - hand) @ ax
+        L = along[hw > 0.5].max()
+        tips += hw * ss(0.55 * L, 0.9 * L, along)
+        foot, toe = bone(side + "Foot"), bone(side + "ToeBase")
+        ax = (toe - foot) / np.linalg.norm(toe - foot)
+        tips += weight([side + "ToeBase", side + "Foot"]) * ss(1.0, 1.45, ((P - foot) @ ax) / np.linalg.norm(toe - foot))
+    thin = smooth(np.clip(tips, 0, 1), 0.01, 1)
+    belly = torso * ss(0.1, 0.7, N[:, 2])
+    belly = smooth(np.clip(belly, 0, 1), 0.03, 2)
+    hd = bone("Head"); hw = weight(["Head"])
+    # Spalt: vorn im Gesicht, schmal um die Mitte, vertieft (wenig freie Sicht nach außen)
+    front = ss(SLIT_N[0], SLIT_N[1], N[:, 2]) * ss(SLIT_W, SLIT_W * 0.4, np.abs(P[:, 0] - hd[0]))
+    last = hw * front * ss(SLIT_Y[0], SLIT_Y[1], P[:, 1] - hd[1]) * ss(SLIT_Y[3], SLIT_Y[2], P[:, 1] - hd[1])
+    last = smooth(np.clip(last * 1.6, 0, 1), 0.004, 1)
 else:
     # Ruhehaltung der Knochen aus den inversen Bindematrizen
     ib = read(g.skins[0].inverseBindMatrices).reshape(-1, 4, 4).transpose(0, 2, 1)

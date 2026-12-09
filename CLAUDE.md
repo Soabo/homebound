@@ -1199,3 +1199,16 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   (Angst-Schwellen) > night > day (nur ab und zu). Stinger bei `fear_spike` ≥ stinger_from.
 - Liste für Christian (Texte Bairisch, Anleitung, Musik-Prompts): https://claude.ai/artifact/QpRfkqHjpPGhucg3xQMEhQ
 - Prüfung `RegressTest._t_bestiary_camera_0812`.
+
+## Sucher mit echtem Modell (Christian 09.12.2026)
+- Christians KI-Modell `assets/models/seeker/seeker.glb` (40 000 Dreiecke, Mixamo-Skelett ohne Finger, 24 Bewegungen, keine Textur/UV)
+  ersetzt den gebauten Sucher, Verhalten unverändert. Eckpunktfarben gebacken: `tools/bake_body_masks.py QUELLE ZIEL seeker`
+  (r = Verdeckung, g = Finger-/Zehenspitzen, b = Brust/Bauch, a = Augenspalt; Spalt-Grenzen SLIT_* im Skript). Shader `shaders/seeker_skin.gdshader`
+  (grau-beige, rötliche Furchen, dunkle Finger, Spalt dunkelrot mit runden leuchtenden Augen `eye_cells`, `eye_glow`). Der Körper wird im
+  Skelettraum gezeichnet (Mixamo ≈ ×100) → `pos_scale` aus Hüfte–Kopf (`FILE_HIPS_HEAD`). Größe SeekerConfig `model_height` 2,7 m, Hautkachel `skin_tile_m`.
+- `Seeker`: Clips von Hand weitergestellt (`_anim.advance` in `_animate`): „Idle“, „Walk“ / „Walk Forward“ (Tempo über `CLIP_WALK_SPEED`/`CLIP_FAST_SPEED`),
+  am Fenster „Crouch Idle“, Zuschlagen „Overhand Throw“. Kopf absuchen = `_head_yaw/_head_roll` auf den Kopfknochen (`_apply_head`); `_head` ist ein
+  BoneAttachment (Augenlicht). `_eye_mat` trägt nur noch die Leuchtkraft → Shader `eye_glow`.
+- Arm durch Wand/Boden/Decke (`SeekerArm`): Ober-, Unterarm und Hand aus dem rechten Arm des Modells herausgelöst (`SeekerArm.arm_parts()`, einmal
+  gemerkt, Gelenk im Ursprung, Richtung +y), ein Maßstab (Unterarm = SEG2), Schulter steckt `SINK` in der Fläche, `hand_position` nach Handlänge.
+- Vorschau: creature_preview `--what=seeker --pose=lineup|face`, `--what=arm`. Prüfung `RegressTest._t_seeker_glb_0912`.

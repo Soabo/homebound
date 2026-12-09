@@ -84,7 +84,7 @@ func _run() -> void:
 		arm._out = 1.0
 		for i in 4:
 			await get_tree().process_frame
-		arm._root.position = Vector3.ZERO
+		arm._root.position = Vector3(0, -SeekerArm.SINK, 0)
 		arm._root.rotation_degrees = Vector3(25, 0, 10)
 		arm._j1.rotation_degrees = Vector3(35, 0, -15)
 		arm.set_process(false)
@@ -142,16 +142,42 @@ func _run() -> void:
 		get_tree().quit()
 		return
 	if what == "seeker":
-		var sk := Seeker.new()
-		world.add_child(sk)
-		sk.set_process(false)
-		sk.position = Vector3.ZERO
-		sk.rotation_degrees.y = angle
+		# Sucher (echtes Modell): --pose=lineup (stehen, gehen, schnell, gebückt am Fenster, Schlag) | face (Kopf nah) | sonst stehend
+		var states := ["idle"]
+		if pose == "lineup":
+			states = ["idle", "walk", "fast", "house", "strike"]
 		var cam2 := Camera3D.new()
 		world.add_child(cam2)
-		cam2.position = Vector3(0, 1.6, dist + 1.0)
-		cam2.look_at(Vector3(0, 1.45, 0))
+		for i in states.size():
+			var sk := Seeker.new()
+			world.add_child(sk)
+			sk.set_process(false)
+			sk.position = Vector3((i - (states.size() - 1) * 0.5) * 1.6, 0, 0)
+			sk.rotation_degrees.y = angle
+			match states[i]:
+				"walk":
+					sk._path = [Vector3(0, 0, 50)]
+					sk.state = Seeker.State.SEARCH
+				"fast":
+					sk._path = [Vector3(0, 0, 50)]
+					sk.state = Seeker.State.INVESTIGATE
+				"house":
+					sk.state = Seeker.State.HOUSE
+				"strike":
+					sk.state = Seeker.State.STRIKE
+					sk._play("Overhand Throw", 0.0, 1.0)
+				_:
+					sk._head_yaw = 0.5
+					sk._head_roll = 0.2
+			for k in 20:
+				sk._animate(0.03 if states[i] != "strike" else 0.02)
+		cam2.position = Vector3(0, 1.6, dist + 1.0 + (states.size() - 1) * 1.2)
+		cam2.look_at(Vector3(0, 1.35, 0))
 		cam2.fov = 50
+		if pose == "face":
+			cam2.position = Vector3(0.35, 2.45, 1.1)
+			cam2.look_at(Vector3(0, 2.3, 0.1))
+			cam2.fov = 40
 		for i in 12:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out)

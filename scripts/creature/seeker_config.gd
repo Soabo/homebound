@@ -16,6 +16,12 @@ static func get_default() -> SeekerConfig:
 	return _cached
 
 
+@export_group("Aussehen")
+## Größe des Modells (Fußsohle bis Scheitel) in Metern
+@export var model_height: float = 2.7
+## Kachelgröße des Hautmusters in der Welt
+@export var skin_tile_m: float = 0.11
+
 @export_group("Bewegung")
 @export var walk_speed: float = 1.1
 @export var approach_speed: float = 3.2

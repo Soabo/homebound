@@ -408,6 +408,7 @@ func _t_more() -> void:
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
 	await _t_bestiary_camera_0812()
+	await _t_seeker_glb_0912()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4441,3 +4442,49 @@ func _t_bestiary_camera_0812() -> void:
 	Music.set_override("menu")
 	_ok("Musik-Regisseur: Vorgabe gewinnt", Music.choose() == "menu")
 	Music.set_override("")
+
+
+## Christian 09.12.: Sucher mit echtem Modell, Hand im Haus aus demselben Modell
+func _t_seeker_glb_0912() -> void:
+	var sk := Seeker.new()
+	sk.target = Vector3(60, 0, 60)
+	_scene().add_child(sk)
+	await get_tree().process_frame
+	_ok("Sucher: Modell aus der Datei geladen", sk._model != null and sk._skel != null and sk._anim != null)
+	_ok("Sucher: Bewegungen vorhanden", sk._anim != null and sk._anim.has_animation("Walk") and sk._anim.has_animation("Overhand Throw"))
+	var lo := INF
+	var hi := -INF
+	for b in sk._skel.get_bone_count():
+		var y := (sk._skel.global_transform * sk._skel.get_bone_global_pose(b).origin).y - sk.global_position.y
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	_ok("Sucher: Füße am Boden, Kopf hoch oben", lo > -0.15 and lo < 0.35 and hi > 1.9 and hi < 2.8, "%.2f … %.2f" % [lo, hi])
+	sk._path = [sk.global_position + Vector3(0, 0, 20)]
+	sk.state = Seeker.State.SEARCH
+	sk._animate(0.1)
+	_ok("Sucher: geht mit dem Clip „Walk“", sk._clip == "Walk", sk._clip)
+	sk._path.clear()
+	sk.state = Seeker.State.HOUSE
+	sk._animate(0.1)
+	_ok("Sucher: am Fenster gebückt", sk._clip == "Crouch Idle", sk._clip)
+	var rest := sk._skel.get_bone_pose_rotation(sk._head_bone)
+	sk._head_yaw = 0.6
+	sk._animate(0.0)
+	_ok("Sucher: Kopf dreht sich", sk._skel.get_bone_pose_rotation(sk._head_bone).angle_to(rest) > 0.2)
+	sk._eye_mat.emission_energy_multiplier = 3.0
+	sk._animate(0.0)
+	_ok("Sucher: Augen leuchten über den Shader", is_equal_approx(float(sk._skin.get_shader_parameter("eye_glow")), 3.0))
+	sk.queue_free()
+	var parts := SeekerArm.arm_parts()
+	var ok := not parts.is_empty()
+	for k in ["upper", "fore", "hand"]:
+		ok = ok and parts.has(k) and (parts[k] as Mesh).get_surface_count() > 0 and (parts[k] as Mesh).get_faces().size() > 300
+	_ok("Sucher-Arm: Ober-, Unterarm und Hand aus dem Modell", ok)
+	var arm := SeekerArm.new()
+	arm.cfg = SeekerConfig.get_default()
+	_scene().add_child(arm)
+	arm.set_process(false)
+	var meshes := arm.find_children("*", "MeshInstance3D", true, false).filter(func(m): return (m as MeshInstance3D).material_override is ShaderMaterial)
+	_ok("Sucher-Arm: drei Modellteile eingehängt", meshes.size() == 3, str(meshes.size()))
+	_ok("Sucher-Arm: Hand reicht weiter als der Unterarm", arm._hand_len > 0.1 and arm._seg1 > 0.3, "%.2f / %.2f" % [arm._hand_len, arm._seg1])
+	arm.queue_free()

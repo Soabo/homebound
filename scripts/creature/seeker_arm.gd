@@ -18,8 +18,12 @@ var _leaving := false
 var _hurt := false
 var _rng := RandomNumberGenerator.new()
 var _wobble := Vector3.ZERO
+var _hand_len := 0.4
+var _seg1 := SEG1                 ## Oberarmlänge (aus dem Modell)
+static var _parts: Dictionary = {}
 const SEG1 := 0.62
 const SEG2 := 0.58
+const SINK := 0.14                ## die abgeschnittene Schulter bleibt so tief in der Fläche
 
 
 ## Sucht eine Stelle nahe beim Spieler (Wand, Boden oder Decke) und lässt dort einen Arm herausbrechen.
@@ -84,9 +88,6 @@ func _ready() -> void:
 	var y := normal
 	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 	basis = Basis(x, y, x.cross(y).normalized())
-	var skin := FleshKit.photo_skin("seeker_skin", Color(0.62, 0.55, 0.56), 0.2)
-	var pale := FleshKit.photo_skin("seeker_skin", Color(0.78, 0.71, 0.68), 0.16)
-	var nail := BuildKit.color_mat(Color(0.1, 0.09, 0.08), 0.2, 0.2)
 	var hole := BuildKit.color_mat(Color(0.02, 0.015, 0.015), 1.0)
 	# Loch mit splittrigem Rand
 	var disc := BuildKit.cylinder(self, 0.16, 0.012, Vector3(0, 0.004, 0), hole, false, Vector3.ZERO, -1.0, 9)
@@ -95,26 +96,32 @@ func _ready() -> void:
 		var aa := k * TAU / 7.0 + _rng.randf() * 0.3
 		BuildKit.box(self, Vector3(0.025, 0.012, _rng.randf_range(0.08, 0.16)), Vector3(cos(aa) * 0.17, 0.008, sin(aa) * 0.17),
 				BuildKit.tex_mat("planks_h", 0.6, Color(0.6, 0.5, 0.42)), false, Vector3(_rng.randf_range(-25, 25), -rad_to_deg(aa) + 90.0, 0))
+	# Christian 09.12.: Arm und Hand aus dem echten Sucher-Modell (rechter Arm, aus dem Körper herausgelöst)
+	var parts := arm_parts()
 	_root = Node3D.new()
 	add_child(_root)
-	FleshKit.limb(_root, [Vector3(0, -0.3, 0), Vector3(0.01, SEG1 * 0.5, 0.01), Vector3(0, SEG1, 0)], [0.06, 0.048, 0.04], skin, 10)
-	FleshKit.spindle(_root, Vector3(0, 0.0, 0.03), Vector3(0, SEG1 * 0.85, 0.03), 0.034, skin, 0.4, 8)
 	_j1 = Node3D.new()
 	_j1.position = Vector3(0, SEG1, 0)
 	_root.add_child(_j1)
-	FleshKit.bulb(_j1, Vector3(0, 0, -0.018), Vector3(0.04, 0.045, 0.033), pale)
-	FleshKit.limb(_j1, [Vector3.ZERO, Vector3(0, SEG2 * 0.5, 0.02), Vector3(0, SEG2, 0.03)], [0.042, 0.034, 0.027], skin, 10)
 	_hand = Node3D.new()
-	_hand.position = Vector3(0, SEG2, 0.03)
+	_hand.position = Vector3(0, SEG2, 0)
 	_j1.add_child(_hand)
-	_hand.scale = Vector3.ONE * 1.7   # große, lange Hand
-	FleshKit.limb(_hand, [Vector3.ZERO, Vector3(0, 0.05, 0.005), Vector3(0, 0.1, 0.01)], [Vector2(0.024, 0.012), Vector2(0.03, 0.011), Vector2(0.032, 0.01)], skin, 8)
-	for f in 5:
-		var fx := (f - 2.0) * 0.014
-		var thumb := f == 0
-		var lens := [0.06, 0.05, 0.045] if thumb else [0.11, 0.1, 0.085]
-		FleshKit.finger(_hand, Vector3(fx, 0.1, 0.01), Vector3(fx * 1.6 + (-0.3 if thumb else 0.0), 1.0, 0.15), Vector3(1, 0, 0), lens, 12.0, 0.009, skin, nail, 0.03)
-	_root.position = Vector3(0, -(SEG1 + SEG2 + 0.3), 0)   # steckt noch in der Fläche
+	if parts.is_empty():
+		return
+	# ein Maßstab für alle Teile: Unterarm = SEG2, die übrigen Längen wie am Modell
+	var k_lo: float = SEG2 / float(parts["len_fore"])
+	var k_up := k_lo
+	_seg1 = float(parts["len_up"]) * k_lo
+	_j1.position.y = _seg1
+	var mat := Seeker.skin_material(cfg.skin_tile_m / k_lo)
+	for pair in [[_root, "upper", k_up], [_j1, "fore", k_lo], [_hand, "hand", k_lo]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = parts[pair[1]]
+		mi.material_override = mat
+		mi.scale = Vector3.ONE * float(pair[2])
+		(pair[0] as Node3D).add_child(mi)
+	_hand_len = float(parts["len_hand"]) * k_lo
+	_root.position = Vector3(0, -(_seg1 + SEG2 + _hand_len + 0.3), 0)   # steckt noch in der Fläche
 	# Treffer mit Axt/Faust: Bereich um die Hand
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
@@ -131,7 +138,7 @@ func _ready() -> void:
 
 ## Wo die Hand gerade ist (Spitze der Finger ungefähr).
 func hand_position() -> Vector3:
-	return _hand.global_position + _hand.global_basis.y * 0.25
+	return _hand.global_position + _hand.global_basis.y * _hand_len * 0.6
 
 
 func _process(delta: float) -> void:
@@ -141,7 +148,7 @@ func _process(delta: float) -> void:
 	else:
 		_out = minf(_out + delta * 1.1, 1.0)
 	var e := smoothstep(0.0, 1.0, _out)
-	_root.position = Vector3(0, -(SEG1 + SEG2 + 0.3) * (1.0 - e), 0)
+	_root.position = Vector3(0, -SINK - (_seg1 + SEG2 + _hand_len + 0.3) * (1.0 - e), 0)
 	if _leaving and _out <= 0.0:
 		_leave_hole()
 		queue_free()
@@ -182,6 +189,100 @@ func _process(delta: float) -> void:
 			EventBus.screen_shake.emit(0.4)
 			SoundBank.play_rec(get_parent(), "seeker_chitter", hp, 0.0, 20.0)
 			retreat()
+
+
+## Oberarm, Unterarm und Hand aus dem Sucher-Modell herauslösen (einmal, dann gemerkt). Jedes Teil beginnt am
+## Gelenk im Ursprung und zeigt nach +y (Maßstab der Modelldatei); Längen len_up / len_fore / len_hand.
+static func arm_parts() -> Dictionary:
+	if not _parts.is_empty():
+		return _parts
+	var sc := load(Seeker.MODEL_PATH) as PackedScene
+	if sc == null:
+		return {}
+	var inst := sc.instantiate()
+	var mis := inst.find_children("*", "MeshInstance3D", true, false)
+	if mis.is_empty():
+		inst.free()
+		return {}
+	var mi := mis[0] as MeshInstance3D
+	var skel := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	var skin := mi.skin
+	var arr := mi.mesh.surface_get_arrays(0)
+	# Gelenke (Ruhehaltung im Raum des Netzes) und welche Bindungen zu welchem Teil gehören
+	var bind := {}
+	for b in skin.get_bind_count():
+		var nm := String(skin.get_bind_name(b))
+		if nm == "" and skel:
+			nm = skel.get_bone_name(skin.get_bind_bone(b))
+		bind[nm] = b
+	var pos := func(n: String) -> Vector3:
+		return skin.get_bind_pose(int(bind[n])).affine_inverse().origin
+	var sh: Vector3 = pos.call("mixamorigRightArm")
+	var el: Vector3 = pos.call("mixamorigRightForeArm")
+	var wr: Vector3 = pos.call("mixamorigRightHand")
+	var groups := {"upper": [int(bind["mixamorigRightArm"])], "fore": [int(bind["mixamorigRightForeArm"])], "hand": [int(bind["mixamorigRightHand"])]}
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var per := bones.size() / verts.size()
+	# Hand-Ende: weitester Handpunkt entlang der Handrichtung
+	var hand_dir := (wr - el).normalized()
+	var hand_len := 0.0
+	var own := PackedInt32Array()
+	own.resize(verts.size())
+	for v in verts.size():
+		# stärkstes der drei Armgelenke – sofern der Punkt überhaupt überwiegend zum Arm gehört
+		var best := -1
+		var best_w := 0.0
+		var total := 0.0
+		for g: String in groups:
+			var w := 0.0
+			for k in per:
+				if (groups[g] as Array).has(bones[v * per + k]):
+					w += weights[v * per + k]
+			total += w
+			if w > best_w:
+				best_w = w
+				best = ["upper", "fore", "hand"].find(g)
+		if total < 0.5:
+			best = -1
+		own[v] = best
+		if best == 2:
+			hand_len = maxf(hand_len, (verts[v] - wr).dot(hand_dir))
+	var out := {"len_up": sh.distance_to(el), "len_fore": el.distance_to(wr), "len_hand": hand_len}
+	var specs := [["upper", sh, el], ["fore", el, wr], ["hand", wr, wr + hand_dir]]
+	for gi in 3:
+		var origin: Vector3 = specs[gi][1]
+		var y: Vector3 = (Vector3(specs[gi][2]) - origin).normalized()
+		var z := (Vector3.BACK - y * y.dot(Vector3.BACK)).normalized()
+		var bas := Basis(y.cross(z), y, z).inverse()   # Teil-Richtung → +y, Körper-Vorderseite → +z
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var remap := {}
+		var n_out := 0
+		for t in range(0, idx.size(), 3):
+			# Dreieck gehört dem Teil, wenn eine seiner Ecken dazugehört
+			# (eine Ecke genügt: die Teile überlappen am Gelenk ein wenig, so bleibt beim Abwinkeln keine Lücke)
+			var c := int(own[idx[t]] == gi) + int(own[idx[t + 1]] == gi) + int(own[idx[t + 2]] == gi)
+			if c < 1 or (gi == 0 and c < 2 and (own[idx[t]] < 0 or own[idx[t + 1]] < 0 or own[idx[t + 2]] < 0)):
+				continue
+			for q in 3:
+				var v := idx[t + q]
+				if not remap.has(v):
+					remap[v] = n_out
+					n_out += 1
+					st.set_normal(bas * norms[v])
+					if not cols.is_empty():
+						st.set_color(cols[v])
+					st.add_vertex(bas * (verts[v] - origin))
+				st.add_index(int(remap[v]))
+		out[specs[gi][0]] = st.commit()
+	inst.free()
+	_parts = out
+	return _parts
 
 
 ## Axt oder Faust: die Hand zuckt zurück.

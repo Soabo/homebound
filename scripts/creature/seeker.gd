@@ -1,6 +1,6 @@
 class_name Seeker
 extends Node3D
-## Der Sucher: hoch, dürr, vornübergebeugt, statt eines Gesichts ein schmaler Schlitz voller kleiner,
+## Der Sucher (seit 09.12. echtes Modell assets/models/seeker/seeker.glb): hoch, dürr, vornübergebeugt, statt eines Gesichts ein schmaler Schlitz voller kleiner,
 ## fahl leuchtender Augen. Er sucht nach Lebenszeichen – Licht, Geräusche, das Signal von W-17.
 ## Ablauf: erscheinen (Waldrand) → lange beobachten → Umgebung absuchen → bei einem Reiz hingehen →
 ## wer gefunden wird, wird verletzt (Zelt reißt auf), dann verschwindet er im Teleporterblitz.
@@ -19,10 +19,25 @@ var _life: float = 0.0
 var _scan: float = 0.0
 var _sense_t: float = 0.0
 var _lure: Vector3 = Vector3.INF
-var _head: Node3D
-var _arms: Array[Node3D] = []
-var _legs: Array[Node3D] = []
-var _eye_mat: StandardMaterial3D
+var _head: Node3D                  ## hängt am Kopfknochen (Augenlicht)
+var _head_yaw := 0.0               ## Kopfdrehen (links/rechts) und Neigen – kommt auf die Bewegung aus der Datei obendrauf
+var _head_roll := 0.0
+## Echtes Modell (Christian 09.12.): geriggt, Bewegungen aus der Datei
+const MODEL_PATH := "res://assets/models/seeker/seeker.glb"
+const FILE_HEIGHT := 2.017         ## Größe in der Datei (Fußsohle bis Scheitel, nach dem Import)
+const FILE_FOOT := -1.024          ## Höhe der Fußsohle in der Datei
+const FILE_HIPS_HEAD := 0.494     ## Hüfte bis Kopfknochen in der Datei
+const LOOPS := ["Idle", "Walk", "Walk Forward", "Walk Formal", "Crouch Idle", "Crouch Forward"]
+const CLIP_WALK_SPEED := 2.0       ## so schnell (m/s) geht das 2,7-m-Modell im Clip „Walk“ bei Tempo 1
+const CLIP_FAST_SPEED := 2.4       ## „Walk Forward“
+static var _scene: PackedScene
+var _model: Node3D
+var _anim: AnimationPlayer
+var _skel: Skeleton3D
+var _head_bone := -1
+var _clip := ""
+var _skin: ShaderMaterial
+var _eye_mat: StandardMaterial3D   ## nur noch Träger der Leuchtkraft (emission_energy_multiplier → Shader eye_glow)
 var _eye_light: OmniLight3D
 var _walk_phase: float = 0.0
 var _click_t: float = 3.0
@@ -130,124 +145,76 @@ static func _under_porch(p: Vector3) -> bool:
 # --- Aussehen ------------------------------------------------------------------
 
 func _build_model() -> void:
-	# Christian 23.11.: organisch statt „Robotertonne“ – ausgemergelter, überlanger Körper, Haut über Knochen,
-	# vorgebeugt, Finger bis unters Knie, Kopf ohne Gesicht: nur ein senkrechter Spalt voller kleiner Augen.
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2701
-	var hide := FleshKit.photo_skin("seeker_skin", Color(0.62, 0.55, 0.56), 0.2)
-	var pale := FleshKit.photo_skin("seeker_skin", Color(0.78, 0.71, 0.68), 0.16)     # Knochenpunkte unter dünner Haut
-	var dark := FleshKit.photo_skin("seeker_skin", Color(0.26, 0.22, 0.24), 0.16)
-	var vein_mat := BuildKit.color_mat(Color(0.14, 0.12, 0.17), 0.6)
-	var lip := FleshKit.skin(Color(0.42, 0.22, 0.26), 0.25)
-	var nail := BuildKit.color_mat(Color(0.1, 0.09, 0.08), 0.2, 0.2)
-	var slit := StandardMaterial3D.new()
-	slit.albedo_color = Color(0.02, 0.01, 0.015)
-	slit.roughness = 0.9
+	# Christian 09.12.: echtes, geriggtes Modell statt des gebauten Körpers. Verhalten unverändert.
 	_eye_mat = StandardMaterial3D.new()
-	_eye_mat.albedo_color = Color(0.6, 0.9, 1.0)
-	_eye_mat.emission_enabled = true
-	_eye_mat.emission = Color(0.55, 0.9, 1.0)
 	_eye_mat.emission_energy_multiplier = 1.2
-	var body := Node3D.new()
-	body.name = "Body"
-	add_child(body)
-	# Becken mit vorstehenden Beckenknochen
-	FleshKit.limb(body, [Vector3(0, 1.5, -0.01), Vector3(0, 1.4, -0.02), Vector3(0, 1.3, 0.0)], [Vector2(0.1, 0.075), Vector2(0.145, 0.095), Vector2(0.09, 0.07)], hide, 14)
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.bulb(body, Vector3(sx * 0.12, 1.44, 0.04), Vector3(0.035, 0.03, 0.03), pale)
-	# Beine: dürr, knotige Knie, lange Füße mit vier Zehen
-	for sx: float in [-1.0, 1.0]:
-		var hip := Node3D.new()
-		hip.position = Vector3(sx * 0.11, 1.36, 0)
-		body.add_child(hip)
-		FleshKit.limb(hip, [Vector3.ZERO, Vector3(sx * 0.012, -0.3, 0.09), Vector3(0, -0.64, 0.12)], [0.072, Vector2(0.06, 0.066), 0.04], hide, 12)
-		FleshKit.spindle(hip, Vector3(sx * 0.03, -0.05, 0.06), Vector3(sx * 0.008, -0.6, 0.13), 0.034, hide, 0.35)
-		FleshKit.bulb(hip, Vector3(0, -0.655, 0.152), Vector3(0.034, 0.044, 0.02), pale, Vector3(-10, 0, 0))
-		FleshKit.limb(hip, [Vector3(0, -0.64, 0.12), Vector3(0, -0.96, 0.02), Vector3(0, -1.28, -0.06)], [0.042, 0.034, 0.026], hide, 10)
-		FleshKit.spindle(hip, Vector3(0, -0.7, 0.08), Vector3(0, -1.2, -0.09), 0.03, hide, 0.3)
-		FleshKit.bulb(hip, Vector3(0, -1.3, -0.065), Vector3(0.03, 0.026, 0.03), hide)
-		FleshKit.limb(hip, [Vector3(0, -1.3, -0.07), Vector3(0, -1.34, 0.04), Vector3(0, -1.355, 0.12)], [0.03, Vector2(0.04, 0.018), Vector2(0.045, 0.014)], hide, 8, 3, Vector3.UP)
-		for t in 4:
-			var tx := (t - 1.5) * 0.022
-			FleshKit.finger(hip, Vector3(tx, -1.352, 0.12), Vector3(tx * 2.0, -0.05, 1.0), Vector3(1, 0, 0), [0.05, 0.04, 0.03], 9.0, 0.011, hide, nail, 0.03)
-		FleshKit.vein(hip, [Vector3(sx * 0.04, -0.1, 0.06), Vector3(sx * 0.045, -0.3, 0.09), Vector3(sx * 0.03, -0.5, 0.08), Vector3(sx * 0.02, -0.64, 0.07)], 0.006, vein_mat, rng)
-		_legs.append(hip)
-	# Rumpf: eingefallener Bauch, Brustkorb mit Rippen, Wirbelsäule und Schulterblätter am krummen Rücken
-	var torso := Node3D.new()
-	torso.position = Vector3(0, 1.36, 0)
-	torso.rotation_degrees.x = 24.0
-	body.add_child(torso)
-	FleshKit.limb(torso, [Vector3(0, 0, 0), Vector3(0, 0.22, 0.0), Vector3(0, 0.46, -0.02), Vector3(0, 0.72, -0.01), Vector3(0, 0.92, -0.03), Vector3(0, 1.02, -0.02)],
-			[Vector2(0.13, 0.09), Vector2(0.095, 0.065), Vector2(0.14, 0.1), Vector2(0.175, 0.125), Vector2(0.19, 0.11), Vector2(0.09, 0.07)], hide, 14)
-	for k in 7:
-		var y := 0.48 + k * 0.065
-		FleshKit.rib(torso, Vector3(0, y, -0.02), 0.165 - absf(k - 3.0) * 0.012, 0.118 + (0.006 if k < 4 else -0.004 * (k - 3)), 0.06, 0.008, hide)
-	FleshKit.limb(torso, [Vector3(0, 0.5, 0.11), Vector3(0, 0.7, 0.13), Vector3(0, 0.88, 0.115)], [0.014, 0.018, 0.016], pale, 6)   # Brustbein
-	# Wirbelsäule als durchgehender Grat mit leichten Knoten
-	var spine: Array = []
-	for k in 8:
-		spine.append(Vector3(0, 0.02 + k * 0.135, -0.075 - sin(k * 0.45) * 0.035))
-	FleshKit.limb(torso, spine, [0.012, 0.016, 0.018, 0.02, 0.02, 0.018, 0.016, 0.012], hide, 6)
-	for k in 14:
-		var y := 0.04 + k * 0.072
-		FleshKit.bulb(torso, Vector3(0, y, -0.08 - sin(y / 0.135 * 0.45) * 0.035), Vector3(0.018, 0.012, 0.012), hide)
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.bulb(torso, Vector3(sx * 0.1, 0.82, -0.1), Vector3(0.075, 0.1, 0.025), hide, Vector3(10, 0, sx * -12.0))
-		FleshKit.limb(torso, [Vector3(sx * 0.03, 0.97, 0.08), Vector3(sx * 0.11, 0.99, 0.075), Vector3(sx * 0.19, 0.97, 0.03)], [0.012, 0.014, 0.012], pale, 6)   # Schlüsselbein
-		FleshKit.vein(torso, [Vector3(sx * 0.06, 0.2, 0.06), Vector3(sx * 0.08, 0.34, 0.075), Vector3(sx * 0.1, 0.48, 0.1), Vector3(sx * 0.12, 0.6, 0.12)], 0.005, vein_mat, rng)
-	# Hals mit Sehnen
-	FleshKit.limb(torso, [Vector3(0, 0.96, -0.02), Vector3(0, 1.06, 0.01), Vector3(0, 1.17, 0.06)], [Vector2(0.06, 0.05), 0.04, 0.046], hide, 12)
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.spindle(torso, Vector3(sx * 0.03, 0.96, 0.06), Vector3(sx * 0.012, 1.16, 0.09), 0.011, hide, 0.5, 6)
-	# Kopf: lang, schmal, nach hinten gebogen. Vorn ein senkrechter Spalt mit wulstigen Rändern und vielen Augen.
-	_head = Node3D.new()
-	_head.position = Vector3(0, 1.14, 0.06)
-	_head.rotation_degrees.x = -12.0   # Kopf fast senkrecht über dem gebeugten Rumpf, der Spalt schaut nach vorn
-	torso.add_child(_head)
-	var skull := FleshKit.limb(_head, [Vector3(0, 0.0, 0.0), Vector3(0, 0.12, 0.03), Vector3(0, 0.3, 0.03), Vector3(0, 0.48, 0.0), Vector3(0, 0.6, -0.05)],
-			[Vector2(0.05, 0.06), Vector2(0.085, 0.095), Vector2(0.1, 0.11), Vector2(0.08, 0.095), Vector2(0.03, 0.04)], hide, 16)
-	skull.name = "Skull"
-	for k in 5:
-		# Hautfalten am Hinterkopf
-		var y := 0.18 + k * 0.07
-		FleshKit.limb(_head, [Vector3(-0.07, y, -0.06), Vector3(0, y + 0.012, -0.105 + k * 0.006), Vector3(0.07, y, -0.06)], [0.004, 0.009, 0.004], hide, 5, 3)
-	FleshKit.limb(_head, [Vector3(0, 0.1, 0.116), Vector3(0, 0.25, 0.128), Vector3(0, 0.4, 0.12), Vector3(0, 0.5, 0.09)], [Vector2(0.006, 0.01), Vector2(0.016, 0.012), Vector2(0.016, 0.012), Vector2(0.005, 0.008)], slit, 6)
-	for sx: float in [-1.0, 1.0]:
-		FleshKit.limb(_head, [Vector3(sx * 0.008, 0.08, 0.108), Vector3(sx * 0.026, 0.2, 0.124), Vector3(sx * 0.028, 0.34, 0.124), Vector3(sx * 0.018, 0.46, 0.106), Vector3(sx * 0.004, 0.52, 0.085)],
-				[0.006, 0.013, 0.014, 0.011, 0.005], lip, 7)
-	for i in 15:
-		var y := 0.12 + i * 0.024 + rng.randf_range(-0.006, 0.006)
-		var x := rng.randf_range(-0.011, 0.011)
-		var r := rng.randf_range(0.0065, 0.012) * (1.0 - absf(i - 7.0) / 14.0)
-		BuildKit.sphere(_head, r, Vector3(x, y, 0.13), _eye_mat, Vector3.ONE, 6)
+	if _scene == null:
+		_scene = load(MODEL_PATH) as PackedScene
+	_model = _scene.instantiate() as Node3D
+	_model.name = "Body"
+	var sc := cfg.model_height / FILE_HEIGHT
+	_model.scale = Vector3(sc, sc, sc)
+	_model.position.y = -FILE_FOOT * sc
+	add_child(_model)
+	_skin = skin_material(cfg.skin_tile_m / sc)
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = _skin
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var sks := _model.find_children("*", "Skeleton3D", true, false)
+	if sks.size() > 0:
+		_skel = sks[0] as Skeleton3D
+		_head_bone = _skel.find_bone("mixamorigHead")
+		# Der Körper wird im Skelettraum gezeichnet (Mixamo: Zentimeter) – Muster auf den Maßstab der Datei bringen
+		var hips := _skel.find_bone("mixamorigHips")
+		var d := _skel.get_bone_global_rest(_head_bone).origin.distance_to(_skel.get_bone_global_rest(hips).origin)
+		if d > 0.0001:
+			_skin.set_shader_parameter("pos_scale", FILE_HIPS_HEAD / d)
+		var att := BoneAttachment3D.new()
+		att.bone_name = "mixamorigHead"
+		_skel.add_child(att)
+		_head = att
+	else:
+		_head = Node3D.new()
+		_model.add_child(_head)
 	_eye_light = OmniLight3D.new()
 	_eye_light.light_color = Color(0.55, 0.85, 1.0)
 	_eye_light.light_energy = 0.35
 	_eye_light.omni_range = 2.5
-	_eye_light.position = Vector3(0, 0.3, 0.3)
 	_head.add_child(_eye_light)
-	# Arme: dünn, knochige Ellbogen, lange Hände mit fünf Fingern bis unters Knie
-	for sx: float in [-1.0, 1.0]:
-		var sh := Node3D.new()
-		sh.position = Vector3(sx * 0.2, 0.95, 0.0)
-		torso.add_child(sh)
-		FleshKit.bulb(sh, Vector3(sx * 0.008, -0.06, 0.0), Vector3(0.04, 0.075, 0.042), hide, Vector3(0, 0, sx * 8.0))
-		FleshKit.limb(sh, [Vector3.ZERO, Vector3(sx * 0.01, -0.4, 0.0), Vector3(0, -0.78, 0.0)], [0.04, 0.032, 0.026], hide, 10)
-		FleshKit.spindle(sh, Vector3(sx * 0.01, -0.06, 0.02), Vector3(0, -0.6, 0.02), 0.024, hide, 0.35, 8)
-		FleshKit.bulb(sh, Vector3(0, -0.8, -0.028), Vector3(0.024, 0.03, 0.02), pale)
-		FleshKit.limb(sh, [Vector3(0, -0.8, 0.0), Vector3(0, -1.15, 0.06), Vector3(0, -1.48, 0.09)], [0.028, 0.022, 0.017], hide, 9)
-		FleshKit.spindle(sh, Vector3(0, -0.84, 0.02), Vector3(0, -1.3, 0.05), 0.019, hide, 0.3, 7)
-		FleshKit.vein(sh, [Vector3(0, -0.85, 0.03), Vector3(sx * 0.01, -1.05, 0.05), Vector3(0, -1.25, 0.06), Vector3(0, -1.45, 0.065)], 0.0045, vein_mat, rng)
-		FleshKit.bulb(sh, Vector3(0, -1.5, 0.05), Vector3(0.02, 0.018, 0.016), hide)
-		FleshKit.limb(sh, [Vector3(0, -1.5, 0.05), Vector3(0, -1.56, 0.058), Vector3(0, -1.6, 0.06)], [Vector2(0.024, 0.012), Vector2(0.03, 0.011), Vector2(0.032, 0.01)], hide, 8, 3)
-		for f in 5:
-			var fx := (f - 2.0) * 0.014
-			var thumb := f == (0 if sx > 0.0 else 4)
-			var base := Vector3(fx, -1.6, 0.06 + (0.012 if thumb else 0.0))
-			var dir := Vector3(fx * 1.5 + (sx * -0.25 if thumb else 0.0), -1.0, 0.18)
-			var lens := [0.06, 0.05, 0.045] if thumb else [0.11, 0.1, 0.085]
-			FleshKit.finger(sh, base, dir, Vector3(1, 0, 0), lens, -13.0, 0.009, hide, nail, 0.03)
-		_arms.append(sh)
+	_eye_light.position = Vector3(0, 0.1, 0.2) / sc   # vor dem Augenspalt (Kopfknochen liegt im Maßstab der Datei)
+	var aps := _model.find_children("*", "AnimationPlayer", true, false)
+	if aps.size() > 0:
+		_anim = aps[0] as AnimationPlayer
+		_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for n: String in LOOPS:
+			if _anim.has_animation(n):
+				_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		_play("Idle", 0.0)
+
+
+## Hautmaterial mit Körperstellen (Shader seeker_skin, Eckpunktfarben aus tools/bake_body_masks.py … seeker).
+## `tile_file` = Kachelgröße in Einheiten der Modelldatei.
+static func skin_material(tile_file: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/seeker_skin.gdshader")
+	var base := "res://assets/textures/creatures/seeker_skin_"
+	m.set_shader_parameter("skin_color", load(base + "color.jpg"))
+	m.set_shader_parameter("skin_normal", load(base + "normal.jpg"))
+	m.set_shader_parameter("skin_rough", load(base + "rough.jpg"))
+	m.set_shader_parameter("tile", 1.0 / maxf(tile_file, 0.001))
+	return m
+
+
+## Wechselt zum Clip (weich überblendet), falls er nicht schon läuft.
+func _play(clip: String, blend: float = 0.3, speed: float = 1.0) -> void:
+	if _anim == null or not _anim.has_animation(clip):
+		return
+	_anim.speed_scale = speed
+	if clip != _clip:
+		_clip = clip
+		if _anim.current_animation == clip:
+			_anim.stop()
+		_anim.play(clip, blend)
 
 
 # --- Verhalten -----------------------------------------------------------------
@@ -345,8 +312,8 @@ func _face(p: Vector3, delta: float) -> void:
 
 func _scan_head(delta: float) -> void:
 	_scan += delta
-	_head.rotation.y = sin(_scan * 0.9) * 0.6
-	_head.rotation.z = sin(_scan * 0.37) * 0.25
+	_head_yaw = sin(_scan * 0.9) * 0.6
+	_head_roll = sin(_scan * 0.37) * 0.25
 
 
 func _arrived() -> void:
@@ -487,11 +454,9 @@ func _investigate_done() -> void:
 func _strike(camp: TentCamp) -> void:
 	state = State.STRIKE
 	_face(_player.global_position, 1.0)
-	# Arme hoch
-	var tw := create_tween().set_parallel(true)
-	for a in _arms:
-		tw.tween_property(a, "rotation_degrees:x", -140.0, 0.35)
-	await tw.finished
+	# ausholen und zuschlagen (Clip aus der Datei)
+	_play("Overhand Throw", 0.12, 1.6)
+	await get_tree().create_timer(0.45).timeout
 	if not is_inside_tree():
 		return
 	var dmg := cfg.strike_damage
@@ -537,16 +502,30 @@ func _leave() -> void:
 
 func _animate(delta: float) -> void:
 	var moving := not _path.is_empty() and _hold <= 0.0 and state != State.WATCH
-	var s := sin(_walk_phase)
-	for i in _legs.size():
-		var target_x := (s if i == 0 else -s) * 22.0 if moving else 0.0
-		_legs[i].rotation_degrees.x = lerpf(_legs[i].rotation_degrees.x, target_x, clampf(delta * 6.0, 0.0, 1.0))
 	if state != State.STRIKE:
-		for i in _arms.size():
-			var ax := (-s if i == 0 else s) * 10.0 + 6.0
-			_arms[i].rotation_degrees.x = lerpf(_arms[i].rotation_degrees.x, ax, clampf(delta * 4.0, 0.0, 1.0))
-			_arms[i].rotation_degrees.z = (1.0 if i == 0 else -1.0) * (4.0 + sin(_life * 0.7 + i) * 3.0)
+		if moving:
+			var fast := _speed() > cfg.walk_speed * 1.5
+			_play("Walk Forward" if fast else "Walk", 0.35, _speed() / (CLIP_FAST_SPEED if fast else CLIP_WALK_SPEED))
+		elif state == State.HOUSE:
+			_play("Crouch Idle", 0.5)   # am Fenster: gebückt, damit er hineinsehen kann
+		else:
+			_play("Idle", 0.5)
+	if _anim:
+		_anim.advance(delta)
+	_apply_head()
+	if _skin:
+		_skin.set_shader_parameter("eye_glow", _eye_mat.emission_energy_multiplier)
 
+
+## Kopfdrehen auf den Kopfknochen legen (im Modellraum um die Hochachse, dann neigen).
+func _apply_head() -> void:
+	if _skel == null or _head_bone < 0 or (absf(_head_yaw) < 0.001 and absf(_head_roll) < 0.001):
+		return
+	var parent := _skel.get_bone_parent(_head_bone)
+	var pb := _skel.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis()
+	var turn := Basis(Vector3.UP, _head_yaw) * Basis(Vector3.BACK, _head_roll)
+	var local := Basis(_skel.get_bone_pose_rotation(_head_bone))
+	_skel.set_bone_pose_rotation(_head_bone, (pb.inverse() * turn * pb * local).get_rotation_quaternion())
 
 
 # --- Im Haus: Lichtstrahl und lange Arme (Christian 23.11.) ----------------------------------
@@ -654,7 +633,7 @@ func _beam_on(on: bool) -> void:
 		_beam.shadow_enabled = true
 		_beam.light_volumetric_fog_energy = 2.5
 		add_child(_beam)
-		_beam.position = Vector3(0, 2.45, 0.2)
+		_beam.position = Vector3(0, cfg.model_height * 0.9, 0.28)
 	if _beam:
 		_beam.visible = on
 
@@ -692,7 +671,7 @@ func _house_tick(delta: float) -> void:
 			_beam_dmg = 0.0
 	else:
 		_beam_lock = maxf(_beam_lock - delta, 0.0)
-	_head.rotation.y = 0.0
+	_head_yaw = 0.0
 	if _house_t > _house_until and _beam_lock <= 0.0:
 		_pick_window()
 
