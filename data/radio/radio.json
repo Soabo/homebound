@@ -1,31 +1,147 @@
 {
-  "_info": "Radio: Einstellungen und Nachrichten. Jeden Tag gibt es eine neue Nachricht (Tag 1, 2, ...); danach die Liste 'later' der Reihe nach. 'crash_hint' ersetzt die Tagesnachricht, solange die Absturzstelle nicht gefunden ist (Tag 1-3). 'night' = Fetzen, wenn sich das Funkgerät nachts von selbst einschaltet.",
-  "play_seconds": 20,
-  "fade_seconds": 4,
-  "crash_hint": "Rauschen, dann Bruchstücke – „…helle Lichter über dem Wald … nordwestlich der alten Forststraße … Rauch …“",
-  "days": {
-    "1": "Regionalfunk: „…in der Nacht Lichterscheinungen über den Wäldern gemeldet. Die Polizei geht von einem Meteoriten aus und bittet, Fundstücke nicht anzufassen …“",
-    "2": "Regionalfunk: „…ein Förster aus dem Tal wird seit drei Tagen vermisst. Sein Wagen stand verlassen an der Forststraße …“",
-    "3": "Wetterbericht, dann ein Störgeräusch: „…in mehreren Ortschaften seit gestern wiederholt Stromausfälle. Der Versorger findet keine Ursache …“",
-    "4": "Regionalfunk: „…Jäger berichten, dass Rehe und Wildschweine das Tal verlassen haben. Ganze Rudel ziehen nach Süden …“",
-    "5": "Eine ruhige Stimme: „…die Landstraße ins Tal ist ab heute gesperrt. Grund: Vermessungsarbeiten. Anwohner werden gebeten, ihre Häuser nicht zu verlassen …“",
-    "6": "Rauschen, dann eine Frauenstimme, sehr leise: „…hört mich jemand? … wir sind oben am Hochsitz … es kommt nachts … es sieht dich an und dann …“ – abgebrochen.",
-    "7": "Regionalfunk: „…das Wasserwirtschaftsamt warnt: Brunnen und Bäche im Tal nicht als Trinkwasser nutzen. Verfärbungen wurden gemeldet …“",
-    "8": "Nur ein Ton: drei kurze Pieptöne, eine Pause, drei lange. Immer wieder. Dazwischen Zahlen in einer Sprache, die du nicht kennst.",
-    "9": "Regionalfunk, stockend: „…offiziell keine Gefahr … Hubschrauber über dem Tal sind Teil einer Übung … bitte bleiben Sie in …“ – dann Stille.",
-    "10": "Eine Stimme, ganz nah, als säße jemand neben dem Funkgerät: „Du bist noch da.“ Danach nur Rauschen."
+ "_info": "Funkgerät in der Werkstatt (Christian 09.12.: „peppe die Funksprüche auf“). Jeden Tag eine neue Nachricht aus 'days' (Tag 1 = Mo 16.11.), danach 'later' je Story-Phase der Reihe nach (later_by_phase, sonst 'later'). 'events' = Meldungen, die auf den Spielfortschritt reagieren: when = Bedingungen wie story.json (flag:, got:, note:, step:, phase>=N …), werden einmal gespielt und haben Vorrang vor der Tagesnachricht (grüne Leuchte). 'crash_hint' ersetzt die Tagesnachricht, solange die Absturzstelle nicht gefunden ist (Tag 1–3). 'night' = Fetzen, wenn sich das Funkgerät nachts von selbst einschaltet, night_by_phase kommt ab der Phase dazu. Sprecher: Waldfunk Ostbayern (Regionalsender, erfunden), Wetterdienst, ReZort Industries (Werbung/Durchsagen), der Zahlensender „Messpunkt“, Grenzfunk. Vertonung: assets/audio/voice/radio_<schlüssel>.ogg (Schlüssel: day_N, Event-id, later_P_N, night_N) – fehlt die Datei, bleibt es beim Text.",
+ "play_seconds": 20,
+ "fade_seconds": 4,
+ "crash_hint": "Rauschen, dann Bruchstücke einer Polizeidurchsage: „…Lichterscheinung über dem Reschbachtal … Rauch nordwestlich der alten Forststraße … nicht betreten …“",
+ "days": {
+  "1": "Waldfunk Ostbayern: „…in der Nacht haben Anrufer aus Finsterau und Mauth helle Lichter über dem Nationalpark gemeldet. Die Polizei geht von einem Meteoriten aus und bittet, Fundstücke nicht anzufassen …“",
+  "2": "Waldfunk Ostbayern: „…heute vor einem Jahr verunglückten auf der B12 bei Freyung eine Mutter und ihre beiden Kinder. Die Ermittlungen sind abgeschlossen, der Lastwagenfahrer bleibt verschwunden …“ – der Sprecher räuspert sich – „…und jetzt das Wetter.“",
+  "3": "Wetterdienst: „…heute Abend fällt der erste Schnee bis in die Tallagen. Im Bayerischen Wald zehn bis fünfzehn Zentimeter …“ Dann ein Störgeräusch: „…seit gestern wiederholt Stromausfälle rund um Mauth, der Versorger findet keine Ursache …“",
+  "4": "Waldfunk Ostbayern: „…die Polizei sucht weiter nach dem Förster Georg Wendt aus Finsterau, einundsechzig. Sein Dienstwagen stand verlassen am Reschbach. Hinweise an jede Polizeidienststelle …“",
+  "5": "Eine ruhige, sehr freundliche Stimme: „ReZort Industries informiert: Wegen Vermessungsarbeiten ist die Zufahrt ins Reschbachtal ab heute gesperrt. Anwohner werden gebeten, ihre Häuser nach Einbruch der Dunkelheit nicht zu verlassen. Vielen Dank für Ihr Verständnis.“",
+  "6": "Rauschen, dann eine Männerstimme, gehetzt, wie auf ein Band gesprochen: „…Wendt, Kontrollrunde, Messpunkt vier … das Ding am Brunnen ist wieder warm … wenn das einer hört: Nicht am Wasser schlafen …“ – abgebrochen.",
+  "7": "Waldfunk Ostbayern: „…das Wasserwirtschaftsamt warnt: Brunnen und Bäche im Reschbachtal nicht als Trinkwasser nutzen. Es wurden Verfärbungen gemeldet. Wasser abkochen oder filtern …“",
+  "8": "Ein Sender, der zwischen zwei Stationen liegt. Eine Frauenstimme ohne Betonung: „Hier ist Messpunkt. Vier. Null-sieben-zwo. Eins-null-fünf-acht. Wiederhole …“ Dann drei kurze Pieptöne, drei lange.",
+  "9": "Grenzfunk, halb tschechisch, halb deutsch: „…kontrola … Grenzübergang Bučina … keine Durchfahrt … wir sehen Lichter auf der deutschen Seite, über dem Wald, seit Tagen …“",
+  "10": "Waldfunk Ostbayern, stockend: „…offiziell keine Gefahr … die Hubschrauber über dem Nationalpark sind Teil einer Übung … bitte bleiben Sie in …“ – dann Stille. Danach, ganz nah, als säße jemand neben dem Funkgerät: „Du bist noch da.“",
+  "11": "Werbung, viel zu fröhlich: „ReZort Industries – Wurzeln für die Zukunft. Wir verbinden den Bayerischen Wald. Glasfaser bis in die letzte Hütte.“ Der Jingle läuft weiter, langsamer, tiefer, bis er nur noch brummt.",
+  "12": "Waldfunk Ostbayern: „…die Suche nach dem vermissten Förster ist eingestellt worden. Ein Polizeisprecher sagte, es gebe ‚keine weiteren Ansatzpunkte‘. Die Nationalparkverwaltung schließt bis auf Weiteres alle Wege rund um den Lusen …“",
+  "13": "Ein Kinderlied, sehr leise, von einer Spieluhr. Es ist Bens Melodie. Es bricht mitten im Takt ab – und fängt ein paar Töne versetzt wieder an.",
+  "14": "Wetterdienst: „…in der kommenden Nacht strenger Frost, im Hochwald bis minus fünfzehn Grad …“ Darunter, kaum hörbar, ein gleichmäßiges Klicken, wie von einem Insekt, das in den Lautsprecher geraten ist.",
+  "15": "Waldfunk Ostbayern: „…drei weitere Vermisstenmeldungen aus Mauth und Finsterau. Ein Wanderer, ein Jäger, ein Postbote. Das Landratsamt äußert sich nicht …“",
+  "16": "Messpunkt: „Vier. Bewohner: eins. Status: beobachtet. Bewohner: eins. Status: beobachtet.“ Die Stimme macht eine Pause, als würde sie zuhören. „Status: beobachtet.“",
+  "17": "Waldfunk Ostbayern, Hörerstunde: Eine alte Frau ruft an. „…bei uns in Altenreuth hat ma früher gsagt, wenn d' Glockn im See läut, dann holns wieder wen …“ Der Moderator lacht unsicher und schaltet zur Musik.",
+  "18": "Grenzfunk: „…Bučina, wir haben einen Mann aufgegriffen, er spricht nur von ‚Wurzeln unter dem Wald‘ … er will nicht zurück auf die deutsche Seite …“ Rauschen.",
+  "19": "Ein Sender, den es nicht geben dürfte: dein eigenes Atmen, ganz leicht verzögert. Wenn du die Luft anhältst, atmet es weiter.",
+  "20": "Waldfunk Ostbayern: „…das Sperrgebiet im Nationalpark wird erweitert. Wer sich noch im Reschbachtal aufhält, soll sich sichtbar machen. Ein Licht ins Fenster stellen …“ Eine zweite, leisere Stimme darunter: „…kein Licht ins Fenster stellen.“",
+  "21": "Morsezeichen. Du kannst sie nicht lesen, aber sie laufen exakt im Takt deines Herzschlags. Als du schneller atmest, werden sie schneller.",
+  "22": "ReZort Industries, Durchsage: „An alle Mitarbeiter im Außendienst: Messpunkt vier ist ab sofort Sperrbereich Stufe drei. Keine Rückfahrten nach Sonnenuntergang. Familienangehörige werden informiert.“",
+  "23": "Waldfunk Ostbayern, Adventsprogramm: Ein Chor singt „Es wird scho glei dumpa“. Die Aufnahme ist alt und knistert. Zwischen zwei Strophen flüstert jemand deinen Namen.",
+  "24": "Stille auf allen Kanälen. Nur ganz unten, beim Drehen des Knopfes, ein tiefer Ton – derselbe, den die Säulen im Wald summen."
+ },
+ "later": [
+  "Waldfunk Ostbayern: „…die Polizei bittet, nachts keine Feuer im Wald zu machen. Es wurden Lichter gemeldet, die nicht von Wanderern stammen …“",
+  "Rauschen. Darunter, kaum hörbar, ein Hund, der bellt und dann nicht mehr.",
+  "Messpunkt: „Vier. Sieben-zwo. Null. Null.“ Dieselben Zahlen, immer wieder. Bei der letzten Null bricht es ab.",
+  "Werbung: „ReZort Industries – wir graben tiefer.“ Mehr nicht.",
+  "Waldfunk Ostbayern: „…Jäger berichten, dass das Rotwild den Nationalpark verlassen hat. Ganze Rudel ziehen über die Grenze …“"
+ ],
+ "night": [
+  "Das Funkgerät springt von selbst an. Rauschen – und ganz kurz deine eigene Stimme.",
+  "Das Funkgerät schaltet sich ein. Nur ein tiefes Brummen, das den Tisch vibrieren lässt.",
+  "Das Funkgerät ist an. Jemand flüstert Zahlen. Bei der Zahl Neun bricht es ab.",
+  "Das Funkgerät geht an. Bens Spieluhr-Melodie, rückwärts.",
+  "Das Funkgerät knackt und spielt Regen auf einer Windschutzscheibe. Scheibenwischer. Dann ein Hupen."
+ ],
+ "events": [
+  {
+   "id": "ev_crash",
+   "when": [
+    "flag:visit_crash"
+   ],
+   "text": "Waldfunk Ostbayern: „…die Firma ReZort Industries, die im Auftrag der Behörden die Bergung übernimmt, bittet: Wer Teile des Meteoriten gefunden hat, soll sie keinesfalls mit nach Hause nehmen. Ein Mitarbeiter kommt vorbei.“"
   },
-  "later": [
-    "Regionalfunk: „…weitere Vermisstenmeldungen aus dem Tal. Die Behörden äußern sich nicht …“",
-    "Rauschen. Darunter, kaum hörbar, ein gleichmäßiges Klicken, wie von einem Insekt.",
-    "Musik, ein altes Schlagerlied. Es bricht mitten im Refrain ab und beginnt von vorn. Und noch einmal.",
-    "Ein Sender, den es nicht geben dürfte: Dein eigenes Atmen, leicht verzögert.",
-    "Regionalfunk: „…Sperrgebiet erweitert. Wer sich noch im Tal befindet, soll sich sichtbar machen …“",
-    "Morsezeichen. Du kannst sie nicht lesen, aber sie wiederholen sich exakt im Takt deines Herzschlags."
+  {
+   "id": "ev_w17",
+   "when": [
+    "got:w17"
+   ],
+   "text": "Messpunkt: „Vier. Bauteil W-eins-sieben. Signal empfangen. Wiederhole: W-eins-sieben. Signal empfangen.“ Danach ein langer Piepton, der erst aufhört, als du den Knopf drehst."
+  },
+  {
+   "id": "ev_structure",
+   "when": [
+    "flag:visit_structure"
+   ],
+   "text": "Auf jedem Kanal derselbe tiefe Summton wie an den Säulen im Wald. Er wird leiser, wenn du dich vom Funkgerät entfernst – und lauter, wenn du dich umdrehst."
+  },
+  {
+   "id": "ev_messstelle",
+   "when": [
+    "note:messstelle_log"
+   ],
+   "text": "ReZort Industries, interne Durchsage: „Messstelle vier-Nord meldet unbefugten Zutritt. Zugangsprotokoll wird geprüft. Keine Maßnahmen bis auf Weiteres. Beobachten.“"
+  },
+  {
+   "id": "ev_abducted",
+   "when": [
+    "flag:abducted"
+   ],
+   "text": "Eine Stimme, die deine sein könnte, beschreibt Schritt für Schritt den Weg aus dem Wald zurück zur Hütte. Sie kennt jeden Stein. Am Ende sagt sie: „Diesmal hast du ihn noch gefunden.“"
+  },
+  {
+   "id": "ev_einsatzplan",
+   "when": [
+    "note:ast_einsatzplan"
+   ],
+   "text": "Messpunkt: „Vier. Liste der Bewohner, Stand letztes Jahr: Hütte Reschbach, vier Personen. Stand heute: eine Person.“ Die Stimme stockt zum ersten Mal. „Korrektur ausstehend.“"
+  },
+  {
+   "id": "ev_mappe",
+   "when": [
+    "note:stef_mappe"
+   ],
+   "text": "Ganz kurz ein Kinderlachen, dann eine Frauenstimme, die du kennst, aufgenommen in einem fahrenden Auto bei Regen: „…Christian, wenn du das hörst – die Mappe. Bitte. Nicht vergessen.“ Danach nur das Geräusch von Scheibenwischern."
+  },
+  {
+   "id": "ev_shaft",
+   "when": [
+    "flag:shaft_b_open"
+   ],
+   "text": "Waldfunk Ostbayern: „…ein Erdstoß, Stärke zwei Komma eins, Zentrum unter dem Nationalpark. Keine Schäden.“ Unter der Stimme etwas, das wie sehr tiefes, sehr langsames Atmen klingt."
+  },
+  {
+   "id": "ev_phase5",
+   "when": [
+    "phase>=5"
+   ],
+   "text": "Waldfunk Ostbayern, letzte Durchsage: „…die Gemeinden Mauth und Finsterau werden heute Nacht evakuiert. Wer im Reschbachtal ist: Wir können Sie nicht mehr erreichen. Viel Glück.“ Dann spielt der Sender Musik, ohne dass jemand ansagt. Stundenlang."
+  }
+ ],
+ "later_by_phase": {
+  "1": [
+   "Waldfunk Ostbayern: „…die Polizei bittet, nachts keine Feuer im Wald zu machen. Es wurden Lichter gemeldet, die nicht von Wanderern stammen …“",
+   "Rauschen. Darunter, kaum hörbar, ein Hund, der bellt und dann nicht mehr."
   ],
-  "night": [
-    "Das Funkgerät springt von selbst an. Rauschen – und ganz kurz deine eigene Stimme.",
-    "Das Funkgerät schaltet sich ein. Nur ein tiefes Brummen, das den Tisch vibrieren lässt.",
-    "Das Funkgerät ist an. Jemand flüstert Zahlen. Bei der Zahl Neun bricht es ab."
+  "2": [
+   "Messpunkt: „Vier. Sieben-zwo. Null. Null.“ Dieselben Zahlen, immer wieder. Bei der letzten Null bricht es ab.",
+   "Werbung: „ReZort Industries – wir graben tiefer.“ Mehr nicht.",
+   "Waldfunk Ostbayern: „…Jäger berichten, dass das Rotwild den Nationalpark verlassen hat. Ganze Rudel ziehen über die Grenze …“"
+  ],
+  "3": [
+   "Grenzfunk: „…Bučina … der Mann von gestern ist weg. Die Tür war zu. Wir haben nur Erde auf dem Boden gefunden …“",
+   "Ein altes Schlagerlied. Es bricht im Refrain ab und beginnt von vorn. Und noch einmal. Beim dritten Mal singt jemand mit.",
+   "Messpunkt: „Vier. Außenstelle meldet: Bewohner unterwegs. Bewohner unterwegs.“"
+  ],
+  "4": [
+   "Waldfunk Ostbayern: „…die Unfallakte B12 wird auf Anfrage der Familie neu geprüft. Der Fahrtenschreiber des Lastwagens zeigt eine Lücke von vierzig Minuten …“",
+   "Eine Kinderstimme zählt bis neun. Bei neun ist es still.",
+   "ReZort Industries, Durchsage: „Vorgang Messpunkt vier, Hütte Reschbach: abgeschlossen. Wiederaufnahme nicht vorgesehen.“"
+  ],
+  "5": [
+   "Nur noch der tiefe Ton. Er ist lauter geworden.",
+   "Musik ohne Ansage. Zwischen zwei Liedern Atmen, sehr nah am Mikrofon.",
+   "Messpunkt: „Vier. Saat bereit. Vier. Saat bereit.“"
   ]
+ },
+ "night_by_phase": {
+  "3": [
+   "Das Funkgerät springt an: „Messpunkt. Vier. Bewohner wach.“",
+   "Das Funkgerät ist an. Etwas kratzt auf der anderen Seite am Mikrofon, langsam, mit vielen Fingern."
+  ],
+  "5": [
+   "Das Funkgerät schaltet sich ein. Der tiefe Ton der Säulen – und darin, ganz leise, eine Frau, die deinen Namen ruft.",
+   "Das Funkgerät geht an. Eine Stimme, die wie deine klingt: „Komm runter. Zum Brunnen. Es ist warm hier.“"
+  ]
+ }
 }

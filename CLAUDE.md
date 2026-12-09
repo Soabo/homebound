@@ -1277,3 +1277,10 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Texturatlanten verschmiert die Textur – darum Felsen mit eigenem Material).
 - Wurzeln lebender Bäume (`TreeKit`, nur nah): Wurzelhals (breiter Fuß) + je Wurzel zwei Stücke (`_root_seg`): steil vom Stamm zum Boden,
   dann flach am Gelände (`Terrain.height_at`) entlang, dünner werdend, taucht ab; 45 % mit Seitenwurzel. Vorschau model_preview `--trees=1`.
+
+## Funksprüche 2.0 (Christian 09.12. abends: „peppe die Funksprüche auf“)
+- data/radio/radio.json: 24 Tagesnachrichten (Tag 2 = Jahrestag des Unfalls auf der B12, Tag 4/12 Förster Wendt vermisst/Suche eingestellt,
+  Tag 6 Wendts Band, Tag 7 Wasser-Warnung bleibt – Bauplan Wasserfilter), Sprecher Waldfunk Ostbayern (erfunden), Wetterdienst, ReZort-Werbung/
+  Durchsagen, Zahlensender „Messpunkt“, Grenzfunk Bučina. `events` = Fortschritts-Meldungen mit `when` (Story.condition), einmalig, Vorrang,
+  grüne Leuchte; danach bleibt die Tagesnachricht neu (`Radio.heard_events`, im Spielstand). `later_by_phase` / `night_by_phase` je Story-Phase.
+- Vertonung optional: `Voice.say("radio_<schlüssel>")` (day_N, ev_…, later_P_N, night_N, crash_hint). Prüfung `RegressTest._t_radio_0912`.

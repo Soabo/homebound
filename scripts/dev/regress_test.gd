@@ -406,6 +406,7 @@ func _t_more() -> void:
 	await _t_fixes_2911()
 	await _t_fixes_0912()
 	await _t_fixes_0912b()
+	await _t_radio_0912()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4041,6 +4042,38 @@ func _t_fixes_0912b() -> void:
 	_ok("Umgestürzte Bäume: Wurzelteller-Modell", FallenTree.available() and _scene().find_child("FallenTree", true, false) != null)
 	# Morgengrauen: Wesen verschwinden nach kurzer Zeit
 	_ok("Morgengrauen: Wesen verschwinden schnell", ThreatDirector.config.dawn_vanish_seconds <= 10.0 and ThreatDirector.has_method("dawn_vanish"))
+
+
+## Funksprüche (Christian 09.12.): Tagesnachrichten, Fortschritts-Meldungen (einmalig, Vorrang, Tagesnachricht bleibt neu), Phasenlisten.
+func _t_radio_0912() -> void:
+	var radio := _scene().find_child("Radio", true, false) as Radio
+	_ok("Funk: Funkgerät da", radio != null)
+	if radio == null:
+		return
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/radio/radio.json"))
+	_ok("Funk: mindestens 20 Tagesnachrichten + Fortschritts-Meldungen", (data["days"] as Dictionary).size() >= 20 and (data["events"] as Array).size() >= 6)
+	_ok("Funk: Wasser-Warnung bleibt Tag 7 (Bauplan Wasserfilter)", String(data["days"]["7"]).contains("Wasser"))
+	var had_crash := Tasks.flags.has("visit_crash")
+	var saved_events := radio.heard_events.duplicate()
+	var saved_day := radio.heard_day
+	radio.heard_events.clear()
+	radio.heard_day = TimeManager.day
+	Tasks.flags["visit_crash"] = true
+	_ok("Funk: Fortschritt macht die Leuchte an", radio.has_new_message())
+	_ok("Funk: Fortschritts-Meldung hat Vorrang", radio.message_for_today().contains("ReZort"))
+	radio.set_on(true)
+	await get_tree().process_frame
+	radio.set_on(false)
+	_ok("Funk: Meldung nur einmal", radio.heard_events.has("ev_crash") and not radio.message_for_today().contains("Bergung"))
+	_ok("Funk: Spielstand merkt sich gespielte Meldungen", (radio.get_state()["events"] as Array).has("ev_crash"))
+	var old_phase := Story.phase
+	Story.phase = 5
+	_ok("Funk: Nachtfetzen wachsen mit der Phase", radio._night_lines().size() > (data["night"] as Array).size())
+	Story.phase = old_phase
+	if not had_crash:
+		Tasks.flags.erase("visit_crash")
+	radio.heard_events = saved_events
+	radio.heard_day = saved_day
 
 
 func _t_fixes_2911() -> void:

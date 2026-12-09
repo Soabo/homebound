@@ -22,6 +22,9 @@ var _hint_given: bool = false
 const DATA_PATH := "res://data/radio/radio.json"
 var _data: Dictionary = {}
 var heard_day: int = 0
+## Meldungen zum Spielfortschritt (radio.json „events“), die schon gespielt wurden
+var heard_events: Array = []
+var _msg_key := ""
 var _led: StandardMaterial3D
 var _led_light: OmniLight3D
 var _was_new: bool = false
@@ -166,22 +169,58 @@ func _process(delta: float) -> void:
 
 ## Gibt es heute eine Nachricht, die noch niemand gehört hat?
 func has_new_message() -> bool:
-	return heard_day < TimeManager.day
+	return heard_day < TimeManager.day or _pending_event() != {}
+
+
+## Erste noch nicht gespielte Fortschritts-Meldung, deren Bedingungen erfüllt sind (sonst {}).
+func _pending_event() -> Dictionary:
+	for e in _data.get("events", []):
+		if heard_events.has(String(e.get("id", ""))):
+			continue
+		var ok := true
+		for c in e.get("when", []):
+			if not Story.condition(String(c)):
+				ok = false
+				break
+		if ok:
+			return e
+	return {}
 
 
 ## Die Nachricht des heutigen Tages (Absturz-Hinweis, solange die Absturzstelle unbekannt ist).
 func message_for_today() -> String:
 	var d := TimeManager.day
+	# Fortschritts-Meldung hat Vorrang (einmalig)
+	var ev := _pending_event()
+	if not ev.is_empty():
+		_msg_key = String(ev["id"])
+		return String(ev.get("text", ""))
 	var days: Dictionary = _data.get("days", {})
 	var hint := d <= 3 and not Research.seen.has("metal_fragment") and _data.has("crash_hint")
+	_msg_key = "day_%d" % d
 	if hint and (d == 1 or not days.has(str(d))):
+		_msg_key = "crash_hint"
 		return String(_data["crash_hint"])
 	if days.has(str(d)):
 		return String(days[str(d)]) + (("  Dann wieder: " + String(_data["crash_hint"])) if hint else "")
-	var later: Array = _data.get("later", [])
+	# danach je Story-Phase eine eigene Liste
+	var by_phase: Dictionary = _data.get("later_by_phase", {})
+	var later: Array = by_phase.get(str(clampi(Story.phase, 1, 5)), _data.get("later", []))
 	if later.is_empty():
 		return ""
-	return String(later[(d - days.size() - 1) % later.size()])
+	var i := (d - days.size() - 1) % later.size()
+	_msg_key = "later_%d_%d" % [Story.phase, i]
+	return String(later[i])
+
+
+## Nachtfetzen: Grundliste + je erreichter Phase mehr (night_by_phase).
+func _night_lines() -> Array:
+	var out: Array = (_data.get("night", []) as Array).duplicate()
+	var by_phase: Dictionary = _data.get("night_by_phase", {})
+	for k in by_phase.keys():
+		if Story.phase >= int(k):
+			out.append_array(by_phase[k])
+	return out
 
 
 ## Einschalten: Nachricht des Tages (oder bei Nacht ein unheimlicher Fetzen), nach ~20 s blendet es aus.
@@ -196,17 +235,24 @@ func set_on(v: bool, night_event: bool = false) -> void:
 		_player3d.stream = SoundBank.get_sound("radio")
 		_player3d.play()
 		if night_event:
-			var night: Array = _data.get("night", [])
+			var night := _night_lines()
 			if not night.is_empty():
-				EventBus.notify(String(night[randi() % night.size()]), 6.0)
+				var n := randi() % night.size()
+				EventBus.notify(String(night[n]), 6.0)
+				Voice.say("radio_night_%d" % n, "radio")
 		else:
+			var was_new := has_new_message()
 			var msg := message_for_today()
 			if msg != "":
-				var again := "" if has_new_message() else "(Wiederholung) "
+				var again := "" if was_new else "(Wiederholung) "
+				if _msg_key.begins_with("ev_") and not heard_events.has(_msg_key):
+					heard_events.append(_msg_key)
+				Voice.say("radio_" + _msg_key, "radio")   # vertont, falls Christian eine Aufnahme liefert
 				EventBus.notify("Am Funkgerät: " + again + msg, 8.0)
 				message_until_msec = Time.get_ticks_msec() + int(float(_data.get("play_seconds", 20.0)) * 1000.0)
-				heard_day = TimeManager.day
-				Tasks.flag("radio_day_%d" % TimeManager.day)   # z. B. Bauplan Wasserfilter nach der Wasser-Warnung (Tag 7)
+				if not _msg_key.begins_with("ev_"):   # nach einer Fortschritts-Meldung bleibt die Tagesnachricht neu
+					heard_day = TimeManager.day
+					Tasks.flag("radio_day_%d" % TimeManager.day)   # z. B. Bauplan Wasserfilter nach der Wasser-Warnung (Tag 7)
 				if msg == String(_data.get("crash_hint", "")):
 					_hint_given = true
 		_fade_out_later(_play_id)
@@ -237,9 +283,10 @@ func persist_key() -> String:
 
 
 func get_state() -> Dictionary:
-	return {"heard_day": heard_day, "hint": _hint_given}
+	return {"heard_day": heard_day, "hint": _hint_given, "events": heard_events.duplicate()}
 
 
 func set_state(st: Dictionary) -> void:
 	heard_day = int(st.get("heard_day", 0))
 	_hint_given = bool(st.get("hint", false))
+	heard_events = (st.get("events", []) as Array).duplicate()
