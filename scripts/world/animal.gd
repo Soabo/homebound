@@ -6,7 +6,8 @@ extends Node3D
 ##         butterfly (Schmetterling), insects (Mückenschwarm), flyover (Krähe/Bussard über dem Tal),
 ##         flock (Zugvögel in Keilformation)
 ##  Nacht: deer (Reh – im Dunkeln nur Umriss und leuchtende Augen), fox (Fuchs), hedgehog (Igel)
-## Modelle schauen nach -z.
+##  Selten im Wald (tags und nachts): wolf (Wolf, allein oder zu zweit), lynx (Luchs) – starren kurz, dann weg.
+## Modelle schauen nach -z. Reh, Fuchs, Hase, Igel, Wolf, Luchs = Christians Modelle (AnimalRig), sonst gebaut.
 
 var kind: String = "hare"
 var lifetime: float = 90.0
@@ -32,6 +33,8 @@ var _climb_ang: float = 0.0
 var _climb_goal: float = 3.0
 var _base: Vector3                    ## Schmetterling/Insekten: Mittelpunkt
 var _phase: float = 0.0
+var rig: AnimalRig                    ## Christians Modell mit eingerechneten Knochen (null = gebautes Tier)
+var _stared: bool = false
 
 
 func _ready() -> void:
@@ -43,7 +46,12 @@ func _ready() -> void:
 	add_child(_model)
 	_base = global_position
 	_target = global_position
+	rig = AnimalRig.build(_model, kind) if kind in ["hare", "deer", "fox", "hedgehog", "wolf", "lynx"] else null
+	if rig:
+		_eye_mat = _eye_material()
+		rig.add_eyes(_eye_mat, {"deer": 0.016, "wolf": 0.012, "lynx": 0.011, "fox": 0.01}.get(kind, 0.006))
 	match kind:
+		_ when rig != null: pass
 		"hare": _build_hare()
 		"snake": _build_snake()
 		"squirrel": _build_squirrel()
@@ -63,6 +71,10 @@ func is_night_kind() -> bool:
 	return kind in ["deer", "fox", "hedgehog"]
 
 
+func is_rare_kind() -> bool:
+	return kind in ["wolf", "lynx"]
+
+
 func is_ground_kind() -> bool:
 	return kind in ["hare", "snake", "squirrel", "birds"]
 
@@ -80,7 +92,7 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	match kind:
-		"hare", "fox", "deer", "hedgehog":
+		"hare", "fox", "deer", "hedgehog", "wolf", "lynx":
 			_walker(delta, pd)
 		"snake":
 			_snake(delta, pd)
@@ -96,6 +108,8 @@ func _process(delta: float) -> void:
 			_flyer(delta)
 	if _eye_mat:
 		_update_eyes(delta)
+	if rig:
+		rig.sync(delta, _state in ["move", "flee"])
 
 
 ## Bodentiere, die laufen: Hase hoppelt, Fuchs trabt, Reh äst und flieht in Sprüngen, Igel trippelt.
@@ -114,12 +128,32 @@ func _walker(delta: float, pd: float) -> void:
 			shy = 10.0
 		"hedgehog":
 			shy = 2.5
+		"wolf", "lynx":
+			shy = (cfg.wolf_shy if kind == "wolf" else cfg.lynx_shy) * (0.5 if sneaking else 1.0)
+			if c and c.global_position.distance_to(global_position) < cfg.deer_flee_creature:
+				_flee_from(c.global_position, 8.0)
+	if _state == "stare":
+		# Wolf/Luchs: bemerkt dich, steht still und schaut her – dann weg
+		_face(_player.global_position)
+		_idle_pose(delta)
+		var head := _part("head")
+		if head:
+			head.rotation.x = lerpf(head.rotation.x, -0.15, clampf(delta * 4.0, 0.0, 1.0))
+		_wait -= delta
+		if _wait <= 0.0 or pd < shy * 0.4:
+			_flee_from(_player.global_position, 8.5 if kind == "wolf" else 7.5)
+		return
 	if _state != "flee" and pd < shy:
+		if kind in ["wolf", "lynx"] and not _stared:
+			_stared = true
+			_state = "stare"
+			_wait = _rng.randf_range(cfg.stare_time.x, cfg.stare_time.y)
+			return
 		if kind == "hedgehog":
 			_state = "curl"
 			_wait = 6.0
 		else:
-			_flee_from(_player.global_position, {"hare": 7.5, "fox": 6.0, "deer": 9.0}.get(kind, 5.0))
+			_flee_from(_player.global_position, {"hare": 7.5, "fox": 6.0, "deer": 9.0, "wolf": 8.5, "lynx": 7.5}.get(kind, 5.0))
 	match _state:
 		"curl":
 			_model.scale = _model.scale.lerp(Vector3(1.0, 0.75, 0.8), clampf(delta * 6.0, 0.0, 1.0))
@@ -188,19 +222,19 @@ func _gait(delta: float) -> void:
 				if leg:
 					leg.rotation.x = sin(f * 1.5 + (PI if (k == 0 or k == 3) else 0.0)) * 0.6
 	var tail := _part("tail")
-	if tail and kind == "fox":
+	if tail and kind in ["fox", "wolf", "lynx"]:
 		tail.rotation.y = sin(f * 0.8) * 0.2
 
 
 func _pick_target() -> void:
-	var r := {"hare": 8.0, "fox": 18.0, "deer": 6.0, "hedgehog": 3.0}.get(kind, 5.0) as float
+	var r := {"hare": 8.0, "fox": 18.0, "deer": 6.0, "hedgehog": 3.0, "wolf": 22.0, "lynx": 10.0}.get(kind, 5.0) as float
 	for i in 8:
 		var a := _rng.randf() * TAU
 		var p := global_position + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(r * 0.4, r)
 		if not _blocked(p) and (kind in ["hare", "hedgehog"] or Terrain.yard_distance(p.x, p.z) > 4.0):
 			_target = p
 			_state = "move"
-			_speed = {"hare": 2.2, "fox": 1.6, "deer": 0.7, "hedgehog": 0.35}.get(kind, 1.0) as float
+			_speed = {"hare": 2.2, "fox": 1.6, "deer": 0.7, "hedgehog": 0.35, "wolf": 1.5, "lynx": 0.9}.get(kind, 1.0) as float
 			return
 	_wait = 2.0
 
@@ -395,7 +429,7 @@ func _flyer(delta: float) -> void:
 ## Augen leuchten nur, wenn das Uhrlicht sie trifft (Augenreflex) – nachts erkennt man so oft nur zwei Punkte.
 func _update_eyes(delta: float) -> void:
 	var cam := _player.camera.global_transform
-	var eye_pos := global_position + Vector3(0, 1.3 if kind == "deer" else 0.3, 0)
+	var eye_pos := rig.eye_position() if rig else global_position + Vector3(0, 1.3 if kind == "deer" else 0.3, 0)
 	var to := eye_pos - cam.origin
 	var in_beam := _player.light_shining() and to.length() < 50.0 and (-cam.basis.z).dot(to.normalized()) > 0.93
 	_lit = _lit + delta if in_beam else maxf(_lit - delta * 0.5, 0.0)
@@ -450,6 +484,17 @@ func _pivot(parent: Node3D, n: String, pos: Vector3) -> Node3D:
 	p.position = pos
 	parent.add_child(p)
 	return p
+
+
+## Augenreflex: additiv, also ohne Licht unsichtbar (Reh/Wolf grünlich, Luchs/Fuchs eher gelb)
+func _eye_material() -> StandardMaterial3D:
+	var col := Color(1.0, 0.9, 0.55) if kind in ["lynx", "fox"] else Color(0.85, 1.0, 0.75)
+	var m := BuildKit.emissive_mat(col, 0.0)
+	m.albedo_color = Color.BLACK
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.roughness = 1.0
+	m.metallic_specular = 0.0
+	return m
 
 
 func _eyes(parent: Node3D, pos: Vector3, spread: float, r: float) -> void:

@@ -14,6 +14,7 @@ var _pulses: Array[MeshInstance3D] = []
 var _t: float = 0.0
 var _breath: AudioStreamPlayer3D
 var _core_mat: StandardMaterial3D
+var _knot: Node3D     ## Christians Modell (atmet)
 
 
 static func is_inside(p: Vector3) -> bool:
@@ -87,34 +88,11 @@ func _build() -> void:
 			var g := BuildKit.sphere(self, rng.randf_range(0.05, 0.12), _bezier(from, (from + to) * 0.5 + sag, to, rng.randf_range(0.3, 0.8)), glow, Vector3.ONE, 6)
 			_pulses.append(g)
 	# Der Knoten in der Mitte (fest, nicht begehbar)
-	# dunkle, nasse Hülle; das Leuchten kommt von innen durch die Adern
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.08, 0.05, 0.1)
-	skin.roughness = 0.25
-	skin.metallic = 0.3
-	skin.emission_enabled = true
-	skin.emission = Color(0.4, 0.15, 0.7)
-	skin.emission_energy_multiplier = 0.35
-	_core_mat = skin
-	var core := BuildKit.sphere(self, 1.5, Vector3(0, 2.0, 0), skin, Vector3(1.0, 1.25, 1.0), 16)
-	core.name = "NodeCore"
-	# Adern über die Hülle
-	for i in 16:
-		var a := rng.randf_range(0, TAU)
-		var b := rng.randf_range(-1.2, 1.2)
-		var p0 := Vector3(cos(a) * cos(b), sin(b) * 1.25, sin(a) * cos(b)) * 1.5 + Vector3(0, 2.0, 0)
-		var a2 := a + rng.randf_range(-0.7, 0.7)
-		var b2 := clampf(b + rng.randf_range(-0.8, 0.8), -1.3, 1.3)
-		var p1 := Vector3(cos(a2) * cos(b2), sin(b2) * 1.25, sin(a2) * cos(b2)) * 1.52 + Vector3(0, 2.0, 0)
-		_root_curve(p0, p1, (p0 + p1 - Vector3(0, 4.0, 0)).normalized() * 0.15, 0.035, glow, rng, 4)
+	if ResourceLoader.exists(String(VehicleModel.cfg("root_knot").get("file", ""))):
+		_build_knot_model()
+	else:
+		_build_knot_built(rng, root_mat, glow)
 	BuildKit.collider_box(self, Vector3(2.6, 3.8, 2.6), Vector3(0, 1.9, 0))
-	# Haltewurzeln vom Knoten in den Boden
-	for i in 10:
-		var a := TAU * i / 10.0 + rng.randf_range(-0.2, 0.2)
-		_root_curve(Vector3(cos(a) * 1.1, 2.9, sin(a) * 1.1), Vector3(cos(a) * 2.4, -0.1, sin(a) * 2.4), Vector3(cos(a), 0.4, sin(a)) * 0.9, 0.22, root_mat, rng)
-	for i in 14:
-		var g := BuildKit.sphere(self, 0.1, Vector3(rng.randf_range(-1.1, 1.1), rng.randf_range(1.0, 3.2), rng.randf_range(-1.1, 1.1)).normalized() * 1.45 + Vector3(0, 2.0, 0), glow, Vector3.ONE, 6)
-		_pulses.append(g)
 	_node_light = OmniLight3D.new()
 	_node_light.light_color = Color(0.62, 0.38, 1.0)
 	_node_light.light_energy = 1.2
@@ -185,6 +163,8 @@ func _process(delta: float) -> void:
 		_core_mat.emission_energy_multiplier = 0.25 + pulse * (0.4 + saat * 0.6)
 	for g in _pulses:
 		g.scale = Vector3.ONE * (0.8 + pulse * 0.45)
+	if _knot:
+		_knot.scale = Vector3(1.0 + pulse * 0.025, 1.0 + pulse * 0.015, 1.0 + pulse * 0.025)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var near := player != null and is_inside(player.global_position)
 	# Nur zeichnen, wenn man unten ist (sonst kostet die Kammer unter dem Hof Bildrate)
@@ -275,3 +255,57 @@ class NodeSocket extends Interactable:
 	func _confirmed(id: String, ending: String) -> void:
 		if id == "yes":
 			Story.start_ending(ending)
+
+
+## Christians Wurzelknoten (10.12.): Säule aus Wurzeln und Knollen mit offenem Herz, das Herz schaut zur Fassung (-x).
+## Atmet: wird im Takt etwas größer, Adern und Herz leuchten von innen (Leuchttextur = eigene Farben).
+func _build_knot_model() -> void:
+	var holder := Node3D.new()
+	holder.name = "NodeCore"
+	add_child(holder)
+	var m := VehicleModel.build(holder, "root_knot", false)
+	m.rotation_degrees.y = -90.0
+	_knot = holder
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		var src := g.get_active_material(0) as StandardMaterial3D
+		if src == null:
+			continue
+		var mat := src.duplicate() as StandardMaterial3D
+		mat.emission_enabled = true
+		mat.emission = Color(0.75, 0.45, 0.95)
+		mat.emission_texture = src.albedo_texture
+		mat.emission_energy_multiplier = 0.35
+		g.material_override = mat
+		_core_mat = mat
+
+
+## Der alte gebaute Knoten (falls die Modelldatei fehlt)
+func _build_knot_built(rng: RandomNumberGenerator, root_mat: Material, glow: Material) -> void:
+	# dunkle, nasse Hülle; das Leuchten kommt von innen durch die Adern
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.08, 0.05, 0.1)
+	skin.roughness = 0.25
+	skin.metallic = 0.3
+	skin.emission_enabled = true
+	skin.emission = Color(0.4, 0.15, 0.7)
+	skin.emission_energy_multiplier = 0.35
+	_core_mat = skin
+	var core := BuildKit.sphere(self, 1.5, Vector3(0, 2.0, 0), skin, Vector3(1.0, 1.25, 1.0), 16)
+	core.name = "NodeCore"
+	# Adern über die Hülle
+	for i in 16:
+		var a := rng.randf_range(0, TAU)
+		var b := rng.randf_range(-1.2, 1.2)
+		var p0 := Vector3(cos(a) * cos(b), sin(b) * 1.25, sin(a) * cos(b)) * 1.5 + Vector3(0, 2.0, 0)
+		var a2 := a + rng.randf_range(-0.7, 0.7)
+		var b2 := clampf(b + rng.randf_range(-0.8, 0.8), -1.3, 1.3)
+		var p1 := Vector3(cos(a2) * cos(b2), sin(b2) * 1.25, sin(a2) * cos(b2)) * 1.52 + Vector3(0, 2.0, 0)
+		_root_curve(p0, p1, (p0 + p1 - Vector3(0, 4.0, 0)).normalized() * 0.15, 0.035, glow, rng, 4)
+	# Haltewurzeln vom Knoten in den Boden
+	for i in 10:
+		var a := TAU * i / 10.0 + rng.randf_range(-0.2, 0.2)
+		_root_curve(Vector3(cos(a) * 1.1, 2.9, sin(a) * 1.1), Vector3(cos(a) * 2.4, -0.1, sin(a) * 2.4), Vector3(cos(a), 0.4, sin(a)) * 0.9, 0.22, root_mat, rng)
+	for i in 14:
+		var g := BuildKit.sphere(self, 0.1, Vector3(rng.randf_range(-1.1, 1.1), rng.randf_range(1.0, 3.2), rng.randf_range(-1.1, 1.1)).normalized() * 1.45 + Vector3(0, 2.0, 0), glow, Vector3.ONE, 6)
+		_pulses.append(g)

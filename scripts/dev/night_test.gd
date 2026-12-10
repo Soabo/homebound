@@ -874,7 +874,7 @@ func _gear_test() -> void:
 	# Tiere: jede Art einmal, kurz laufen lassen
 	var wl := scene.get_node("Wildlife") as Wildlife
 	player.global_position = Creature._ground(Vector3(-30, 0, 30)) + Vector3(0, 0.05, 0)
-	for k: String in ["hare", "snake", "squirrel", "birds", "butterfly", "insects", "flyover", "flock", "deer", "fox", "hedgehog"]:
+	for k: String in ["hare", "snake", "squirrel", "birds", "butterfly", "insects", "flyover", "flock", "deer", "fox", "hedgehog", "wolf", "lynx"]:
 		var a := wl.spawn_test(k, Creature._ground(Vector3(-30 + randf_range(-8, 8), 0, 22)))
 		a.lifetime = 999.0
 	await get_tree().create_timer(3.0).timeout

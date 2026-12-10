@@ -1306,3 +1306,22 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Knoten `Cabin/Radio/RadioModel`, um -90° gedreht (Datei-Front +z → Radio-Vorderseite lokal -x). Grüne Leuchte und Anzeige-Leuchten
   sitzen auf der Front des Modells; die Anzeige ist additiv (aus = unsichtbar). Prüfung `RegressTest._t_radio_model_1012`.
 
+## Tiere, Axt, Drohne, Wurzelknoten als echte Modelle (Christian 10.12.2026)
+- Christians Modelle ohne Skelett (Front +z): `assets/models/animals/` deer, fox, wolf, lynx, rabbit (= Hase), hedgehog; `props/axe.glb`,
+  `props/root_knot.glb` (Wurzelknoten), `drone/drone.glb` (aus Drone.stl, ohne Farbe; mit trimesh umgewandelt + Normalen gerichtet).
+- Selbst animiert: `tools/rig_quadruped.py QUELLE ZIEL TIER` rechnet Knochen ein (Root, Leg0..3, Knee0..3, Head, Tail) – Gewichte nach Lage
+  der Punkte, Werte in `data/world/animal_models.json` „rig“ (Datei-Einheiten: belly, hip, knee, front_z, hind_z, zone, neck, head_z/head_y,
+  tail/tail_z, blend). Originale ohne Knochen liegen nur im Workspace (/tmp/m/src) – für einen neuen Lauf Christians Datei nehmen.
+  Hase und Igel bleiben starr (bewegen sich als Ganzes). Größen ebenda (height/length), Augen `eye` [Abstand, y, z].
+- `AnimalRig` (scripts/world/animal_rig.gd): `build(model, kind)` setzt das Modell in Animal._model (Front -z), legt Hilfsknoten
+  leg0..3/head/tail an – der alte Gang-Code bewegt sie, `sync()` überträgt sie auf die Knochen (x/z wegen 180°-Drehung gespiegelt),
+  Knie beugen sich beim Vorschwingen von selbst. Augenreflex additiv (ohne Licht unsichtbar), Luchs/Fuchs gelblich. Fehlt eine Datei →
+  altes gebautes Tier. Vorschau: `scenes/dev/animal_preview.tscn -- --out=BILD.png --t=0.35 --pose=walk|idle --kinds=deer,wolf`.
+- Wolf + Luchs (Christian: „ab und zu im Wald“): `Wildlife._spawn_rare` tags und nachts, nur weiter als `rare_min_yard_distance` vom
+  Grundstück, außer Sicht, Wolf allein/zu zweit; bemerken dich (`wolf_shy`/`lynx_shy`, geduckt halb) → Zustand „stare“ (`stare_time`) →
+  fliehen; fliehen auch vor der Kreatur. Werte WildlifeConfig „Seltene Tiere im Wald“ (`rare_*`, `wolf_*`, `lynx_*`).
+- Axt: `HandItems._axe` nimmt das Modell (Knoten „AxeModel“, Griff 15 cm über dem Stielende, Schneide -z), auch am Hackklotz (`Garden/Axe`).
+- Drohne: `AlienDrone._build_model` – Modell mit Rumpfmetall der Absturzstelle (`Hull`), leuchtendes Auge vorn („Eye“), Blinklichter am Rand,
+  dreht sich in Flugrichtung (`_turn_hull`). Wurzelknoten: `RootChamber._build_knot_model` (Herz zur Fassung, -x), atmet (Größe + Leuchten);
+  alter Knoten als `_build_knot_built`. Maße in vehicles.json (axe, drone, root_knot). Prüfung `RegressTest._t_models_1012`.
+

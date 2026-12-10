@@ -24,6 +24,8 @@ var _alarm_done: bool = false
 var _t: float = 0.0
 var _spot: SpotLight3D
 var _ring: Node3D
+var _hull_node: Node3D        ## Christians Modell, dreht sich in Flugrichtung
+var _last_pos: Vector3
 var _blink: StandardMaterial3D
 var _hum: AudioStreamPlayer3D
 var _scan_sound_t: float = 3.0  # nächster Abtastklang (Sound_Paket_III)
@@ -130,15 +132,33 @@ func _add_pattern(kind: String) -> void:
 
 func _build_model() -> void:
 	var hull := CrashSite.hull_material()
-	BuildKit.lathe(self, PackedVector2Array([Vector2(0.0, -0.12), Vector2(0.45, -0.08), Vector2(0.62, 0.0), Vector2(0.45, 0.08), Vector2(0.2, 0.16), Vector2(0.0, 0.18)]),
-			Vector3.ZERO, hull, 18)
-	BuildKit.sphere(self, 0.14, Vector3(0, -0.12, 0), CrashSite.glow_material(), Vector3(1.0, 0.6, 1.0), 10)
+	var rim := 0.6
+	if VehicleModel.cfg("drone").has("file") and ResourceLoader.exists(String(VehicleModel.cfg("drone")["file"])):
+		# Christians Modell (10.12.): flache Scheibe mit Auge vorn, ohne Farbe → Rumpfmetall der Absturzstelle.
+		# Dreht sich langsam in Flugrichtung (Auge voraus).
+		_hull_node = Node3D.new()
+		_hull_node.name = "Hull"
+		add_child(_hull_node)
+		var m := VehicleModel.build(_hull_node, "drone", false)
+		var size := VehicleModel.size("drone")
+		m.rotation_degrees.y = 180.0
+		m.position.y = -size.y * 0.5
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = hull
+		rim = size.x * 0.5 + 0.01
+		var eye := BuildKit.sphere(_hull_node, 0.075, Vector3(0, -size.y * 0.02, -size.z * 0.45), CrashSite.glow_material(), Vector3.ONE, 10)
+		eye.name = "Eye"
+		BuildKit.sphere(self, 0.1, Vector3(0, -size.y * 0.45, 0), CrashSite.glow_material(), Vector3(1.0, 0.5, 1.0), 10)
+	else:
+		BuildKit.lathe(self, PackedVector2Array([Vector2(0.0, -0.12), Vector2(0.45, -0.08), Vector2(0.62, 0.0), Vector2(0.45, 0.08), Vector2(0.2, 0.16), Vector2(0.0, 0.18)]),
+				Vector3.ZERO, hull, 18)
+		BuildKit.sphere(self, 0.14, Vector3(0, -0.12, 0), CrashSite.glow_material(), Vector3(1.0, 0.6, 1.0), 10)
 	_ring = Node3D.new()
 	add_child(_ring)
 	_blink = BuildKit.emissive_mat(Color(1.0, 0.2, 0.15), 3.0)
 	for k in 4:
 		var a := TAU * k / 4.0
-		BuildKit.sphere(_ring, 0.035, Vector3(cos(a) * 0.6, 0.0, sin(a) * 0.6), _blink, Vector3.ONE, 6)
+		BuildKit.sphere(_ring, 0.035, Vector3(cos(a) * rim, 0.0, sin(a) * rim), _blink, Vector3.ONE, 6)
 	_spot = SpotLight3D.new()
 	_spot.position = Vector3(0, -0.2, 0)
 	_spot.spot_angle = rad_to_deg(atan(cfg.cone_radius / HEIGHT))
@@ -182,6 +202,7 @@ func _physics_process(delta: float) -> void:
 		rotation.x = lerpf(rotation.x, 0.0, delta * 3.0)
 		rotation.z = lerpf(rotation.z, 0.0, delta * 3.0)
 	_fly(delta)
+	_turn_hull(delta)
 	if _spot.visible:
 		_point_spot()
 	if not _leaving:
@@ -190,6 +211,19 @@ func _physics_process(delta: float) -> void:
 		_scan()
 		_scan_sound(delta)
 	_glitch_cameras(delta)
+
+
+## Auge voraus: das Modell dreht sich langsam in die Richtung, in die die Drohne fliegt (beim Schweben bleibt es stehen).
+func _turn_hull(delta: float) -> void:
+	if _hull_node == null:
+		return
+	var mv := global_position - _last_pos
+	_last_pos = global_position
+	mv.y = 0.0
+	if mv.length() < delta * 0.5:
+		return
+	var want := atan2(-mv.x, -mv.z) - rotation.y
+	_hull_node.rotation.y = lerp_angle(_hull_node.rotation.y, want, clampf(delta * 1.5, 0.0, 1.0))
 
 
 func _fly(delta: float) -> void:

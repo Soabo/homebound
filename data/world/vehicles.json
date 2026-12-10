@@ -1,5 +1,5 @@
 {
- "_info": "Christians Fahrzeug-Modelle (09.12.2026). file = Modelldatei (Front +z), length = echte Länge in m (oder height = Höhe; width/height zusammen mit length stauchen einzelne Achsen), lift = Anheben, snow = Schnee auf dem Dach. paint = einfarbig gräulich lackiert {gray, tire_x, tire_y in Datei-Einheiten} – Reifen bleiben schwarz; albedo = andere Farbtextur (tools/recolor_albedo.py). Auch Requisiten: oil_drum (Ölfass, Christian 09.12.), engine_block (Motorblock). fallen_tree = Baumstumpf mit Wurzeln in Datei-Maßen (FallenTree), hochsitz = Hochsitz am Hochstand-Friedhof, growth = Wucherung (Christian 09.12.). fallen_tree_2 = abgebrochener Stamm mit Wurzeln, root_1 = lose Wurzel (Datei-Maße, FallenTree). rock_1 = Felsform für die Felsbrocken (PropMeshes.rock), deadwood_1 = liegendes Totholz (FallenTree.deadwood). Beide mit tools/decimate_static.py verkleinert. radio = Funkgerät in der Werkstatt (Christian 10.12., mitgebackene Bodenplatte entfernt mit tools/remove_base_plate.py); Tiefe etwas gestaucht, damit es auf den Funktisch passt.",
+ "_info": "Christians Fahrzeug-Modelle (09.12.2026). file = Modelldatei (Front +z), length = echte Länge in m (oder height = Höhe; width/height zusammen mit length stauchen einzelne Achsen), lift = Anheben, snow = Schnee auf dem Dach. paint = einfarbig gräulich lackiert {gray, tire_x, tire_y in Datei-Einheiten} – Reifen bleiben schwarz; albedo = andere Farbtextur (tools/recolor_albedo.py). Auch Requisiten: oil_drum (Ölfass, Christian 09.12.), engine_block (Motorblock). fallen_tree = Baumstumpf mit Wurzeln in Datei-Maßen (FallenTree), hochsitz = Hochsitz am Hochstand-Friedhof, growth = Wucherung (Christian 09.12.). fallen_tree_2 = abgebrochener Stamm mit Wurzeln, root_1 = lose Wurzel (Datei-Maße, FallenTree). rock_1 = Felsform für die Felsbrocken (PropMeshes.rock), deadwood_1 = liegendes Totholz (FallenTree.deadwood). Beide mit tools/decimate_static.py verkleinert. radio = Funkgerät in der Werkstatt (Christian 10.12., mitgebackene Bodenplatte entfernt mit tools/remove_base_plate.py); Tiefe etwas gestaucht, damit es auf den Funktisch passt. axe = Axt (Hand + Hackklotz, HandItems._axe), drone = Drohne (STL ohne Farbe → eigenes Material, AlienDrone), root_knot = Wurzelknoten in der Kammer (RootChamber) – alle Christian 10.12.",
  "pickup": {
   "file": "res://assets/models/vehicles/pickup.glb",
   "length": 5.2
@@ -87,6 +87,21 @@
   "length": 0.42,
   "width": 0.6,
   "height": 0.168,
+  "snow": false
+ },
+ "axe": {
+  "file": "res://assets/models/props/axe.glb",
+  "length": 0.65,
+  "snow": false
+ },
+ "drone": {
+  "file": "res://assets/models/drone/drone.glb",
+  "length": 1.3,
+  "snow": false
+ },
+ "root_knot": {
+  "file": "res://assets/models/props/root_knot.glb",
+  "height": 4.6,
   "snow": false
  }
 }

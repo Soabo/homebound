@@ -74,6 +74,23 @@ static func _steel(tint: float = 1.3, rough: float = 0.4) -> StandardMaterial3D:
 # --- Axt ---------------------------------------------------------------------
 
 static func _axe(n: Node3D) -> void:
+	# Christians Modell (10.12.): Datei-Stiel entlang z (Kopf bei +z), Schneide nach -y.
+	# Hier: Stiel nach +y, Schneide nach -z, Griffstelle 15 cm über dem Stielende im Ursprung.
+	if ResourceLoader.exists("res://assets/models/props/axe.glb"):
+		var holder := Node3D.new()
+		holder.name = "AxeModel"
+		n.add_child(holder)
+		var m := VehicleModel.build(holder, "axe", false)
+		var size := VehicleModel.size("axe")
+		var s := size.z / 1.993
+		# VehicleModel stellt die Unterkante auf 0 und mittig; Stielmitte liegt bei Datei-y 0,12 (Unterkante -0,24)
+		m.position = Vector3(0, -(0.12 + 0.245) * s, 0.993 * s - 0.15)
+		holder.basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -PI * 0.5)
+		n.set_meta("grip", 0.02)   # Stiel des Modells ist etwas dicker
+		n.set_meta("tilt", Vector3(-10, 28, 0))
+		n.set_meta("base", Vector3(0, -0.15, 0))
+		n.set_meta("center", Vector3(0, 0.18, -0.04))
+		return
 	var wood := BuildKit.tex_mat("planks_v", 0.16, Color(1.25, 1.0, 0.72), 0.7)
 	var red := BuildKit.color_mat(Color(0.62, 0.1, 0.07), 0.6)
 	var forged := BuildKit.tex_mat("metal", 0.12, Color(0.95, 0.97, 1.04), 0.45)

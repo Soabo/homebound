@@ -4,6 +4,7 @@ extends Node3D
 ##  Tag:   Hasen, Nattern, Eichhörnchen an den Bäumen, kleine Vögel am Boden, Schmetterlinge, Mückenschwärme,
 ##         Krähen und Bussarde über dem Tal; Zugvögel in Scharen, sobald die Tiere das Tal verlassen.
 ##  Nacht: ein, zwei Rehe im Wald (im Dunkeln nur Umriss und Augen), Fuchs, Igel. Rehe fliehen vor der Kreatur.
+##  Selten, tags und nachts, nur tief im Wald: Wolf (allein/zu zweit) oder Luchs (Christian 10.12.).
 ## Je weiter sich das Tal verwandelt, desto weniger Tiere. Ist etwas Fremdes in der Nähe, verschwinden sie.
 ## Werte: data/world/wildlife.tres (WildlifeConfig).
 
@@ -17,6 +18,7 @@ var _air_timer: float = 20.0
 var _flock_timer: float = 15.0
 var _night_timer: float = 30.0
 var _small_timer: float = 2.0
+var _rare_timer: float = 90.0
 var _silent_until: float = 0.0
 var _t: float = 0.0
 
@@ -35,7 +37,7 @@ func silence_for(seconds: float, _dread: bool = true) -> void:
 	_silent_until = maxf(_silent_until, _t + seconds)
 	for a in get_children():
 		var an := a as Animal
-		if an and an.kind in ["hare", "deer", "fox", "snake"]:
+		if an and an.kind in ["hare", "deer", "fox", "snake", "wolf", "lynx"]:
 			an.call("_flee_from", _player.global_position if _player else an.global_position + Vector3.ONE, 8.0)
 
 
@@ -52,6 +54,13 @@ func _process(delta: float) -> void:
 		return
 	var night := TimeManager.is_night()
 	var hour := TimeManager.hour
+	# Wolf und Luchs: selten, nur tief im Wald, tags wie nachts
+	_rare_timer -= delta
+	if _rare_timer <= 0.0:
+		_rare_timer = _rng.randf_range(cfg.rare_interval.x, cfg.rare_interval.y) / factor
+		if _rng.randf() < cfg.rare_chance and _count(func(a: Animal) -> bool: return a.is_rare_kind()) == 0 \
+				and Terrain.yard_distance(_player.global_position.x, _player.global_position.z) > cfg.rare_min_yard_distance:
+			_spawn_rare()
 	if night:
 		_night_timer -= delta
 		if _night_timer <= 0.0:
@@ -241,6 +250,23 @@ func _spawn_night() -> void:
 			var p := _spot(8.0, 20.0, false)
 			if p != Vector3.INF:
 				_add("hedgehog", p).lifetime = _rng.randf_range(80.0, 150.0)
+
+
+## Wolf (allein oder zu zweit) oder Luchs, außer Sicht, weit vom Grundstück. Gibt die Tiere zurück (für Tests).
+func _spawn_rare(kind: String = "") -> Array[Animal]:
+	var out: Array[Animal] = []
+	if kind == "":
+		kind = _pick({"wolf": cfg.wolf_weight, "lynx": cfg.lynx_weight})
+	var p := _spot(30.0, 50.0, true)
+	if p == Vector3.INF or Terrain.yard_distance(p.x, p.z) < cfg.rare_min_yard_distance:
+		return out
+	var n := _rng.randi_range(cfg.wolf_group.x, cfg.wolf_group.y) if kind == "wolf" else 1
+	for i in n:
+		var q := p + Vector3(_rng.randf_range(-2.5, 2.5), 0, _rng.randf_range(-2.5, 2.5))
+		var a := _add(kind, Vector3(q.x, Terrain.height_at(q.x, q.z), q.z))
+		a.lifetime = _rng.randf_range(70.0, 140.0)
+		out.append(a)
+	return out
 
 
 ## Für Tests: ein Tier jeder Art direkt erzeugen.

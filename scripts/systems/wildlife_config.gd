@@ -52,3 +52,21 @@ extends Resource
 @export var deer_flee_creature: float = 45.0
 ## Leuchtet man sie so lange an, laufen sie weg (Sekunden).
 @export var deer_light_tolerance: float = 1.5
+
+@export_group("Seltene Tiere im Wald (Wolf, Luchs)")
+## Christian 10.12.: Wolf und Luchs sieht man ab und zu im Wald – tags und nachts, nie im Garten.
+## Sekunden zwischen zwei Versuchen (geteilt durch den Faktor der Talstufe).
+@export var rare_interval: Vector2 = Vector2(240.0, 600.0)
+## Chance pro Versuch, dass wirklich eins auftaucht.
+@export var rare_chance: float = 0.45
+## So weit muss man vom Grundstück weg sein (m).
+@export var rare_min_yard_distance: float = 45.0
+@export var wolf_weight: float = 1.0
+@export var lynx_weight: float = 1.0
+## Wölfe ziehen allein oder zu zweit.
+@export var wolf_group: Vector2i = Vector2i(1, 2)
+## Ab hier bemerken sie den Spieler, starren kurz und verschwinden (m, geduckt/leise die Hälfte).
+@export var wolf_shy: float = 26.0
+@export var lynx_shy: float = 18.0
+## So lange starren sie, bevor sie fliehen (Sekunden).
+@export var stare_time: Vector2 = Vector2(1.5, 3.5)

@@ -127,13 +127,19 @@ func _build_props() -> void:
 	axe_vis.rotation_degrees = Vector3(-60, 35, 5)
 	axe.add_child(axe_vis)
 	axe.visuals.append(axe_vis)
-	var handle := BuildKit.tex_mat("planks_v", 0.2, Color(1.1, 0.95, 0.8))
-	var steel := BuildKit.tex_mat("metal", 0.15, Color(1.4, 1.4, 1.42), 0.35)
-	BuildKit.cylinder(axe_vis, 0.017, 0.66, Vector3(0, 0.3, 0), handle, false, Vector3.ZERO, 0.015, 8)
-	BuildKit.box(axe_vis, Vector3(0.034, 0.1, 0.06), Vector3(0, 0, 0), steel, false)
-	BuildKit.box(axe_vis, Vector3(0.016, 0.13, 0.14), Vector3(0, 0, -0.09), steel, false)
-	BuildKit.box(axe_vis, Vector3(0.008, 0.15, 0.02), Vector3(0, 0, -0.165), BuildKit.tex_mat("metal", 0.1, Color(2.0, 2.0, 2.0), 0.2), false)
-	BuildKit.box(axe_vis, Vector3(0.03, 0.05, 0.03), Vector3(0, 0, 0.045), steel, false)
+	if ResourceLoader.exists("res://assets/models/props/axe.glb"):
+		# Christians Axt (wie in der Hand), kopfüber: Kopf im Klotz, Stiel nach oben
+		var it := HandItems.build(axe_vis, "axe")
+		it.rotation_degrees.z = 180.0
+		it.position = Vector3(0, 0.46, 0)
+	else:
+		var handle := BuildKit.tex_mat("planks_v", 0.2, Color(1.1, 0.95, 0.8))
+		var steel := BuildKit.tex_mat("metal", 0.15, Color(1.4, 1.4, 1.42), 0.35)
+		BuildKit.cylinder(axe_vis, 0.017, 0.66, Vector3(0, 0.3, 0), handle, false, Vector3.ZERO, 0.015, 8)
+		BuildKit.box(axe_vis, Vector3(0.034, 0.1, 0.06), Vector3(0, 0, 0), steel, false)
+		BuildKit.box(axe_vis, Vector3(0.016, 0.13, 0.14), Vector3(0, 0, -0.09), steel, false)
+		BuildKit.box(axe_vis, Vector3(0.008, 0.15, 0.02), Vector3(0, 0, -0.165), BuildKit.tex_mat("metal", 0.1, Color(2.0, 2.0, 2.0), 0.2), false)
+		BuildKit.box(axe_vis, Vector3(0.03, 0.05, 0.03), Vector3(0, 0, 0.045), steel, false)
 	# Kerbe und Spalt im Hackklotz unter der Klinge
 	# liegt knapp über der Schnittfläche (nicht in derselben Ebene – sonst flimmert es)
 	BuildKit.box(self, Vector3(0.02, 0.004, 0.2), Vector3(11.0, 0.5125, 10.5), BuildKit.color_mat(Color(0.2, 0.14, 0.09)), false, Vector3(0, 35, 0))

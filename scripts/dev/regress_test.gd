@@ -417,6 +417,7 @@ func _t_more() -> void:
 	await _t_vehicles_0912()
 	await _t_changeling_manip_0912()
 	await _t_radio_model_1012()
+	await _t_models_1012()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4776,3 +4777,79 @@ func _t_radio_model_1012() -> void:
 	_ok("Funkgerät: nicht in der Wand", lo.z > -1.0 + Cabin.INT_T * 0.5 - 0.005)
 	var front := -radio.global_basis.x
 	_ok("Funkgerät: Front zum Raum", front.z > 0.9)
+
+
+func _t_models_1012() -> void:
+	# Christians Modelle 10.12.: Tiere (mit eingerechneten Knochen), Wolf + Luchs selten im Wald, Axt, Drohne, Wurzelknoten
+	var wl := _scene().get_node("Wildlife") as Wildlife
+	var at := Creature._ground(Vector3(-60, 0, 60))
+	for k: String in ["deer", "fox", "wolf", "lynx", "hare", "hedgehog"]:
+		var a := wl.spawn_test(k, at)
+		_ok("Tier %s: Christians Modell" % k, a.rig != null and a.rig.get_node_or_null("Mesh") != null)
+		if a.rig == null:
+			a.queue_free()
+			continue
+		if k in ["deer", "fox", "wolf", "lynx"]:
+			_ok("Tier %s: Knochen eingerechnet" % k, a.rig.skeleton != null and a.rig.skeleton.find_bone("Knee3") >= 0)
+			# Bein schwingen → Knochen dreht sich mit
+			var leg := a._part("leg0")
+			leg.rotation.x = 0.5
+			a.rig.sync(0.05, true)
+			var b := a.rig.skeleton.find_bone("Leg0")
+			_ok("Tier %s: Bein bewegt den Knochen" % k, a.rig.skeleton.get_bone_pose_rotation(b).angle_to(a.rig.skeleton.get_bone_rest(b).basis.get_rotation_quaternion()) > 0.3)
+			leg.rotation.x = 0.0
+		var box := AABB()
+		for mi in a.rig.find_children("*", "MeshInstance3D", true, false):
+			var g := mi as MeshInstance3D
+			if g.get_parent() is BoneAttachment3D or g.get_parent().name == "Eyes":
+				continue
+			box = (g.global_transform * g.get_aabb())
+		var want: float = {"deer": 1.2, "fox": 0.6, "wolf": 0.9, "lynx": 0.6, "hare": 0.45, "hedgehog": 0.12}[k]
+		_ok("Tier %s: Größe passt (%.2f m hoch)" % [k, box.size.y], box.size.y > want * 0.6 and box.size.y < want * 1.6)
+		_ok("Tier %s: steht auf dem Boden" % k, absf(box.position.y - a.global_position.y) < 0.12)
+		_ok("Tier %s: Augen am Kopf" % k, a.rig.eye_position().y > a.global_position.y)
+		a.queue_free()
+	_ok("Wolf/Luchs: Zahlen in der Tier-Datei", wl.cfg.wolf_weight > 0.0 and wl.cfg.lynx_weight > 0.0 and wl.cfg.rare_min_yard_distance >= 30.0)
+	var pl := _player()
+	var old := pl.global_position
+	pl.global_position = Creature._ground(Vector3(-80, 0, 70)) + Vector3(0, 0.1, 0)
+	var wolves := wl._spawn_rare("wolf")
+	_ok("Wolf: taucht weit weg vom Grundstück auf", not wolves.is_empty())
+	if not wolves.is_empty():
+		var w: Animal = wolves[0]
+		_ok("Wolf: nicht im Garten", Terrain.yard_distance(w.global_position.x, w.global_position.z) >= wl.cfg.rare_min_yard_distance)
+		# kommt man nah: erst starren, dann fliehen
+		w.global_position = pl.global_position + Vector3(10, 0, 0)
+		w._walker(0.1, 10.0)
+		_ok("Wolf: bemerkt dich und starrt", w._state == "stare")
+		w._wait = 0.0
+		w._walker(0.1, 10.0)
+		_ok("Wolf: flieht danach", w._state == "flee")
+		for a in wolves:
+			a.queue_free()
+	pl.global_position = old
+	# Axt
+	var holder := Node3D.new()
+	_scene().add_child(holder)
+	var axe := HandItems.build(holder, "axe")
+	var ab := AABB()
+	var first := true
+	for mi in axe.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		var bb := g.global_transform * g.get_aabb()
+		ab = bb if first else ab.merge(bb)
+		first = false
+	_ok("Axt: Christians Modell, Stiel nach oben (%.2f m)" % ab.size.y, axe.get_node_or_null("AxeModel") != null and ab.size.y > 0.55 and ab.size.y < 0.75)
+	_ok("Axt: Griff im Ursprung, Kopf oben", ab.position.y < -0.1 and ab.end.y > 0.4)
+	_ok("Axt: Schneide nach vorn", ab.position.z < -0.1)
+	holder.queue_free()
+	_ok("Axt am Hackklotz: Modell", _scene().get_node("Garden/Axe").find_child("AxeModel", true, false) != null)
+	# Drohne
+	var d := AlienDrone.new()
+	_scene().add_child(d)
+	_ok("Drohne: Christians Modell", d.get_node_or_null("Hull") != null and d.get_node("Hull").get_node_or_null("Eye") != null)
+	d.queue_free()
+	# Wurzelknoten
+	var rc := _scene().find_child("RootChamber", true, false)
+	_ok("Wurzelknoten: Christians Modell", rc != null and rc.find_child("NodeCore", true, false) != null and rc.find_child("NodeCore", true, false).get_child_count() > 0 and rc.get("_knot") != null)
+	await get_tree().process_frame

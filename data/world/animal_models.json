@@ -1,0 +1,21 @@
+{
+ "_info": "Christians Tiermodelle (10.12.2026, Front der Datei = +z). height = Höhe im Spiel in m (oder length = Länge). rig = Knochen, die tools/rig_quadruped.py in die Datei rechnet (Datei-Einheiten): belly = Unterkante Bauch (darunter nur Beine), hip = Drehpunkt der Beine, knee = Knie/Sprunggelenk, front_z/hind_z = Mitte der Vorder-/Hinterbeine, zone = halbe Breite eines Beinbereichs entlang z, neck = Drehpunkt Hals [y, z], head_z/head_y = ab hier gehört alles zum Kopf, tail = Drehpunkt Schwanz [y, z], tail_z = alles dahinter ist Schwanz, blend = weicher Übergang. eye = Augenmitte [x-Abstand, y, z] für den Augenreflex. Hase und Igel bleiben ohne Knochen (bewegen sich als Ganzes).",
+ "deer": {"file": "res://assets/models/animals/deer.glb", "height": 1.2,
+  "rig": {"belly": -0.21, "hip": -0.06, "knee": -0.52, "front_z": 0.29, "hind_z": -0.82, "zone": 0.3,
+   "neck": [0.22, 0.42], "head_z": 0.38, "head_y": -0.02, "blend": 0.07},
+  "eye": [0.09, 0.6, 0.86]},
+ "fox": {"file": "res://assets/models/animals/fox.glb", "length": 0.9,
+  "rig": {"belly": -0.26, "hip": -0.12, "knee": -0.5, "front_z": 0.33, "hind_z": -0.62, "zone": 0.19,
+   "neck": [0.12, 0.42], "head_z": 0.38, "head_y": -0.08, "tail": [0.0, -0.74], "tail_z": -0.8, "blend": 0.06},
+  "eye": [0.09, 0.45, 0.84]},
+ "wolf": {"file": "res://assets/models/animals/wolf.glb", "length": 1.65,
+  "rig": {"belly": -0.26, "hip": -0.1, "knee": -0.5, "front_z": 0.35, "hind_z": -0.63, "zone": 0.19,
+   "neck": [0.18, 0.42], "head_z": 0.4, "head_y": -0.05, "tail": [0.05, -0.74], "tail_z": -0.8, "blend": 0.06},
+  "eye": [0.07, 0.4, 0.86]},
+ "lynx": {"file": "res://assets/models/animals/lynx.glb", "length": 1.25,
+  "rig": {"belly": -0.3, "hip": -0.15, "knee": -0.46, "front_z": 0.55, "hind_z": -0.3, "zone": 0.2,
+   "neck": [0.12, 0.6], "head_z": 0.6, "head_y": -0.12, "tail": [0.15, -0.38], "tail_z": -0.42, "blend": 0.05},
+  "eye": [0.06, 0.38, 0.93]},
+ "hare": {"file": "res://assets/models/animals/rabbit.glb", "length": 0.5, "eye": [0.12, 0.35, 0.7]},
+ "hedgehog": {"file": "res://assets/models/animals/hedgehog.glb", "length": 0.27, "eye": [0.12, 0.05, 0.85]}
+}
