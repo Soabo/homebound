@@ -526,9 +526,10 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 		var r := rng.randf_range(0.2, 0.35)
 		var len := rng.randf_range(3.0, 7.0)
 		var yaw := rng.randf() * 180.0
+		var fallen: Node3D = null
 		if FallenTree.available():
 			# Christian 09.12.: umgestürzter Baum mit Wurzelteller (sein Modell) statt glattem Zylinder
-			FallenTree.lying(root, gp.body, Vector3(x, g - 0.05, z), yaw, r * 1.15, len, _mats["log"], _mats["moss"], rng)
+			fallen = FallenTree.lying(root, gp.body, Vector3(x, g - 0.05, z), yaw, r * 1.15, len, _mats["log"], _mats["moss"], rng)
 		else:
 			var lg := BuildKit.cylinder(root, r, len, Vector3(x, g + r * 0.7, z), _mats["log"], false, Vector3(0, yaw, 90), r * 0.8, 8)
 			var moss := BuildKit.cylinder(lg, r * 1.02, len * 0.6, Vector3(-r * 0.25, 0, 0), _mats["moss"], false, Vector3.ZERO, r * 0.85, 8)
@@ -557,6 +558,7 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 		wood.anchor = Vector3(x, g - 0.1, z)
 		wood.collider_size = Vector3(1.4, r * 2.0 + 0.4, 1.4)
 		wood.solid = false
+		FallenTree.place_chop(wood, fallen, r * 1.15)
 		root.add_child(wood)
 	# Christian 09.12.: abgebrochene Stämme im Totholz und lose Wurzeln im Laub (seine Modelle)
 	if FallenTree.has(FallenTree.SNAG) or FallenTree.has(FallenTree.ROOT):

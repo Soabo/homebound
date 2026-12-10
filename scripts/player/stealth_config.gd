@@ -32,6 +32,8 @@ static func get_default() -> StealthConfig:
 ## Im Wald knackt beim Gehen/Rennen manchmal ein Ast (Wahrscheinlichkeit pro Schritt, Hörweite × Faktor)
 @export var twig_chance: float = 0.12
 @export var twig_factor: float = 2.0
+## Lautstärke des Ast-Knackens beim Gehen (dB, Christian 10.12.: leiser, vorher -4)
+@export var twig_volume_db: float = -12.0
 ## Schlag mit Faust/Werkzeug gegen etwas Festes (Hörweite)
 @export var melee_noise: float = 9.0
 

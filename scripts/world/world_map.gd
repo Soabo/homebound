@@ -73,7 +73,8 @@ static func ensure() -> void:
 		_lakes.append({"id": l["id"], "name": l.get("name", ""), "pos": _resolve_pos(l), "r": float(l["r"]), "depth": float(l["depth"]), "level": NAN,
 			"stream": l.has("stream_z")})
 	for b: Dictionary in _data.get("basins", []):
-		_basins.append({"id": b["id"], "pos": _resolve_pos(b), "r": float(b["r"]), "depth": float(b["depth"]), "steep": float(b.get("steep", 0.4)), "base": NAN})
+		_basins.append({"id": b["id"], "pos": _resolve_pos(b), "r": float(b["r"]), "depth": float(b["depth"]), "steep": float(b.get("steep", 0.4)), "base": NAN,
+			"want_ramps": bool(b.get("ramps", false)), "ramp_slope": float(b.get("ramp_slope", 0.28)), "ramps": []})
 	for b: Dictionary in _data.get("bogs", []):
 		var pools: Array = []
 		for q: Array in b.get("pools", []):
@@ -83,6 +84,8 @@ static func ensure() -> void:
 		_cuts.append({"pos": _v2(c["pos"]), "half": _v2(c["half"]), "yaw": deg_to_rad(float(c.get("yaw", 0.0))), "place": c.get("place", ""),
 			"drop": float(c.get("floor_drop", 0.0))})   # floor_drop: Boden tiefer als die Ortsfläche (Stollen im Granitbruch)
 	# Formen ins Raster einsortieren (Einflussradius)
+	_meander_trails()
+	_basin_ramps()
 	for id: String in _places:
 		var p: Dictionary = _places[id]
 		_insert("places", p, p["pos"], maxf(float(p["flat"]) * 1.8, float(p["clear"]) * 1.25))
@@ -93,7 +96,10 @@ static func ensure() -> void:
 	for b: Dictionary in _bogs:
 		_insert("bogs", b, b["pos"], float(b["r"]) * 1.4)
 	for b: Dictionary in _basins:
-		_insert("basins", b, b["pos"], float(b["r"]) * 1.25)
+		var reach := float(b["r"]) * 1.25
+		for rp: Array in b["ramps"]:
+			reach = maxf(reach, float(rp[3]) + 6.0)
+		_insert("basins", b, b["pos"], reach)
 	for m: Dictionary in _mountains:
 		_insert("mountains", m, m["pos"], float(m["r"]))
 	# Kabeltrassen von ReZort (Story-Faden): eine schmale Schneise im Wald
@@ -122,6 +128,93 @@ static func ensure() -> void:
 					var arr: PackedInt32Array = _buckets.get(key, PackedInt32Array())
 					arr.append(idx)
 					_buckets[key] = arr
+
+
+## Wege bekommen sanfte Bögen: jedes lange Teilstück wird in ~14-m-Schritte geteilt und quer versetzt.
+## Die Wegpunkte aus map.json bleiben genau erhalten (Kreuzungen, Wegweiser, Stege), im Tal (r < 120 m),
+## an Orten, Rastplätzen und Wegweisern bleibt der Weg gerade. Stärke: map.json trail_kit „meander“ (m) je Art.
+static func _meander_trails() -> void:
+	var kit: Dictionary = _data.get("trail_kit", {})
+	var amp_kind: Dictionary = kit.get("meander", {"path": 6.0, "track": 3.5, "asphalt": 0.0})
+	var calm: Array = []   # [Vector2, Radius]
+	for id: String in _places:
+		calm.append([_places[id]["pos"], maxf(float(_places[id]["clear"]), float(_places[id]["flat"])) + 8.0])
+	for r: Dictionary in _data.get("rest_spots", []):
+		calm.append([_v2(r["pos"]), 14.0])
+	for sg: Dictionary in _data.get("signs", []):
+		if sg.has("pos"):
+			calm.append([_v2(sg["pos"]), 10.0])
+	for t: Dictionary in _data.get("trails", []):
+		var amp := float(amp_kind.get(String(t.get("kind", "path")), 0.0))
+		if amp <= 0.0:
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(String(t.get("id", "")))
+		var pts: Array = t["pts"]
+		var out: Array = [pts[0]]
+		for i in pts.size() - 1:
+			var a := _v2(pts[i])
+			var b := _v2(pts[i + 1])
+			var seg := a.distance_to(b)
+			if seg < 30.0:
+				out.append(pts[i + 1])
+				continue
+			var dir := (b - a) / seg
+			var right := Vector2(-dir.y, dir.x)
+			var n := int(seg / 14.0)
+			var waves := maxf(1.0, round(seg / 70.0))
+			var ph1 := rng.randf() * TAU
+			var ph2 := rng.randf() * TAU
+			var flip := -1.0 if rng.randf() < 0.5 else 1.0
+			for k in range(1, n):
+				var tt := float(k) / float(n)
+				var base := a.lerp(b, tt)
+				var w := sin(tt * PI) * (0.75 * sin(tt * PI * waves + ph1) * flip + 0.25 * sin(tt * PI * waves * 2.3 + ph2))
+				# im Tal, an Orten, Rastplätzen, Wegweisern gerade
+				var fade := smoothstep(115.0, 150.0, base.length())
+				for c: Array in calm:
+					fade = minf(fade, smoothstep(float(c[1]), float(c[1]) + 20.0, base.distance_to(c[0])))
+				var q := base + right * amp * w * fade
+				out.append([snappedf(q.x, 0.1), snappedf(q.y, 0.1)])
+			out.append(pts[i + 1])
+		t["pts"] = out
+
+
+## Rampen in steile Mulden (Granitbruch, Christian 10.12.: Wege waren zu steil): wo ein Weg den Rand kreuzt,
+## wird eine flache Rampe in die Wand geschnitten. Richtung = von der Mitte zum Kreuzungspunkt.
+static func _basin_ramps() -> void:
+	for b: Dictionary in _basins:
+		if not b["want_ramps"]:
+			continue
+		var c: Vector2 = b["pos"]
+		var br: float = b["r"]
+		for t: Dictionary in _data.get("trails", []):
+			var pts: Array = t["pts"]
+			var hw := float(t.get("w", 2.0)) * 0.5
+			for i in pts.size() - 1:
+				var a := _v2(pts[i])
+				var e := _v2(pts[i + 1])
+				var steps := maxi(1, int(a.distance_to(e) / 2.0))
+				for k in steps:
+					var p0 := a.lerp(e, float(k) / steps)
+					var p1 := a.lerp(e, float(k + 1) / steps)
+					if (p0.distance_to(c) - br) * (p1.distance_to(c) - br) <= 0.0:
+						var dir := (p0 - c).normalized()
+						# Rampe beginnt innen am Boden und endet dort, wo sie das natürliche Gelände mit der
+						# gewünschten Steigung erreicht (der Bruch liegt am Hang – außen ist es oft viel höher)
+						var floor_h := _basin_base(b) - float(b["depth"])
+						var r0 := br * lerpf(0.95, 0.55, 1.0 - float(b["steep"])) - 6.0
+						var r_end := br * 3.0
+						var h_end := _base_at(c.x + dir.x * r_end, c.y + dir.y * r_end)
+						var r := br
+						while r < br * 3.0:
+							var hr := _base_at(c.x + dir.x * r, c.y + dir.y * r)
+							if hr - floor_h <= float(b["ramp_slope"]) * (r - r0):
+								r_end = r
+								h_end = hr
+								break
+							r += 2.0
+						(b["ramps"] as Array).append([dir, hw + 1.5, r0, r_end, h_end])
 
 
 static func _insert(kind: String, item: Dictionary, c: Vector2, r: float) -> void:
@@ -274,6 +367,25 @@ static func shape_height(x: float, z: float, base: float) -> float:
 			# Rand leicht angeglichen, innen flacher Boden
 			h = lerpf(h, maxf(h, base_h), rim * 0.4)
 			h = lerpf(h, base_h - float(b["depth"]), w)
+		# Rampen: vom Boden gleichmäßig bis über den Rand hinaus ansteigend (reichen weiter als die Mulde)
+		if not (b["ramps"] as Array).is_empty():
+			var base_h := _basin_base(b)
+			for rp: Array in b["ramps"]:
+				var rel := q - (b["pos"] as Vector2)
+				var along := rel.dot(rp[0])
+				var across := absf(rel.cross(rp[0]))
+				var rw: float = rp[1]
+				if along < 0.0 or across > rw + 4.0:
+					continue
+				var r0: float = rp[2]
+				var r1: float = rp[3]
+				if along > r1 + 2.0:
+					continue
+				var ramp := lerpf(base_h - float(b["depth"]), float(rp[4]), clampf((along - r0) / maxf(r1 - r0, 1.0), 0.0, 1.0))
+				var cw := 1.0 - smoothstep(rw, rw + 4.0, across)
+				# Rampe = gleichmäßige Fläche: schneidet in die Wand und füllt Mulden auf
+				cw *= smoothstep(r0 - 3.0, r0, along)
+				h = lerpf(h, ramp, cw)
 	for c: Dictionary in _cuts:
 		var rel := (q - (c["pos"] as Vector2)).rotated(-float(c["yaw"]))
 		var hf: Vector2 = c["half"]

@@ -61,6 +61,12 @@ static func get_default() -> ChangelingConfig:
 @export var reveal_hit: float = 0.8
 @export var reveal_lightning: float = 0.18
 @export var reveal_mirror: float = 0.5
+## Nach einem Schlag (Christian 10.12.): richtet sich auf, bäumt sich zurück, zuckt, weicht zurück, dann Blitz.
+## Dauer (Sekunden) und wie weit er zurückweicht (m).
+@export var recoil_time: float = 1.7
+@export var recoil_back: float = 1.8
+## Bewegung aus der Modelldatei beim Aufbäumen (leer = keine)
+@export var recoil_clip: String = "Spell Simple Shoot"
 
 @export_group("Zupacken und Entführen")
 ## So lange zieht er dich, bevor alles schwarz wird (Sekunden)

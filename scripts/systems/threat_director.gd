@@ -725,8 +725,41 @@ func sleep_blocker() -> String:
 	return ""
 
 
+## Zeltnacht läuft (heute geplant)?
+func camp_night_now() -> bool:
+	return _camp_planned_night >= 0 and _camp_planned_night == current_night()
+
+
+## Hud meldet: der Schlafende ist aufgeschreckt. In der Zeltnacht zählt das mit, und es folgt gleich eine Kette
+## von 1–2 weiteren Vorfällen (Christian 10.12.: seltener wecken, dafür heftiger).
+func note_wake() -> void:
+	if not camp_night_now():
+		return
+	camp_wakes += 1
+	var now := TimeManager.get_total_hours()
+	var extra := CampEvents.plan(_rng.randi_range(config.camp_wake_followups.x, config.camp_wake_followups.y) + 4, current_night(), 99, _rng)
+	var t := now
+	var added := 0
+	for id in extra:
+		if added >= config.camp_wake_followups.y or _camp_used.has(id):
+			continue
+		t += _rng.randf_range(config.camp_followup_gap.x, config.camp_followup_gap.y)
+		_add(t, "camp:" + String(id))
+		_camp_used.append(id)
+		added += 1
+		if added >= config.camp_wake_followups.x and _rng.randf() < 0.5:
+			break
+	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+
+
 ## Für das Schlafsystem (GDD 4.4): erstes störendes Ereignis zwischen jetzt und Aufwachzeit.
 func first_disturbance(from_total: float, to_total: float) -> float:
+	# Zeltnacht: nach camp_wake_max Mal Aufschrecken schläft man durch (Belagerungs-Meute weckt trotzdem)
+	if camp_night_now() and camp_wakes >= config.camp_wake_max:
+		for e in events:
+			if not e["done"] and String(e["type"]) == "siege" and e["at"] > from_total and e["at"] < to_total:
+				return e["at"]
+		return -1.0
 	for e in events:
 		if e["done"]:
 			continue
@@ -987,6 +1020,9 @@ func _seeker_target(player: Node3D) -> Vector3:
 
 ## Zeltnacht: ein bis drei Ereignisse zwischen jetzt und dem Morgen (einmal pro Nacht).
 var _camp_planned_night: int = -1
+## So oft wurde man in dieser Zeltnacht schon geweckt (höchstens camp_wake_max)
+var camp_wakes: int = 0
+var _camp_used: Array = []
 
 
 func plan_camp_night(camp: Node) -> void:
@@ -1004,6 +1040,8 @@ func plan_camp_night(camp: Node) -> void:
 		n = maxi(1, int(round(float(n) * config.camp_rest_factor)))
 	# Vorfälle aus data/threat/camp_events.json; höchstens camp_wake_max wecken den Schlafenden
 	var kinds := CampEvents.plan(n, night, config.camp_wake_max, _rng)
+	camp_wakes = 0
+	_camp_used = kinds.duplicate()
 	var times: Array[float] = []
 	for i in kinds.size():
 		times.append(_rng.randf_range(now + config.camp_first_after, night_end - 0.8))

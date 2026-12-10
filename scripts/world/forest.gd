@@ -325,9 +325,10 @@ func _build_forest_details() -> void:
 			var len := _rng.randf_range(3.0, 7.0)
 			var yaw := _rng.randf() * 180.0
 			var moss_y := _rng.randf_range(-0.5, 0.5)
+			var fallen: Node3D = null
 			if FallenTree.available():
 				# Christian 09.12.: umgestürzter Baum mit Wurzelteller statt glattem Zylinder
-				FallenTree.lying(self, body, p + Vector3(0, -0.05, 0), yaw, r * 1.15, len, bark, BuildKit.tex_mat("moss", 0.6), _rng)
+				fallen = FallenTree.lying(self, body, p + Vector3(0, -0.05, 0), yaw, r * 1.15, len, bark, BuildKit.tex_mat("moss", 0.6), _rng)
 			else:
 				var log := BuildKit.cylinder(self, r, len, p + Vector3(0, r * 0.7, 0), bark, false, Vector3(0, yaw, 90), r * 0.8, 10)
 				var moss := BuildKit.cylinder(log, r * 1.02, len * 0.6, Vector3(0, 0, 0), BuildKit.tex_mat("moss", 0.6), false, Vector3(0, 0, 0), r * 0.85, 10)
@@ -355,6 +356,7 @@ func _build_forest_details() -> void:
 			wood.sound = "chop"
 			wood.anchor = p + Vector3(0, 0, 0)
 			wood.collider_size = Vector3(1.2, r * 2.0 + 0.2, 1.2)
+			FallenTree.place_chop(wood, fallen, r * 1.15)
 			add_child(wood)
 		# Pilze an Stumpf/Stamm
 		for k in _rng.randi_range(2, 6):

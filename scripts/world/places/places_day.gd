@@ -982,8 +982,10 @@ static func _stollen(root: Node3D) -> void:
 		BuildKit.sphere(s, rng.randf_range(0.35, 0.8), Vector3(end_x + rng.randf_range(-0.6, 1.4), rng.randf_range(0.2, 2.2), rng.randf_range(-1.1, 1.1)), rock, Vector3(1.2, 0.8, 1.0), 7)
 	for i in 7:
 		var a := Vector3(end_x + 1.5, rng.randf_range(0.4, 2.4), rng.randf_range(-1.0, 1.0))
-		var b := Vector3(end_x - rng.randf_range(1.0, 3.0), rng.randf_range(0.0, 1.8), rng.randf_range(-1.2, 1.2))
+		var b := Vector3(end_x - rng.randf_range(0.2, 0.9), rng.randf_range(0.0, 1.8), rng.randf_range(-1.2, 1.2))
 		BuildKit.beam_between(s, a, b, rng.randf_range(0.06, 0.13), PlaceKit.mat("alien"))
+	# Christian 10.12.: Wurzeln und Gestein waren nicht fest – jetzt ist der verschüttete Teil wirklich zu
+	BuildKit.collider_box(s, Vector3(LEN - end_x + 1.2, 2.6, 2.9), Vector3(end_x - 1.0 + (LEN - end_x + 1.2) * 0.5, 1.3, 0))
 	BuildKit.box(s, Vector3(0.6, 0.4, 0.6), Vector3(end_x - 2.2, 0.2, 0.7), PlaceKit.mat("wood_h"), true)
 	PlaceKit.note(s, "stollen_wurzeln", Vector3(end_x - 2.2, 0.42, 0.7))
 	var glow := OmniLight3D.new()

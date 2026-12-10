@@ -107,6 +107,37 @@ func _ready() -> void:
 	radio.hide_paper = true
 	add_child(radio)
 	_details(cx, rng)
+	_seal(cx)
+
+
+## Geländehöhe (lokal), um Dinge vor dem Eingang auf den Boden zu stellen
+func _ground(x: float, z: float) -> float:
+	return Terrain.height_at(SITE.x + x, SITE.z + z) - floor_height()
+
+
+## Christian 10.12.: Hinter dem Knoten konnte man unten durchkriechen und war wieder im Wald.
+## Unsichtbare, dicke Hülle um Gang und Kammer: nur der Eingang im Westen bleibt offen.
+func _seal(cx: float) -> void:
+	var top := HEIGHT + 3.0
+	var deep := -3.0
+	var h := top - deep
+	var mid_y := (top + deep) * 0.5
+	var x_end := cx + 4.6
+	# Boden darunter (falls das Gelände tiefer liegt)
+	BuildKit.collider_box(self, Vector3(x_end + 1.0, 2.7, 9.6), Vector3(x_end * 0.5, -1.65, 0))
+	# Gang: Seiten
+	for side: float in [-1.0, 1.0]:
+		BuildKit.collider_box(self, Vector3(LENGTH + 0.5, h, 1.0), Vector3(LENGTH * 0.5 + 0.25, mid_y, side * (WIDTH * 0.5 + 1.1)))
+	# Kammer: Seiten und Rückwand
+	for side: float in [-1.0, 1.0]:
+		BuildKit.collider_box(self, Vector3(7.6, h, 1.0), Vector3(cx + 0.6, mid_y, side * 4.2))
+	BuildKit.collider_box(self, Vector3(1.0, h, 9.6), Vector3(cx + 4.1, mid_y, 0))
+	# Ecken, wo der Gang in die Kammer übergeht
+	for side: float in [-1.0, 1.0]:
+		BuildKit.collider_box(self, Vector3(1.6, h, 2.5), Vector3(LENGTH - 0.25, mid_y, side * 3.35))
+	# Decken
+	BuildKit.collider_box(self, Vector3(LENGTH + 0.5, 1.0, WIDTH + 2.4), Vector3(LENGTH * 0.5 + 0.25, HEIGHT + 1.1, 0))
+	BuildKit.collider_box(self, Vector3(7.6, 1.0, 9.4), Vector3(cx + 0.6, HEIGHT + 2.3, 0))
 
 
 ## Lebendige Orte: Tropfsteinzapfen, Pfützen, Wendts Lager im Gang (Isomatte, Kocher, Dosen, Kerzenstummel),
@@ -150,17 +181,21 @@ func _details(cx: float, rng: RandomNumberGenerator) -> void:
 				Vector3(90, rng.randf() * 360.0, 0), -1.0, 5)
 	BuildKit.sphere(self, 0.05, Vector3(LENGTH + 0.6, 0.06, -0.7), bone, Vector3(1.0, 0.8, 1.4), 7)
 	# vor dem Eingang: Warnschild am Pflock, alte Feuerstelle, Laub
-	var sp := Vector3(-2.6, 0.0, -2.8)
+	# Christian 10.12.: Feuerstelle schwebte – alles vor dem Eingang steht jetzt auf dem echten Gelände
+	var sp := Vector3(-2.6, _ground(-2.6, -2.8), -2.8)
 	BuildKit.box(self, Vector3(0.07, 1.2, 0.07), sp + Vector3(0, 0.6, 0), PlaceKit.mat("wood_old"), true)
 	PlaceDetail.sign(self, "Höhle – Betreten auf\neigene Gefahr!\nSteinschlag · Fledermäuse", sp + Vector3(-0.05, 1.05, 0), Vector2(0.46, 0.28), -90.0,
 			Color(0.9, 0.85, 0.55), Color(0.1, 0.08, 0.05), 22)
-	var fire := Vector3(-3.5, 0.0, 1.8)
+	var fire := Vector3(-3.5, _ground(-3.5, 1.8), 1.8)
 	for k in 9:
 		var a := TAU * k / 9.0
-		BuildKit.sphere(self, 0.12, fire + Vector3(cos(a) * 0.45, 0.05, sin(a) * 0.45), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
+		var sx := fire.x + cos(a) * 0.45
+		var sz := fire.z + sin(a) * 0.45
+		BuildKit.sphere(self, 0.12, Vector3(sx, _ground(sx, sz) + 0.04, sz), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
 	BuildKit.cylinder(self, 0.32, 0.02, fire + Vector3(0, 0.01, 0), PlaceDetail.col(Color(0.06, 0.05, 0.05), 1.0), false, Vector3.ZERO, -1.0, 12)
 	for k in 3:
 		BuildKit.cylinder(self, 0.04, 0.45, fire + Vector3(0, 0.05, 0), PlaceDetail.col(Color(0.1, 0.08, 0.07), 1.0), false, Vector3(90, k * 60.0, 0), 0.03, 6)
-	BuildKit.cylinder(self, 0.18, 1.6, fire + Vector3(0, 0.18, 1.0), PlaceKit.mat("bark"), true, Vector3(0, 0, 90), 0.16, 9)
+	var log_y := minf(_ground(fire.x - 0.7, fire.z + 1.0), _ground(fire.x + 0.7, fire.z + 1.0))
+	BuildKit.cylinder(self, 0.18, 1.6, Vector3(fire.x, log_y + 0.14, fire.z + 1.0), PlaceKit.mat("bark"), true, Vector3(0, 0, 90), 0.16, 9)
 	PlaceDetail.litter(self, Vector3(-3.0, 0.0, 0.0), 3.5, 46, 30, ["leaf", "twig", "stone"], func(x: float, z: float) -> float:
 		return Terrain.height_at(SITE.x + x, SITE.z + z) - position.y + 0.01)

@@ -47,7 +47,7 @@ static func create(parent: Node, hand_side: float, skin_mat: StandardMaterial3D)
 
 func _build() -> void:
 	var crease := BuildKit.color_mat(Color(0.44, 0.31, 0.25), 0.9)
-	var nail := BuildKit.color_mat(Color(0.78, 0.63, 0.56), 0.5)
+	# Fingernägel entfernt (Christian 10.12.: sahen unnatürlich aus)
 	# Handgelenk und Handfläche: hinten schmal, an den Knöcheln breit und flach
 	HandKit.loft(self, PackedVector3Array([Vector3(0, -0.001, 0.03), Vector3(0, -0.001, 0.012), Vector3(0, 0, -0.012),
 			Vector3(0, 0, -0.045), Vector3(side * 0.001, 0.0, -0.075), Vector3(side * 0.001, -0.001, -PALM_LEN - 0.003)]),
@@ -80,7 +80,6 @@ func _build() -> void:
 			else:
 				HandKit.loft(j, PackedVector3Array([Vector3.ZERO, Vector3(0, 0, -l * 0.55), Vector3(0, -rr * 0.08, -l * 0.9), Vector3(0, -rr * 0.15, -l)]),
 						PackedVector2Array([Vector2(rr, rr * 0.93), Vector2(rr * 0.95, rr * 0.85), Vector2(rr * 0.78, rr * 0.62), Vector2(rr * 0.4, rr * 0.3)]), skin, 7)
-				BuildKit.box(j, Vector3(rr * 1.35, 0.0016, l * 0.5), Vector3(0, rr * 0.8, -l * 0.62), nail, false, Vector3(-6, 0, 0))
 			chain.append(j)
 			parent = j
 			at = Vector3(0, 0, -l)
@@ -101,7 +100,6 @@ func _build() -> void:
 		else:
 			HandKit.loft(j, PackedVector3Array([Vector3.ZERO, Vector3(0, 0, -l * 0.55), Vector3(0, -rr * 0.05, -l * 0.9), Vector3(0, -rr * 0.12, -l)]),
 					PackedVector2Array([Vector2(rr, rr * 0.9), Vector2(rr * 0.98, rr * 0.82), Vector2(rr * 0.8, rr * 0.6), Vector2(rr * 0.4, rr * 0.3)]), skin, 7)
-			BuildKit.box(j, Vector3(rr * 1.45, 0.0016, l * 0.5), Vector3(0, rr * 0.78, -l * 0.6), nail, false, Vector3(-6, 0, 0))
 		_t.append(j)
 		tp = j
 		tat = Vector3(0, 0, -l)

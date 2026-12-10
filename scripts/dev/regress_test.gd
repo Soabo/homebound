@@ -419,6 +419,7 @@ func _t_more() -> void:
 	await _t_radio_model_1012()
 	await _t_models_1012()
 	await _t_camp_light_1012()
+	await _t_batch_1012()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -2057,7 +2058,7 @@ func _t_changeling() -> void:
 	var n0: int = drops.entries.size() if drops else 0
 	c.on_melee_hit("axe")
 	_ok("Wechselbalg: Treffer zeigt die wahre Gestalt", not c._mask.visible and c._fleeing)
-	await _wait(1.2)
+	await _wait(2.4)   # Aufbäumen dauert seit 10.12. ~1,7 s
 	_ok("Wechselbalg: danach weg, Gelenkhaut liegt da", not is_instance_valid(c) and drops and drops.entries.size() > n0 and String(drops.entries[-1]["item"]) == "changeling_skin")
 	# Tagsüber geschlagen: gekränkt, kommt in der Nacht sicher
 	TimeManager.hour = 13.0
@@ -4862,4 +4863,67 @@ func _t_camp_light_1012() -> void:
 	_ok("Zelt-Lichtkegel: kein Schatten", not spot.shadow_enabled)
 	_ok("Zelt-Lichtkegel: kein Volumennebel", spot.light_volumetric_fog_energy == 0.0)
 	spot.free()
+	await get_tree().process_frame
+
+
+func _t_batch_1012() -> void:
+	# Christians Liste 10.12. abends
+	_ok("Ast-Knacken leiser (≤ -10 dB)", Stealth.cfg().twig_volume_db <= -10.0)
+	# Fingernägel weg
+	var rig := HandRig.new()
+	_scene().add_child(rig)
+	var nails := 0
+	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh
+		if m is BoxMesh and (m as BoxMesh).size.y < 0.003:
+			nails += 1
+	_ok("Hand: keine Fingernägel mehr", nails == 0)
+	rig.queue_free()
+	# Zeltnacht höchstens 2× wecken, danach Kette
+	_ok("Zeltnacht: höchstens 2× aufschrecken", ThreatDirector.config.camp_wake_max == 2)
+	var old_pl := ThreatDirector._camp_planned_night
+	ThreatDirector._camp_planned_night = ThreatDirector.current_night()
+	ThreatDirector.camp_wakes = 0
+	var before := ThreatDirector.events.size()
+	ThreatDirector.note_wake()
+	_ok("Zeltnacht: nach dem Aufschrecken folgen weitere Vorfälle", ThreatDirector.events.size() > before and ThreatDirector.camp_wakes == 1)
+	ThreatDirector.camp_wakes = 2
+	var now := TimeManager.get_total_hours()
+	_ok("Zeltnacht: nach 2× schläft man durch", ThreatDirector.first_disturbance(now, now + 12.0) < 0.0)
+	ThreatDirector.camp_wakes = 0
+	ThreatDirector._camp_planned_night = old_pl
+	# Wege schlängeln sich
+	var wiggly := 0
+	for t: Dictionary in WorldMap.data()["trails"]:
+		if String(t.get("kind", "path")) == "path" and (t["pts"] as Array).size() > 12:
+			wiggly += 1
+	_ok("Wege schlängeln sich (%d Pfade mit vielen Zwischenpunkten)" % wiggly, wiggly >= 5)
+	# Steinbruch-Rampen: entlang jeder Rampe nirgends steiler als ~45 %
+	var b: Dictionary = {}
+	for x: Dictionary in WorldMap._basins:
+		if x["id"] == "steinbruch":
+			b = x
+	_ok("Steinbruch: Rampen gefunden", not (b["ramps"] as Array).is_empty())
+	var worst := 0.0
+	for rp: Array in b["ramps"]:
+		var prev := NAN
+		for k in int((float(rp[3]) - 10.0) / 1.2):
+			var q: Vector2 = (b["pos"] as Vector2) + (rp[0] as Vector2) * (10.0 + k * 1.2)
+			var h := Terrain.height_at(q.x, q.y)
+			if not is_nan(prev):
+				worst = maxf(worst, absf(h - prev) / 1.2)
+			prev = h
+	_ok("Steinbruch: Rampen begehbar (steilste Stelle %.0f %%)" % (worst * 100.0), worst < 0.5)
+	# Couch-Kissen lehnen nach hinten
+	_ok("Stollen-Tafel: „Lore“ statt „Hunt“", String(Research.data()["notes"]["stollen_tafel"].get("text", "")).find("HUNT") < 0)
+	# Wechselbalg bäumt sich auf
+	var cl := Changeling.spawn(_scene(), "chair", _player().global_position + Vector3(3, 0, 0), {"mode": "yard"})
+	await get_tree().process_frame
+	if cl:
+		cl.on_melee_hit("chop")
+		_ok("Wechselbalg: bäumt sich nach dem Schlag auf", cl.recoiling and cl.get_node("TrueStand").visible)
+		await get_tree().create_timer(2.4).timeout
+		_ok("Wechselbalg: danach weg", not is_instance_valid(cl))
+	# Karte zeigt Blickrichtung
+	_ok("Karte: Pfeil für die Blickrichtung", MapScreen.Arrow.new() != null)
 	await get_tree().process_frame

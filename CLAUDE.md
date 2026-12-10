@@ -1331,3 +1331,24 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   `CampEvents.sky_spot` (Drohnenlicht über dem Zelt, „Licht von oben“ in TentCamp) ohne Schatten und ohne Volumennebel,
   Protokollzeile `[Zelt] Drohnenlicht bei …`. Ursache nicht sicher (hier nicht nachstellbar). Prüfung `RegressTest._t_camp_light_1012`.
 
+## Christians Liste 10.12. abends
+- Ast-Knacken beim Gehen leiser: StealthConfig `twig_volume_db` (-12). Fingernägel an den Händen entfernt (`HandRig`).
+- Wechselbalg nach Schlag: `Changeling._recoil` – Tarnung platzt, wahre Gestalt (`TrueStand`) schnellt hoch, bäumt sich nach hinten,
+  zuckt, weicht in Sätzen zurück (ChangelingConfig `recoil_time`, `recoil_back`, `recoil_clip`), dann Blitz. `recoiling` für Tests.
+- Karte (M): roter Pfeil `MapScreen.Arrow` = Standort + Blickrichtung.
+- Zeltnacht: höchstens `camp_wake_max` (2) Mal aufschrecken, egal wovon (`ThreatDirector.camp_wakes`, `first_disturbance` lässt danach
+  durchschlafen, außer Belagerung). Nach jedem Aufschrecken `note_wake()` (Hud) → 1–2 weitere Vorfälle als Kette
+  (ThreatConfig `camp_wake_followups`, `camp_followup_gap`).
+- Couch: Kissen lehnen an der Rückenlehne, Wolldecke liegt über der Lehne (`Cabin._sofa`).
+- Orange Stecken im Wald = Schutzrohre der ReZort-Kabeltrasse (Story-Faden). Schwebten am Hang → `StoryProps.PIPE_LEN` 1,1 m, unteres Ende
+  steckt am tiefsten Punkt im Boden.
+- Holzhacken an liegenden Stämmen: Hackfeld in der Stammmitte, längs (`FallenTree._chop_meta`, `FallenTree.place_chop`).
+- Höhle am Bach: Feuerstelle/Schild/Stamm auf echtem Gelände (`StreamCave._ground`), unsichtbare Hülle um Gang und Kammer (`_seal`).
+- Stollen im Granitbruch: verschütteter Teil fest (Collider), Wurzeln kürzer; Tafeltext „BIS ZUR LORE“ (Knoten heißt weiter „Hunt“).
+- Granitbruch: Rampen, wo Wege den Rand kreuzen (map.json basins `ramps`, `ramp_slope`; `WorldMap._basin_ramps`: endet, wo das
+  natürliche Gelände erreicht ist; in `shape_height` als gleichmäßige Fläche). Steilste Stelle ~35 %.
+- Wege schlängeln sich: `WorldMap._meander_trails` (map.json trail_kit `meander` path 6 / track 3,5 / asphalt 0 m), Wegpunkte bleiben,
+  gerade im Tal (< 115 m), an Orten, Rastplätzen, Wegweisern.
+- Offen: Spuren im Schnee/am Fenster sehen pixelig aus – Christian liefert Bilder (Stiefel, Pfote/Kralle, Handabdruck).
+- Prüfung `RegressTest._t_batch_1012`.
+

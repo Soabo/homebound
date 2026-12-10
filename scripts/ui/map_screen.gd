@@ -277,13 +277,22 @@ func _place_marks() -> void:
 	home.position = _to_screen(Vector2.ZERO) - Vector2(6, 10)
 	_marks.add_child(home)
 	if _player:
+		# Pfeil = Standort + Blickrichtung (Christian 10.12.)
+		var at := _to_screen(Vector2(_player.global_position.x, _player.global_position.z))
+		var arrow := Arrow.new()
+		arrow.name = "PlayerArrow"
+		var fwd := -_player.camera.global_transform.basis.z if _player.camera else -_player.global_transform.basis.z
+		arrow.heading = Vector2(fwd.x, fwd.z)
+		arrow.position = at - Vector2(10, 10)
+		arrow.size = Vector2(20, 20)
+		_marks.add_child(arrow)
 		var me := Label.new()
-		me.text = "▲ ich"
-		me.add_theme_font_size_override("font_size", 18)
+		me.text = "ich"
+		me.add_theme_font_size_override("font_size", 16)
 		me.add_theme_color_override("font_color", Color(1.0, 0.3, 0.25))
 		me.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		me.add_theme_constant_override("outline_size", 5)
-		me.position = _to_screen(Vector2(_player.global_position.x, _player.global_position.z)) - Vector2(6, 12)
+		me.position = at + Vector2(12, -10)
 		_marks.add_child(me)
 	# beim Zoomen: was außerhalb des Ausschnitts liegt, ausblenden
 	var area := _map_rect().grow(4.0)
@@ -334,3 +343,17 @@ class Ring extends Control:
 		var c := Color(0.95, 0.2, 0.15, 0.95) if main else Color(0.9, 0.55, 0.45, 0.6)
 		draw_arc(Vector2(22, 22), 17.0, 0.2, TAU + 0.5, 40, c, 2.5 if main else 1.6)
 		draw_arc(Vector2(23, 21), 19.0, 1.4, TAU + 0.9, 40, c, 1.4 if main else 1.0)
+
+
+## Pfeil für den Spieler: Spitze zeigt in die Blickrichtung (Kartenebene: x nach rechts, z nach unten = Süden).
+class Arrow extends Control:
+	var heading := Vector2(0, -1)
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var d := heading.normalized() if heading.length() > 0.001 else Vector2(0, -1)
+		var n := Vector2(-d.y, d.x)
+		var pts := PackedVector2Array([c + d * 11.0, c - d * 7.0 + n * 7.0, c - d * 3.0, c - d * 7.0 - n * 7.0])
+		draw_colored_polygon(pts, Color(0, 0, 0, 0.9))
+		var inner := PackedVector2Array([c + d * 8.5, c - d * 5.0 + n * 5.0, c - d * 2.0, c - d * 5.0 - n * 5.0])
+		draw_colored_polygon(inner, Color(1.0, 0.3, 0.25))

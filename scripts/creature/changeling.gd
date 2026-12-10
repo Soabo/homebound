@@ -491,7 +491,59 @@ func on_melee_hit(kind: String) -> void:
 		Bestiary.note("changeling_offended")
 		get_tree().create_timer(2.5).timeout.connect(func() -> void: EventBus.notify(Changeling.text("offended"), 3.5))
 	EventBus.screen_shake.emit(0.25)
-	flee()
+	_recoil()
+
+
+## Getroffen (Christian 10.12.: „aufbäumen, krasse Bewegung, zurückschrecken“): die Tarnung platzt, er schnellt in voller
+## Größe hoch, bäumt sich nach hinten, zuckt, weicht mit langen Sätzen zurück und verschwindet im Blitz.
+func _recoil() -> void:
+	if _fleeing:
+		return
+	_fleeing = true
+	_stop_move()
+	_mask.visible = false
+	_true.visible = false
+	_stand.visible = true
+	recoiling = true
+	SoundBank.play_at(get_parent(), "changeling_unfold", _center(), 2.0, _rng.randf_range(0.85, 0.95))
+	SoundBank.play_at(get_parent(), "changeling_shriek", _center() + Vector3(0, 0.6, 0), 4.0, _rng.randf_range(0.9, 1.05))
+	EventBus.fear_spike.emit(0.6)
+	var ap := _stand.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap and cfg.recoil_clip != "" and ap.has_animation(cfg.recoil_clip):
+		ap.play(cfg.recoil_clip, 0.05, 1.6)
+	# vom Spieler weg (flach)
+	var away := Vector3.BACK
+	if _player:
+		away = global_position - _player.global_position
+		away.y = 0.0
+		away = away.normalized() if away.length() > 0.01 else Vector3.BACK
+	look_at(global_position - away, Vector3.UP)   # Gesicht zum Spieler
+	var t := cfg.recoil_time
+	var start := global_position
+	_stand.scale = Vector3(1.0, 0.45, 1.0)
+	var tw := create_tween()
+	# 1. hochschnellen + nach hinten bäumen
+	tw.tween_property(_stand, "scale", Vector3(1.05, 1.18, 1.05), t * 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_stand, "rotation_degrees:x", -28.0, t * 0.18).set_ease(Tween.EASE_OUT)
+	# 2. zucken (ruckartig hin und her)
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		tw.tween_property(_stand, "rotation_degrees:z", side * _rng.randf_range(8.0, 16.0), t * 0.05)
+		tw.parallel().tween_property(_stand, "rotation_degrees:x", -28.0 + _rng.randf_range(-8.0, 10.0), t * 0.05)
+	# 3. geduckt in langen Sätzen zurück
+	tw.tween_property(_stand, "rotation_degrees", Vector3(18.0, 0, 0), t * 0.12)
+	tw.parallel().tween_property(_stand, "scale", Vector3(1.0, 0.8, 1.0), t * 0.12)
+	tw.tween_method(func(k: float) -> void:
+		var p := start + away * cfg.recoil_back * k
+		p.y = (Terrain.height_at(p.x, p.z) if not _inside else start.y) + absf(sin(k * PI * 2.0)) * 0.25
+		global_position = p, 0.0, 1.0, t * 0.45)
+	tw.tween_callback(func() -> void:
+		Apparition.flash(get_parent(), _center(), true)
+		queue_free())
+
+
+## Läuft gerade das Aufbäumen nach einem Schlag (für Tests)
+var recoiling := false
 
 
 func _drop_skin() -> void:

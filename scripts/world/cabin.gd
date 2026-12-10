@@ -887,11 +887,15 @@ func _sofa(pos: Vector3, rot_y: float) -> void:
 		BuildKit.cylinder(n, 0.12, 0.9, Vector3(x, 0.58, 0.0), fabric, false, Vector3(90, 0, 0), -1.0, 8)
 	for p: Vector2 in [Vector2(-0.95, -0.4), Vector2(0.95, -0.4), Vector2(-0.95, 0.4), Vector2(0.95, 0.4)]:
 		BuildKit.box_mm(n, Vector3(p.x - 0.03, 0, p.y - 0.03), Vector3(p.x + 0.03, 0.1, p.y + 0.03), leg, false)
-	# Kissen
-	BuildKit.box(n, Vector3(0.38, 0.36, 0.12), Vector3(-0.55, 0.62, 0.08), BuildKit.tex_mat("blanket", 0.3), false, Vector3(-15, 10, 0))
-	BuildKit.box(n, Vector3(0.36, 0.34, 0.12), Vector3(0.6, 0.6, 0.08), BuildKit.tex_mat("fabric_red", 0.3), false, Vector3(-15, -12, 5))
-	# Wolldecke über der Lehne
-	BuildKit.box(n, Vector3(0.6, 0.02, 0.5), Vector3(0.1, 0.86, 0.2), Look.photo_mat(BuildKit.tex_mat("blanket", 0.5), "fab_blanket", 0.5), false, Vector3(-70, 0, 0))
+	# Kissen (Christian 10.12.: liegen jetzt richtig): stehen auf dem Sitzpolster (Oberkante 0,46) und lehnen
+	# nach hinten an der Rückenlehne (Vorderseite z 0,18) – positive Drehung um x kippt die Oberkante nach hinten
+	BuildKit.box(n, Vector3(0.38, 0.36, 0.12), Vector3(-0.55, 0.635, 0.085), BuildKit.tex_mat("blanket", 0.3), false, Vector3(14, 8, 0))
+	BuildKit.box(n, Vector3(0.36, 0.34, 0.12), Vector3(0.58, 0.625, 0.085), BuildKit.tex_mat("fabric_red", 0.3), false, Vector3(14, -10, 3))
+	# Wolldecke über der Lehne: liegt oben auf und hängt vorn und hinten ein Stück herunter
+	var plaid := Look.photo_mat(BuildKit.tex_mat("blanket", 0.5), "fab_blanket", 0.5)
+	BuildKit.box_mm(n, Vector3(-0.2, 0.9, 0.16), Vector3(0.42, 0.915, 0.47), plaid, false)
+	BuildKit.box_mm(n, Vector3(-0.2, 0.62, 0.162), Vector3(0.42, 0.915, 0.178), plaid, false)
+	BuildKit.box_mm(n, Vector3(-0.2, 0.7, 0.452), Vector3(0.42, 0.915, 0.468), plaid, false)
 
 
 func _rocking_chair(pos: Vector3, rot_y: float) -> void:

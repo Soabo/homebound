@@ -199,7 +199,7 @@ func _update_concealment() -> void:
 	# Wer schnell durchs Gebüsch läuft, raschelt (Gegner hören das)
 	if not _concealed and now - _rustle_msec > 900 and Vector2(velocity.x, velocity.z).length() > 2.6 and Cover.at(global_position) > 0.0:
 		_rustle_msec = now
-		SoundBank.play_at(get_parent(), "twig_snap", global_position, -6.0, randf_range(0.9, 1.1))
+		SoundBank.play_at(get_parent(), "twig_snap", global_position, Stealth.cfg().twig_volume_db - 2.0, randf_range(0.9, 1.1))
 		make_noise(9.0 * (1.0 - Stealth.mask_at(global_position)))
 
 
@@ -499,7 +499,7 @@ func _footstep(speed: float, crouching: bool = false, slow: bool = false) -> voi
 			r = maxf(r, sc.creak_soft_radius if soft else sc.creak_radius)
 	# Im Wald knackt manchmal ein Ast
 	elif surface == "forest" and noise_gait in ["walk", "run"] and randf() < sc.twig_chance:
-		SoundBank.play_at(get_parent(), "twig_snap", global_position, -4.0, randf_range(0.9, 1.1))   # knackt sofort
+		SoundBank.play_at(get_parent(), "twig_snap", global_position, sc.twig_volume_db, randf_range(0.9, 1.1))   # knackt sofort (Christian 10.12.: leiser)
 		r *= sc.twig_factor
 	if r >= 1.0:
 		make_noise(r)

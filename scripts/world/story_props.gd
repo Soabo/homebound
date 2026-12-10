@@ -9,6 +9,8 @@ extends Node3D
 ## Dazu die Totenbretter der Familie am Abzweig des Gunthersteigs (map.json "totenbretter").
 
 const PIPE_EVERY := 14.0
+## Länge eines Schutzrohrs (m); 40 % stecken im Boden
+const PIPE_LEN := 1.1
 const POST_EVERY := 35.0
 
 static var cable_posts: Array[Vector3] = []
@@ -66,9 +68,15 @@ func _cable(c: Dictionary) -> void:
 				next_pipe = dist + PIPE_EVERY * rng.randf_range(0.8, 1.2)
 				if _ok(q):
 					# Schutzrohr ragt schräg aus dem Boden, in Laufrichtung der Trasse
-					var g := Terrain.height_at(q.x, q.y)
-					var basis := Basis(Vector3.UP, atan2(dir.x, dir.y) + rng.randf_range(-0.3, 0.3)) * Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(30.0, 55.0)))
-					pipes.append(Transform3D(basis, Vector3(q.x, g + 0.12, q.y)))
+					# Christian 10.12.: schwebten am Hang. Jetzt steckt das untere Ende sicher im Boden (am tiefsten Punkt unter
+					# dem Rohr), das obere schaut ~0,4 m heraus.
+					var basis := Basis(Vector3.UP, atan2(dir.x, dir.y) + rng.randf_range(-0.3, 0.3)) * Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(30.0, 50.0)))
+					var axis := basis.y
+					var foot := Vector3(q.x, 0.0, q.y)
+					var top := foot + axis * PIPE_LEN * 0.6
+					var low := minf(Terrain.height_at(foot.x, foot.z), Terrain.height_at(top.x, top.z))
+					foot.y = low - PIPE_LEN * 0.4 * axis.y
+					pipes.append(Transform3D(basis, foot + axis * PIPE_LEN * 0.5))
 			if dist >= next_post:
 				next_post = dist + POST_EVERY
 				var side := Vector2(-dir.y, dir.x) * 0.9
@@ -134,7 +142,7 @@ static func _pipe_mesh() -> Mesh:
 	var m := CylinderMesh.new()
 	m.top_radius = 0.06
 	m.bottom_radius = 0.06
-	m.height = 0.7
+	m.height = PIPE_LEN
 	m.radial_segments = 8
 	m.rings = 1
 	return m

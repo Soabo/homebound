@@ -228,8 +228,11 @@ extends Resource
 @export var signature_wakes_quiet: float = 0.8
 ## Zeltnacht: so viele Ereignisse pro Nacht im Zelt (frühestens so viele Stunden nach dem Hinlegen)
 @export var camp_events: Vector2i = Vector2i(4, 7)
-## So viele Vorfälle einer Zeltnacht wecken höchstens auf (die übrigen erlebt man nur wach im Zelt)
-@export var camp_wake_max: int = 3
+## So oft wird man in einer Zeltnacht höchstens geweckt – egal wovon (Christian 10.12.: höchstens 2, sonst langweilig)
+@export var camp_wake_max: int = 2
+## Nach jedem Aufschrecken folgen gleich so viele weitere Vorfälle (eine Kette statt nur „Schritte“), im Abstand von … Spielstunden
+@export var camp_wake_followups: Vector2i = Vector2i(1, 2)
+@export var camp_followup_gap: Vector2 = Vector2(0.06, 0.2)
 ## Reißverschluss/Zelt schütteln: so schnell steigt der Druck (pro Sekunde), so schnell sinkt er beim Halten von E
 @export var camp_hold_rise: float = 0.16
 @export var camp_hold_fall: float = 0.3

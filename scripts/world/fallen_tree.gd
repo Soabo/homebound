@@ -81,6 +81,7 @@ static func lying(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, 
 	var top := FILE_HEIGHT * s * 0.45 * 0.9
 	# Stamm aus der Schnittfläche heraus, verjüngt sich
 	var lg := BuildKit.cylinder(root, r, len, Vector3(top + len * 0.5, axis_y, 0), log_mat, false, Vector3(0, 0, 90), r * 0.75, 10)
+	_chop_meta(root, pos, yaw, top + len * 0.5, len)
 	var moss := BuildKit.cylinder(lg, r * 1.02, len * 0.55, Vector3(-r * 0.25, rng.randf_range(-0.2, 0.2) * len, 0), moss_mat, false, Vector3.ZERO, r * 0.8, 10)
 	moss.scale = Vector3(1.0, 1.0, 0.6)
 	# abgebrochenes Ende statt glatter Kreisfläche: zwei schräge Splitter
@@ -134,6 +135,7 @@ static func _lying_snag(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: f
 	plate.position = Vector3(0, axis_y, 0)
 	plate.rotation_degrees = Vector3(rng.randf_range(-30.0, 30.0), 0.0, -90.0 + rng.randf_range(-4.0, 2.0))
 	var len := SNAG_HEIGHT * s
+	_chop_meta(root, pos, yaw, len * 0.55, len * 0.8)
 	if body:
 		var b := Basis(Vector3.UP, deg_to_rad(yaw))
 		var cs := CollisionShape3D.new()
@@ -200,6 +202,7 @@ static func deadwood(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: floa
 	var k := r / float(d["r"])
 	var kl := len / float(d["len"])
 	m.scale = Vector3(k, k, kl) if String(d["axis"]) == "z" else Vector3(kl, k, k)
+	_chop_meta(root, pos, yaw, len * 0.5, len)
 	if body:
 		var b := Basis(Vector3.UP, deg_to_rad(yaw))
 		var cs := CollisionShape3D.new()
@@ -211,3 +214,23 @@ static func deadwood(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: floa
 		cs.basis = b * Basis(Vector3.BACK, PI * 0.5)
 		body.add_child(cs)
 	return root
+
+
+## Wo man an einem liegenden Stamm Holz hackt (Christian 10.12.: in der Mitte des Stamms, nicht am Wurzelteller).
+## Meta „chop_at“ = Mitte des Stamms in den Koordinaten von pos, „chop_len“ = Stammlänge, „chop_yaw“ = Richtung.
+static func _chop_meta(root: Node3D, pos: Vector3, yaw: float, along: float, len: float) -> void:
+	root.set_meta("chop_at", pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(along, 0.0, 0.0))
+	root.set_meta("chop_len", len)
+	root.set_meta("chop_yaw", yaw)
+
+
+## Hackstelle an den liegenden Stamm legen: Mitte, längs ausgerichtet (Feld so lang wie der Stamm).
+static func place_chop(wood: ResourceNode, tree: Node3D, r: float) -> void:
+	if tree == null or not tree.has_meta("chop_at"):
+		return
+	var at: Vector3 = tree.get_meta("chop_at")
+	var len := float(tree.get_meta("chop_len"))
+	wood.position = Vector3(at.x, 0.0, at.z)
+	wood.rotation_degrees.y = float(tree.get_meta("chop_yaw"))
+	wood.anchor = Vector3(0.0, at.y - 0.1, 0.0)
+	wood.collider_size = Vector3(maxf(len * 0.9, 1.4), r * 2.0 + 0.5, 1.4)
