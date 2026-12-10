@@ -274,9 +274,11 @@ func _build_radio_corner(y: float) -> void:
 	radio_node.position = Vector3(x0 + 0.25, y + 0.76, wz + 0.2)
 	radio_node.rotation_degrees.y = 90.0
 	add_child(radio_node)
-	var case_mat := BuildKit.color_mat(Color(0.25, 0.17, 0.12), 0.5)
-	BuildKit.box(radio_node, Vector3(0.35, 0.19, 0.23), Vector3(0, 0.095, 0), case_mat, false)
-	BuildKit.box_mm(radio_node, Vector3(-0.185, 0.04, -0.075), Vector3(-0.175, 0.16, 0.025), BuildKit.color_mat(Color(0.6, 0.55, 0.4)), false)
+	# Christians Modell (10.12.): Front der Datei = +z, Vorderseite des Radio-Knotens = lokal -x → -90° drehen
+	var radio_model := VehicleModel.build(radio_node, "radio", false)
+	radio_model.name = "RadioModel"
+	radio_model.rotation_degrees.y = -90.0
+	radio_model.position = Vector3(-0.02, 0, 0)
 	BuildKit.cylinder(radio_node, 0.005, 0.35, Vector3(0.125, 0.34, 0.065), m_iron, false, Vector3(15, 0, -20), -1.0, 4)
 	# Große Tankanzeige für den Generator im Schuppen, über dem Funktisch
 	var gauge := FuelGauge.new()

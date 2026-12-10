@@ -416,6 +416,7 @@ func _t_more() -> void:
 	await _t_seeker_glb_0912()
 	await _t_vehicles_0912()
 	await _t_changeling_manip_0912()
+	await _t_radio_model_1012()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4742,3 +4743,36 @@ func _t_changeling_manip_0912() -> void:
 	mp._lure()
 	_ok("Manipulator: Lock-Haltung beim Ruf", mp._anim.current_animation == mp.cfg.clip_lure)
 	mp.queue_free()
+
+
+func _t_radio_model_1012() -> void:
+	# Christians Funkgerät-Modell (10.12.): ohne mitgebackene Bodenplatte, steht auf dem Funktisch, Front zum Raum
+	var cabin := _scene().find_child("Cabin", true, false) as Node3D
+	var radio := cabin.get_node("Radio") as Radio
+	var model := radio.find_child("RadioModel", true, false) as Node3D
+	_ok("Funkgerät: Modell eingebaut", model != null)
+	if model == null:
+		return
+	var lo := Vector3(INF, INF, INF)
+	var hi := -lo
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).get_aabb()
+		var t := (mi as MeshInstance3D).global_transform
+		for k in 8:
+			var p := t * b.get_endpoint(k)
+			lo = lo.min(p)
+			hi = hi.max(p)
+	var size := hi - lo
+	# Mit der Platte war das Modell fast quadratisch so breit wie tief und lag flach – ohne passt es auf den Tisch
+	var raw := (load("res://assets/models/props/radio.glb") as PackedScene).instantiate() as Node3D
+	var fb := AABB()
+	for mi in raw.find_children("*", "MeshInstance3D", true, false):
+		fb = (mi as MeshInstance3D).get_aabb()
+	raw.free()
+	# Mit der Platte reichte die Datei auf allen Seiten bis ±1 (2 × 2 Einheiten)
+	_ok("Funkgerät: keine Bodenplatte (Datei %.2f tief)" % fb.size.z, fb.size.z < 1.8)
+	_ok("Funkgerät: passt auf den Funktisch (%.2f × %.2f m)" % [size.x, size.z], size.x < 0.7 and size.z < 0.66)
+	_ok("Funkgerät: steht auf der Tischplatte", absf(lo.y - radio.global_position.y) < 0.02)
+	_ok("Funkgerät: nicht in der Wand", lo.z > -1.0 + Cabin.INT_T * 0.5 - 0.005)
+	var front := -radio.global_basis.x
+	_ok("Funkgerät: Front zum Raum", front.z > 0.9)

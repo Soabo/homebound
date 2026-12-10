@@ -45,7 +45,7 @@ func _ready() -> void:
 	add_to_group("persistent")
 	# kleine grüne Leuchte: neue Nachricht
 	_led = BuildKit.emissive_mat(Color(0.3, 1.0, 0.35), 0.0)
-	BuildKit.sphere(self, 0.012, anchor + Vector3(-0.18, 0.17, 0.02), _led, Vector3.ONE, 8)
+	BuildKit.sphere(self, 0.008, anchor + Vector3(-0.158, 0.135, 0.07), _led, Vector3.ONE, 8)
 	_led_light = OmniLight3D.new()
 	_led_light.light_color = Color(0.35, 1.0, 0.4)
 	_led_light.omni_range = 0.7
@@ -53,10 +53,15 @@ func _ready() -> void:
 	# Schatten an: sonst scheint das Grün durch die Wand bis zum Ofen nebenan (Christian 24.11.)
 	_led_light.shadow_enabled = true
 	_led_light.visible = false
-	_led_light.position = anchor + Vector3(-0.22, 0.17, 0.02)
+	_led_light.position = anchor + Vector3(-0.2, 0.135, 0.07)
 	add_child(_led_light)
+	# Leuchten der Anzeige: liegt additiv über dem Display des Modells, aus = unsichtbar
 	_dial = BuildKit.emissive_mat(Color(1.0, 0.7, 0.3), 0.0)
-	BuildKit.box(self, Vector3(0.012, 0.05, 0.1), anchor + Vector3(-0.18, 0.11, -0.03), _dial, false)
+	_dial.albedo_color = Color.BLACK
+	_dial.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_dial.roughness = 1.0
+	_dial.metallic_specular = 0.0
+	BuildKit.box(self, Vector3(0.003, 0.018, 0.055), anchor + Vector3(-0.15, 0.136, -0.018), _dial, false)
 	_player3d = AudioStreamPlayer3D.new()
 	_player3d.stream = SoundBank.get_sound("radio")
 	_player3d.position = anchor + Vector3(0, 0.1, 0)

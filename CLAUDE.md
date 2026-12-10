@@ -1298,3 +1298,11 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Variante 2 (Christian 09.12.): Wer beim Planen der Nacht (morgens, `plan_night`) schon weit weg ist (Mehrtagesmarsch/Zelt), bekommt
   keine Belagerung – sie rutscht auf die nächste Nacht, in der man daheim aufwacht (`last_siege_day` bleibt). Wer daheim aufwacht und
   dann wegläuft, bekommt Warnung + Meute. Endspurt jetzt auch etwa alle 4 Nächte. Prüfung `RegressTest._t_siege_postpone_0912`.
+
+## Funkgerät als echtes Modell (Christian 10.12.2026)
+- Christians Modell `assets/models/props/radio.glb` (mit Hörer und Spiralkabel). Hunyuan hatte eine weiße Bodenplatte mitgebacken →
+  `tools/remove_base_plate.py QUELLE ZIEL Y_CUT` entfernt alle Dreiecke ganz unterhalb Y_CUT (hier -0,228 Datei-Einheiten).
+- Eingebaut über `VehicleModel.build(radio_node, "radio", false)` (vehicles.json `radio`: 0,60 breit, 0,17 hoch, Tiefe auf 0,42 gestaucht),
+  Knoten `Cabin/Radio/RadioModel`, um -90° gedreht (Datei-Front +z → Radio-Vorderseite lokal -x). Grüne Leuchte und Anzeige-Leuchten
+  sitzen auf der Front des Modells; die Anzeige ist additiv (aus = unsichtbar). Prüfung `RegressTest._t_radio_model_1012`.
+
