@@ -250,14 +250,8 @@ func _voice() -> void:
 ## Licht von oben: etwas schwebt über dem Zelt und leuchtet hinein.
 func _light_from_above() -> void:
 	_busy = true
-	var spot := SpotLight3D.new()
-	spot.light_color = Color(0.75, 0.85, 1.0)
-	spot.light_energy = 6.0
-	spot.spot_range = 30.0
-	spot.spot_angle = 18.0
-	spot.shadow_enabled = true
 	# am Zelt aufhängen (frei in der Welt beweglich): wird das Zelt abgebaut, verschwindet auch das Licht
-	spot.top_level = true
+	var spot := CampEvents.sky_spot(Color(0.75, 0.85, 1.0), 6.0, 30.0, 18.0)
 	add_child(spot)
 	var c := global_position + Vector3(0, 14.0, 0)
 	spot.global_position = c + Vector3(-10, 0, 0)

@@ -1325,3 +1325,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   dreht sich in Flugrichtung (`_turn_hull`). Wurzelknoten: `RootChamber._build_knot_model` (Herz zur Fassung, -x), atmet (Größe + Leuchten);
   alter Knoten als `_build_knot_built`. Maße in vehicles.json (axe, drone, root_knot). Prüfung `RegressTest._t_models_1012`.
 
+## Absturz in der Zeltnacht (Christian 10.12.2026)
+- godot.log endete nach dem Vorfall `drone_scan` mit „Couldn't wait for Vulkan fence (VkResult error -4)“ = Grafiktreiber verloren
+  (RTX 5070, erst Standbild, dann zu). Wie am 27.11. (Blitz) kurz nach einem schnell bewegten Zusatzlicht. Vorsorglich:
+  `CampEvents.sky_spot` (Drohnenlicht über dem Zelt, „Licht von oben“ in TentCamp) ohne Schatten und ohne Volumennebel,
+  Protokollzeile `[Zelt] Drohnenlicht bei …`. Ursache nicht sicher (hier nicht nachstellbar). Prüfung `RegressTest._t_camp_light_1012`.
+

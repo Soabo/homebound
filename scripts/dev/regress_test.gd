@@ -418,6 +418,7 @@ func _t_more() -> void:
 	await _t_changeling_manip_0912()
 	await _t_radio_model_1012()
 	await _t_models_1012()
+	await _t_camp_light_1012()
 
 
 ## Mehrtagesmarsch (14.11.): Ansage, Packliste, Warnung beim Losgehen
@@ -4852,4 +4853,13 @@ func _t_models_1012() -> void:
 	# Wurzelknoten
 	var rc := _scene().find_child("RootChamber", true, false)
 	_ok("Wurzelknoten: Christians Modell", rc != null and rc.find_child("NodeCore", true, false) != null and rc.find_child("NodeCore", true, false).get_child_count() > 0 and rc.get("_knot") != null)
+	await get_tree().process_frame
+
+
+func _t_camp_light_1012() -> void:
+	# Absturz 10.12. (Zeltnacht, Drohnenlicht, Grafiktreiber verloren): Lichtkegel von oben ohne Schatten und Volumennebel
+	var spot := CampEvents.sky_spot(Color.WHITE, 8.0, 40.0, 14.0)
+	_ok("Zelt-Lichtkegel: kein Schatten", not spot.shadow_enabled)
+	_ok("Zelt-Lichtkegel: kein Volumennebel", spot.light_volumetric_fog_energy == 0.0)
+	spot.free()
 	await get_tree().process_frame

@@ -405,18 +405,28 @@ func _breath_still() -> void:
 		EventBus.notify("Der Atem wird leiser. Es geht weiter. Ich atme erst wieder, als nichts mehr zu hören ist.", 4.5)
 
 
+## Lichtkegel von oben (Drohne über dem Zelt, „Licht von oben“). Vorsicht (Absturz 10.12. in der Zeltnacht, wie 27.11. beim Blitz:
+## Grafiktreiber verloren, „Vulkan fence error -4“): schnell bewegte Zusatzlichter ohne Schatten und ohne Volumennebel.
+static func sky_spot(color: Color, energy: float, range_m: float, angle: float) -> SpotLight3D:
+	var spot := SpotLight3D.new()
+	spot.light_color = color
+	spot.light_energy = energy
+	spot.spot_range = range_m
+	spot.spot_angle = angle
+	spot.shadow_enabled = false
+	spot.light_volumetric_fog_energy = 0.0
+	spot.top_level = true
+	return spot
+
+
 ## Die Drohne sucht mit dem Scheinwerfer. Brennt Licht im Zelt, merkt sie es sich – später kommt der Sucher.
 func _drone_scan() -> void:
 	challenge = {"kind": "drone_scan"}
 	_prompt("Ein Summen über den Bäumen, ein Lichtkegel tastet sich heran.   [F] Licht aus!")
-	var spot := SpotLight3D.new()
-	spot.light_color = Color(0.85, 0.95, 1.0)
-	spot.light_energy = 8.0
-	spot.spot_range = 40.0
-	spot.spot_angle = 14.0
-	spot.top_level = true
+	var spot := sky_spot(Color(0.85, 0.95, 1.0), 8.0, 40.0, 14.0)
 	add_child(spot)
 	var c := camp.global_position + Vector3(0, 18.0, 0)
+	print("[Zelt] Drohnenlicht bei %s" % str(c.snapped(Vector3.ONE * 0.1)))
 	SoundBank.play_at(_scene(), "signal", c, -8.0, 1.4)
 	var seen := false
 	var tw := create_tween()
