@@ -730,32 +730,71 @@ func camp_night_now() -> bool:
 	return _camp_planned_night >= 0 and _camp_planned_night == current_night()
 
 
-## Hud meldet: der Schlafende ist aufgeschreckt. In der Zeltnacht zählt das mit, und es folgt gleich eine Kette
-## von 1–2 weiteren Vorfällen (Christian 10.12.: seltener wecken, dafür heftiger).
+## Hud meldet: der Schlafende ist aufgeschreckt. Jede Nacht (Zelt UND Haus) zählt das mit, und es folgt gleich eine
+## Kette von 1–2 weiteren Vorfällen (Christian 10.12.: seltener wecken, dafür heftiger – „auch im Haus“).
 func note_wake() -> void:
-	if not camp_night_now():
-		return
-	camp_wakes += 1
+	_sync_wake_night()
+	night_wakes += 1
 	var now := TimeManager.get_total_hours()
-	var extra := CampEvents.plan(_rng.randi_range(config.camp_wake_followups.x, config.camp_wake_followups.y) + 4, current_night(), 99, _rng)
-	var t := now
-	var added := 0
-	for id in extra:
-		if added >= config.camp_wake_followups.y or _camp_used.has(id):
-			continue
-		t += _rng.randf_range(config.camp_followup_gap.x, config.camp_followup_gap.y)
-		_add(t, "camp:" + String(id))
-		_camp_used.append(id)
-		added += 1
-		if added >= config.camp_wake_followups.x and _rng.randf() < 0.5:
-			break
+	if camp_night_now():
+		camp_wakes += 1
+		var extra := CampEvents.plan(_rng.randi_range(config.camp_wake_followups.x, config.camp_wake_followups.y) + 4, current_night(), 99, _rng)
+		var t := now
+		var added := 0
+		for id in extra:
+			if added >= config.camp_wake_followups.y or _camp_used.has(id):
+				continue
+			t += _rng.randf_range(config.camp_followup_gap.x, config.camp_followup_gap.y)
+			_add(t, "camp:" + String(id))
+			_camp_used.append(id)
+			added += 1
+			if added >= config.camp_wake_followups.x and _rng.randf() < 0.5:
+				break
+	elif not far_from_home() and SiegeNight.current == null:
+		# Im Haus: gleich danach geht es weiter (Klopfen, Kratzen, Rütteln …), keine Art doppelt
+		var pool: Array = []
+		for k in config.wake_followup_kinds:
+			if not _planned_types_tonight().has(String(k)):
+				pool.append(String(k))
+		if pool.is_empty():
+			pool = config.wake_followup_kinds.duplicate()
+		var n := _rng.randi_range(config.wake_followups.x, config.wake_followups.y)
+		var t := now
+		for i in mini(n, pool.size()):
+			var k := String(pool.pop_at(_rng.randi() % pool.size()))
+			t += _rng.randf_range(config.wake_followup_gap.x, config.wake_followup_gap.y)
+			_add(t, k)
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+
+
+## Arten, die in dieser Nacht noch anstehen oder schon kamen
+func _planned_types_tonight() -> Array:
+	var out: Array = []
+	var start := float(current_night()) * 24.0 + TimeManager.config.night_start_hour
+	for e in events:
+		if e["at"] >= start:
+			out.append(String(e["type"]))
+	return out
+
+
+## Zähler der Weckungen gilt je Nacht
+func _sync_wake_night() -> void:
+	var night := current_night()
+	if _wake_night != night:
+		_wake_night = night
+		night_wakes = 0
+
+
+## Höchstens so oft wird man heute Nacht aus dem Schlaf gerissen
+func wake_cap() -> int:
+	return config.camp_wake_max if camp_night_now() else config.night_wake_max
 
 
 ## Für das Schlafsystem (GDD 4.4): erstes störendes Ereignis zwischen jetzt und Aufwachzeit.
 func first_disturbance(from_total: float, to_total: float) -> float:
-	# Zeltnacht: nach camp_wake_max Mal Aufschrecken schläft man durch (Belagerungs-Meute weckt trotzdem)
-	if camp_night_now() and camp_wakes >= config.camp_wake_max:
+	# Nach wake_cap() Mal Aufschrecken schläft man durch – im Zelt wie im Haus (Belagerung/Meute weckt trotzdem)
+	_sync_wake_night()
+	if night_wakes >= wake_cap():
 		for e in events:
 			if not e["done"] and String(e["type"]) == "siege" and e["at"] > from_total and e["at"] < to_total:
 				return e["at"]
@@ -1022,6 +1061,9 @@ func _seeker_target(player: Node3D) -> Vector3:
 var _camp_planned_night: int = -1
 ## So oft wurde man in dieser Zeltnacht schon geweckt (höchstens camp_wake_max)
 var camp_wakes: int = 0
+## So oft wurde man in dieser Nacht (Haus oder Zelt) schon geweckt
+var night_wakes: int = 0
+var _wake_night: int = -1
 var _camp_used: Array = []
 
 
@@ -1041,6 +1083,8 @@ func plan_camp_night(camp: Node) -> void:
 	# Vorfälle aus data/threat/camp_events.json; höchstens camp_wake_max wecken den Schlafenden
 	var kinds := CampEvents.plan(n, night, config.camp_wake_max, _rng)
 	camp_wakes = 0
+	_sync_wake_night()
+	night_wakes = 0
 	_camp_used = kinds.duplicate()
 	var times: Array[float] = []
 	for i in kinds.size():

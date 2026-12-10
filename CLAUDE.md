@@ -1339,6 +1339,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Zeltnacht: höchstens `camp_wake_max` (2) Mal aufschrecken, egal wovon (`ThreatDirector.camp_wakes`, `first_disturbance` lässt danach
   durchschlafen, außer Belagerung). Nach jedem Aufschrecken `note_wake()` (Hud) → 1–2 weitere Vorfälle als Kette
   (ThreatConfig `camp_wake_followups`, `camp_followup_gap`).
+- Gilt auch im Haus (Christian 10.12. abends): `ThreatDirector.night_wakes` (je Nacht, `_sync_wake_night`), `wake_cap()` = Zelt
+  `camp_wake_max` bzw. Haus ThreatConfig `night_wake_max` (2). Nach dem Aufschrecken im Haus 1–2 Folge-Vorfälle aus
+  `wake_followup_kinds` (`wake_followups`, `wake_followup_gap`), keine Art doppelt in der Nacht. Belagerung weckt immer.
 - Couch: Kissen lehnen an der Rückenlehne, Wolldecke liegt über der Lehne (`Cabin._sofa`).
 - Orange Stecken im Wald = Schutzrohre der ReZort-Kabeltrasse (Story-Faden). Schwebten am Hang → `StoryProps.PIPE_LEN` 1,1 m, unteres Ende
   steckt am tiefsten Punkt im Boden.

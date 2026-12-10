@@ -232,6 +232,14 @@ extends Resource
 @export var camp_wake_max: int = 2
 ## Nach jedem Aufschrecken folgen gleich so viele weitere Vorfälle (eine Kette statt nur „Schritte“), im Abstand von … Spielstunden
 @export var camp_wake_followups: Vector2i = Vector2i(1, 2)
+## Haus: höchstens so oft pro Nacht aus dem Schlaf gerissen (Christian 10.12.: wie im Zelt)
+@export var night_wake_max: int = 2
+## Haus: nach dem Aufschrecken folgen so viele weitere Vorfälle (Kette)
+@export var wake_followups: Vector2i = Vector2i(1, 2)
+## Abstand der Folge-Vorfälle in Spielstunden
+@export var wake_followup_gap: Vector2 = Vector2(0.06, 0.2)
+## Welche Vorfälle im Haus nachkommen können
+@export var wake_followup_kinds: Array[String] = ["knock_door", "scratch", "rattle", "breath_wall", "roof", "steps", "omen:knock_walk", "omen:gap_hand", "omen:tap_run"]
 @export var camp_followup_gap: Vector2 = Vector2(0.06, 0.2)
 ## Reißverschluss/Zelt schütteln: so schnell steigt der Druck (pro Sekunde), so schnell sinkt er beim Halten von E
 @export var camp_hold_rise: float = 0.16

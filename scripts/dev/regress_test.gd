@@ -4606,6 +4606,10 @@ func _t_bestiary_camera_0812() -> void:
 	var saved := PhotoCamera.get_state()
 	PhotoCamera.set_state({"charge": 3, "photos": []})
 	var cam := p.camera
+	# freie Stelle im Garten (sonst hängt es davon ab, wo frühere Prüfungen den Spieler stehen ließen)
+	var old_pos := p.global_position
+	p.global_position = Vector3(-12.0, Terrain.height_at(-12.0, 12.0) + 0.1, 12.0)
+	p.rotation.y = 0.0
 	var dummy := Node3D.new()
 	dummy.add_to_group("drone")
 	_scene().add_child(dummy)
@@ -4615,6 +4619,7 @@ func _t_bestiary_camera_0812() -> void:
 	_ok("Kamera: Drohne auf dem Foto erkannt", subj.has("drone"), str(subj))
 	_ok("Kamera: Merker photo_drone", Tasks.flags.has("photo_drone"))
 	_ok("Kamera: Batterie zählt runter", PhotoCamera.shots_left() == 2, str(PhotoCamera.shots_left()))
+	p.global_position = old_pos
 	for i in 6:
 		await get_tree().process_frame
 	PhotoCamera.charge = 0
@@ -4887,11 +4892,24 @@ func _t_batch_1012() -> void:
 	var before := ThreatDirector.events.size()
 	ThreatDirector.note_wake()
 	_ok("Zeltnacht: nach dem Aufschrecken folgen weitere Vorfälle", ThreatDirector.events.size() > before and ThreatDirector.camp_wakes == 1)
-	ThreatDirector.camp_wakes = 2
+	ThreatDirector.night_wakes = 2
 	var now := TimeManager.get_total_hours()
 	_ok("Zeltnacht: nach 2× schläft man durch", ThreatDirector.first_disturbance(now, now + 12.0) < 0.0)
 	ThreatDirector.camp_wakes = 0
+	ThreatDirector.night_wakes = 0
 	ThreatDirector._camp_planned_night = old_pl
+	# Haus: gleiche Regel (Christian 10.12. abends)
+	_ok("Haus: höchstens 2× aufschrecken", ThreatDirector.wake_cap() == 2 and not ThreatDirector.camp_night_now())
+	var before_h := ThreatDirector.events.size()
+	ThreatDirector.note_wake()
+	var added_h := ThreatDirector.events.size() - before_h
+	_ok("Haus: nach dem Aufschrecken folgen 1–2 Vorfälle (%d)" % added_h, added_h >= 1 and added_h <= 2 and ThreatDirector.night_wakes == 1)
+	ThreatDirector._add(now + 0.5, "knock_door")
+	ThreatDirector.night_wakes = 1
+	_ok("Haus: zweites Aufschrecken noch möglich", ThreatDirector.first_disturbance(now, now + 12.0) > 0.0)
+	ThreatDirector.night_wakes = 2
+	_ok("Haus: nach 2× schläft man durch", ThreatDirector.first_disturbance(now, now + 12.0) < 0.0)
+	ThreatDirector.night_wakes = 0
 	# Wege schlängeln sich
 	var wiggly := 0
 	for t: Dictionary in WorldMap.data()["trails"]:
