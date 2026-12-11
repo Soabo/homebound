@@ -128,12 +128,16 @@ func _update_tier() -> void:
 		var wire2 := BuildKit.color_mat(Color(0.1, 0.1, 0.1), 0.6)
 		var a := anchor
 		# Messgerät mit Zeiger, Klemmschale für Funde, Kabel zum Radio
-		BuildKit.box(_tier1, Vector3(0.16, 0.12, 0.1), a + Vector3(-0.33, 0.06, -0.02), case_mat, false)
-		BuildKit.box(_tier1, Vector3(0.12, 0.07, 0.005), a + Vector3(-0.33, 0.075, 0.032), BuildKit.color_mat(Color(0.9, 0.88, 0.75)), false)
-		_meter_needle = Node3D.new()
-		_meter_needle.position = a + Vector3(-0.33, 0.045, 0.036)
+		# Messgerät = Christians Modell (11.12., Teil des „Analysegeräts“), Bedienfeld nach vorn
+		var dev := Node3D.new()
+		dev.name = "AnalyzerBox"
+		dev.position = a + Vector3(-0.36, 0.0, -0.03)
+		dev.rotation_degrees.y = -90.0   # Bedienfeld zum Raum wie das Funkgerät
+		dev.scale = Vector3.ONE * (0.2 / VehicleModel.size("analyzer_box").x)
+		_tier1.add_child(dev)
+		VehicleModel.build(dev, "analyzer_box", false)
+		_meter_needle = Node3D.new()   # (der Zeiger steckt jetzt im Modell; Knoten bleibt für die Bewegung)
 		_tier1.add_child(_meter_needle)
-		BuildKit.box(_meter_needle, Vector3(0.003, 0.05, 0.002), Vector3(0, 0.025, 0), wire2, false)
 		BuildKit.cylinder(_tier1, 0.07, 0.015, a + Vector3(-0.33, 0.008, 0.12), case_mat, false, Vector3.ZERO, 0.06, 12)
 		for k in 3:
 			BuildKit.box(_tier1, Vector3(0.006, 0.006, 0.25), a + Vector3(-0.2 + k * 0.012, 0.01, 0.05 + k * 0.02), wire if k == 0 else wire2, false, Vector3(0, 30 + k * 10, 0))

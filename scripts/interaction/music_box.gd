@@ -12,18 +12,15 @@ var _wind := 1.0
 
 func _ready() -> void:
 	add_to_group("music_box")
-	var wood := BuildKit.tex_mat("planks_h", 0.4, Color(0.95, 0.75, 0.6))
-	var brass := BuildKit.color_mat(Color(0.75, 0.6, 0.3), 0.35, 0.8)
-	BuildKit.box(self, Vector3(0.16, 0.08, 0.11), Vector3(0, 0.04, 0), wood, false)
-	BuildKit.box(self, Vector3(0.165, 0.015, 0.115), Vector3(0, 0.085, 0), BuildKit.tex_mat("planks_h", 0.4, Color(0.8, 0.55, 0.45)), false)
-	# kleine Tänzerin / Stern obendrauf
-	BuildKit.cylinder(self, 0.006, 0.04, Vector3(0, 0.11, 0), brass, false, Vector3.ZERO, -1.0, 5)
-	BuildKit.sphere(self, 0.018, Vector3(0, 0.14, 0), BuildKit.color_mat(Color(0.95, 0.85, 0.3), 0.3, 0.5), Vector3(1.0, 1.0, 0.4), 6)
-	_crank = Node3D.new()
+	# Christians Spieluhr-Modell (11.12.): Deckel offen, Tänzerin, Aufziehschlüssel an der rechten Seite (+x)
+	var m := Node3D.new()
+	m.name = "Model"
+	m.scale = Vector3.ONE * (0.17 / VehicleModel.size("music_box").x)
+	add_child(m)
+	VehicleModel.build(m, "music_box", false)
+	_crank = Node3D.new()   # dreht sich beim Aufziehen (der Schlüssel steckt im Modell)
 	_crank.position = Vector3(0.085, 0.04, 0)
 	add_child(_crank)
-	BuildKit.cylinder(_crank, 0.004, 0.03, Vector3(0.015, 0, 0), brass, false, Vector3(0, 0, 90), -1.0, 5)
-	BuildKit.box(_crank, Vector3(0.006, 0.035, 0.008), Vector3(0.03, 0.015, 0), brass, false)
 	var body := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()

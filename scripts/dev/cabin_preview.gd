@@ -1,7 +1,7 @@
 extends Node3D
 ## Schnelle Ansicht der Hütte ohne Welt (Sekunden statt Minuten, wenig Speicher):
 ## xvfb-run -a godot --path . --rendering-driver vulkan --resolution 1280x720 res://scenes/dev/cabin_preview.tscn --
-##   --out=BILD.png --cam=x,y,z --look=x,y,z [--fov=70] [--open=MovingBox]
+##   --out=BILD.png --cam=x,y,z --look=x,y,z [--fov=70] [--open=MovingBox] [--tier=2]
 
 
 func _ready() -> void:
@@ -16,6 +16,7 @@ func _ready() -> void:
 		if a.begins_with("--look="): look = _v(a.get_slice("=", 1))
 		if a.begins_with("--fov="): fov = float(a.get_slice("=", 1))
 		if a.begins_with("--open="): open = a.get_slice("=", 1)
+		if a.begins_with("--tier="): Research.set_tier(int(a.get_slice("=", 1)))   # Analysegerät Stufe 1/2 zeigen
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR

@@ -49,19 +49,11 @@ static func build_analyzer_model(parent: Node3D, pos: Vector3, scale: float = 1.
 	root.position = pos
 	root.scale = Vector3.ONE * scale
 	parent.add_child(root)
-	BuildKit.sphere(root, 0.18, Vector3(0, 0.09, 0), hull_material(), Vector3(1.0, 0.45, 0.72), 14)
-	var panel := StandardMaterial3D.new()
-	panel.albedo_texture = TextureFactory.get_texture("glyphs")
-	panel.emission_enabled = true
-	panel.emission_texture = TextureFactory.get_texture("glyphs")
-	panel.emission = Color(0.6, 1.0, 1.0)
-	panel.emission_energy_multiplier = 1.6
-	panel.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	BuildKit.box(root, Vector3(0.16, 0.004, 0.1), Vector3(0, 0.168, 0.0), panel, false, Vector3(0, 0, 0))
-	BuildKit.lathe(root, PackedVector2Array([Vector2(0.19, 0.08), Vector2(0.2, 0.09), Vector2(0.19, 0.1)]), Vector3.ZERO, glow_material(), 20)
-	for k in 3:
-		var a := TAU * k / 3.0
-		BuildKit.box(root, Vector3(0.025, 0.08, 0.025), Vector3(cos(a) * 0.13, 0.03, sin(a) * 0.09), hull_material(), false, Vector3(sin(a) * 25.0, 0, -cos(a) * 25.0))
+	# Christians Modell (11.12., fremder Teil des „Analysegeräts“): Untertasse auf drei Füßen, ~0,36 m breit
+	var m := Node3D.new()
+	m.scale = Vector3.ONE * (0.36 / VehicleModel.size("analyzer_alien").x)
+	root.add_child(m)
+	VehicleModel.build(m, "analyzer_alien", false)
 	return root
 
 

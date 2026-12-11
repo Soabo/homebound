@@ -276,6 +276,17 @@ static func _mess_inside(c: Node3D) -> void:
 	var wb := PlaceDetail.sign(c, "K4-NORD → MP4\nKopplung W-Serie ??\nDrift 17.09.: ↑↑\nW-17 → AUSSCHUSS?\n\n(nicht wegwischen!)", Vector3(-2.93, 1.55, -0.09), Vector2(0.8, 0.62), 90.0,
 			Color(0.95, 0.96, 0.95), Color(0.1, 0.2, 0.55), 30)
 	wb.name = "Whiteboard"
+	# Christians Whiteboard-Modell (11.12.): saubere Rückseite zum Raum, die Schrift bleibt darauf
+	for ch in wb.get_children():
+		if ch is MeshInstance3D:
+			ch.queue_free()
+	var wbm := Node3D.new()
+	wbm.rotation_degrees.y = 180.0
+	var wsc := 0.92 / VehicleModel.size("whiteboard").x
+	wbm.scale = Vector3.ONE * wsc
+	wbm.position = Vector3(0, -VehicleModel.size("whiteboard").y * wsc * 0.56, -0.002)
+	wb.add_child(wbm)
+	VehicleModel.build(wbm, "whiteboard", false)
 	PlaceDetail.sign(c, "NOVEMBER\n\nMo Di Mi Do Fr Sa So\n2 3 4 5 6 7 8\n9 10 11 12 13 14 15\n16 ✕ 18 19 20 21 22", Vector3(2.93, 1.55, 0.3), Vector2(0.4, 0.5), -90.0,
 			Color(0.95, 0.94, 0.9), Color(0.15, 0.15, 0.15), 22)
 	var red := PlaceDetail.col(Color(0.75, 0.08, 0.06), 0.4, 0.2)

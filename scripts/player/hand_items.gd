@@ -343,6 +343,14 @@ static func can_body(parent: Node, pos: Vector3, radius: float = 0.0375, height:
 	var c := Node3D.new()
 	c.position = pos
 	parent.add_child(c)
+	if top == "empty":
+		# Leere Blechdose = Christians Modell (11.12., aus „Blechdosen“ herausgeschnitten)
+		var holder := Node3D.new()
+		c.add_child(holder)
+		var sz := VehicleModel.size("can_standing")
+		holder.scale = Vector3(radius * 2.06 / sz.x, height / sz.y, radius * 2.06 / sz.z)
+		VehicleModel.build(holder, "can_standing", false)
+		return c
 	var tin := BuildKit.tex_mat("metal", 0.2, Color(1.3, 1.3, 1.28), 0.4)
 	var r := radius
 	var h := height
@@ -662,43 +670,43 @@ static func _dictaphone(n: Node3D) -> void:
 ## Kompakte silberne Kamera: Objektiv vorn (-z), Blitzfenster oben links, Display hinten (+z, zum Spieler).
 ## Gehalten an der rechten Seite (Ursprung = Griff), Meta parts: screen (Display-Material), flash (Blitzfenster).
 static func _digicam(n: Node3D) -> void:
-	var silver := BuildKit.color_mat(Color(0.7, 0.71, 0.74), 0.3, 0.7)
 	var dark := BuildKit.color_mat(Color(0.1, 0.1, 0.11), 0.5, 0.2)
-	var glass := BuildKit.color_mat(Color(0.02, 0.03, 0.05), 0.05, 0.4)
 	var w := 0.096
-	var h := 0.06
-	var t := 0.026
 	var cx := -w * 0.5 + 0.012      # Mitte der Kamera liegt links vom Griff
-	BuildKit.box(n, Vector3(w, h, t), Vector3(cx, 0, 0), silver, false)
-	# Griffwulst rechts vorn
-	BuildKit.box(n, Vector3(0.016, h * 0.92, 0.008), Vector3(cx + w * 0.5 - 0.009, 0, -t * 0.5 - 0.003), dark, false)
-	# Objektiv: Ring, Tubus, Glas
-	var lx := cx - 0.008
-	BuildKit.cylinder(n, 0.019, 0.006, Vector3(lx, -0.002, -t * 0.5 - 0.003), silver, false, Vector3(90, 0, 0), -1.0, 18)
-	BuildKit.cylinder(n, 0.015, 0.012, Vector3(lx, -0.002, -t * 0.5 - 0.01), dark, false, Vector3(90, 0, 0), -1.0, 18)
-	BuildKit.cylinder(n, 0.011, 0.002, Vector3(lx, -0.002, -t * 0.5 - 0.0165), glass, false, Vector3(90, 0, 0), -1.0, 16)
-	# Blitzfenster und Sucher
+	# Christians Modell (11.12.): Objektiv nach vorn (-z); hinten fehlte der Monitor – der kommt unten dazu
+	var body := Node3D.new()
+	body.rotation_degrees.y = 180.0
+	n.add_child(body)
+	var sz := VehicleModel.size("digicam")
+	var s := w / sz.x
+	body.scale = Vector3.ONE * s
+	VehicleModel.build(body, "digicam", false)
+	var h := sz.y * s
+	# Gehäuse (ohne Objektiv) mittig auf z = 0 legen: body = [Rückseite, Vorderseite] in Datei-Einheiten
+	var cfg := VehicleModel.cfg("digicam")
+	var bz: Array = cfg.get("body", [-0.505, 0.0])
+	var file_mid := (float(bz[0]) + float(bz[1])) * 0.5
+	var box_mid := float(cfg.get("box_mid_z", -0.013))
+	body.position = Vector3(cx, -h * 0.5, (file_mid - box_mid) * s)
+	var back := (float(bz[1]) - float(bz[0])) * 0.5 * s   # halbe Gehäusetiefe
+	# Blitzfenster vorn oben (leuchtet beim Auslösen)
 	var flash := BuildKit.emissive_mat(Color(0.95, 0.97, 1.0), 0.0)
 	flash.albedo_color = Color(0.85, 0.86, 0.88)
-	BuildKit.box(n, Vector3(0.022, 0.009, 0.002), Vector3(cx - w * 0.5 + 0.017, h * 0.5 - 0.009, -t * 0.5 - 0.001), flash, false)
-	BuildKit.box(n, Vector3(0.008, 0.006, 0.002), Vector3(cx + 0.02, h * 0.5 - 0.009, -t * 0.5 - 0.001), glass, false)
-	# Auslöser und Ein-Knopf oben
-	BuildKit.cylinder(n, 0.005, 0.004, Vector3(cx + w * 0.5 - 0.016, h * 0.5 + 0.002, 0), silver, false, Vector3.ZERO, -1.0, 10)
-	BuildKit.box(n, Vector3(0.008, 0.002, 0.004), Vector3(cx + w * 0.5 - 0.034, h * 0.5 + 0.001, 0), dark, false)
-	# Display hinten und Tasten daneben
+	BuildKit.box(n, Vector3(0.018, 0.007, 0.002), Vector3(cx - 0.02, h * 0.5 - 0.011, -back - 0.0008), flash, false)
+	# Display hinten (Rahmen, Bildfläche) und Tasten daneben
 	var screen := StandardMaterial3D.new()
 	screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	screen.albedo_color = Color(0.12, 0.16, 0.22)
-	BuildKit.box(n, Vector3(0.052, 0.04, 0.002), Vector3(cx - 0.014, 0.0, t * 0.5 + 0.001), dark, false)
+	BuildKit.box(n, Vector3(0.058, 0.044, 0.002), Vector3(cx - 0.012, 0.001, back + 0.001), dark, false)
 	var q := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.048, 0.036)
+	qm.size = Vector2(0.052, 0.039)
 	q.mesh = qm
 	q.material_override = screen
-	q.position = Vector3(cx - 0.014, 0.0, t * 0.5 + 0.0024)
+	q.position = Vector3(cx - 0.012, 0.001, back + 0.0024)
 	n.add_child(q)
 	for k in 4:
-		BuildKit.cylinder(n, 0.0028, 0.002, Vector3(cx + 0.026, 0.014 - k * 0.009, t * 0.5 + 0.001), dark, false, Vector3(90, 0, 0), -1.0, 8)
+		BuildKit.cylinder(n, 0.0028, 0.002, Vector3(cx + 0.029, 0.014 - k * 0.009, back + 0.001), dark, false, Vector3(90, 0, 0), -1.0, 8)
 	# Handschlaufe
 	HandKit.tube(n, HandKit.arc(Vector3(cx + w * 0.5 + 0.004, -h * 0.5 - 0.012, 0), 0.01, 0, 360, 8, Vector3.RIGHT, Vector3.UP, 0.02), 0.0012, dark, 4, Vector3(0, 0, 1))
 	# Bildzähler „3/14“ unten links im Display (nur beim Ansehen der Fotos sichtbar)
@@ -709,7 +717,7 @@ static func _digicam(n: Node3D) -> void:
 	count.pixel_size = 0.00016
 	count.modulate = Color(1.0, 1.0, 0.92)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	count.position = Vector3(cx - 0.036, -0.013, t * 0.5 + 0.0032)
+	count.position = Vector3(cx - 0.036, -0.015, back + 0.0032)
 	count.visible = false
 	n.add_child(count)
 	n.set_meta("parts", {"screen": screen, "flash": flash, "count": count})

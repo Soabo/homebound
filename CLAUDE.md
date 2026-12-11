@@ -1374,3 +1374,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   aus `screen`), `antler` (Hochsitz-Trophäe, Feuerstelle am Hochstand-Friedhof, Fund infected_antler), `log_pile` (Polter an
   Fahrwegen, 8000 Dreiecke), `firewood` (`PropMeshes.firewood`: Holzlager, Holzkorb, Holz-Funde „logs“, 2000 Dreiecke),
   `woodstack` (zwei Stapel am Schuppen), `alien_plant` (Talverwandlung, Hochbeet-Fremdpflanze, Gewächshäuser, 8000 Dreiecke).
+- 11.12. abends, weitere Modelle: `tools/split_static.py QUELLE ZIEL "x<0.15"|"comp:N"|list` schneidet Teile aus einem GLB.
+  Analysegerät → `analyzer_box` (Stufe 1, Radio._update_tier, zum Raum gedreht) + `analyzer_alien` (Stufe 2 und Fund an der
+  Absturzstelle, `CrashSite.build_analyzer_model`); Blechdosen → `can_standing` (leere Dosen: `HandItems.can_body(…, "empty")`, 1500 Dreiecke);
+  Digitalkamera `digicam` (`HandItems._digicam`: Modell um 180° gedreht, Gehäuse mittig über vehicles.json `body`, Monitor + Tasten hinten
+  angebaut, Blitzfenster vorn); Spieluhr `music_box` (MusicBox, `_crank` bleibt als leerer Knoten); Teddy `teddy` (InsideChanges, 0,3 m);
+  Whiteboard `whiteboard` (Messstelle: saubere Rückseite zum Raum, Schrift bleibt als Label). cabin_preview `--tier=2` zeigt das Analysegerät.

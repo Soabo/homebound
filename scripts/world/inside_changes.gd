@@ -67,13 +67,12 @@ func persist_key() -> String:
 func _build(p: Prop, id: String) -> void:
 	match id:
 		"teddy":
-			var fur := BuildKit.tex_mat("fabric", 0.4, Color(1.1, 0.8, 0.55))
-			BuildKit.sphere(p, 0.1, Vector3(0, 0.1, 0), fur, Vector3(1.0, 1.1, 0.9), 8)
-			BuildKit.sphere(p, 0.075, Vector3(0, 0.26, 0), fur, Vector3.ONE, 8)
-			for s: float in [-1.0, 1.0]:
-				BuildKit.sphere(p, 0.03, Vector3(s * 0.06, 0.33, 0), fur, Vector3.ONE, 6)
-				BuildKit.sphere(p, 0.035, Vector3(s * 0.09, 0.12, -0.03), fur, Vector3(1.0, 1.4, 1.0), 6)
-				BuildKit.sphere(p, 0.012, Vector3(s * 0.025, 0.28, -0.07), BuildKit.color_mat(Color(0.05, 0.04, 0.04), 0.2), Vector3.ONE, 5)
+			# Christians Teddy-Modell (11.12.), sitzend, ~30 cm, Gesicht nach -z wie früher
+			var t := Node3D.new()
+			t.rotation_degrees.y = 180.0
+			t.scale = Vector3.ONE * (0.3 / VehicleModel.size("teddy").y)
+			p.add_child(t)
+			VehicleModel.build(t, "teddy", false)
 			p.collider = Vector3(0.25, 0.4, 0.25)
 		"book":
 			BuildKit.box(p, Vector3(0.22, 0.04, 0.16), Vector3(0, 0.02, 0), BuildKit.color_mat(Color(0.35, 0.18, 0.12)), false)
