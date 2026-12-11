@@ -251,6 +251,24 @@ func _build_shell() -> void:
 	BuildKit.box_mm(self, Vector3(-ix + 0.015, FLOOR_Y, -iz), Vector3(-ix + 0.04, FLOOR_Y + 0.1, iz), skirting, false)
 
 
+## Röhrenmonitor (Christians Modell) auf dem Tisch: pos = Mitte der Unterkante, yaw = Blickrichtung des Bildes
+## (0 = +z), depth = Tiefe in m. Gibt Mitte und Größe der Bildfläche zurück (für MonitorStation).
+static func crt_monitor(parent: Node3D, n: String, pos: Vector3, yaw: float, depth: float) -> Dictionary:
+	var holder := Node3D.new()
+	holder.name = n
+	holder.position = pos
+	holder.rotation_degrees.y = yaw
+	parent.add_child(holder)
+	VehicleModel.build(holder, "crt_monitor", false)
+	var c := VehicleModel.cfg("crt_monitor")
+	var s := depth / float(c.get("length", 0.45))   # Datei-Einheiten -> Meter bei dieser Tiefe
+	var sc := VehicleModel.size("crt_monitor").z / 1.988 * s
+	var scr: Array = c.get("screen", [0.0, 1.1, 0.995, 1.3, 1.1])   # x, y über Unterkante, z vor Mitte, Breite, Höhe
+	var local := Vector3(float(scr[0]) * sc, float(scr[1]) * sc, float(scr[2]) * sc + 0.006)
+	holder.scale = Vector3.ONE * s
+	return {"center": pos + Basis(Vector3.UP, deg_to_rad(yaw)) * local, "size": Vector2(float(scr[3]), float(scr[4])) * sc}
+
+
 ## Radio und Analysegerät: auf einem alten Tisch in der Werkstatt an der Nordwand
 ## (zwischen Wohnzimmertür und Badtür), weg vom Überwachungsmonitor.
 func _build_radio_corner(y: float) -> void:
@@ -775,16 +793,14 @@ func _build_living_room() -> void:
 	BuildKit.box_mm(self, Vector3(1.2, y + 0.7, 3.0), Vector3(1.925, y + 0.76, 4.25), m_table, true, "Desk")
 	BuildKit.box_mm(self, Vector3(1.25, y, 3.05), Vector3(1.9, y + 0.7, 3.45), m_wood_dark, true)
 	BuildKit.box_mm(self, Vector3(1.85, y, 4.15), Vector3(1.9, y + 0.7, 4.2), m_wood_dark, false)
-	var plastic := BuildKit.color_mat(Color(0.62, 0.6, 0.55), 0.6)
-	BuildKit.box_mm(self, Vector3(1.4, y + 0.76, 3.3), Vector3(1.9, y + 1.18, 3.95), plastic, false, "Monitor")
-	BuildKit.box_mm(self, Vector3(1.75, y + 0.8, 3.38), Vector3(1.92, y + 1.12, 3.87), plastic, false)
-	BuildKit.box_mm(self, Vector3(1.39, y + 0.82, 3.37), Vector3(1.4, y + 1.12, 3.88), BuildKit.color_mat(Color(0.05, 0.07, 0.06), 0.1), false)
+	# Christians Röhrenmonitor (11.12., vehicles.json crt_monitor), Bild nach -x zum Stuhl
+	var crt := crt_monitor(self, "Monitor", Vector3(1.66, y + 0.76, 3.625), -90.0, 0.5)
 	BuildKit.box_mm(self, Vector3(1.35, y + 0.76, 3.98), Vector3(1.7, y + 0.78, 4.2), BuildKit.color_mat(Color(0.2, 0.2, 0.2)), false)
 	_chair(Vector3(0.85, y, 3.6), 90.0)
 	var station := MonitorStation.new()
 	station.name = "MonitorStation"
-	station.screen_center = Vector3(1.385, y + 0.97, 3.625)
-	station.screen_size = Vector2(0.48, 0.32)
+	station.screen_center = crt["center"]
+	station.screen_size = crt["size"]
 	add_child(station)
 	_build_radio_corner(y)
 	WaldlerHouse.herrgottswinkel(self)

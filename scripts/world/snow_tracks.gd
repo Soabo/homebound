@@ -3,15 +3,20 @@ extends Node3D
 ## Spuren im Schnee (Etappe 2, Spätherbst): eigene Stiefelabdrücke und die Abdrücke der Wesen
 ## (Kreatur, Zerfleischer, Sucher, Wechselbalg). Sie verblassen über track_hours und verschwinden unter Neuschnee
 ## (track_cover_snow) oder wenn der Schnee taut. Werte: WorldConfig track_*.
-## Zwei Sammel-Netze (Stiefel, Krallen) mit Ringpuffer – kostet kaum etwas.
+## Ein Sammel-Netz je Abdruck mit Ringpuffer – kostet kaum etwas. Bilder von Christian (11.12.):
+## assets/textures/tracks/<name>.png (weiß, Deckkraft = Abdruck, Zehen oben = vorn), linke Abdrücke gespiegelt.
 
 const MAX := 500
+## Schrittweite je Wesen (× 0,85 m)
 const CREATURE_GROUPS := {"creature": 1.0, "mauler": 1.35, "seeker": 1.7, "changeling": 0.9}
+## Abdruck je Ring: Bild und Länge in Metern (Breite aus dem Bildformat)
+const PRINTS := {"boot": ["boot", 0.31], "creature": ["creature_foot", 0.27], "creature_hand": ["creature_hand", 0.22],
+	"mauler": ["mauler_paw", 0.36], "seeker": ["seeker_foot", 0.44], "changeling": ["creature_hand", 0.25]}
 
 static var current: SnowTracks
 
 var _boot: Ring
-var _claw: Ring
+var _rings: Dictionary = {}   ## Wesen-Gruppe (und "creature_hand") -> Ring
 var _last_pos: Dictionary = {}   ## Instanz-ID -> [letzte Spurposition, links/rechts]
 var _fade_t: float = 0.0
 var _left := false
@@ -30,8 +35,10 @@ class Ring:
 func _ready() -> void:
 	name = "SnowTracks"
 	current = self
-	_boot = _make_ring("Boots", _boot_texture(), Vector2(0.15, 0.33))
-	_claw = _make_ring("Claws", _claw_texture(), Vector2(0.34, 0.6))
+	_boot = _make_ring("Boots", "boot")
+	for k: String in PRINTS:
+		if k != "boot":
+			_rings[k] = _make_ring("Prints_" + k, k)
 	var pl := get_tree().get_first_node_in_group("player")
 	if pl and pl.has_signal("stepped"):
 		pl.connect("stepped", _on_player_step)
@@ -50,12 +57,15 @@ func _exit_tree() -> void:
 		current = null
 
 
-func _make_ring(n: String, tex: Texture2D, size: Vector2) -> Ring:
+func _make_ring(n: String, kind: String) -> Ring:
 	var r := Ring.new()
+	var tex := load("res://assets/textures/tracks/%s.png" % PRINTS[kind][0]) as Texture2D
+	var length: float = PRINTS[kind][1]
 	var mesh := PlaneMesh.new()
-	mesh.size = size
+	mesh.size = Vector2(length * float(tex.get_width()) / tex.get_height(), length)
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = tex
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED   # linke Abdrücke sind gespiegelt
 	# weich gefiltert mit Mipmaps: kleine Abdrücke verschwinden aus der Ferne nicht einfach zwischen den Pixeln
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -100,16 +110,16 @@ func _on_player_step(_gait: String, pos: Vector3) -> void:
 	var yaw := pl.global_rotation.y if pl else 0.0
 	_left = not _left
 	var side := Vector3(cos(yaw), 0, -sin(yaw)) * (0.12 if _left else -0.12)
-	add_print(_boot, pos + side, yaw, 1.0)
+	add_print(_boot, pos + side, yaw, 1.0, _left)
 
 
 ## Abdruck setzen (auch für Tests): ring = Stiefel oder Krallen, yaw = Blickrichtung (wie Node3D.rotation.y).
-func add_print(r: Ring, p: Vector3, yaw: float, scale: float) -> void:
+func add_print(r: Ring, p: Vector3, yaw: float, scale: float, mirror: bool = false) -> void:
 	var i := r.next
 	r.next = (r.next + 1) % MAX
 	r.used = mini(r.used + 1, MAX)
 	var g := Terrain.height_at(p.x, p.z)
-	var b := Basis(Vector3.UP, yaw).scaled(Vector3(scale, 1.0, scale))
+	var b := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(-scale if mirror else scale, 1.0, scale))
 	r.mmi.multimesh.set_instance_transform(i, Transform3D(b, Vector3(p.x, g + 0.06, p.z)))
 	r.mmi.multimesh.set_instance_color(i, Color(0.15, 0.17, 0.24, 0.95))
 	r.mmi.multimesh.visible_instance_count = r.used
@@ -122,8 +132,22 @@ func boots() -> Ring:
 	return _boot
 
 
+## Ring der Abdrücke eines Wesens (Gruppe), z. B. "mauler".
+func ring_for(grp: String) -> Ring:
+	return _rings.get(grp)
+
+
+## Alle Wesen-Abdrücke zusammen sichtbar
+func creature_count() -> int:
+	var n := 0
+	for r: Ring in _rings.values():
+		n += visible_count(r)
+	return n
+
+
+## Abdrücke der Kreatur (für Bilder/Tests)
 func claws() -> Ring:
-	return _claw
+	return _rings["creature"]
 
 
 ## Wie viele Abdrücke gerade zu sehen sind (Tests)
@@ -160,7 +184,11 @@ func _process(delta: float) -> void:
 			if can_print(p):
 				var yaw := atan2(-d.x, -d.y)
 				var side := Vector3(cos(yaw), 0, -sin(yaw)) * (0.2 if bool(e[1]) else -0.2) * float(CREATURE_GROUPS[grp])
-				add_print(_claw, p + side, yaw, float(CREATURE_GROUPS[grp]))
+				var ring: Ring = _rings[grp]
+				# Kreatur auf allen Vieren: abwechselnd Hand und Fuß
+				if grp == "creature" and bool(c.get("_crawl")) and bool(e[1]):
+					ring = _rings["creature_hand"]
+				add_print(ring, p + side, yaw, 1.0, bool(e[1]))
 	# Verblassen (einmal pro Sekunde): Alter, Neuschnee, Tauwetter
 	_fade_t -= delta
 	if _fade_t > 0.0:
@@ -169,7 +197,7 @@ func _process(delta: float) -> void:
 	var cfg := WorldState.config
 	var now := TimeManager.get_total_hours()
 	var melt := clampf((WorldState.snow - cfg.track_min_snow * 0.6) / (cfg.track_min_snow * 0.4), 0.0, 1.0)
-	for r: Ring in [_boot, _claw]:
+	for r: Ring in [_boot] + _rings.values():
 		for i in r.used:
 			var age := clampf(1.0 - (now - r.born[i]) / cfg.track_hours, 0.0, 1.0)
 			var cover := clampf(1.0 - (WorldState.snowfall_total - r.fallen[i]) / cfg.track_cover_snow, 0.0, 1.0)
@@ -181,38 +209,3 @@ func _process(delta: float) -> void:
 	for id: int in _last_pos.keys():
 		if not is_instance_id_valid(id):
 			_last_pos.erase(id)
-
-
-# --- Bilder der Abdrücke (klein, Pixel) ---------------------------------------------------------------
-
-static func _boot_texture() -> Texture2D:
-	var img := Image.create(16, 36, false, Image.FORMAT_RGBA8)
-	img.fill(Color(1, 1, 1, 0))
-	for y in 36:
-		for x in 16:
-			var u := (x + 0.5) / 16.0 * 2.0 - 1.0
-			# Sohle (vorn breit) und Absatz, dazwischen eine Lücke
-			var sole := y < 23 and u * u / 0.9 + pow((y - 11.0) / 11.5, 2.0) < 1.0
-			var heel := y > 25 and u * u / 0.6 + pow((y - 30.5) / 5.0, 2.0) < 1.0
-			if sole or heel:
-				var groove := 0.75 if (y % 4 == 0 and sole) else 1.0
-				img.set_pixel(x, y, Color(groove, groove, groove, 1.0))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
-static func _claw_texture() -> Texture2D:
-	var img := Image.create(24, 40, false, Image.FORMAT_RGBA8)
-	img.fill(Color(1, 1, 1, 0))
-	# Ballen hinten, drei lange Zehen mit Krallenspitzen nach vorn (oben im Bild)
-	for y in 40:
-		for x in 24:
-			var on := pow((x - 12.0) / 8.0, 2.0) + pow((y - 30.0) / 8.0, 2.0) < 1.0
-			for toe: float in [-7.0, 0.0, 7.0]:
-				var tx := 12.0 + toe * (1.0 - (y - 4.0) / 60.0)
-				if y > 2 and y < 26 and absf(x - tx) < 3.0 - (26.0 - y) * 0.05:
-					on = true
-			if on:
-				img.set_pixel(x, y, Color(1, 1, 1, 1))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)

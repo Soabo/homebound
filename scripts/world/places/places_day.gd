@@ -561,13 +561,10 @@ static func _steinbruch(root: Node3D) -> void:
 	dig.position = PlaceKit.on_ground(root, 6.0, 4.0)
 	dig.rotation_degrees.y = 35.0
 	root.add_child(dig)
-	var yellow := PlaceKit.mat("yellow")
-	BuildKit.box(dig, Vector3(2.6, 0.7, 3.6), Vector3(0, 0.35, 0), PlaceKit.mat("dark"), true)
-	BuildKit.box(dig, Vector3(2.4, 1.4, 2.4), Vector3(0, 1.4, -0.3), yellow, true)
-	BuildKit.box(dig, Vector3(1.0, 1.1, 1.0), Vector3(-0.6, 2.6, 0.4), PlaceKit.mat("glass"), false)
-	BuildKit.box(dig, Vector3(0.4, 0.4, 4.0), Vector3(0.5, 2.8, 2.4), yellow, false, Vector3(-35, 0, 0))
-	BuildKit.box(dig, Vector3(0.35, 0.35, 3.0), Vector3(0.5, 2.4, 5.0), yellow, false, Vector3(60, 0, 0))
-	BuildKit.box(dig, Vector3(1.2, 0.7, 0.8), Vector3(0.5, 0.6, 6.2), PlaceKit.mat("rust"), false)
+	# Christians Modell (11.12.): Kettenbagger, Ausleger nach vorn (+z)
+	VehicleModel.build(dig, "excavator")
+	var esz := VehicleModel.size("excavator")
+	BuildKit.collider_box(dig, Vector3(esz.x, 2.9, esz.z * 0.42), Vector3(0, 1.45, -esz.z * 0.2))
 	PlaceKit.loot(root, "Scrap", "scrap", 6, PlaceKit.on_ground(root, 2.5, 8.5), "parts", 2)
 	# Felsbrocken auf der Sohle
 	for i in 10:
@@ -996,50 +993,230 @@ static func _stollen(root: Node3D) -> void:
 	s.add_child(glow)
 
 
-## Reschbachklause (Etappe 4): alte Triftklause am Bach – Staudamm aus Granitquadern und Holz mit Klaustor,
-## dahinter der Klausweiher (map.json lakes). Oben ein Steg zum Hinübergehen, Infotafel.
+## Reschbachklause (Etappe 4, neu 11.12.): alte Triftklause – Granitmauer quer übers Tal, in der Mitte das hölzerne
+## Klaustor zwischen zwei Torpfeilern, darüber das Torhäuschen mit Haspel. Bachaufwärts staut sich der Klausweiher
+## (map.json „dam_lakes“, Gelände/Wasser: WorldMap.dam_*) bis an die Mauer; über das Tor rinnt ein Wasserschleier
+## ins Tosbecken, von dort läuft der Reschbach weiter. Oben ein begehbarer Mauersteg mit Geländer.
 static func _klause(root: Node3D) -> void:
-	var bed := PlaceKit.ground(root, 0, 0)
-	var bank := maxf(PlaceKit.ground(root, -6.0, 0), PlaceKit.ground(root, 6.0, 0))
-	var top := maxf(bank + 0.4, bed + 2.2)
+	var lake: Dictionary = {}
+	for l: Dictionary in WorldMap.dam_lakes():
+		if l["place"] == "klause":
+			lake = l
+	var oy := root.global_position.y
+	var lvl := WorldMap.dam_level(lake) - oy
+	var hw: float = lake["width"]
+	var zd: float = lake["z_dam"]
+	var down := Terrain.stream_bed_height(zd + 2.0) + Terrain.WATER_LEVEL - oy   # Bachwasser unterhalb
+	var bed := down - Terrain.WATER_LEVEL
+	var crest := lvl + 0.75
 	var stone := PlaceKit.mat("stone")
 	var wood := PlaceKit.mat("wood_old")
-	# Widerlager aus Granit links und rechts
+	var dark := PlaceDetail.col(Color(0.2, 0.2, 0.19), 0.95)
+	const Z0 := -0.7      # Wasserseite der Mauer (der See endet bei z = 0)
+	const Z1 := 1.5       # Luftseite
+	const GATE := 1.35    # halbe Toröffnung
+	const PIER := 1.0     # Breite der Torpfeiler
+	# Mauerenden: so weit, bis das Gelände die Mauerkrone erreicht (Mauer läuft in den Hang)
+	var ends := [-(hw + 3.0), hw + 3.0]
+	for i in 2:
+		var sx: float = -1.0 if i == 0 else 1.0
+		var x: float = absf(ends[i])
+		while x < hw + 14.0 and PlaceKit.ground(root, sx * x, 0.4) < crest - 0.5:
+			x += 0.5
+		ends[i] = sx * (x + 0.8)
+	# Mauer in Abschnitten (Unterkante folgt dem Gelände), Quaderfugen, Abdeckplatten
+	for i in 2:
+		var sx: float = -1.0 if i == 0 else 1.0
+		var x0 := GATE + PIER
+		var x1: float = absf(ends[i])
+		var x := x0
+		var seg := 0
+		while x < x1 - 0.01:
+			var w := minf(1.6, x1 - x)
+			var cx := sx * (x + w * 0.5)
+			var lo := minf(minf(PlaceKit.ground(root, cx, Z0 - 0.4), PlaceKit.ground(root, cx, Z1 + 0.4)), bed) - 0.8
+			lo = minf(lo, lvl - 3.2)
+			BuildKit.box(root, Vector3(w + 0.01, crest - lo, Z1 - Z0), Vector3(cx, lo + (crest - lo) * 0.5, (Z0 + Z1) * 0.5), stone, true)
+			# Lagerfugen auf beiden Seiten, Stoßfugen versetzt
+			var y := crest - 0.42
+			var row := 0
+			while y > lo:
+				for zf: float in [Z0 - 0.012, Z1 + 0.012]:
+					BuildKit.box(root, Vector3(w, 0.035, 0.02), Vector3(cx, y, zf), dark, false)
+				var jx := sx * (x + (0.55 if (row + seg) % 2 == 0 else 1.1))
+				if absf(jx) < x1 - 0.1:
+					for zf: float in [Z0 - 0.012, Z1 + 0.012]:
+						BuildKit.box(root, Vector3(0.035, 0.42, 0.02), Vector3(jx, y + 0.21, zf), dark, false)
+				y -= 0.42
+				row += 1
+			# Abdeckplatten
+			BuildKit.box(root, Vector3(w - 0.03, 0.14, Z1 - Z0 + 0.2), Vector3(cx, crest + 0.07, (Z0 + Z1) * 0.5), stone, true, Vector3(0, (seg % 3 - 1) * 0.6, 0))
+			x += w
+			seg += 1
+	# Torpfeiler (etwas höher und dicker), Eisenschiene der Nut
+	var pier_lo := minf(bed, lvl - 3.2) - 1.0
 	for sx: float in [-1.0, 1.0]:
-		var gy := PlaceKit.ground(root, sx * 5.0, 0)
-		var lo := minf(gy, bed) - 1.0
-		BuildKit.box(root, Vector3(3.0, top - lo, 3.2), Vector3(sx * 4.5, lo + (top - lo) * 0.5, 0), stone, true)
-	# Holzwand zwischen den Widerlagern (Bohlen), Mitte = Klaustor (etwas hochgezogen, Wasser läuft darunter durch)
-	for k in int((top - bed) / 0.3) + 1:
-		var y := bed - 0.4 + k * 0.3
-		if y > top - 0.15:
-			break
-		BuildKit.box(root, Vector3(1.9, 0.26, 0.22), Vector3(-2.05, y, 0), wood, true)
-		BuildKit.box(root, Vector3(1.9, 0.26, 0.22), Vector3(2.05, y, 0), wood, true)
-		if y > bed + 0.55:
-			BuildKit.box(root, Vector3(2.2, 0.26, 0.2), Vector3(0, y, -0.15), wood, false)
-	for sx: float in [-1.15, 1.15]:
-		BuildKit.box(root, Vector3(0.3, top - bed + 1.6, 0.3), Vector3(sx, bed + (top - bed + 1.6) * 0.5 - 0.3, 0), wood, true)
-	BuildKit.box(root, Vector3(2.6, 0.3, 0.35), Vector3(0, top + 1.1, 0), wood, false)
-	# Zugstange des Tors mit Kurbel
-	BuildKit.box(root, Vector3(0.08, 1.4, 0.08), Vector3(0, top + 0.4, -0.15), PlaceKit.mat("rust"), false)
-	BuildKit.cylinder(root, 0.25, 0.06, Vector3(0.4, top + 1.25, 0), PlaceKit.mat("rust"), false, Vector3(0, 0, 90), -1.0, 10)
-	# Steg oben (begehbar) mit Geländer
-	BuildKit.box(root, Vector3(12.0, 0.15, 1.3), Vector3(0, top, 0.85), wood, true)
+		var px := sx * (GATE + PIER * 0.5)
+		BuildKit.box(root, Vector3(PIER, crest + 0.35 - pier_lo, Z1 - Z0 + 0.6), Vector3(px, pier_lo + (crest + 0.35 - pier_lo) * 0.5, (Z0 + Z1) * 0.5), stone, true)
+		BuildKit.box(root, Vector3(PIER + 0.1, 0.18, Z1 - Z0 + 0.8), Vector3(px, crest + 0.44, (Z0 + Z1) * 0.5), stone, false)
+		var y := crest
+		while y > pier_lo:
+			BuildKit.box(root, Vector3(PIER + 0.02, 0.035, Z1 - Z0 + 0.62), Vector3(px, y, (Z0 + Z1) * 0.5), dark, false)
+			y -= 0.5
+		BuildKit.box(root, Vector3(0.06, crest - bed + 0.4, 0.22), Vector3(sx * (GATE - 0.03), bed + (crest - bed + 0.4) * 0.5 - 0.3, 0.1), PlaceKit.mat("rust"), false)
+	# Schwelle und Tosbecken (Granitboden) unterhalb, mit niedrigen Seitenmauern
+	BuildKit.box(root, Vector3(GATE * 2.0 + 0.1, 0.4, Z1 - Z0 + 0.4), Vector3(0, bed - 0.25, (Z0 + Z1) * 0.5), stone, true)
+	var apron_len := 4.5
+	BuildKit.box(root, Vector3(GATE * 2.0 + 0.6, 0.3, apron_len), Vector3(0, bed - 0.2, Z1 + apron_len * 0.5), stone, true)
+	for sx: float in [-1.0, 1.0]:
+		var top := maxf(down + 0.35, bed + 0.6)
+		BuildKit.box(root, Vector3(0.5, top - bed + 0.6, apron_len), Vector3(sx * (GATE + 0.55), bed + (top - bed + 0.6) * 0.5 - 0.6, Z1 + apron_len * 0.5), stone, true)
+	# Klaustor: senkrechte Bohlen, Oberkante knapp unter dem Seespiegel (Wasser rinnt darüber)
+	var gate_top := lvl - 0.12
+	var plank_n := 8
+	for k in plank_n:
+		var x := -GATE + (k + 0.5) * (GATE * 2.0 / plank_n)
+		var hk := gate_top - (bed - 0.1) - (0.04 if k % 3 == 1 else 0.0)
+		BuildKit.box(root, Vector3(GATE * 2.0 / plank_n - 0.015, hk, 0.14), Vector3(x, bed - 0.1 + hk * 0.5, 0.1), wood, true, Vector3(0, 0, (k % 2 - 0.5) * 0.6))
+	for y: float in [bed + 0.3, (bed + gate_top) * 0.5, gate_top - 0.18]:
+		BuildKit.box(root, Vector3(GATE * 2.0 - 0.1, 0.16, 0.1), Vector3(0, y, 0.24), wood, false)
+		for sx: float in [-1.0, 1.0]:
+			BuildKit.box(root, Vector3(0.16, 0.06, 0.03), Vector3(sx * (GATE - 0.3), y, 0.3), PlaceKit.mat("rust"), false)
+	BuildKit.box(root, Vector3(GATE * 2.0 + 0.1, 0.22, 0.24), Vector3(0, gate_top + 0.02, 0.1), wood, false)
+	PlaceKit.inspect(root, "KlausTor", "[E] Klaustor ansehen", "Das Tor sitzt fest, verkeilt mit altem Treibholz. Wasser drückt dagegen und rinnt oben drüber. Im Holz eingeschnitzt: »G. W. 1998« – und darunter, frisch, dieselben Buchstaben.", Vector3(0, crest + 0.6, 0.4), Vector3(2.6, 1.6, 1.2))
+	# Wasserschleier über das Tor ins Tosbecken
+	_klause_spill(root, lvl, gate_top, down, GATE - 0.08, Z1 + 1.2)
+	# Mauersteg: Bohlen über die Toröffnung, Geländer auf der Luftseite
+	BuildKit.box(root, Vector3(GATE * 2.0 + 0.3, 0.12, Z1 - Z0), Vector3(0, crest + 0.06, (Z0 + Z1) * 0.5), wood, true)
 	for k in 7:
-		var x := -6.0 + k * 2.0
-		BuildKit.box(root, Vector3(0.1, 1.0, 0.1), Vector3(x, top + 0.5, 1.45), wood, false)
-	BuildKit.box(root, Vector3(12.0, 0.08, 0.08), Vector3(0, top + 0.95, 1.45), wood, true)
-	var gate := PlaceKit.inspect(root, "KlausTor", "[E] Klaustor ansehen", "Das Tor sitzt fest, verkeilt mit altem Treibholz. Wasser drückt dagegen. Im Holz eingeschnitzt: »G. W. 1998« – und darunter, frisch, dieselben Buchstaben.", Vector3(0, top - 0.5, 0), Vector3(2.4, 1.6, 0.8))
-	# Infotafel am Westufer
-	var tp := PlaceKit.on_ground(root, -7.5, 2.5)
-	BuildKit.box(root, Vector3(0.1, 1.5, 0.1), tp + Vector3(-0.6, 0.75, 0), wood, true)
-	BuildKit.box(root, Vector3(0.1, 1.5, 0.1), tp + Vector3(0.6, 0.75, 0), wood, true)
-	BuildKit.box(root, Vector3(1.4, 0.8, 0.05), tp + Vector3(0, 1.35, 0.06), PlaceKit.mat("wood_h"), false)
-	label(root, "RESCHBACHKLAUSE\nTriftklause · erbaut 1849", tp + Vector3(0, 1.45, 0.1), 22, Color(0.1, 0.08, 0.05))
-	PlaceKit.note(root, "klause_tafel", tp + Vector3(0.3, 1.15, 0.1))
-	PlaceKit.loot(root, "Planks", "planks", 3, PlaceKit.on_ground(root, -7.0, -1.5), "logs", 1)
-	_klause_details(root, bed, top)
+		BuildKit.box(root, Vector3(0.012, 0.125, Z1 - Z0), Vector3(-GATE + 0.1 + k * 0.4, crest + 0.065, (Z0 + Z1) * 0.5), dark, false)
+	var x0: float = ends[0] + 0.4
+	var x1: float = ends[1] - 0.4
+	var post_n := int((x1 - x0) / 1.8) + 1
+	for k in post_n + 1:
+		var x := lerpf(x0, x1, float(k) / post_n)
+		BuildKit.box(root, Vector3(0.1, 1.0, 0.1), Vector3(x, crest + 0.64, Z1 - 0.12), wood, false)
+	BuildKit.box(root, Vector3(x1 - x0, 0.08, 0.1), Vector3((x0 + x1) * 0.5, crest + 1.18, Z1 - 0.12), wood, true)
+	BuildKit.box(root, Vector3(x1 - x0, 0.05, 0.05), Vector3((x0 + x1) * 0.5, crest + 0.7, Z1 - 0.12), wood, false)
+	# Torhäuschen mit Haspel über dem Tor
+	_klause_gatehouse(root, crest, GATE, PIER)
+	# Infotafel am Westende, zum Weg gedreht
+	var tafel := Node3D.new()
+	tafel.position = PlaceKit.on_ground(root, float(ends[0]) - 1.6, 2.6)
+	tafel.rotation_degrees.y = -60.0
+	root.add_child(tafel)
+	BuildKit.box(tafel, Vector3(0.1, 1.5, 0.1), Vector3(-0.6, 0.75, 0), wood, true)
+	BuildKit.box(tafel, Vector3(0.1, 1.5, 0.1), Vector3(0.6, 0.75, 0), wood, true)
+	BuildKit.box(tafel, Vector3(1.4, 0.8, 0.05), Vector3(0, 1.35, 0.06), PlaceKit.mat("wood_h"), false)
+	BuildKit.box(tafel, Vector3(1.6, 0.06, 0.3), Vector3(0, 1.79, 0.08), wood, false)
+	label(tafel, "RESCHBACHKLAUSE\nTriftklause · erbaut 1849", Vector3(0, 1.45, 0.1), 22, Color(0.1, 0.08, 0.05))
+	PlaceKit.note(tafel, "klause_tafel", Vector3(0.3, 1.15, 0.1))
+	PlaceKit.loot(root, "Planks", "planks", 3, PlaceKit.on_ground(root, float(ends[0]) - 1.0, 5.5), "logs", 1)
+	_klause_details(root, crest, lvl, ends, Z0, Z1, GATE)
+
+
+## Wasser, das über die Torkante rinnt und unten aufschäumt (Wasser-Shader wie der Bach, eigene Fließrichtung).
+static func _klause_spill(root: Node3D, lvl: float, lip: float, down: float, half_w: float, z_end: float) -> void:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/water.gdshader")
+	mat.set_shader_parameter("water_tex", TextureFactory.get_texture("water"))
+	mat.set_shader_parameter("color", Color(0.75, 0.85, 0.8, 0.8))
+	mat.set_shader_parameter("flow", 1.4)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts: Array[Vector3] = []   # (z, y, Schaum)
+	const N := 14
+	for k in N + 1:
+		var s := float(k) / N
+		var z: float
+		var y: float
+		if s < 0.25:
+			var u := s / 0.25
+			z = lerpf(-0.35, 0.22, u)
+			y = lerpf(lvl - 0.02, lip + 0.05, u * u)
+		else:
+			var u := (s - 0.25) / 0.75
+			z = lerpf(0.22, z_end, u)
+			y = lip + 0.05 - (lip + 0.02 - down) * minf(pow(u * 1.7, 2.0), 1.0)
+		pts.append(Vector3(z, y, smoothstep(0.55, 0.8, s)))
+	for k in N:
+		var a: Vector3 = pts[k]
+		var b: Vector3 = pts[k + 1]
+		for c in 4:
+			var xa := lerpf(-half_w, half_w, c / 4.0)
+			var xb := lerpf(-half_w, half_w, (c + 1) / 4.0)
+			var quad := [Vector3(xa, a.y, a.x), Vector3(xb, a.y, a.x), Vector3(xb, b.y, b.x), Vector3(xa, b.y, b.x)]
+			var foam := [a.z, a.z, b.z, b.z]
+			var vs := [float(k) / N * 3.0, float(k) / N * 3.0, float(k + 1) / N * 3.0, float(k + 1) / N * 3.0]
+			for i: int in [0, 2, 1, 0, 3, 2]:
+				var v: Vector3 = quad[i]
+				var edge := maxf(float(foam[i]), 1.0 - smoothstep(0.0, 0.25, half_w - absf(v.x)))
+				st.set_color(Color(1, 1, 1, edge))
+				st.set_uv(Vector2(v.x * 0.6, float(vs[i])))
+				st.add_vertex(v)
+	st.generate_normals()
+	st.generate_tangents()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.name = "Spill"
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	# Gischt am Fuß: helle, flache Schaumflecken
+	var foam_mat := StandardMaterial3D.new()
+	foam_mat.albedo_color = Color(0.92, 0.95, 0.95, 0.55)
+	foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1850
+	for k in 9:
+		BuildKit.cylinder(root, rng.randf_range(0.18, 0.4), 0.01, Vector3(rng.randf_range(-half_w + 0.3, half_w - 0.3), down + 0.035 + k * 0.002, z_end + rng.randf_range(-0.2, 1.4)), foam_mat, false, Vector3.ZERO, -1.0, 10)
+	# Rauschen
+	var snd := Node3D.new()
+	snd.name = "SpillSound"
+	snd.position = Vector3(0, down, z_end)
+	root.add_child(snd)
+	SoundBank.attach_loop(snd, "brook", 6.0, 45.0, 0.3)
+
+
+## Torhäuschen: zwei Ständerpaare auf den Pfeilern, Rähm, Haspel mit Speichenrad und Zugstangen, kleines Schindeldach.
+static func _klause_gatehouse(root: Node3D, crest: float, gate: float, pier: float) -> void:
+	var wood := PlaceKit.mat("wood_old")
+	var rust := PlaceKit.mat("rust")
+	var zc := 0.1
+	var base := crest + 0.53
+	var top := base + 2.3
+	for sx: float in [-1.0, 1.0]:
+		var px := sx * (gate + pier * 0.5)
+		for dz: float in [-0.45, 0.45]:
+			BuildKit.box(root, Vector3(0.2, 2.3, 0.2), Vector3(px, base + 1.15, zc + dz), wood, true)
+			# Kopfband zum Rähm
+			BuildKit.beam_between(root, Vector3(px, top - 0.65, zc + dz), Vector3(px - sx * 0.5, top - 0.1, zc + dz), 0.1, wood)
+		BuildKit.box(root, Vector3(0.16, 0.16, 1.2), Vector3(px, top - 0.1, zc), wood, false)
+	for dz: float in [-0.45, 0.45]:
+		BuildKit.box(root, Vector3(gate * 2.0 + pier * 2.0 + 0.4, 0.2, 0.2), Vector3(0, top, zc + dz), wood, false)
+	# Haspel (Walze) mit Speichenrad
+	BuildKit.cylinder(root, 0.16, gate * 2.0 + 0.6, Vector3(0, top - 0.55, zc), wood, false, Vector3(0, 0, 90), -1.0, 12)
+	BuildKit.cylinder(root, 0.03, gate * 2.0 + pier * 2.0, Vector3(0, top - 0.55, zc), rust, false, Vector3(0, 0, 90), -1.0, 8)
+	var wheel := Vector3(gate + pier + 0.15, top - 0.55, zc)
+	HandKit.tube(root, HandKit.arc(wheel, 0.45, 0, 360, 20, Vector3.FORWARD, Vector3.UP), 0.03, rust, 6)
+	for k in 4:
+		BuildKit.box(root, Vector3(0.03, 0.03, 0.9), wheel, rust, false, Vector3(k * 45.0, 0, 0))
+	# Zugstangen hinunter zum Tor
+	for sx: float in [-1.0, 1.0]:
+		var h := top - 0.55 - crest + 0.2
+		BuildKit.box(root, Vector3(0.05, h, 0.05), Vector3(sx * (gate - 0.35), crest - 0.2 + h * 0.5, zc + 0.12), rust, false)
+		for k in 4:
+			BuildKit.box(root, Vector3(0.12, 0.03, 0.03), Vector3(sx * (gate - 0.35), crest + 0.3 + k * 0.4, zc + 0.12), rust, false)
+	# Satteldach mit Schindeln, First längs der Mauer
+	var sh := PlaceKit.mat("shingles")
+	var span := gate * 2.0 + pier * 2.0 + 1.0
+	for sz: float in [-1.0, 1.0]:
+		BuildKit.box(root, Vector3(span, 0.06, 1.0), Vector3(0, top + 0.42, zc + sz * 0.4), sh, false, Vector3(sz * 38.0, 0, 0))
+	BuildKit.box(root, Vector3(span + 0.05, 0.08, 0.14), Vector3(0, top + 0.73, zc), wood, false)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			BuildKit.box(root, Vector3(0.04, 0.14, 1.0), Vector3(sx * span * 0.5, top + 0.42, zc + sz * 0.4), wood, false, Vector3(sz * 38.0, 0, 0))
 
 
 ## Lebendige Orte: Zaun mit Tor um den Mast, Steigleiter mit Rückenschutz, Kabelpritsche zur Technikhütte,
@@ -1151,20 +1328,9 @@ static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float)
 	PlaceDetail.litter(root, Vector3(0, 0, 5.0), 7.0, 909, 50, ["leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
-## Lebendige Orte: Bagger mit Ketten, Schaufelzähnen, Sitz und Hydraulik; gesägte Granitblöcke mit Bohrlöchern,
+## Lebendige Orte: gesägte Granitblöcke mit Bohrlöchern,
 ## Schotterkegel, Dixi-Klo, Warnschilder, Kabeltrommel; Büro mit Helmen, Schichtplan, Kaffeemaschine.
 static func _steinbruch_details(root: Node3D, dig: Node3D, office: Node3D) -> void:
-	var dark := PlaceKit.mat("dark")
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(dig, Vector3(0.65, 0.75, 3.9), Vector3(sx * 1.05, 0.38, 0), PlaceDetail.col(Color(0.12, 0.12, 0.12), 0.7, 0.4), false)
-		for k in 13:
-			BuildKit.box(dig, Vector3(0.67, 0.05, 0.08), Vector3(sx * 1.05, 0.76, -1.8 + k * 0.3), dark, false)
-	for k in 5:
-		BuildKit.box(dig, Vector3(0.1, 0.18, 0.12), Vector3(0.1 + k * 0.2, 0.2, 6.6), PlaceKit.mat("steel_dark"), false, Vector3(30, 0, 0))
-	BuildKit.box(dig, Vector3(0.5, 0.15, 0.5), Vector3(-0.6, 2.25, 0.4), PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.8), false)
-	BuildKit.box(dig, Vector3(0.5, 0.5, 0.1), Vector3(-0.6, 2.5, 0.15), PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.8), false)
-	BuildKit.cylinder(dig, 0.08, 2.0, Vector3(0.75, 3.1, 1.9), PlaceKit.mat("metal"), false, Vector3(-60, 0, 0), -1.0, 8)
-	BuildKit.cylinder(dig, 0.06, 0.6, Vector3(-0.9, 2.3, -1.4), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 8)
 	# Granitblöcke (gesägt, Bohrlochreihen), Schotterkegel
 	var granite := PlaceKit.mat("stone")
 	var rng := RandomNumberGenerator.new()
@@ -1581,43 +1747,50 @@ static func _spiegel_details(root: Node3D, c: Vector3, rng: RandomNumberGenerato
 	PlaceDetail.litter(root, Vector3.ZERO, 20.0, 992, 90, ["leaf", "leaf", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
-## Lebendige Orte: Steinlagen und Moos an den Widerlagern, eiserne Ringe, Treibholz vor dem Tor, Triftstämme am Ufer,
-## Flößerhaken, Pegellatte, Bank, Weg aus Trittsteinen.
-static func _klause_details(root: Node3D, bed: float, top: float) -> void:
-	var dark := PlaceDetail.col(Color(0.25, 0.25, 0.24), 0.9)
+## Lebendige Orte: Moos und Eisenringe an der Mauer, Pegellatte auf der Seeseite, Treibholz vor dem Tor, Triftstämme
+## am Ufer, Flößerhaken, Bank, Trittsteine, Laub und Zweige.
+static func _klause_details(root: Node3D, crest: float, lvl: float, ends: Array, z0: float, z1: float, gate: float) -> void:
 	var moss := PlaceDetail.col(Color(0.15, 0.22, 0.08), 1.0)
-	for sx: float in [-1.0, 1.0]:
-		var y := bed
-		while y < top:
-			BuildKit.box(root, Vector3(3.02, 0.03, 3.22), Vector3(sx * 4.5, y, 0), dark, false)
-			y += 0.45
-		for k in 6:
-			BuildKit.box(root, Vector3(0.6, 0.02, 0.5), Vector3(sx * 4.5 + (k % 3 - 1) * 0.8, top + 0.01, -1.0 + (k / 3) * 2.0), moss, false, Vector3(0, k * 33.0, 0))
-		BuildKit.box(root, Vector3(0.04, 0.4, 0.4), Vector3(sx * 3.0, top - 0.6, -1.62), moss, false)
-		HandKit.tube(root, HandKit.arc(Vector3(sx * 3.0, top - 0.5, -1.65), 0.1, 0, 360, 12, Vector3.RIGHT, Vector3.UP), 0.015, PlaceKit.mat("rust"), 5)
-	# Treibholz vor dem Tor (Bergseite = -z)
+	var rust := PlaceKit.mat("rust")
+	var west: float = ends[0]
+	var east: float = ends[1]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1849
-	for k in 9:
-		BuildKit.cylinder(root, rng.randf_range(0.06, 0.15), rng.randf_range(1.2, 3.0), Vector3(rng.randf_range(-1.6, 1.6), bed + 0.4 + rng.randf() * 0.4, -0.6 - rng.randf() * 1.0), PlaceKit.mat("bark"), false,
-				Vector3(rng.randf_range(-20, 20), rng.randf_range(-50, 50), 90), -1.0, 6)
-	# Triftstämme am Ufer, Flößerhaken, Pegellatte
+	# Moos auf der Mauerkrone (Seeseite)
+	for k in 16:
+		var x := rng.randf_range(west + 0.5, east - 0.5)
+		if absf(x) < gate + 1.2:
+			continue
+		BuildKit.box(root, Vector3(rng.randf_range(0.3, 0.8), 0.02, rng.randf_range(0.15, 0.4)), Vector3(x, crest + 0.15, z0 + rng.randf_range(0.05, 0.35)), moss, false, Vector3(0, rng.randf_range(-30, 30), 0))
+	# Eisenringe zum Festmachen der Triftstämme (Seeseite)
+	for sx: float in [-1.0, 1.0]:
+		var x := sx * (gate + 3.5)
+		HandKit.tube(root, HandKit.arc(Vector3(x, lvl + 0.3, z0 - 0.06), 0.12, 0, 360, 12, Vector3.RIGHT, Vector3.UP), 0.018, rust, 5)
+		BuildKit.box(root, Vector3(0.08, 0.08, 0.06), Vector3(x, lvl + 0.42, z0 - 0.03), rust, false)
+	# Pegellatte auf der Seeseite
+	var pg := Vector3(-gate - 1.9, 0, z0 - 0.02)
+	var lo := lvl - 1.6
+	BuildKit.box(root, Vector3(0.14, crest - lo, 0.02), Vector3(pg.x, lo + (crest - lo) * 0.5, pg.z), PlaceDetail.col(Color(0.95, 0.95, 0.9), 0.6), false)
+	for k in int((crest - lo) / 0.1):
+		BuildKit.box(root, Vector3(0.07 if k % 5 != 0 else 0.12, 0.012, 0.004), Vector3(pg.x - 0.02, lo + k * 0.1, pg.z - 0.012), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
+	# Treibholz vor dem Tor, halb im Wasser
+	for k in 10:
+		BuildKit.cylinder(root, rng.randf_range(0.06, 0.16), rng.randf_range(1.2, 3.2), Vector3(rng.randf_range(-2.4, 2.4), lvl - 0.04 - rng.randf() * 0.06, z0 - 0.4 - rng.randf() * 2.2), PlaceKit.mat("bark"), false,
+				Vector3(rng.randf_range(-6, 6), rng.randf_range(-70, 70), 90), -1.0, 6)
+	# Triftstämme am Ostufer unterhalb der Mauer, Flößerhaken
 	for k in 5:
-		var p := PlaceKit.on_ground(root, 8.0 + (k % 2) * 0.3, -3.0 + k * 0.45, 0.2)
-		BuildKit.cylinder(root, 0.2, 4.0, p + Vector3(0, (k / 2) * 0.32, 0), PlaceKit.mat("bark"), true, Vector3(90, 0, 0), 0.18, 8)
-	var hk := PlaceKit.on_ground(root, 7.0, 2.0, 0.05)
+		var p := PlaceKit.on_ground(root, east - 3.0 + (k / 2) * 0.05, z1 + 2.6 + (k % 3) * 0.42, 0.2)
+		BuildKit.cylinder(root, 0.2, 4.0, p + Vector3(0, (k / 3) * 0.34, 0), PlaceKit.mat("bark"), true, Vector3(0, 0, 90), 0.18, 8)
+	var hk := PlaceKit.on_ground(root, east - 3.0, z1 + 4.6, 0.05)
 	BuildKit.cylinder(root, 0.025, 3.0, hk, PlaceKit.mat("wood_old"), false, Vector3(90, 30, 0), -1.0, 6)
-	BuildKit.box(root, Vector3(0.05, 0.04, 0.2), hk + Vector3(1.5, 0, 0).rotated(Vector3.UP, deg_to_rad(-60.0)), PlaceKit.mat("rust"), false)
-	var pg := Vector3(-2.9, bed, -1.65)
-	BuildKit.box(root, Vector3(0.12, top - bed + 0.5, 0.02), pg + Vector3(0, (top - bed + 0.5) * 0.5 - 0.3, 0), PlaceDetail.col(Color(0.95, 0.95, 0.9), 0.6), false)
-	for k in int((top - bed) / 0.1):
-		BuildKit.box(root, Vector3(0.06 if k % 5 != 0 else 0.1, 0.012, 0.004), pg + Vector3(-0.02, k * 0.1 - 0.25, -0.012), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
-	# Bank und Trittsteine
+	BuildKit.box(root, Vector3(0.05, 0.04, 0.2), hk + Vector3(1.5, 0, 0).rotated(Vector3.UP, deg_to_rad(-60.0)), rust, false)
+	# Bank am Westufer mit Blick auf den Weiher, Trittsteine zum Weg
 	var bench := Node3D.new()
-	bench.position = PlaceKit.on_ground(root, -8.5, 0.5)
-	bench.rotation_degrees.y = 90.0
+	bench.position = PlaceKit.on_ground(root, west + 0.5, z0 - 2.4)
+	bench.rotation_degrees.y = 180.0
 	root.add_child(bench)
 	PlaceDetail.pew(bench, Vector3.ZERO, 1.5, "wood_old")
 	for k in 6:
-		BuildKit.box(root, Vector3(0.6, 0.08, 0.5), PlaceKit.on_ground(root, -9.0 + k * 0.6, 3.5 + sin(k) * 0.4, 0.03), PlaceKit.mat("stone"), false, Vector3(0, k * 20.0, 0))
-	PlaceDetail.litter(root, Vector3(-7.5, 0, 0), 4.0, 1850, 30, ["leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
+		BuildKit.box(root, Vector3(0.6, 0.08, 0.5), PlaceKit.on_ground(root, west - 1.0 - k * 0.7, z1 + 0.6 + sin(k) * 0.4, 0.03), PlaceKit.mat("stone"), false, Vector3(0, k * 20.0, 0))
+	PlaceDetail.litter(root, Vector3(west - 2.0, 0, 3.0), 4.0, 1850, 30, ["leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
+

@@ -35,7 +35,7 @@ static func warm() -> void:
 	if _warm:
 		return
 	_warm = true
-	var ids := [MODEL, SNAG, ROOT]
+	var ids := [MODEL, SNAG, ROOT, "log_pile"]   # log_pile: Holzpolter an den Fahrwegen (WorldTrails)
 	for d in DEADWOODS:
 		ids.append(String(d["id"]))
 	for id in ids:

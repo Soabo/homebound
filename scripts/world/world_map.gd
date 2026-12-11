@@ -15,6 +15,8 @@ const TRAIL_KINDS := ["path", "track", "asphalt"]
 static var _data: Dictionary = {}
 static var _places: Dictionary = {}      ## id -> {name, pos: Vector2, ring, clear, flat, base}
 static var _lakes: Array = []            ## {id, name, pos: Vector2, r, depth, level}
+## Stauseen hinter einem Damm (map.json „dam_lakes“), folgen dem Bach: {id, name, place, rise, width, depth, z_dam, z_up, level}
+static var _dams: Array = []
 static var _basins: Array = []           ## {pos, r, depth, steep, base}
 static var _bogs: Array = []             ## {pos, r, base, pools: [Vector3(x, z, r)]}
 static var _mountains: Array = []        ## {pos, r, h}
@@ -72,6 +74,10 @@ static func ensure() -> void:
 	for l: Dictionary in _data.get("lakes", []):
 		_lakes.append({"id": l["id"], "name": l.get("name", ""), "pos": _resolve_pos(l), "r": float(l["r"]), "depth": float(l["depth"]), "level": NAN,
 			"stream": l.has("stream_z")})
+	for l: Dictionary in _data.get("dam_lakes", []):
+		_dams.append({"id": l["id"], "name": l.get("name", ""), "place": l["place"], "rise": float(l["rise"]),
+			"width": float(l["half_width"]), "depth": float(l["depth"]), "z_dam": float(_places[l["place"]]["pos"].y),
+			"z_up": NAN, "level": NAN})
 	for b: Dictionary in _data.get("basins", []):
 		_basins.append({"id": b["id"], "pos": _resolve_pos(b), "r": float(b["r"]), "depth": float(b["depth"]), "steep": float(b.get("steep", 0.4)), "base": NAN,
 			"want_ramps": bool(b.get("ramps", false)), "ramp_slope": float(b.get("ramp_slope", 0.28)), "ramps": []})
@@ -456,6 +462,109 @@ static func lake_level(l: Dictionary) -> float:
 	return l["level"]
 
 
+# --- Stauseen (Damm am Bach) ---------------------------------------------------
+
+static func dam_lakes() -> Array:
+	ensure()
+	for l: Dictionary in _dams:
+		_dam_prepare(l)
+	return _dams
+
+
+## Spiegel und oberes Ende einmal ausrechnen (Bachbett hängt nicht vom Stausee ab).
+static func _dam_prepare(l: Dictionary) -> void:
+	if not is_nan(float(l["level"])):
+		return
+	var zd: float = l["z_dam"]
+	var level := Terrain.stream_bed_height(zd) + float(l["rise"])
+	var z := zd
+	while z > zd - 300.0 and Terrain.stream_bed_height(z) + Terrain.WATER_LEVEL < level:
+		z -= 0.5
+	l["level"] = level
+	l["z_up"] = z
+
+
+static func dam_level(l: Dictionary) -> float:
+	_dam_prepare(l)
+	return l["level"]
+
+
+## Halbe Breite des Stausees bei z auf einer Seite (side -1 = West, +1 = Ost). 0 = außerhalb (in z).
+static func dam_half_width(l: Dictionary, z: float, side: float) -> float:
+	_dam_prepare(l)
+	var zu: float = l["z_up"]
+	var zd: float = l["z_dam"]
+	if z < zu or z > zd:
+		return 0.0
+	var t := (z - zu) / maxf(zd - zu, 1.0)
+	var w := lerpf(1.3, float(l["width"]), smoothstep(0.0, 0.45, t))
+	# Buchten am Ufer, zum Damm hin gerade (dort schließt die Mauer an)
+	var wob := 0.13 * sin(z * 0.29 + side * 1.9) + 0.07 * sin(z * 0.77 + side * 0.6)
+	return w * (1.0 + wob * smoothstep(0.1, 0.4, t) * (1.0 - smoothstep(0.82, 0.97, t)))
+
+
+## Abstand vom Ufer (negativ = im Wasser), INF weit weg.
+static func dam_edge(l: Dictionary, x: float, z: float) -> float:
+	_dam_prepare(l)
+	if z < float(l["z_up"]) - 8.0 or z > float(l["z_dam"]) + 8.0:
+		return INF
+	var sd := x - Terrain.stream_x_at(z)
+	if absf(sd) > float(l["width"]) * 1.4 + 10.0:
+		return INF
+	var zc := clampf(z, float(l["z_up"]), float(l["z_dam"]))
+	var hw := dam_half_width(l, zc, signf(sd) if sd != 0.0 else 1.0)
+	var e := absf(sd) - hw
+	# oberhalb/unterhalb: Abstand in z dazu
+	if z < float(l["z_up"]):
+		e = maxf(e, float(l["z_up"]) - z)
+	elif z > float(l["z_dam"]):
+		e = maxf(e, z - float(l["z_dam"]))
+	return e
+
+
+## Wasserspiegel des Stausees hier oder -INF.
+static func dam_water(x: float, z: float) -> float:
+	for l: Dictionary in _dams:
+		if z <= float(l["z_dam"]) and dam_edge(l, x, z) < 0.3:
+			return dam_level(l)
+	return -INF
+
+
+## Gelände am Stausee formen (nach dem Bacheinschnitt, Terrain.height_at): Seegrund, Ufer über dem Spiegel,
+## daneben ein flacher Wall, der ins Gelände ausläuft (auch ein Stück unterhalb des Damms).
+static func dam_shape(x: float, z: float, h: float) -> float:
+	ensure()
+	for l: Dictionary in _dams:
+		var e := dam_edge(l, x, z)
+		if e > 9.0 or z < float(l["z_up"]):
+			continue
+		var level := dam_level(l)
+		var zd: float = l["z_dam"]
+		if z > zd:
+			# unterhalb des Damms: nur der Wall seitlich, der Bach läuft frei heraus
+			var sd := absf(x - Terrain.stream_x_at(z))
+			if sd < float(l["width"]):
+				continue
+			var w := (1.0 - smoothstep(0.0, 7.0, z - zd)) * (1.0 - smoothstep(3.0, 9.0, sd - float(l["width"])))
+			h = lerpf(h, maxf(h, level + 0.45), w)
+			continue
+		if e < 0.0:
+			var zu: float = l["z_up"]
+			var t := clampf((z - zu) / maxf(zd - zu, 1.0), 0.0, 1.0)
+			var sd := x - Terrain.stream_x_at(z)
+			var hw := maxf(dam_half_width(l, z, signf(sd) if sd != 0.0 else 1.0), 0.5)
+			var u := clampf(absf(sd) / hw, 0.0, 1.0)
+			var bottom := level - 0.35 - float(l["depth"]) * (1.0 - u * u) * smoothstep(0.0, 0.4, t)
+			h = minf(h, bottom)
+		elif e < 2.5:
+			# Uferböschung: vom Wasser bis knapp über den Spiegel
+			var lo := lerpf(level - 0.35, level + 0.45, smoothstep(0.0, 2.5, e))
+			h = maxf(lo, minf(h, lo + 0.25 + e * 0.9))
+		else:
+			h = lerpf(maxf(h, level + 0.45), h, smoothstep(2.5, 9.0, e))
+	return h
+
+
 # --- Wasser, Moor ----------------------------------------------------------
 
 ## Wasserspiegel an dieser Stelle (Seen, Moortümpel) oder -INF.
@@ -466,6 +575,9 @@ static func water_level(x: float, z: float) -> float:
 	for l: Dictionary in cell["lakes"]:
 		if (l["pos"] as Vector2).distance_to(q) < float(l["r"]) * 1.02:
 			return lake_level(l)
+	var dl := dam_water(x, z)
+	if dl > -INF:
+		return dl
 	for b: Dictionary in cell["bogs"]:
 		if (b["pos"] as Vector2).distance_to(q) < float(b["r"]) * 1.2:
 			for pool: Vector3 in b["pools"]:
@@ -568,6 +680,12 @@ static func tree_density(x: float, z: float, h: float) -> float:
 	for l: Dictionary in cell["lakes"]:
 		if (l["pos"] as Vector2).distance_to(q) < float(l["r"]) * 1.15:
 			return 0.0
+	for l: Dictionary in _dams:
+		var e := dam_edge(l, x, z)
+		if e < 2.5:
+			return 0.0
+		if e < 6.0:
+			dens *= smoothstep(2.5, 6.0, e)
 	for b: Dictionary in cell["bogs"]:
 		var d := (b["pos"] as Vector2).distance_to(q)
 		if d < float(b["r"]):

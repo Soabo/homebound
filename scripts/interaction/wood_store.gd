@@ -33,8 +33,7 @@ func _ready() -> void:
 	for sx: float in [0.06, DEPTH - 0.06]:
 		BuildKit.box(self, Vector3(0.05, 0.05, LEN), Vector3(sx, 0.095, 0), dark, false)
 	BuildKit.box(self, Vector3(DEPTH + 0.04, 0.03, LEN + 0.1), Vector3(DEPTH * 0.5, h + 0.015, 0), wood, false)
-	# Scheite: Stirnseite zum Raum, leicht unregelmäßig
-	var bark := BuildKit.tex_mat("logs", 0.5)
+	# Scheite (Christians Holzscheit-Modell): Stirnseite zum Raum, leicht unregelmäßig
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2611
 	var step := (LEN - 0.08) / COLS
@@ -43,8 +42,8 @@ func _ready() -> void:
 			var z := -LEN * 0.5 + 0.04 + step * (c + 0.5)
 			var y := 0.12 + LOG_R + r * (LOG_R * 2.0 + 0.012)
 			var rr := LOG_R * rng.randf_range(0.88, 1.0)
-			var l := BuildKit.cylinder(self, rr, DEPTH - 0.06 - rng.randf_range(0.0, 0.05), Vector3(DEPTH * 0.5 - rng.randf_range(0.0, 0.03), y, z + rng.randf_range(-0.008, 0.008)),
-				bark, false, Vector3(rng.randf_range(-6, 6), 0, 90), -1.0, 7)
+			var l := PropMeshes.firewood(self, Vector3(DEPTH * 0.5 - rng.randf_range(0.0, 0.03), y, z + rng.randf_range(-0.008, 0.008)),
+				DEPTH - 0.06 - rng.randf_range(0.0, 0.05), rr, rng.randf_range(0, 360), rng.randf_range(-4, 4))
 			_logs.append(l)
 	# fest + zum Anvisieren
 	var body := StaticBody3D.new()

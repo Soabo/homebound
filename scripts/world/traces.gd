@@ -5,13 +5,33 @@ extends RefCounted
 
 static var _mud: StandardMaterial3D
 static var _claw: StandardMaterial3D
+static var _foot_mesh: PlaneMesh
+static var _claw_mesh: QuadMesh
 
 
+## Bilder von Christian (11.12.): Fußabdruck der Kreatur und Kratzspuren (assets/textures/tracks).
 static func _mats() -> void:
 	if _mud:
 		return
-	_mud = BuildKit.color_mat(Color(0.16, 0.12, 0.09), 0.95)
-	_claw = BuildKit.color_mat(Color(0.12, 0.1, 0.08), 0.9)
+	_mud = _print_mat("creature_foot", Color(0.16, 0.12, 0.09, 0.92))
+	_claw = _print_mat("scratches", Color(0.1, 0.08, 0.06, 0.95))
+	var ft := _mud.albedo_texture
+	_foot_mesh = PlaneMesh.new()
+	_foot_mesh.size = Vector2(0.27 * float(ft.get_width()) / ft.get_height(), 0.27)
+	var ct := _claw.albedo_texture
+	_claw_mesh = QuadMesh.new()
+	_claw_mesh.size = Vector2(0.62 * float(ct.get_width()) / ct.get_height(), 0.62)
+
+
+static func _print_mat(img: String, col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/textures/tracks/%s.png" % img)
+	m.albedo_color = col
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.roughness = 1.0
+	return m
 
 
 static func _holder(scene: Node, n: String) -> Node3D:
@@ -22,7 +42,7 @@ static func _holder(scene: Node, n: String) -> Node3D:
 	return h
 
 
-## Lange, dreizehige Abdrücke in einer Linie von a nach b.
+## Abdrücke der Kreatur in einer Linie von a nach b.
 static func footprints(scene: Node, a: Vector3, b: Vector3, on_floor: float = -1.0) -> void:
 	_mats()
 	var h := _holder(scene, "Footprints")
@@ -37,13 +57,14 @@ static func footprints(scene: Node, a: Vector3, b: Vector3, on_floor: float = -1
 		var side := 0.22 if i % 2 == 0 else -0.22
 		var p := a + step * (i + 0.5) + Vector3(cos(yaw), 0, -sin(yaw)) * side
 		p.y = (on_floor if on_floor >= 0.0 else Terrain.height_at(p.x, p.z)) + 0.012
-		var foot := Node3D.new()
+		var foot := MeshInstance3D.new()
+		foot.mesh = _foot_mesh
+		foot.material_override = _mud
+		foot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		h.add_child(foot)
 		foot.position = p
-		foot.rotation.y = yaw
-		BuildKit.box(foot, Vector3(0.12, 0.006, 0.22), Vector3(0, 0, 0), _mud, false)
-		for t in 3:
-			BuildKit.box(foot, Vector3(0.025, 0.006, 0.16), Vector3((t - 1) * 0.06, 0, 0.17), _mud, false, Vector3(0, (t - 1) * -14.0, 0))
+		# Bild: Zehen oben = lokal -z; Laufrichtung ist +z (yaw aus dir) → um 180° drehen, links gespiegelt
+		foot.basis = Basis(Vector3.UP, yaw + PI) * Basis.from_scale(Vector3(-1.0 if i % 2 == 1 else 1.0, 1.0, 1.0))
 
 
 ## Schlamm im Haus: Abdrücke von der Stelle, an der sie stand, bis vor die Schlafzimmertür.
@@ -51,14 +72,18 @@ static func mud_trail(scene: Node, from: Vector3, to: Vector3) -> void:
 	footprints(scene, from, to, Cabin.FLOOR_Y)
 
 
-## Vier tiefe Kratzer in einer Außenwand.
+## Tiefe Kratzer in einer Außenwand.
 static func claw_marks(scene: Node, pos: Vector3, normal: Vector3) -> void:
 	_mats()
 	var h := _holder(scene, "ClawMarks")
 	h.position = pos + normal * 0.18
 	h.look_at(h.position + normal, Vector3.UP)
-	for k in 4:
-		BuildKit.box(h, Vector3(0.02, 0.55, 0.02), Vector3((k - 1.5) * 0.07, -k * 0.03, 0), _claw, false, Vector3(0, 0, 8.0 + k * 2.0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = _claw_mesh
+	mi.material_override = _claw
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.rotation_degrees.z = 8.0
+	h.add_child(mi)
 
 
 ## Morgendliche Spuren rund ums Haus: Abdrücke bis unter ein Fenster, manchmal Kratzer am Holz.

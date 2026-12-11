@@ -454,21 +454,15 @@ func _polter(q: Vector2, dir: Vector2) -> void:
 	root.position = Vector3(q.x, g - 0.05, q.y)
 	root.rotation.y = atan2(dir.x, dir.y)
 	add_child(root)
-	var bark := SnowCover.register(BuildKit.tex_mat("bark", 1.2)) as StandardMaterial3D
-	var ends := BuildKit.log_end_mat()
-	var length := _rng.randf_range(3.2, 4.5)
-	var rows := _rng.randi_range(2, 4)
-	for row in rows:
-		var n := 6 - row
-		for i in n:
-			var r := _rng.randf_range(0.14, 0.2)
-			var x := (i - (n - 1) * 0.5) * 0.36
-			var off := _rng.randf_range(-0.15, 0.15)
-			var trunk := BuildKit.cylinder(root, r, length, Vector3(x, r + row * 0.3, off), bark, false, Vector3(90, 0, 0), -1.0, 8)
-			for zs: float in [-1.0, 1.0]:
-				var cap := BuildKit.cylinder(trunk, r * 0.95, 0.01, Vector3(0, zs * (length * 0.5 + 0.004), 0), ends, false, Vector3.ZERO, -1.0, 8)
-				cap.rotation_degrees = Vector3.ZERO
-	BuildKit.collider_box(root, Vector3((6) * 0.36, rows * 0.3 + 0.1, length), Vector3(0, (rows * 0.3 + 0.1) * 0.5, 0))
+	# Christians Holzpolter-Modell (11.12.): Stämme längs (z), Größe etwas verschieden
+	var holder := Node3D.new()
+	holder.scale = Vector3.ONE * _rng.randf_range(0.85, 1.1)
+	if _rng.randf() < 0.5:
+		holder.rotation_degrees.y = 180.0
+	root.add_child(holder)
+	VehicleModel.build(holder, "log_pile")
+	var psz := VehicleModel.size("log_pile") * holder.scale.x
+	BuildKit.collider_box(root, Vector3(psz.x * 0.92, psz.y * 0.85, psz.z * 0.95), Vector3(0, psz.y * 0.42, 0))
 	# Holz vom Polter hacken (Axt), wächst langsam nach (SupplyConfig polter_*)
 	var wood := ResourceNode.new()
 	wood.name = "PolterWood"
@@ -483,7 +477,7 @@ func _polter(q: Vector2, dir: Vector2) -> void:
 	wood.action_time = 1.8
 	wood.sound = "chop"
 	wood.anchor = Vector3(0, -0.05, 0)
-	wood.collider_size = Vector3(6 * 0.36 + 0.3, rows * 0.3 + 0.4, length + 0.3)
+	wood.collider_size = Vector3(psz.x + 0.3, psz.y + 0.3, psz.z + 0.3)
 	wood.solid = false
 	root.add_child(wood)
 	_view_limit(root)

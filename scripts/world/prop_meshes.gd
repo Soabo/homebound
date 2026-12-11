@@ -82,3 +82,21 @@ static func _normalized(src: Mesh, half_y: float) -> ArrayMesh:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	return m
+
+
+## Holzscheit (Christians Modell 11.12., vehicles.json firewood) wie ein liegender Zylinder: Mitte `pos`,
+## Länge entlang lokal x (wie BuildKit.cylinder mit Drehung (·, ·, 90)), Radius, Drehung um die Längsachse.
+static func firewood(parent: Node3D, pos: Vector3, length: float, radius: float, roll_deg: float = 0.0, yaw_deg: float = 0.0) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "Log"
+	holder.position = pos
+	holder.rotation_degrees = Vector3(0, yaw_deg + 90.0, 0)
+	parent.add_child(holder)
+	var spin := Node3D.new()
+	spin.rotation_degrees.z = roll_deg
+	holder.add_child(spin)
+	var sz := VehicleModel.size("firewood")
+	var m := VehicleModel.build(spin, "firewood", false)
+	m.position.y = -sz.y * 0.5
+	spin.scale = Vector3(radius * 2.0 / sz.x, radius * 2.0 / sz.y, length / sz.z)
+	return holder

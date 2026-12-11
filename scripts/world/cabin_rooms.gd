@@ -188,13 +188,11 @@ func _office_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 	for i in 5:
 		BuildKit.box(c, Vector3(0.21, 0.004, 0.29), Vector3(2.0 + _rng.randf_range(-0.08, 0.08), y + 0.764 + i * 0.004, iz0 + 0.3), paper, false, Vector3(0, _rng.randf_range(-25, 25), 0))
 	# zweiter Überwachungsmonitor (Belagerungsnächte: hier sitzt man) und Babyfon-Empfänger
-	var plastic := BuildKit.color_mat(Color(0.62, 0.6, 0.55), 0.6)
-	BuildKit.box_mm(c, Vector3(2.37, y + 0.76, iz0 + 0.04), Vector3(2.83, y + 1.16, iz0 + 0.4), plastic, false, "OfficeMonitor")
-	BuildKit.box_mm(c, Vector3(2.4, y + 0.79, iz0 + 0.4), Vector3(2.8, y + 1.13, iz0 + 0.405), BuildKit.color_mat(Color(0.05, 0.07, 0.06), 0.1), false)
+	var crt := Cabin.crt_monitor(c, "OfficeMonitor", Vector3(2.6, y + 0.76, iz0 + 0.23), 0.0, 0.42)
 	var station := MonitorStation.new()
 	station.name = "OfficeMonitorStation"
-	station.screen_center = Vector3(2.6, y + 0.96, iz0 + 0.41)
-	station.screen_size = Vector2(0.36, 0.27)
+	station.screen_center = crt["center"]
+	station.screen_size = crt["size"]
 	station.screen_rot_y = 0.0
 	station.chair_feet = Vector3(2.6, y, iz0 + 1.0)
 	station.face_dir = Vector3(0, 0, -1)

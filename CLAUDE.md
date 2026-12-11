@@ -1355,3 +1355,22 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Offen: Spuren im Schnee/am Fenster sehen pixelig aus – Christian liefert Bilder (Stiefel, Pfote/Kralle, Handabdruck).
 - Prüfung `RegressTest._t_batch_1012`.
 
+
+## Reschbachklause neu, Abdrücke, Modelle (Christian 11.12.2026)
+- Stausee hinter einem Damm: map.json `dam_lakes` (klausweiher: place, rise, half_width, depth). `WorldMap.dam_lakes/dam_level/
+  dam_half_width/dam_edge/dam_water/dam_shape`: Spiegel = Bachbett am Damm + rise, See reicht bachaufwärts, bis das Bett den Spiegel
+  erreicht (`z_up`), folgt dem Bach, endet gerade an der Mauer (z_dam = Ort). Geformt in `Terrain.height_at` NACH dem Bacheinschnitt
+  (das Bachbett-Profil bleibt unberührt), Ufer/Wall rundum über dem Spiegel, auch ein Stück unterhalb. Wasser `Terrain._dam_water`,
+  Bachband im Stausee ausgelassen. Der alte runde Klausweiher in `lakes` ist weg.
+- `PlacesDay._klause`: Granitmauer (Abschnitte, Fugen, Abdeckplatten) bis in den Hang, Torpfeiler, Klaustor knapp unter dem Spiegel,
+  Wasserschleier `_klause_spill` (Knoten „Spill“, Rauschen „brook“) ins Tosbecken, Mauersteg mit Geländer, Torhäuschen mit Haspel
+  `_klause_gatehouse`, Pegellatte, Treibholz, Infotafel am Westende (Weg `klauseweg` endet dort). place_preview zeigt jetzt Wasser.
+  Prüfung in `RegressTest._t_places_2411`.
+- Abdrücke (Christians Bilder): `assets/textures/tracks/` (boot, creature_foot, creature_hand, mauler_paw, seeker_foot, scratches;
+  weiß + Deckkraft, Zehen oben = vorn, Import mit Mipmaps; Aufbereitung /tmp-Skript: invertierte Helligkeit = Deckkraft, zugeschnitten).
+  `SnowTracks`: ein Ring je Abdruck (`PRINTS`, `ring_for(gruppe)`, `creature_count()`), linke gespiegelt, Kreatur auf allen Vieren
+  abwechselnd Hand/Fuß, Wechselbalg = Handabdruck. `Traces`: Schlammspuren = Kreaturfuß, Kratzer an der Wand = Kratzspuren-Bild.
+- Modelle (vehicles.json): `excavator` (Granitbruch), `crt_monitor` (`Cabin.crt_monitor`: beide Überwachungsmonitore, Bildfläche
+  aus `screen`), `antler` (Hochsitz-Trophäe, Feuerstelle am Hochstand-Friedhof, Fund infected_antler), `log_pile` (Polter an
+  Fahrwegen, 8000 Dreiecke), `firewood` (`PropMeshes.firewood`: Holzlager, Holzkorb, Holz-Funde „logs“, 2000 Dreiecke),
+  `woodstack` (zwei Stapel am Schuppen), `alien_plant` (Talverwandlung, Hochbeet-Fremdpflanze, Gewächshäuser, 8000 Dreiecke).

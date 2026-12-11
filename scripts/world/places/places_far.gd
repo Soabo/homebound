@@ -387,10 +387,10 @@ static func _gewaechshaus(root: Node3D) -> void:
 			var pl := Node3D.new()
 			pl.position = p
 			house.add_child(pl)
-			var s := rng.randf_range(0.6, 1.6)
-			for f in 5:
-				BuildKit.cylinder(pl, 0.04 * s, 1.2 * s, Vector3(0, 0.6 * s, 0), PlaceKit.mat("alien"), false, Vector3(rng.randf_range(-30, 30), f * 72.0, rng.randf_range(-30, 30)), 0.0, 5)
-			BuildKit.sphere(pl, 0.1 * s, Vector3(0, 1.25 * s, 0), PlaceKit.mat("glow"), Vector3.ONE, 6)
+			# Christians Fremdpflanzen-Modell (11.12.)
+			pl.scale = Vector3.ONE * rng.randf_range(0.7, 1.5)
+			pl.rotation.y = rng.randf() * TAU
+			VehicleModel.build(pl, "alien_plant", false)
 	PlaceKit.loot(root.get_node("Greenhouse_1"), "Seeds", "alien_seeds", 4, Vector3(0.0, 0.0, 2.0), "alien", 2)
 	var office := PlaceKit.hut(root, "Office", PlaceKit.on_ground(root, 0, -24.0), Vector2(5.0, 3.0), 2.5, 0.0, "concrete", "flat", "concrete", 1.0, true)
 	BuildKit.box(office, Vector3(1.6, 0.05, 0.7), Vector3(-1.2, 0.76, -0.9), PlaceKit.mat("wood"), true)

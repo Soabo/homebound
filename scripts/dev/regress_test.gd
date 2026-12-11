@@ -3353,14 +3353,14 @@ func _t_season_2411() -> void:
 		st._process(0.0)
 		_ok("Spuren: Neuschnee deckt sie zu", st.visible_count(st.boots()) == 0)
 		# Wesen hinterlassen Krallenabdrücke
-		var c0 := st.visible_count(st.claws())
+		var c0 := st.visible_count(st.ring_for("mauler"))
 		var dummy := Node3D.new()
 		dummy.add_to_group("mauler")
 		_scene().add_child(dummy)
 		for k in 8:
 			dummy.global_position = Vector3(-10.0, Terrain.height_at(-10.0, 30.0 + k * 1.3), 30.0 + k * 1.3)
 			st._process(0.0)
-		_ok("Spuren: Wesen hinterlassen Krallenabdrücke", st.visible_count(st.claws()) > c0 + 3)
+		_ok("Spuren: Wesen hinterlassen Krallenabdrücke (Zerfleischer-Pfote)", st.visible_count(st.ring_for("mauler")) > c0 + 3)
 		dummy.queue_free()
 	# aufräumen
 	WorldState.set_state(keep_state)
@@ -3480,7 +3480,24 @@ func _t_places_2411() -> void:
 	var kp: Vector2 = WorldMap.places()["klause"]["pos"]
 	var up := Vector2(kp.x, kp.y - 18.0)
 	_ok("Reschbachklause: Klausweiher dahinter", Terrain.water_level_at(up.x, up.y) > Terrain.height_at(up.x, up.y) + 0.3)
-	_ok("Reschbachklause: Weg zum Damm", WorldMap.trail_info(kp.x - 8.0, kp.y).x < 3.0)
+	# 11.12.: Stausee reicht bis an die Mauer, unterhalb kein Seewasser, Ufer rundum über dem Spiegel
+	var dl: Dictionary = WorldMap.dam_lakes()[0]
+	var dlev := WorldMap.dam_level(dl)
+	_ok("Reschbachklause: Wasser reicht bis an die Mauer (%.2f über Grund)" % (Terrain.water_level_at(kp.x, kp.y - 0.3) - Terrain.height_at(kp.x, kp.y - 0.3)),
+			absf(Terrain.water_level_at(kp.x, kp.y - 0.3) - dlev) < 0.01 and Terrain.water_level_at(kp.x, kp.y - 0.3) > Terrain.height_at(kp.x, kp.y - 0.3) + 1.0)
+	_ok("Reschbachklause: unterhalb der Mauer nur der Bach", Terrain.water_level_at(kp.x + 4.0, kp.y + 3.0) < dlev - 0.5)
+	var dry := 0
+	var zz: float = dl["z_up"]
+	while zz < float(dl["z_dam"]):
+		for side: float in [-1.0, 1.0]:
+			var ex := Terrain.stream_x_at(zz) + side * (WorldMap.dam_half_width(dl, zz, side) + 3.0)
+			if Terrain.height_at(ex, zz) < dlev + 0.2:
+				dry += 1
+		zz += 2.0
+	_ok("Reschbachklause: Ufer rundum über dem Seespiegel (%d tiefe Stellen)" % dry, dry == 0)
+	var kn := places.get_node_or_null("klause")
+	_ok("Reschbachklause: Wasserschleier über das Tor", kn != null and kn.get_node_or_null("Spill") != null)
+	_ok("Reschbachklause: Weg zum Damm", WorldMap.trail_info(kp.x - 13.0, kp.y + 0.4).x < 3.0)
 	# Stollen: Boden begehbar, Gelände darunter, Decke darüber
 	var s := places.get_node_or_null("steinbruch/Stollen") as Node3D
 	_ok("Stollen im Granitbruch vorhanden", s != null)

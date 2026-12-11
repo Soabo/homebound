@@ -537,12 +537,13 @@ static func _friedhof_details(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for k in 7:
 		var a := TAU * k / 7.0
 		BuildKit.cylinder(root, 0.06, 0.8, PlaceKit.on_ground(root, cos(a) * 0.5, sin(a) * 0.5, 0.08), char, false, Vector3(80, -rad_to_deg(a), 0), 0.04, 6)
-	var bone := PlaceDetail.col(Color(0.82, 0.78, 0.68), 0.7)
-	var ant := PlaceKit.on_ground(root, 0.3, -0.2, 0.15)
-	for sx: float in [-1.0, 1.0]:
-		HandKit.tube(root, PackedVector3Array([ant, ant + Vector3(sx * 0.18, 0.12, 0.05), ant + Vector3(sx * 0.32, 0.3, 0.0), ant + Vector3(sx * 0.4, 0.48, -0.05)]), 0.018, bone, 6)
-		HandKit.tube(root, PackedVector3Array([ant + Vector3(sx * 0.25, 0.2, 0.02), ant + Vector3(sx * 0.18, 0.36, 0.1)]), 0.012, bone, 5)
-	BuildKit.sphere(root, 0.08, ant, bone, Vector3(1.0, 0.7, 1.4), 8)
+	# Geweih (Christians Modell 11.12.) liegt neben der Feuerstelle
+	var ant := Node3D.new()
+	ant.name = "Antler"
+	ant.position = PlaceKit.on_ground(root, 1.3, -0.6)
+	ant.rotation_degrees.y = 140.0
+	root.add_child(ant)
+	VehicleModel.build(ant, "antler")
 	# Schutzdach über dem Zettelpfosten
 	var post := PlaceKit.on_ground(root, 0.0, 3.4)
 	BuildKit.box(root, Vector3(0.4, 0.03, 0.3), post + Vector3(0, 1.45, 0.06), PlaceKit.mat("shingles"), false, Vector3(-15, 0, 0))

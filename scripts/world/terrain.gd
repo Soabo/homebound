@@ -185,6 +185,7 @@ static func height_at(x: float, z: float) -> float:
 		var bank := bed + BANK_HEIGHT * smoothstep(0.6, 2.4, sd)
 		if h < bank:
 			h = lerpf(h, bank, (1.0 - smoothstep(2.4, 4.8, sd)) * smoothstep(STREAM_START - 4.0, STREAM_START + 4.0, z))
+	h = WorldMap.dam_shape(x, z, h)   # Stausee hinter einem Damm (Reschbachklause)
 	return Cabin.cellar_dip(x, z, h)   # unter dem Keller (nur unter Büro/Speis, unsichtbar)
 
 
@@ -751,7 +752,17 @@ func _build_stream() -> void:
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
 	var first := true
+	var dams := WorldMap.dam_lakes()
 	while z <= HALF_SIZE:
+		# Im Stausee liegt der Bach unter dem Seespiegel – dort kein eigenes Wasserband
+		var in_dam := false
+		for l: Dictionary in dams:
+			if z > float(l["z_up"]) + 1.0 and z < float(l["z_dam"]):
+				in_dam = true
+		if in_dam:
+			first = true
+			z += 1.0
+			continue
 		var cx := stream_x_at(z)
 		var y := stream_bed_height(z) + WATER_LEVEL
 		var l := Vector3(cx - half_w, y, z)
@@ -786,11 +797,49 @@ func _build_lakes() -> void:
 	for l: Dictionary in WorldMap.lakes():
 		var c: Vector2 = l["pos"]
 		_water_disc("Lake_" + String(l["id"]), Vector3(c.x, WorldMap.lake_level(l), c.y), float(l["r"]) * 1.03)
+	for l: Dictionary in WorldMap.dam_lakes():
+		_dam_water(l)
 	for b: Dictionary in WorldMap.bogs():
 		var k := 0
 		for pool: Vector3 in b["pools"]:
 			_water_disc("Pool_%s_%d" % [b["id"], k], Vector3(pool.x, WorldMap.water_level(pool.x, pool.y), pool.y), pool.z * 0.92)
 			k += 1
+
+
+## Stausee: Wasserfläche folgt dem Bach vom oberen Ende bis an die Dammmauer (endet gerade bei z_dam).
+func _dam_water(l: Dictionary) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var level := WorldMap.dam_level(l)
+	var zu: float = l["z_up"]
+	var zd: float = l["z_dam"]
+	var rows: Array = []
+	var z := zu
+	while true:
+		var cx := stream_x_at(z)
+		rows.append([Vector3(cx - WorldMap.dam_half_width(l, z, -1.0) - 0.6, level, z), Vector3(cx + WorldMap.dam_half_width(l, z, 1.0) + 0.6, level, z)])
+		if z >= zd:
+			break
+		z = minf(z + 1.0, zd)
+	const COLS := 8
+	for i in rows.size() - 1:
+		for c in COLS:
+			var a0: Vector3 = (rows[i][0] as Vector3).lerp(rows[i][1], float(c) / COLS)
+			var a1: Vector3 = (rows[i][0] as Vector3).lerp(rows[i][1], float(c + 1) / COLS)
+			var b0: Vector3 = (rows[i + 1][0] as Vector3).lerp(rows[i + 1][1], float(c) / COLS)
+			var b1: Vector3 = (rows[i + 1][0] as Vector3).lerp(rows[i + 1][1], float(c + 1) / COLS)
+			for p: Vector3 in [a0, b1, a1, a0, b0, b1]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(Vector2(p.x, p.z) * 0.3)
+				st.add_vertex(p)
+	st.generate_tangents()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _lake_mat)
+	var mi := MeshInstance3D.new()
+	mi.name = "Lake_" + String(l["id"])
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _water_disc(n: String, center: Vector3, radius: float) -> void:

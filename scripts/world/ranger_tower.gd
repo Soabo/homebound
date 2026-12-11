@@ -121,11 +121,15 @@ func _details() -> void:
 	BuildKit.box(self, Vector3(0.45, 0.06, 0.32), Vector3(-0.3, DECK + 0.55, -1.2), PlaceKit.mat("cloth"), false)
 	BuildKit.cylinder(self, 0.045, 0.3, Vector3(1.25, DECK + 1.2, -1.2), PlaceDetail.col(Color(0.15, 0.3, 0.2), 0.4, 0.5), false, Vector3.ZERO, -1.0, 10)
 	BuildKit.cylinder(self, 0.04, 0.03, Vector3(-1.25, DECK + 1.04, -0.4), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 10)
-	var bone := PlaceDetail.col(Color(0.82, 0.78, 0.68), 0.7)
-	var ant := Vector3(0, DECK + 2.0, -1.44)
-	BuildKit.box(self, Vector3(0.2, 0.25, 0.03), ant, wood, false)
-	for sx: float in [-1.0, 1.0]:
-		HandKit.tube(self, PackedVector3Array([ant + Vector3(sx * 0.04, 0.05, 0.03), ant + Vector3(sx * 0.15, 0.2, 0.05), ant + Vector3(sx * 0.2, 0.35, 0.03)]), 0.012, bone, 5)
+	# Geweih am Pfosten (Christians Modell 11.12.): aufgerichtet, Schädel unten am Brett
+	var ant := Vector3(-0.62, DECK + 1.85, -1.44)
+	BuildKit.box(self, Vector3(0.22, 0.28, 0.03), ant, wood, false)
+	var trophy := Node3D.new()
+	trophy.name = "Antler"
+	trophy.position = ant + Vector3(0, 0.13, 0.02)
+	trophy.basis = Basis(Vector3(0, 0, 1), PI) * Basis(Vector3(1, 0, 0), PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.62)
+	add_child(trophy)
+	VehicleModel.build(trophy, "antler", false)
 	var sp := Vector3(1.9, 0, 2.6)
 	BuildKit.box(self, Vector3(0.08, 1.3, 0.08), sp + Vector3(0, 0.65, 0), wood, true)
 	PlaceDetail.sign(self, "Jagdliche Einrichtung\nBetreten verboten!\nRevier Finsterau", sp + Vector3(0, 1.15, 0.05), Vector2(0.45, 0.3), 0.0, Color(0.92, 0.9, 0.82), Color(0.25, 0.15, 0.05), 24)

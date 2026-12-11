@@ -72,8 +72,6 @@ func _build_rings() -> void:
 
 func _build_plants() -> void:
 	var l := _layer("Plants")
-	var stalk := BuildKit.color_mat(Color(0.5, 0.45, 0.55), 0.6)
-	var tip := BuildKit.emissive_mat(Color(0.8, 0.5, 1.0), 1.2)
 	for i in PLANT_SPOTS.size():
 		var at := _at(PLANT_SPOTS[i])
 		var p := ItemPickup.new()
@@ -87,14 +85,11 @@ func _build_plants() -> void:
 		for k in 2:
 			var v := Node3D.new()
 			p.add_child(v)
-			var base := at + Vector3(k * 0.25 - 0.12, 0, k * 0.15)
-			BuildKit.cylinder(v, 0.02, 0.8, base + Vector3(0, 0.4, 0), stalk, false, Vector3.ZERO, 0.01, 5)
-			# perfekt symmetrische Blattspirale
-			for j in 8:
-				var a := TAU * j / 4.0 + j * 0.2
-				var h := 0.12 + j * 0.08
-				BuildKit.box(v, Vector3(0.22 - j * 0.015, 0.008, 0.06), base + Vector3(cos(a) * 0.1, h, sin(a) * 0.1), stalk, false, Vector3(0, -rad_to_deg(a), 18))
-			BuildKit.sphere(v, 0.05, base + Vector3(0, 0.82, 0), tip, Vector3.ONE, 6)
+			# Christians Fremdpflanzen-Modell (11.12.)
+			v.position = at + Vector3(k * 0.3 - 0.15, 0, k * 0.18)
+			v.rotation.y = float(i * 2 + k) * 2.1
+			v.scale = Vector3.ONE * (0.75 + float((i + k) % 3) * 0.15)
+			VehicleModel.build(v, "alien_plant", false)
 			p.visuals.append(v)
 
 

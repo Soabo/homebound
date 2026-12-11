@@ -17,8 +17,11 @@
   "lakes": [
     {"id": "schwarzer_see", "name": "Rachelsee", "pos": [470, -430], "r": 60, "depth": 6.0},
     {"id": "fuchsweiher", "name": "Fuchsweiher", "pos": [-445, 335], "r": 36, "depth": 3.0},
-    {"id": "klausweiher", "name": "Klausweiher", "stream_z": -300, "r": 20, "depth": 2.5},
     {"id": "quellsee", "name": "Reschbachquelle", "stream_z": -1050, "r": 42, "depth": 4.0}
+  ],
+  "dam_lakes": [
+    {"id": "klausweiher", "name": "Klausweiher", "place": "klause", "rise": 1.6, "half_width": 9.0, "depth": 2.2,
+     "_info": "Stausee hinter einem Damm: Spiegel = Bachbett am Damm + rise, reicht bachaufwärts, bis das Bett den Spiegel erreicht; half_width = halbe Breite am Damm"}
   ],
   "basins": [
     {"id": "steinbruch", "pos": [565, 245], "r": 42, "depth": 10.0, "steep": 0.75, "ramps": true, "ramp_slope": 0.28},
@@ -77,7 +80,7 @@
     {"id": "nord", "kind": "track", "w": 3.4, "pts": [[4.5, -17], [5, -40], [10, -72], [22, -120], [40, -210], [52, -330], [60, -462], [20, -560], [-40, -680], [-110, -800], [-170, -905]], "name": "Nordweg", "mark": "#e0b81c", "board": "Hochsitz – Messstelle – Außenstelle"},
     {"id": "ilse", "kind": "path", "w": 1.6, "pts": [[-200, -935], [-330, -900], [-480, -880], [-620, -860], [-760, -840], [-900, -830]]},
     {"id": "grenzweg", "name": "Grenzsteig", "kind": "path", "w": 1.6, "pts": [[-170, -905], [-90, -950], [-10, -985], [70, -1005], [160, -1030], [235, -1052]]},
-    {"id": "klauseweg", "kind": "path", "w": 1.6, "pts": [[46, -274], [60, -275], [72, -276]]},
+    {"id": "klauseweg", "kind": "path", "w": 1.6, "pts": [[46, -274], [54, -274.8], [59.5, -275.4]]},
     {"id": "nordost", "kind": "path", "w": 1.6, "pts": [[22, -120], [100, -170], [180, -230], [250, -276]]},
     {"id": "see", "kind": "path", "w": 1.6, "pts": [[268, -290], [330, -360], [420, -470], [470, -512]]},
     {"id": "grat", "kind": "path", "w": 1.4, "pts": [[480, -520], [560, -620], [660, -720], [760, -820], [870, -915]]},

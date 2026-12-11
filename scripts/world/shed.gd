@@ -109,11 +109,15 @@ func _ready() -> void:
 	look.position = Vector3(0, ssz.y * 0.5, 0)
 	seg.add_child(look)
 	# Brennholzstapel an der Südseite (außen)
-	var log_mat := BuildKit.tex_mat("logs", 0.5)
-	for row in 5:
-		for i in 14:
-			BuildKit.cylinder(self, 0.1, 0.45, Vector3(-1.7 + i * 0.23 + (row % 2) * 0.1, 0.1 + row * 0.18, HALF.y + 0.35),
-					log_mat, false, Vector3(90, 0, 0), -1.0, 8)
+	# Christians Holzstapel-Modell (11.12.): zwei Stapel Scheite nebeneinander, Stirnseiten nach außen
+	for k in 2:
+		var st := Node3D.new()
+		st.name = "WoodStack_%d" % k
+		st.scale = Vector3.ONE * 0.8
+		st.position = Vector3(-0.95 + k * 1.75, 0.0, HALF.y + 0.47)
+		st.rotation_degrees.y = 180.0 * k
+		add_child(st)
+		VehicleModel.build(st, "woodstack")
 	var pile := ResourceNode.new()
 	pile.name = "Woodpile"
 	pile.item_id = "wood"
@@ -126,8 +130,8 @@ func _ready() -> void:
 	pile.action_label = "Brennholz nehmen"
 	pile.action_time = 0.6
 	pile.sound = "step_wood"
-	pile.anchor = Vector3(-0.05, 0.0, HALF.y + 0.35)
-	pile.collider_size = Vector3(3.4, 0.95, 0.5)
+	pile.anchor = Vector3(-0.05, 0.0, HALF.y + 0.47)
+	pile.collider_size = Vector3(3.4, 0.95, 0.85)
 	add_child(pile)
 
 

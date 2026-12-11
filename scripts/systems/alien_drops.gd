@@ -105,9 +105,13 @@ func _visual(p: ItemPickup, item: String, loose: bool) -> void:
 			BuildKit.sphere(v, 0.06, Vector3(0, 0.05, 0), BuildKit.color_mat(Color(0.55, 0.35, 0.25), 0.8), Vector3(1.4, 0.8, 1.0), 8)
 			BuildKit.sphere(v, 0.035, Vector3(0.07, 0.07, 0), BuildKit.color_mat(Color(0.45, 0.32, 0.25), 0.8), Vector3.ONE, 6)
 		"infected_antler":
+			# Christians Geweih-Modell (11.12.), mit grauem Geflecht überzogen
+			var a := Node3D.new()
+			a.scale = Vector3.ONE * 0.8
+			v.add_child(a)
+			VehicleModel.build(a, "antler")
 			for k in 3:
-				BuildKit.cylinder(v, 0.02, 0.35, Vector3(k * 0.06 - 0.06, 0.04, 0), BuildKit.color_mat(Color(0.6, 0.52, 0.4), 0.7), false, Vector3(80, k * 30.0 - 30.0, 0), 0.01, 6)
-			BuildKit.box(v, Vector3(0.3, 0.01, 0.01), Vector3(0, 0.06, 0.05), grey, false, Vector3(0, 20, 0))
+				BuildKit.box(v, Vector3(0.3, 0.01, 0.01), Vector3(k * 0.08 - 0.08, 0.08 + k * 0.02, 0.05), grey, false, Vector3(0, 20 + k * 40, 10))
 		"seeker_thread", "manip_membrane":
 			BuildKit.box(v, Vector3(0.3, 0.004, 0.2), Vector3(0, 0.02, 0), _glass(Color(0.8, 0.82, 0.9, 0.4)), false)
 			BuildKit.sphere(v, 0.015, Vector3(0.1, 0.03, 0), glow, Vector3.ONE, 5)

@@ -207,7 +207,7 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 		"logs":
 			for i in clampi(amount, 1, 8):
 				var v: Node3D = piece.call()
-				BuildKit.cylinder(v, 0.12, 1.2, Vector3(0, 0.12 + (i / 4) * 0.22, -0.36 + (i % 4) * 0.24), mat("bark"), false, Vector3(0, 0, 90), -1.0, 8)
+				PropMeshes.firewood(v, Vector3(0, 0.11 + (i / 4) * 0.2, -0.33 + (i % 4) * 0.22), 0.9, 0.1, i * 53.0, (i % 3 - 1) * 4.0)
 		"parts":
 			for i in clampi(amount, 1, 6):
 				var v: Node3D = piece.call()

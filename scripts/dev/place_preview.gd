@@ -64,6 +64,7 @@ func _ready() -> void:
 		if not built:
 			push_error("Ort unbekannt: " + id)
 	_ground(root, radius)
+	_water(root, radius)
 	for i in 5:
 		await get_tree().process_frame
 	var cam := Camera3D.new()
@@ -131,3 +132,36 @@ func _ground(root: Node3D, radius: float) -> void:
 func _v(s: String) -> Vector3:
 	var p := s.split(",")
 	return Vector3(float(p[0]), float(p[1]), float(p[2]))
+
+
+## Wasser (Bach, Seen, Stausee) als einfache Flächen auf dem Wasserspiegel – nur zur Ansicht.
+func _water(root: Node3D, radius: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := root.global_position
+	var step := 0.5
+	var n := int(radius * 2.0 / step)
+	var any := false
+	for j in n:
+		for i in n:
+			var x := c.x - radius + (i + 0.5) * step
+			var z := c.z - radius + (j + 0.5) * step
+			var wl := Terrain.water_level_at(x, z)
+			if wl == -INF or wl < Terrain.height_at(x, z) - 0.05:
+				continue
+			any = true
+			var h := step * 0.5
+			for v: Vector3 in [Vector3(x - h, wl, z - h), Vector3(x + h, wl, z - h), Vector3(x + h, wl, z + h), Vector3(x - h, wl, z - h), Vector3(x + h, wl, z + h), Vector3(x - h, wl, z + h)]:
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v)
+	if not any:
+		return
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.25, 0.4, 0.45, 0.8)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.1
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	add_child(mi)

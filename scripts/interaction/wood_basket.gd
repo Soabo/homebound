@@ -39,11 +39,10 @@ func _ready() -> void:
 	for sz: float in [-1.0, 1.0]:
 		BuildKit.box(self, Vector3(L, T, T), Vector3(0, 0.17, sz * D * 0.5), iron, false)
 	# Scheite: 3 unten nebeneinander, 2 in den Mulden darüber, 1 obenauf – liegen auf den Streben, nichts steckt im Metall
-	var bark := BuildKit.tex_mat("logs", 0.5)
 	var spots := [Vector3(0, 0.103, -0.125), Vector3(0, 0.103, 0.0), Vector3(0, 0.103, 0.125),
 			Vector3(0, 0.205, -0.0625), Vector3(0, 0.205, 0.0625), Vector3(0, 0.305, 0.0)]
 	for i in max_wood:
-		var l := BuildKit.cylinder(self, 0.056, 0.46, spots[i], bark, false, Vector3(0, 0, 90), -1.0, 7)
+		var l := PropMeshes.firewood(self, spots[i], 0.46, 0.056, i * 67.0)
 		_logs.append(l)
 	# fester Körper, damit man nicht hindurchläuft (unsichtbar)
 	var body := StaticBody3D.new()

@@ -291,26 +291,22 @@ func refresh() -> void:
 					"potato": BuildKit.sphere(plant, 0.035, Vector3(0.05, 0.01, 0), BuildKit.color_mat(Color(0.6, 0.45, 0.28), 0.9), Vector3(1.2, 0.8, 1.0), 6)
 
 
-## Fremdpflanze: schwarzgrüne, gedrehte Stiele mit glimmenden Knollen; nachts ein schwaches grünes Licht.
+## Fremdpflanze (Christians Modell): violette Blüten, wachsen mit; nachts ein schwaches grünes Licht.
 func _refresh_alien(t: float, ripe: bool) -> void:
-	var stem := BuildKit.color_mat(Color(0.08, 0.14, 0.1), 0.35, 0.3)
-	var bulb := BuildKit.emissive_mat(Color(0.45, 0.95, 0.6), 0.6 + t * 1.2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = index * 131 + 7
 	var top := size.y + 0.03
 	for i in 4:
 		for j in 2:
 			var at := Vector3(-0.8 + i * 0.53 + rng.randf_range(-0.1, 0.1), top, -0.3 + j * 0.6 + rng.randf_range(-0.08, 0.08))
-			var h := lerpf(0.08, 0.5, t)
+			var h := lerpf(0.1, 0.55, t)
 			var plant := Node3D.new()
 			_plants.add_child(plant)
 			plant.position = at
 			plant.rotation.y = rng.randf() * TAU
-			for k in 2:
-				BuildKit.box(plant, Vector3(0.02, h, 0.02), Vector3((k - 0.5) * 0.04, h * 0.5, 0), stem, false,
-						Vector3(rng.randf_range(-14, 14), k * 90.0, rng.randf_range(-14, 14)))
-			if t > 0.4:
-				BuildKit.sphere(plant, lerpf(0.02, 0.055, t) * (1.3 if ripe else 1.0), Vector3(0, h, 0), bulb, Vector3(1.0, 1.3, 1.0), 6)
+			# Christians Fremdpflanzen-Modell (11.12.), wächst mit
+			plant.scale = Vector3.ONE * h * (1.15 if ripe else 1.0)
+			VehicleModel.build(plant, "alien_plant", false)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(0.5, 1.0, 0.65)
 	glow.light_energy = 0.15 + t * 0.35
