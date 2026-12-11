@@ -280,13 +280,7 @@ static func _mess_inside(c: Node3D) -> void:
 	for ch in wb.get_children():
 		if ch is MeshInstance3D:
 			ch.queue_free()
-	var wbm := Node3D.new()
-	wbm.rotation_degrees.y = 180.0
-	var wsc := 0.92 / VehicleModel.size("whiteboard").x
-	wbm.scale = Vector3.ONE * wsc
-	wbm.position = Vector3(0, -VehicleModel.size("whiteboard").y * wsc * 0.56, -0.002)
-	wb.add_child(wbm)
-	VehicleModel.build(wbm, "whiteboard", false)
+	PropMeshes.whiteboard(wb, Vector3(0, 0.0, -0.003), 0.0, 0.92, true)
 	PlaceDetail.sign(c, "NOVEMBER\n\nMo Di Mi Do Fr Sa So\n2 3 4 5 6 7 8\n9 10 11 12 13 14 15\n16 ✕ 18 19 20 21 22", Vector3(2.93, 1.55, 0.3), Vector2(0.4, 0.5), -90.0,
 			Color(0.95, 0.94, 0.9), Color(0.15, 0.15, 0.15), 22)
 	var red := PlaceDetail.col(Color(0.75, 0.08, 0.06), 0.4, 0.2)

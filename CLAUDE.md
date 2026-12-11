@@ -1380,3 +1380,6 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Digitalkamera `digicam` (`HandItems._digicam`: Modell um 180° gedreht, Gehäuse mittig über vehicles.json `body`, Monitor + Tasten hinten
   angebaut, Blitzfenster vorn); Spieluhr `music_box` (MusicBox, `_crank` bleibt als leerer Knoten); Teddy `teddy` (InsideChanges, 0,3 m);
   Whiteboard `whiteboard` (Messstelle: saubere Rückseite zum Raum, Schrift bleibt als Label). cabin_preview `--tier=2` zeigt das Analysegerät.
+- Whiteboard mehrfach (Christian 11.12. nachts): `PropMeshes.whiteboard(parent, mitte, blickrichtung, breite, clean, tint)` – Messstelle
+  (saubere Rückseite + Schrift), Stefanies Büro (Nordwand zwischen Fenster und Schreibtisch, Zettelseite), Wendts Hochsitz (Rückwand rechts
+  oben, `tint` 0,55 = grau und verschmiert).

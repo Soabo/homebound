@@ -100,3 +100,39 @@ static func firewood(parent: Node3D, pos: Vector3, length: float, radius: float,
 	m.position.y = -sz.y * 0.5
 	spin.scale = Vector3(radius * 2.0 / sz.x, radius * 2.0 / sz.y, length / sz.z)
 	return holder
+
+
+## Whiteboard (Christians Modell 11.12., vehicles.json whiteboard) an einer Wand: `center` = Mitte der Tafel, `yaw_deg` = Blickrichtung
+## der Vorderseite (0 = +z), `width` in m, `clean` = saubere Rückseite nach vorn (zum Beschriften), `tint` < 1 = dunkler/schmutziger.
+static func whiteboard(parent: Node3D, center: Vector3, yaw_deg: float, width: float, clean: bool = false, tint: float = 1.0) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "WhiteboardModel"
+	holder.position = center
+	holder.rotation_degrees.y = yaw_deg
+	parent.add_child(holder)
+	var sz := VehicleModel.size("whiteboard")
+	var s := width / sz.x
+	var m := Node3D.new()
+	m.rotation_degrees.y = 180.0 if clean else 0.0
+	m.scale = Vector3.ONE * s
+	m.position = Vector3(0, -sz.y * s * 0.56, 0.001 if clean else 0.01)
+	holder.add_child(m)
+	var model := VehicleModel.build(m, "whiteboard", false)
+	if tint < 0.999:
+		_tint(model, tint)
+	return holder
+
+
+## Alle Materialien darunter als Kopie abdunkeln (graue, schmutzige Tafel).
+static func _tint(n: Node, f: float) -> void:
+	if n is MeshInstance3D:
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(i)
+			if mat is BaseMaterial3D:
+				var c := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+				c.albedo_color = Color(c.albedo_color.r * f, c.albedo_color.g * f * 0.97, c.albedo_color.b * f * 0.9, c.albedo_color.a)
+				c.roughness = minf(1.0, c.roughness + 0.25)
+				mi.set_surface_override_material(i, c)
+	for ch in n.get_children():
+		_tint(ch, f)

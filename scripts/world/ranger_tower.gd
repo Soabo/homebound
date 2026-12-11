@@ -130,6 +130,8 @@ func _details() -> void:
 	trophy.basis = Basis(Vector3(0, 0, 1), PI) * Basis(Vector3(1, 0, 0), PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.62)
 	add_child(trophy)
 	VehicleModel.build(trophy, "antler", false)
+	# Wendts Whiteboard an der Rückwand rechts oben, grau und verschmiert (Christian 11.12.: etwas dunkler)
+	PropMeshes.whiteboard(self, Vector3(1.0, DECK + 1.78, -1.448), 0.0, 0.6, false, 0.55)
 	var sp := Vector3(1.9, 0, 2.6)
 	BuildKit.box(self, Vector3(0.08, 1.3, 0.08), sp + Vector3(0, 0.65, 0), wood, true)
 	PlaceDetail.sign(self, "Jagdliche Einrichtung\nBetreten verboten!\nRevier Finsterau", sp + Vector3(0, 1.15, 0.05), Vector2(0.45, 0.3), 0.0, Color(0.92, 0.9, 0.82), Color(0.25, 0.15, 0.05), 24)

@@ -215,6 +215,8 @@ func _office_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 	bf.name = "Babyfon"
 	bf.position = Vector3(1.62, y + 0.762, iz0 + 0.55)
 	c.add_child(bf)
+	# Whiteboard an der Nordwand zwischen Fenster und Schreibtisch (Christian 11.12.: Stefanies Zettel)
+	PropMeshes.whiteboard(c, Vector3(0.75, y + 1.5, iz0 + 0.005), 0.0, 0.95)
 	# Aktenschrank in der Nordwestecke
 	BuildKit.box_mm(c, Vector3(ix0, y, iz0), Vector3(ix0 + 0.5, y + 1.3, iz0 + 0.55), BuildKit.color_mat(Color(0.42, 0.45, 0.42), 0.5, 0.5), true, "FileCabinet")
 	for k in 3:
