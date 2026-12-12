@@ -76,9 +76,9 @@ wild_stones = 4
 wild_stones_regrow = 2
 wild_stone_chance = 0.3
 wild_stone_chance_water = 0.9
-scrap_spots_max = 12
-scrap_spots_per_day = Vector2i(2, 3)
-scrap_spots_start = 6
+scrap_spots_max = 16
+scrap_spots_per_day = Vector2i(3, 4)
+scrap_spots_start = 8
 scrap_near_wreck = 0.3
 scrap_near_home = 0.35
 scrap_home_range = Vector2(10, 40)
@@ -112,5 +112,34 @@ scrap_kinds = {
 "oil": 0.25,
 "plug": 0.3,
 "scrap": [3, 4]
+},
+"clothes_bag": {
+"item": "cloth_dirty",
+"name": "Zerrissener Altkleidersack",
+"oil": 0.0,
+"plug": 0.0,
+"scrap": [3, 5]
+},
+"tarp": {
+"item": "cloth_dirty",
+"name": "Zerfetzte Plane",
+"oil": 0.0,
+"plug": 0.0,
+"scrap": [2, 4]
+},
+"jacket": {
+"item": "cloth_dirty",
+"name": "Wanderjacke an einem Ast",
+"oil": 0.0,
+"plug": 0.0,
+"scrap": [2, 3]
 }
 }
+rag_box_max = 6
+rag_box_regrow = 2
+rag_box_take = 2
+tent_patch_cloth = 3
+window_cloth = 2
+torch_hours = 3.0
+torch_light_range = 9.0
+torch_light_energy = 1.5

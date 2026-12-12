@@ -6,6 +6,11 @@ extends Interactable
 
 const LENGTH := 2.1
 const WIDTH := 1.5
+## Bettlaken lässt sich mit R zu Stoff zerreißen (Christian 12.12., house.json cloth_sources „bed_sheet“) – danach
+## liegt man auf der gestreiften Matratze.
+const SHEET_SOURCE := "bed_sheet"
+var _sheet: MeshInstance3D
+var _sheet_mat: Material
 
 
 func _ready() -> void:
@@ -20,7 +25,10 @@ func _ready() -> void:
 		BuildKit.cylinder(self, 0.05, h, Vector3(p.x, h * 0.5, p.y), frame, false, Vector3.ZERO, -1.0, 6)
 	BuildKit.box_mm(self, Vector3(0.05, 0.4, -0.03), Vector3(WIDTH - 0.05, 1.0, 0.03), frame, true)
 	BuildKit.box_mm(self, Vector3(0.05, 0.3, LENGTH - 0.08), Vector3(WIDTH - 0.05, 0.6, LENGTH - 0.02), frame, false)
-	BuildKit.box_mm(self, Vector3(0.05, 0.32, 0.05), Vector3(WIDTH - 0.05, 0.5, LENGTH - 0.05), sheet, false)
+	_sheet = BuildKit.box_mm(self, Vector3(0.05, 0.32, 0.05), Vector3(WIDTH - 0.05, 0.5, LENGTH - 0.05), sheet, false)
+	_sheet_mat = _sheet.material_override if _sheet.material_override else sheet
+	Supplies.changed.connect(_refresh_sheet)
+	_refresh_sheet()
 	BuildKit.box_mm(self, Vector3(0.03, 0.5, 0.75), Vector3(WIDTH - 0.03, 0.56, LENGTH - 0.02), blanket, false)
 	# Ein Kissen benutzt, eines unberührt.
 	BuildKit.box(self, Vector3(0.6, 0.13, 0.38), Vector3(0.38, 0.57, 0.3), pillow, false, Vector3(0, 6, 0))
@@ -116,3 +124,20 @@ func _on_woke() -> void:
 		if p.hands:
 			p.hands.visible = true
 		Seat.stand_up(self, p, _back_pos))
+
+
+func get_secondary_prompt(_player: Node) -> String:
+	return Cloth.source_prompt(SHEET_SOURCE, "R")
+
+
+func secondary_interact(_player: Node) -> void:
+	Cloth.harvest(get_tree(), SHEET_SOURCE)
+
+
+func _refresh_sheet() -> void:
+	if _sheet == null:
+		return
+	if Cloth.taken(SHEET_SOURCE):
+		_sheet.material_override = BuildKit.tex_mat("fabric", 0.25, Color(0.72, 0.74, 0.82), 0.95)   # nackte Matratze
+	else:
+		_sheet.material_override = _sheet_mat

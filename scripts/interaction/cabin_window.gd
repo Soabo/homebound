@@ -24,6 +24,11 @@ var _jagged: MeshInstance3D  ## Glaszacken, die nach dem Zerbrechen im Rahmen st
 var _boards: Array[MeshInstance3D] = []
 var _board_body: StaticBody3D
 var _handprints: int = 0
+## Mit Stoff verhängt (Christian 12.12.): niemand sieht hinein (auch der Lichtstrahl des Suchers nicht), man selbst sieht
+## aber auch nicht hinaus. [R] verhängen / abnehmen. Reißt mit, wenn Scheibe und Bretter kaputt sind.
+var covered: bool = false
+var _cloth: Node3D
+var _cloth_body: StaticBody3D
 
 
 func _ready() -> void:
@@ -87,6 +92,8 @@ func _ready() -> void:
 	_board_body = _make_body(Vector3(width + 0.2, height, 0.06), Vector3(0, height * 0.5, -wall_thickness * 0.5 - 0.05))
 	_set_body(_board_body, false)
 
+	_build_cloth()
+
 	# Unsichtbare Fläche zum Anvisieren (auch wenn das Glas weg ist)
 	var aim := Area3D.new()
 	var acs := CollisionShape3D.new()
@@ -132,8 +139,14 @@ func get_prompt(_player: Node) -> String:
 
 
 ## Verbarrikadieren geht seit 25.11. nur mit Brettern in der Hand (Linksklick, BuildController).
+## [R] = mit Stoff verhängen / Stoff abnehmen (Christian 12.12.).
 func get_secondary_prompt(_player: Node) -> String:
-	return ""
+	if String(DataDB.item(Inventory.equipped()).get("hand", "")) == "build":
+		return ""   # mit Brettern/Bauteilen in der Hand gehört R dem Bauen
+	if covered:
+		return "[R] Stoff abnehmen"
+	var n := Supplies.config.window_cloth
+	return "[R] Mit Stoff verhängen (%d Stoff – du hast %d)" % [n, Cloth.total()]
 
 
 ## Was Bretter in der Hand hier tun würden ("" = nichts).
@@ -155,7 +168,91 @@ func board_cost() -> Vector2i:
 
 
 func secondary_interact(_player: Node) -> void:
-	board_up()
+	toggle_cloth()
+
+
+## Stoff aufhängen bzw. abnehmen. true = hat geklappt.
+func toggle_cloth() -> bool:
+	var n := Supplies.config.window_cloth
+	if covered:
+		covered = false
+		Inventory.add(Cloth.DIRTY, n)
+		SoundBank.play_at(self, "rustle", global_position + Vector3(0, height * 0.5, 0), -6.0, 1.2)
+		_update_visuals()
+		return true
+	if not Cloth.take(n):
+		EventBus.notify("Zum Verhängen brauche ich %d Stück Stoff. Lumpen liegen im Schuppen." % n, 3.0)
+		return false
+	covered = true
+	Tasks.flag("window_covered")
+	SoundBank.play_at(self, "rustle", global_position + Vector3(0, height * 0.5, 0), -6.0, 1.0)
+	if not Tasks.check("flag:hint_window_cloth"):
+		Tasks.flag("hint_window_cloth")
+		EventBus.notify("So sieht niemand herein – und ich nicht hinaus.", 4.0)
+	_update_visuals()
+	return true
+
+
+## Der Stoff innen vor dem Fenster: leicht gewellt, oben an zwei Nägeln, unten etwas ausgefranst.
+func _build_cloth() -> void:
+	_cloth = Node3D.new()
+	_cloth.name = "Cloth"
+	_cloth.position = Vector3(0, 0, -wall_thickness * 0.5 - 0.09)
+	add_child(_cloth)
+	var w := width + 0.16
+	var h := height + 0.1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 10
+	var ny := 6
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(width * 977 + height * 131)
+	var grid: Array = []
+	for j in ny + 1:
+		var row: Array[Vector3] = []
+		var v := float(j) / ny
+		for i in nx + 1:
+			var u := float(i) / nx
+			var x := (u - 0.5) * w
+			var y := h - 0.02 - v * h
+			if j == ny:
+				y += rng.randf_range(0.0, 0.05)   # ausgefranster Saum
+			# Falten: hängt zwischen den Nägeln durch, unten mehr Bewegung
+			var z := sin(u * PI * 5.0 + 0.7) * 0.012 * (0.4 + v) - sin(u * PI) * 0.01 * v
+			if j == 0:
+				y -= sin(u * PI) * 0.035
+			row.append(Vector3(x, y, z))
+		grid.append(row)
+	for j in ny:
+		for i in nx:
+			var a: Vector3 = grid[j][i]
+			var b: Vector3 = grid[j][i + 1]
+			var c: Vector3 = grid[j + 1][i]
+			var d: Vector3 = grid[j + 1][i + 1]
+			for q: Vector3 in [a, b, d, a, d, c]:
+				st.set_uv(Vector2(q.x / w + 0.5, q.y / h))
+				st.add_vertex(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := BuildKit.tex_mat("fabric", 0.35, Color(0.62, 0.58, 0.5), 0.95).duplicate() as StandardMaterial3D
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	_cloth.add_child(mi)
+	var nail := BuildKit.color_mat(Color(0.22, 0.21, 0.2), 0.5, 0.6)
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.cylinder(_cloth, 0.008, 0.02, Vector3(sx * (w * 0.5 - 0.04), h - 0.04, -0.012), nail, false, Vector3(90, 0, 0), -1.0, 6)
+	# Sichtsperre: nur für Blicke (Ebene 2), man läuft nicht dagegen
+	_cloth_body = StaticBody3D.new()
+	_cloth_body.collision_layer = 2
+	_cloth_body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(w, h, 0.03)
+	cs.shape = sh
+	cs.position = Vector3(0, h * 0.5, 0)
+	_cloth_body.add_child(cs)
+	_cloth.add_child(_cloth_body)
 
 
 ## Bretter annageln – immer bis 100 %. true = hat geklappt.
@@ -226,6 +323,10 @@ func receive_hit(damage: float) -> void:
 		Fx.burst(get_tree().current_scene, pos, "wood", -global_transform.basis.z)
 		if barricade <= 0.0:
 			SoundBank.play_at(self, "fence_break", pos, 2.0)
+	# Scheibe und Bretter weg: der Stoff wird mit hineingerissen
+	if covered and health <= 0.0 and barricade <= 0.0:
+		covered = false
+		Fx.burst(get_tree().current_scene, pos, "dust", -global_transform.basis.z)
 	_update_visuals()
 
 
@@ -284,6 +385,9 @@ func _update_visuals() -> void:
 	for i in _boards.size():
 		_boards[i].visible = i < boards
 	_set_body(_board_body, barricade > 0.0)
+	if _cloth:
+		_cloth.visible = covered
+		_set_body(_cloth_body, covered)
 
 
 ## Abdruck einer dreifingrigen, langen Hand außen auf dem Glas (GDD 7.5 / Phase 5).
@@ -308,9 +412,12 @@ func persist_key() -> String:
 
 
 func get_state() -> Dictionary:
-	return {"health": health, "barricade": barricade}
+	return {"health": health, "barricade": barricade, "covered": covered}
 
 
 func set_state(s: Dictionary) -> void:
 	health = float(s.get("health", health))
 	barricade = float(s.get("barricade", barricade))
+	covered = bool(s.get("covered", false))
+	if is_inside_tree() and _glass:
+		_update_visuals()

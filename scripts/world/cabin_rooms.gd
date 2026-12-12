@@ -306,9 +306,17 @@ func _kids_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 		var bz: float = b[0]
 		BuildKit.box_mm(c, Vector3(ix0, y + 0.08, bz), Vector3(ix0 + 0.85, y + 0.32, bz + 1.75), frame, true)
 		BuildKit.box_mm(c, Vector3(ix0 + 0.03, y + 0.32, bz + 0.03), Vector3(ix0 + 0.82, y + 0.44, bz + 1.72), BuildKit.tex_mat("fabric", 0.5, Color(1.7, 1.66, 1.55)), false)
-		BuildKit.box_mm(c, Vector3(ix0 + 0.02, y + 0.44, bz + 0.55), Vector3(ix0 + 0.83, y + 0.48, bz + 1.73), b[1], false)
+		var duvet := BuildKit.box_mm(c, Vector3(ix0 + 0.02, y + 0.44, bz + 0.55), Vector3(ix0 + 0.83, y + 0.48, bz + 1.73), b[1], false)
 		var head_z := bz + 0.05 if b[2] == "Lena" else bz + 1.7
-		BuildKit.box(c, Vector3(0.45, 0.1, 0.3), Vector3(ix0 + 0.42, y + 0.5, head_z + (0.15 if b[2] == "Lena" else -0.15)), BuildKit.tex_mat("fabric", 0.4, Color(1.9, 1.85, 1.75)), false)
+		var kid_pillow := BuildKit.box(c, Vector3(0.45, 0.1, 0.3), Vector3(ix0 + 0.42, y + 0.5, head_z + (0.15 if b[2] == "Lena" else -0.15)), BuildKit.tex_mat("fabric", 0.4, Color(1.9, 1.85, 1.75)), false)
+		# Bettwäsche der Kinder: Familiensachen, zerschneiden nur nach Nachfrage (house.json cloth_sources)
+		var spot := ClothSpot.new()
+		spot.name = "Bedding" + String(b[2])
+		spot.source = String(b[2]).to_lower() + "_bedding"
+		spot.areas.append([Vector3(ix0 + 0.42, y + 0.47, bz + 0.875), Vector3(0.85, 0.14, 1.72)])
+		spot.hide_nodes.append(duvet)
+		spot.hide_nodes.append(kid_pillow)
+		c.add_child(spot)
 		# Kopfteil (Lena: Norden, Ben: Süden)
 		var hz := bz if b[2] == "Lena" else bz + 1.71
 		BuildKit.box_mm(c, Vector3(ix0, y, hz), Vector3(ix0 + 0.85, y + 0.75, hz + 0.04), frame, false)

@@ -260,7 +260,7 @@
     {
       "id": "tent_repair",
       "title": "Das Zelt flicken",
-      "text": "Das Zelt ist zerrissen. Mit einem Brett und drei Nägeln lässt es sich notdürftig flicken.",
+      "text": "Das Zelt ist zerrissen. Mit drei Stück Stoff (Lumpenkiste im Schuppen, Fundstellen im Wald) lässt es sich notdürftig flicken.",
       "unlock": [
         "flag:tent_torn"
       ],

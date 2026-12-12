@@ -503,6 +503,7 @@ static func _raststation(root: Node3D) -> void:
 	PlaceKit.loot(shop, "CarParts", "car_parts", 2, Vector3(-4.8, 0.06, -3.2), "parts", 1)
 	PlaceKit.loot(shop, "Battery", "battery", 1, Vector3(-4.0, 0.06, -2.2), "case")
 	PlaceKit.loot(shop, "AABatteries", "aa_batteries", 3, Vector3(-3.4, 0.06, -2.2), "aa")
+	PlaceKit.loot(shop, "Rags", "cloth_dirty", 4, Vector3(-2.2, 1.62, 1.6), "rags", 2)
 	# Verlassene Autos auf dem Parkplatz
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 55
@@ -560,6 +561,7 @@ static func _grenze(root: Node3D) -> void:
 	PlaceKit.note(h, "grenze_dienstbuch", Vector3(-1.7, 0.81, -1.3))
 	PlaceKit.loot(h, "Battery", "battery", 2, Vector3(-0.8, 0.81, -1.35), "box", 1)
 	PlaceKit.loot(h, "Food", "food", 2, Vector3(2.0, 0.06, 1.3), "cans")
+	PlaceKit.loot(h, "Rags", "cloth_dirty", 3, Vector3(2.0, 0.06, 0.6), "rags", 1)
 	_label(h, "ZOLL · CLO", Vector3(0, 2.15, 2.1), 30, Color(0.95, 0.92, 0.85))
 	# Schranke (offen, rostig), rot-weiß
 	var bp := PlaceKit.on_ground(root, -3.2, -3.0)

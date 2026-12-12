@@ -557,6 +557,17 @@ func _curtains(rod_pos: Vector3, rot_y: float, w: float, mat: Material, window_n
 			n.panels.append(pivot)
 	# Stoff schwingt: Muster am Vorhang festmachen (sonst „schwimmt“ es beim Wehen)
 	BuildKit.localize_materials(n)
+	# Vorhang lässt sich zu Stoff zerreißen (Christian 12.12., house.json cloth_sources), danach ist das Fenster nackt
+	var src := String({"WindowLiving": "curtain_living", "WindowBedroom": "curtain_bedroom"}.get(window_node, ""))
+	if src != "":
+		var spot := ClothSpot.new()
+		spot.name = "CurtainCloth_" + window_node
+		spot.source = src
+		for side: float in [-1.0, 1.0]:
+			spot.areas.append([Vector3(side * (w * 0.5 + 0.14), -0.72, 0.0), Vector3(0.3, 1.4, 0.12)])
+		for pv in n.panels:
+			spot.hide_nodes.append(pv)
+		n.add_child(spot)
 
 
 # --- Abnutzung: ausgetretene Laufwege, Flecken, Wasserränder, Ruß --------
@@ -976,6 +987,7 @@ func _build_bedroom() -> void:
 	wardrobe.name = "Wardrobe"
 	wardrobe.style = "wardrobe"
 	wardrobe.label = "Kleiderschrank"
+	wardrobe.cloth_source = "stefanie_clothes"
 	wardrobe.size = Vector3(1.0, 2.05, 0.86)   # tief genug, dass man selbst hineingehen kann
 	wardrobe.hinge_right = true
 	wardrobe.anchor = Vector3(0, 0.07, -0.1)

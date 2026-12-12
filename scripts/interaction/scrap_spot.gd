@@ -40,8 +40,18 @@ func _ready() -> void:
 			PlaceDetail.barrel(self, Vector3.ZERO, "rust", spot_id % 3 != 0, float(spot_id * 53 % 360))
 			BuildKit.box(self, Vector3(0.5, 0.01, 0.4), Vector3(0.1, 0.005, 0.5), BuildKit.color_mat(Color(0.05, 0.05, 0.04), 0.1), false)
 			size = Vector3(1.0, 0.9 if spot_id % 3 == 0 else 0.6, 1.0)
+		"clothes_bag":
+			_clothes_bag()
+			size = Vector3(1.1, 0.5, 0.9)
+		"tarp":
+			_tarp()
+			size = Vector3(1.6, 0.5, 1.2)
+		"jacket":
+			_jacket()
+			size = Vector3(0.7, 1.4, 0.6)
 	# etwas Moos und Laub darauf
-	BuildKit.box(self, Vector3(0.3, 0.02, 0.2), Vector3(0.05, size.y * 0.9, 0), moss, false, Vector3(0, 30, 5))
+	if not is_cloth():
+		BuildKit.box(self, Vector3(0.3, 0.02, 0.2), Vector3(0.05, size.y * 0.9, 0), moss, false, Vector3(0, 30, 5))
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
@@ -64,17 +74,81 @@ func _ready() -> void:
 		SupplyProps.empty_cans(cans, at, 2, spot_id)
 
 
+## Stoff-Fundstelle? (gibt Stofffetzen statt Metall)
+func is_cloth() -> bool:
+	return String(Supplies.config.scrap_kinds.get(kind, {}).get("item", "scrap")) != "scrap"
+
+
+func _rng() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = spot_id * 7919 + 13
+	return r
+
+
+## Altkleidersack, aufgeplatzt, Kleidung quillt heraus
+func _clothes_bag() -> void:
+	var r := _rng()
+	var bag := BuildKit.tex_mat("fabric", 0.4, Color(0.75, 0.95, 1.6), 0.5)   # blauer Kunststoffsack
+	BuildKit.sphere(self, 0.32, Vector3(0, 0.2, 0), bag, Vector3(1.0, 0.62, 1.2), 10)
+	BuildKit.sphere(self, 0.12, Vector3(0, 0.33, -0.36), bag, Vector3(0.7, 0.5, 1.0), 8)   # zugeknoteter Zipfel
+	var cols := [Color(0.55, 0.2, 0.18), Color(0.3, 0.35, 0.3), Color(0.8, 0.75, 0.62), Color(0.25, 0.3, 0.45), Color(0.5, 0.45, 0.35)]
+	for k in 6:
+		var a := r.randf_range(-1.1, 1.1)
+		var d := r.randf_range(0.42, 0.7)
+		var c: Color = cols[k % cols.size()]
+		BuildKit.box(self, Vector3(r.randf_range(0.22, 0.4), 0.03, r.randf_range(0.18, 0.32)), Vector3(sin(a) * d + 0.1, 0.03 + k * 0.006, cos(a) * d + 0.1),
+				BuildKit.tex_mat("fabric", 0.3, c * 1.6, 0.95), false, Vector3(r.randf_range(-8, 8), r.randf() * 180.0, r.randf_range(-8, 8)))
+
+
+## Zerfetzte blaue Plane, über einen Stein und ein paar Äste gezogen, Ecken flattern
+func _tarp() -> void:
+	var r := _rng()
+	var tarp := BuildKit.tex_mat("fabric", 0.5, Color(0.45, 0.6, 0.95), 0.6).duplicate() as StandardMaterial3D
+	tarp.cull_mode = BaseMaterial3D.CULL_DISABLED
+	BuildKit.sphere(self, 0.25, Vector3(0.1, 0.1, 0), BuildKit.tex_mat("stone", 0.4), Vector3(1.3, 0.8, 1.0), 6)
+	BuildKit.box(self, Vector3(0.9, 0.02, 0.8), Vector3(0.1, 0.27, 0.0), tarp, false, Vector3(0, 10, 6))
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.4
+		BuildKit.box(self, Vector3(0.45, 0.02, r.randf_range(0.3, 0.5)), Vector3(cos(a) * 0.55 + 0.1, 0.12, sin(a) * 0.45),
+				tarp, false, Vector3(r.randf_range(-25, 25), rad_to_deg(-a), 25.0 * (1.0 if k % 2 == 0 else -1.0)))
+	BuildKit.cylinder(self, 0.025, 1.2, Vector3(-0.3, 0.08, 0.2), BuildKit.tex_mat("bark", 0.3), false, Vector3(84, 30, 0), -1.0, 6)
+	# Ösen
+	for k in 3:
+		BuildKit.cylinder(self, 0.015, 0.01, Vector3(-0.3 + k * 0.4, 0.29, 0.38), BuildKit.color_mat(Color(0.7, 0.7, 0.7), 0.4, 0.8), false, Vector3(90, 0, 0), -1.0, 8)
+
+
+## Wanderjacke hängt an einem abgebrochenen Ast, der schräg im Boden steckt. Wem gehörte die?
+func _jacket() -> void:
+	var r := _rng()
+	var bark := BuildKit.tex_mat("bark", 0.3)
+	BuildKit.cylinder(self, 0.04, 1.5, Vector3(0, 0.7, 0), bark, false, Vector3(0, 0, 6), 0.025, 6)
+	BuildKit.cylinder(self, 0.02, 0.35, Vector3(0.08, 1.25, 0), bark, false, Vector3(0, 0, -60), 0.012, 5)
+	var cols := [Color(0.75, 0.25, 0.15), Color(0.2, 0.35, 0.55), Color(0.35, 0.45, 0.25)]
+	var jm := BuildKit.tex_mat("fabric", 0.3, (cols[spot_id % cols.size()] as Color) * 1.5, 0.8)
+	var j := Node3D.new()
+	j.position = Vector3(0.12, 1.28, 0)
+	j.rotation_degrees = Vector3(0, r.randf_range(-30, 30), -4)
+	add_child(j)
+	BuildKit.box(j, Vector3(0.42, 0.55, 0.16), Vector3(0, -0.32, 0), jm, false)            # Rumpf
+	BuildKit.box(j, Vector3(0.24, 0.08, 0.16), Vector3(0, -0.02, 0), jm, false)            # Kragen/Kapuze
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(j, Vector3(0.1, 0.5, 0.11), Vector3(sx * 0.26, -0.34, 0), jm, false, Vector3(0, 0, sx * 8.0))   # Ärmel
+	BuildKit.box(j, Vector3(0.012, 0.5, 0.005), Vector3(0, -0.32, 0.082), BuildKit.color_mat(Color(0.1, 0.1, 0.1), 0.4, 0.5), false)   # Reißverschluss
+	BuildKit.box(j, Vector3(0.14, 0.18, 0.02), Vector3(0.05, -0.45, 0.09), jm, false, Vector3(0, 0, 15))   # aufgerissener Lappen
+
+
 func _title() -> String:
 	return String(Supplies.config.scrap_kinds.get(kind, {}).get("name", "Altmetall"))
 
 
 func get_prompt(_p: Node) -> String:
+	var what := "Stoff" if is_cloth() else "Metall"
 	if Inventory.count("tin_snips") <= 0:
-		return "%s – mit einer Blechschere ließe sich Metall abtrennen" % _title()
+		return "%s – mit einer Blechschere ließe sich %s abtrennen" % [_title(), what]
 	if Inventory.equipped() != "tin_snips":
 		var slot := Inventory.slot_of("tin_snips")
 		return "%s – Blechschere in die Hand nehmen%s" % [_title(), (" (Taste %d)" % (slot + 1)) if slot >= 0 else ""]
-	return "%s  [Linksklick / E] Metall abschneiden" % _title()
+	return "%s  [Linksklick / E] %s abschneiden" % [_title(), what]
 
 
 func interact(player: Node) -> void:
@@ -89,9 +163,15 @@ func interact(player: Node) -> void:
 		if p:
 			p.hands.tool_swing(0.5)
 		await get_tree().create_timer(0.25).timeout
-		SoundBank.play_at(self, "collect_metal", global_position + Vector3(0, 0.4, 0), -2.0, randf_range(0.9, 1.15))
-		Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.2, 0.2), 0.4, randf_range(-0.2, 0.2)), "metal", Vector3.UP)
-		EventBus.noise_made.emit(global_position, 12.0)
+		if is_cloth():
+			# Stoff schneiden: leises Rascheln statt Blechlärm
+			SoundBank.play_at(self, "rustle", global_position + Vector3(0, 0.4, 0), -8.0, randf_range(1.1, 1.4))
+			Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.2, 0.2), 0.4, randf_range(-0.2, 0.2)), "dust", Vector3.UP, 0.5)
+			EventBus.noise_made.emit(global_position, 4.0)
+		else:
+			SoundBank.play_at(self, "collect_metal", global_position + Vector3(0, 0.4, 0), -2.0, randf_range(0.9, 1.15))
+			Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.2, 0.2), 0.4, randf_range(-0.2, 0.2)), "metal", Vector3.UP)
+			EventBus.noise_made.emit(global_position, 12.0)
 		await get_tree().create_timer(0.3).timeout
 	if p and is_instance_valid(p):
 		p.input_locked = false

@@ -53,6 +53,10 @@ func _ready() -> void:
 		if n and "opened" in n:
 			n.set("opened", true)
 			n.call("_apply")
+		elif n is CabinWindow:
+			# Fenster mit Stoff verhängt zeigen
+			(n as CabinWindow).covered = true
+			n.call("_update_visuals")
 	if Research.tier < 2:
 		Research.tier = 2
 		Research.changed.emit()

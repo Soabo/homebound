@@ -5,9 +5,9 @@ extends Node3D
 ##  Im Zelt sieht man nach draußen nur durch den Eingang. Licht drinnen macht das Zelt zur Laterne.
 ##  Zeltnacht-Ereignisse (vom ThreatDirector geplant, data/threat/camp_events.json): hier Schritte ums Zelt, Schatten
 ##  auf der Plane, Plane eingedrückt, Stimme, Licht von oben, Feuer aus, Sucher; alle neueren in CampEvents.
-##  Zerrissen (Sucher/Kreatur) = man ist verletzt, kann nicht mehr darin schlafen, E flickt es (1 Brett, 3 Nägel).
+##  Zerrissen (Sucher/Kreatur) = man ist verletzt, kann nicht mehr darin schlafen, E flickt es mit Stoff
+##  (seit 12.12. statt Brett + Nägel, Menge SupplyConfig.tent_patch_cloth, schmutzig oder sauber).
 
-const REPAIR := {"planks": 1, "nails": 3}
 
 var structure: Structure
 var torn: bool = false
@@ -45,22 +45,20 @@ func occupied() -> bool:
 
 func get_prompt() -> String:
 	if torn:
-		return "Zelt – zerrissen  [E] flicken (1 Brett, 3 Nägel)"
+		return "Zelt – zerrissen  [E] mit Stoff flicken (%d Stoff – du hast %d)" % [Supplies.config.tent_patch_cloth, Cloth.total()]
 	return "Zelt  [E] Hineinkriechen"
 
 
 func interact(p: Player) -> void:
 	if torn:
-		if not Inventory.has_all(REPAIR):
-			EventBus.notify("Zum Flicken brauche ich 1 Brett und 3 Nägel.", 2.5)
+		if not Cloth.take(Supplies.config.tent_patch_cloth):
+			EventBus.notify("Zum Flicken brauche ich %d Stück Stoff (Stofffetzen oder sauberen Stoff)." % Supplies.config.tent_patch_cloth, 2.5)
 			return
-		for id: String in REPAIR:
-			Inventory.remove(id, int(REPAIR[id]))
 		torn = false
 		_rec()["torn"] = false
 		Tasks.flag("tent_repaired")
 		_apply_torn()
-		SoundBank.hammer_series(get_parent(), global_position + Vector3(0, 0.6, 0), 3)
+		SoundBank.play_at(get_parent(), "rustle", global_position + Vector3(0, 0.6, 0), -4.0, 1.2)
 		EventBus.notify("Notdürftig geflickt. Hält vielleicht noch eine Nacht.", 3.0)
 		return
 	if p == null or _player:

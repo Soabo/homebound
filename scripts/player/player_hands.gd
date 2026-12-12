@@ -36,6 +36,7 @@ const REST := {
 	"dictaphone": {"pos": Vector3(0.22, -0.225, -0.38), "rot": Vector3(10, 16, 0), "wrist": Vector3(0, 0, -90)},
 	"camera": {"pos": Vector3(0.18, -0.19, -0.35), "rot": Vector3(6, 10, 0), "wrist": Vector3(0, 0, -90)},
 	"watering_can": {"pos": Vector3(0.275, -0.2, -0.4), "rot": Vector3(5, 10, 0), "wrist": Vector3(0, 0, -90)},
+	"torch": {"pos": Vector3(0.27, -0.38, -0.44), "rot": Vector3(8, 14, 0), "wrist": Vector3(0, 0, -90)},
 }
 ## Dauer der Benutzen-Animationen in Sekunden
 const DRINK_TIME := 1.9
@@ -54,6 +55,8 @@ var _right_model: Node3D
 var _right_kind: String = ""
 var _right_id: String = ""
 var _right_out: float = 1.0
+## Flamme der Fackel in der rechten Hand (nur bei Art „torch“)
+var torch_flame: TorchFlame
 ## Teile des Modells in der rechten Hand: Handgelenk, Hand mit Fingern, der Gegenstand, Grundhaltung der Finger
 var _r_wrist: Node3D
 var _r_hand: HandRig
@@ -228,6 +231,7 @@ func _make_right(kind: String, id: String = "") -> Node3D:
 	_r_hand = HandRig.create(_r_wrist, 1.0, _skin)
 	_r_item = null
 	_rec_led = null
+	torch_flame = null
 	_r_pose = HandRig.FIST
 	if kind != "fist":
 		var model := HandItems.model_of(id) if id != "" else kind
@@ -244,6 +248,11 @@ func _make_right(kind: String, id: String = "") -> Node3D:
 		var parts: Dictionary = _r_item.get_meta("parts", {})
 		if parts.has("led"):
 			_rec_led = parts["led"]
+		if parts.has("tip") and kind == "torch":
+			# Flamme der Fackel (TorchFlame): Linksklick zündet an / löscht
+			torch_flame = TorchFlame.new()
+			torch_flame.name = "TorchFlame"
+			(parts["tip"] as Node3D).add_child(torch_flame)
 		if kind == "watering_can":
 			HandItems.can_level(_r_item, float(Supplies.can_water) / maxf(Supplies.config.watering_can_charges, 1))
 	_r_hand.set_pose(_r_pose)
@@ -664,6 +673,10 @@ func _primary() -> void:
 			if PhotoCamera.ready_to_shoot():
 				_cam_shot = 0.0
 				PhotoCamera.shoot(player, self)
+		"torch":
+			if torch_flame:
+				torch_flame.toggle()
+				_cooldown = 0.4
 		"watering_can":
 			# Linksklick gießt. Über einem Beet muss man kurz draufhalten (water_pour_seconds), dann ist es gegossen.
 			start_pour()

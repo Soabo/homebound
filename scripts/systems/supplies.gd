@@ -31,6 +31,10 @@ var cameras: Array = []
 var snare_catches: Array = []
 ## Holz/Steine im großen Wald, die mit ihrem Waldstück kommen und gehen: Schlüssel -> [Menge, Tag]
 var wild: Dictionary = {}
+## Fackel: restliche Brenndauer der angebrannten Fackel in Spielstunden (-1 = keine angebrannt, die nächste ist neu)
+var torch_left: float = -1.0
+## Stoff aus dem Haus schon genommen (Cloth.sources): Id -> Tag
+var cloth_taken: Dictionary = {}
 var _last_hour_abs: float = -1.0
 var _rng := RandomNumberGenerator.new()
 
@@ -58,6 +62,8 @@ func _reset() -> void:
 	cameras.clear()
 	wild.clear()
 	snare_catches.clear()
+	torch_left = -1.0
+	cloth_taken.clear()
 	for i in config.scrap_spots_start:
 		_spawn_scrap_spot()
 
@@ -344,7 +350,14 @@ func harvest_spot(id: int) -> String:
 			continue
 		var k: Dictionary = config.scrap_kinds.get(s["kind"], {})
 		var r: Array = k.get("scrap", [2, 3])
-		var got := Inventory.add("scrap", _rng.randi_range(int(r[0]), int(r[1])))
+		# Stoff-Fundstellen (Altkleidersack, Plane, Jacke) geben Stofffetzen statt Schrott
+		var item := String(k.get("item", "scrap"))
+		var got := Inventory.add(item, _rng.randi_range(int(r[0]), int(r[1])))
+		if item != "scrap":
+			scrap_spots.remove_at(i)
+			Tasks.flag("cloth_spot")
+			changed.emit()
+			return "%s +%d" % [Inventory.display_name(item), got]
 		var extra := ""
 		if _rng.randf() < float(k.get("plug", 0.0)) and Inventory.add("spark_plug", 1) > 0:
 			extra += ", Zündkerze"
@@ -402,7 +415,7 @@ func wild_store(key: String, amount: int, full: int) -> void:
 func get_state() -> Dictionary:
 	return {"beds": beds.duplicate(true), "can": can_water, "sick": sick_until, "gen": generator_condition,
 		"gasifier": gasifier, "adapter": cell_adapter, "spots": scrap_spots.duplicate(true), "next_spot": _next_spot_id,
-		"cameras": cameras.duplicate(true), "wild": wild.duplicate(true), "camera": PhotoCamera.get_state()}
+		"cameras": cameras.duplicate(true), "wild": wild.duplicate(true), "camera": PhotoCamera.get_state(), "torch": torch_left, "cloth_taken": cloth_taken.duplicate()}
 
 
 func set_state(s: Dictionary) -> void:
@@ -423,5 +436,7 @@ func set_state(s: Dictionary) -> void:
 	_next_spot_id = int(s.get("next_spot", 1))
 	cameras = (s.get("cameras", []) as Array).duplicate(true)
 	wild = (s.get("wild", {}) as Dictionary).duplicate(true)
+	torch_left = float(s.get("torch", -1.0))
+	cloth_taken = (s.get("cloth_taken", {}) as Dictionary).duplicate()
 	_last_hour_abs = -1.0
 	changed.emit()

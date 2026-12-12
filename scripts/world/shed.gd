@@ -108,6 +108,7 @@ func _ready() -> void:
 	look.area_size = Vector3(ssz.x, ssz.y, maxf(ssz.z, 0.6))
 	look.position = Vector3(0, ssz.y * 0.5, 0)
 	seg.add_child(look)
+	_build_rag_box()
 	# Brennholzstapel an der Südseite (außen)
 	# Christians Holzstapel-Modell (11.12.): zwei Stapel Scheite nebeneinander, Stirnseiten nach außen
 	for k in 2:
@@ -133,6 +134,58 @@ func _ready() -> void:
 	pile.anchor = Vector3(-0.05, 0.0, HALF.y + 0.47)
 	pile.collider_size = Vector3(3.4, 0.95, 0.85)
 	add_child(pile)
+
+
+## Lumpenkiste (Christian 12.12.): alte Säcke, Putzlappen, Planenreste – schmutzige Stofffetzen, füllt sich langsam
+## wieder auf (SupplyConfig rag_box_*). Steht in der Südost-Ecke neben dem Segway.
+func _build_rag_box() -> void:
+	var cfg := Supplies.config
+	var box := Node3D.new()
+	box.name = "RagBoxModel"
+	box.position = Vector3(0.9, 0.03, 1.1)
+	box.rotation_degrees.y = -6.0
+	add_child(box)
+	var wood := Look.photo_mat(BuildKit.tex_mat("planks_h", 0.7, Color(0.8, 0.74, 0.66)), "furn_fine", 1.0, Color(0.75, 0.7, 0.62))
+	# offene Holzkiste: Boden, vier Wände
+	BuildKit.box_mm(box, Vector3(-0.3, 0.0, -0.2), Vector3(0.3, 0.03, 0.2), wood, false)
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box_mm(box, Vector3(sx * 0.3 - 0.015, 0.0, -0.2), Vector3(sx * 0.3 + 0.015, 0.36, 0.2), wood, false)
+	for sz: float in [-1.0, 1.0]:
+		BuildKit.box_mm(box, Vector3(-0.3, 0.0, sz * 0.2 - 0.015), Vector3(0.3, 0.33, sz * 0.2 + 0.015), wood, false)
+	# Fetzen darin (verschiedene Farben), ein Lappen hängt über den Rand
+	var rags := Node3D.new()
+	rags.name = "Rags"
+	box.add_child(rags)
+	var cols := [Color(0.75, 0.68, 0.52), Color(0.45, 0.5, 0.42), Color(0.55, 0.35, 0.28), Color(0.4, 0.45, 0.6), Color(0.85, 0.82, 0.75)]
+	for k in 7:
+		var c: Color = cols[k % cols.size()]
+		BuildKit.box(rags, Vector3(0.26, 0.05, 0.18), Vector3(-0.14 + (k % 3) * 0.13, 0.08 + (k / 3) * 0.06, -0.08 + (k % 2) * 0.15),
+				BuildKit.tex_mat("fabric", 0.3, c * 1.5, 0.95), false, Vector3(k * 7.0 - 20.0, k * 41.0, k * 5.0 - 10.0))
+	BuildKit.box(box, Vector3(0.18, 0.24, 0.012), Vector3(0.12, 0.25, -0.215), BuildKit.tex_mat("fabric", 0.3, Color(1.1, 1.0, 0.8), 0.95), false, Vector3(12, 0, 6))
+	var label := Label3D.new()
+	label.text = "LUMPEN"
+	label.font_size = 48
+	label.pixel_size = 0.0025
+	label.modulate = Color(0.12, 0.1, 0.08)
+	label.outline_size = 0
+	label.position = Vector3(-0.08, 0.2, -0.217)
+	label.rotation_degrees.y = 180.0
+	label.shaded = true
+	box.add_child(label)
+	var node := ResourceNode.new()
+	node.name = "RagBox"
+	node.item_id = "cloth_dirty"
+	node.per_action = cfg.rag_box_take
+	node.amount = cfg.rag_box_max
+	node.max_amount = cfg.rag_box_max
+	node.regrow_per_day = cfg.rag_box_regrow
+	node.action_label = "Stofffetzen aus der Lumpenkiste nehmen"
+	node.empty_text = "Lumpenkiste – leer. Morgen finde ich bestimmt wieder ein paar alte Lappen."
+	node.action_time = 0.5
+	node.sound = "rustle"
+	node.anchor = box.position
+	node.collider_size = Vector3(0.62, 0.38, 0.44)
+	add_child(node)
 
 
 func _build_roof(boards: Material, t: float) -> void:

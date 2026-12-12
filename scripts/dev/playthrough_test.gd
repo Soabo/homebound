@@ -551,7 +551,7 @@ func _camp_night(day: int) -> bool:
 		var t := _camp_of(uid)
 		if t and t.occupied() and not t.torn:
 			t._try_sleep()
-		elif t and t.torn and not t.occupied() and Inventory.has_all(TentCamp.REPAIR):
+		elif t and t.torn and not t.occupied() and Cloth.total() >= Supplies.config.tent_patch_cloth:
 			t.interact(_player())
 		elif t and not t.torn and not t.occupied():
 			t.interact(_player()))

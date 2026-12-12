@@ -410,6 +410,7 @@ func _t_more() -> void:
 	await _t_siege_away_0912()
 	await _t_siege_postpone_0912()
 	await _t_growth_hit_1212()
+	await _t_cloth_1212()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -570,9 +571,11 @@ func _t_camp_events() -> void:
 	_ok("Zelt geschüttelt, nicht gehalten: es bricht zusammen", camp.torn and not camp.occupied())
 	_ok("Aufgerissenes Zelt: Zerfleischer lässt einen in dieser Nacht liegen", camp.spared_until > TimeManager.get_total_hours())
 	# Stimme lockt: wer weggeht, verliert das Zelt (Zelt erst flicken)
-	Inventory.add("planks", 1)
-	Inventory.add("nails", 3)
+	Inventory.add("cloth_dirty", 2)
+	Inventory.add("cloth", 1)
+	var cloth_before := Cloth.total()
 	camp.interact(p)
+	_ok("Zelt mit Stoff geflickt (3 Stück, schmutzige zuerst)", not camp.torn and Cloth.total() == cloth_before - 3)
 	camp.interact(p)
 	await get_tree().create_timer(1.3).timeout
 	camp.events.run("lure")
@@ -4635,7 +4638,13 @@ func _t_bestiary_camera_0812() -> void:
 	dummy.global_position = cam.global_position + (-cam.global_transform.basis.z) * 3.0
 	PhotoCamera._shot_msec = -100000
 	var subj := PhotoCamera.shoot(p, p)
-	_ok("Kamera: Drohne auf dem Foto erkannt", subj.has("drone"), str(subj))
+	var dbg := ""
+	if not subj.has("drone"):
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, dummy.global_position)
+		q.exclude = [p.get_rid()]
+		var hit := p.get_world_3d().direct_space_state.intersect_ray(q)
+		dbg = "Spieler %s, Treffer %s" % [p.global_position, (hit["collider"] as Node).get_path() if not hit.is_empty() else "-"]
+	_ok("Kamera: Drohne auf dem Foto erkannt", subj.has("drone"), str(subj) + " " + dbg)
 	_ok("Kamera: Merker photo_drone", Tasks.flags.has("photo_drone"))
 	_ok("Kamera: Batterie zählt runter", PhotoCamera.shots_left() == 2, str(PhotoCamera.shots_left()))
 	p.global_position = old_pos
@@ -4989,6 +4998,98 @@ func _t_growth_hit_1212() -> void:
 	_ok("Wucherung: ist weg", not is_instance_valid(patch) or patch.is_queued_for_deletion())
 	await _wait(5.0)
 	_ok("Wucherung: Klumpen verschwinden wieder (%d übrig)" % _count_class(sc, "RigidBody3D"), _count_class(sc, "RigidBody3D") <= lumps - 5)
+
+
+## Stoff (Christian 12.12.): Quellen (Lumpenkiste, Fundstellen, Orte, Haus), Auskochen, Verband, Zelt, Fenster, Fackel.
+func _t_cloth_1212() -> void:
+	var sc := _scene()
+	var pl := _player()
+	for id: String in ["cloth_dirty", "cloth", "bandage", "torch"]:
+		_ok("Stoff: Gegenstand %s" % id, not DataDB.item(id).is_empty())
+	var recipes := {}
+	for r: Dictionary in DataDB.load_json("res://data/items/recipes.json").get("recipes", []):
+		recipes[String(r["id"])] = r
+	_ok("Stoff: Verband aus sauberem Stoff", recipes.has("bandage") and (recipes["bandage"]["needs"] as Dictionary).has("cloth"))
+	_ok("Stoff: Auskochen am Küchenofen", recipes.has("wash_cloth") and String(recipes["wash_cloth"].get("station", "")) == "stove")
+	_ok("Stoff: Fackel aus Holz + Fetzen + Torf/Öl", recipes.has("torch") and recipes.has("torch_oil"))
+	# Cloth.take: schmutzige zuerst
+	Inventory.remove("cloth_dirty", Inventory.count("cloth_dirty"))
+	Inventory.remove("cloth", Inventory.count("cloth"))
+	Inventory.add("cloth_dirty", 1)
+	Inventory.add("cloth", 3)
+	_ok("Stoff: zählt schmutzig + sauber", Cloth.total() == 4)
+	_ok("Stoff: nimmt schmutzige zuerst", Cloth.take(2) and Inventory.count("cloth_dirty") == 0 and Inventory.count("cloth") == 2)
+	_ok("Stoff: zu wenig = nichts genommen", not Cloth.take(5) and Cloth.total() == 2)
+	# Lumpenkiste im Schuppen
+	var rag := sc.find_child("RagBox", true, false) as ResourceNode
+	_ok("Stoff: Lumpenkiste im Schuppen", rag != null and rag.item_id == "cloth_dirty" and rag.regrow_per_day > 0)
+	# Fundstelle im Wald: Stoff statt Schrott
+	var spot_id := 99001
+	Supplies.scrap_spots.append({"id": spot_id, "kind": "jacket", "x": 30.0, "z": 40.0, "yaw": 0.0})
+	var before := Inventory.count("cloth_dirty")
+	Supplies.harvest_spot(spot_id)
+	_ok("Stoff: Wanderjacke gibt Stofffetzen", Inventory.count("cloth_dirty") > before)
+	var cloth_kinds := 0
+	for k: String in Supplies.config.scrap_kinds:
+		if String(Supplies.config.scrap_kinds[k].get("item", "scrap")) == "cloth_dirty":
+			cloth_kinds += 1
+	_ok("Stoff: drei Arten Stoff-Fundstellen", cloth_kinds == 3)
+	# Orte
+	for path: String in ["Places/kontrollpunkt/Tent2/Blankets", "Places/ferienlager/Cabin_0/Bedding", "Places/raststation/Shop/Rags", "Places/grenze/Zollhaus/Rags"]:
+		_ok("Stoff: Fund %s" % path, sc.get_node_or_null(path) is ItemPickup)
+	# Vorhang im Wohnzimmer zerreißen
+	var cur := sc.find_child("CurtainCloth_WindowLiving", true, false) as ClothSpot
+	var clean := Inventory.count("cloth")
+	if cur:
+		cur.interact(pl)
+		await _frames(1)
+	_ok("Stoff: Vorhang gibt sauberen Stoff", cur != null and Inventory.count("cloth") > clean and Cloth.taken("curtain_living"))
+	_ok("Stoff: Vorhang ist danach weg", cur != null and not (cur.hide_nodes[0] as Node3D).visible)
+	# Familiensachen: erst Nachfrage
+	var lena := sc.find_child("BeddingLena", true, false) as ClothSpot
+	if lena:
+		lena.interact(pl)
+		await _frames(2)
+	var dlg := get_tree().get_first_node_in_group("choice_dialog") as ChoiceDialog
+	_ok("Stoff: Lenas Bettwäsche fragt erst nach", dlg != null and not Cloth.taken("lena_bedding"))
+	if dlg:
+		dlg.on_pick.call("take")
+		dlg.queue_free()
+		pl.input_locked = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await _frames(2)
+	_ok("Stoff: nach dem Ja ist sie weg", Cloth.taken("lena_bedding"))
+	var wardrobe := sc.get_node_or_null("Cabin/Wardrobe") as HideSpot
+	_ok("Stoff: Kleiderschrank bietet Stefanies Kleider an", wardrobe != null and wardrobe.get_secondary_prompt(pl).contains("Stefanie"))
+	var bed := sc.get_node_or_null("Cabin/Bed") as Bed
+	_ok("Stoff: Bettlaken mit R", bed != null and bed.get_secondary_prompt(pl).contains("Bettlaken"))
+	# Fenster verhängen: Blicke von draußen gesperrt
+	var win := sc.get_node_or_null("Cabin/WindowLiving") as CabinWindow
+	if win:
+		Inventory.add("cloth_dirty", Supplies.config.window_cloth)
+		var outside := win.outside_point() + Vector3(0, 0.5, 0)
+		var inside := win.inside_point() + Vector3(0, 0.5, 0)
+		var seen_before := Stealth.line_clear(win.get_world_3d(), outside, inside, [])
+		_ok("Stoff: Fenster verhängen", win.toggle_cloth() and win.covered)
+		await _wait(0.15)
+		_ok("Stoff: verhängtes Fenster – niemand sieht hinein (vorher frei: %s)" % seen_before, not Stealth.line_clear(win.get_world_3d(), outside, inside, []))
+		var has := Cloth.total()
+		_ok("Stoff: abnehmen gibt den Stoff zurück", win.toggle_cloth() and not win.covered and Cloth.total() == has + Supplies.config.window_cloth)
+		await _wait(0.15)
+		_ok("Stoff: danach wieder freie Sicht", Stealth.line_clear(win.get_world_3d(), outside, inside, []) == seen_before)
+	# Fackel: anzünden, zählt als Feuer, brennt herunter
+	Inventory.add("torch", 1)
+	var torches := Inventory.count("torch")
+	Supplies.torch_left = -1.0
+	var flame := TorchFlame.new()
+	pl.add_child(flame)
+	_ok("Stoff: Fackel brennt", flame.light_up() and flame.burning() and flame.is_in_group("campfire"))
+	_ok("Stoff: Fackel macht hell (Licht in der Nähe)", Stealth.near_light(get_tree(), pl.global_position))
+	Supplies.torch_left = 0.01
+	flame._last_hours = TimeManager.get_total_hours() - 0.1
+	flame._process(0.016)
+	_ok("Stoff: heruntergebrannt = eine Fackel weniger", not flame.burning() and Inventory.count("torch") == torches - 1)
+	flame.queue_free()
 
 
 func _count_class(n: Node, cls: String) -> int:

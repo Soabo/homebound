@@ -265,6 +265,21 @@ func _build_fort() -> void:
 
 # --- Bedienung ----------------------------------------------------------
 
+## Stoff in diesem Versteck (Kleiderschrank: Stefanies Kleider, house.json cloth_sources) – [R], nur von außen
+var cloth_source: String = ""
+
+
+func get_secondary_prompt(_p: Node) -> String:
+	if cloth_source == "" or occupied:
+		return ""
+	return Cloth.source_prompt(cloth_source, "R")
+
+
+func secondary_interact(_p: Node) -> void:
+	if cloth_source != "" and not occupied:
+		Cloth.harvest(get_tree(), cloth_source)
+
+
 func get_prompt(_p: Node) -> String:
 	if _busy and _busy.is_valid():
 		return ""

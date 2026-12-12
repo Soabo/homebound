@@ -1395,3 +1395,24 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Fetzen); `TentCamp._apply_torn` schaltet um. Drinnen Isomatte, Schlafsack, Netz. Wechselbalg-Zelt nutzt dasselbe Modell
   (deutlich: 2 Eingänge, fein: ohne Stangen). Größe buildables.json tent `size` [2.15, 1.3, 2.2]. Vorschau model_preview
   `--tent=front|back|inside|roof`.
+
+## Stoff (Christian 12.12.2026: Quellen + Verband, Zelt flicken, Fackel, Fenster verhängen – nicht: Fußlappen, Schal, Wegmarken, Schnur)
+- Gegenstände: `cloth_dirty` (Stofffetzen), `cloth` (sauberer Stoff), `bandage` (Verband, heilt 18), `torch` (Fackel, Hand-Art „torch“).
+  Icons fehlen noch (Platzhalter) – Christian liefert. `Cloth` (scripts/systems/cloth.gd): `total()`, `take(n)` (schmutzige zuerst).
+- Quellen: Lumpenkiste im Schuppen (`Shed/RagBox`, ResourceNode, SupplyConfig `rag_box_*`, wächst täglich nach); Stoff-Fundstellen im Wald
+  als neue ScrapSpot-Arten `clothes_bag`, `tarp`, `jacket` (scrap_kinds mit `item: cloth_dirty`, Blechschere, leise; mehr Fundstellen insgesamt:
+  max 16, 3–4/Tag); Orte (Wolldecken Kontrollpunkt Tent2, Bettwäsche Ferienlager Cabin_0/4, Lappen Rasthaus + Zollhaus, Loot-Look cloth|rags);
+  Haus (house.json `cloth_sources`, `Supplies.cloth_taken`): Vorhänge Wohn-/Schlafzimmer (`ClothSpot` an CurtainDraft, danach weg), Bettlaken
+  ([R] am Bett, danach nackte Matratze), Familiensachen mit Nachfrage (ChoiceDialog): Lenas/Bens Bettwäsche (`ClothSpot` BeddingLena/Ben),
+  Stefanies Kleider ([R] am Kleiderschrank, `HideSpot.cloth_source`).
+- Rezepte: Verband = 2 sauberer Stoff (Werkbank); Fackel = Holz + 2 Fetzen + Torf (1) bzw. + Motoröl (2); Auskochen am Küchenofen
+  `wash_cloth` (3 Fetzen + Rohwasser → 3 sauber, 30 Min.) bzw. mit Trinkwasser.
+- Zelt flicken: `SupplyConfig.tent_patch_cloth` (3) Stoff statt Brett + Nägel.
+- Fenster verhängen: `CabinWindow.covered`, [R] (nicht mit Bauteil in der Hand), `window_cloth` (2) Stoff, abnehmen gibt sie zurück.
+  Stoff innen vor dem Fenster, Sichtsperre = StaticBody auf Ebene 2 (blockiert `Stealth.line_clear`, Sucher-Strahl, Blicke; man läuft nicht dagegen).
+  Reißt mit, wenn Scheibe und Bretter kaputt sind. Im Spielstand.
+- Fackel: `TorchFlame` (scripts/player/torch_flame.gd) an der Spitze des Handmodells (`HandItems._torch`, Teil „tip“), Linksklick an/aus, Gruppe
+  `campfire` (Zerfleischer weicht, Sucher/Drohne kommen, macht sichtbar, Zeltnacht-„Feuer aus“ löscht sie). Brenndauer `torch_hours` (3 Spielstd.)
+  in `Supplies.torch_left` (im Spielstand), weglegen löscht, danach ist eine Fackel verbraucht. Großes Licht ohne Hände-Ebene + kleines Handlicht.
+- Vorschau: hands_preview `--item=torch --lit=1`, model_preview `--scrap=clothes_bag,tarp,jacket`, cabin_preview `--open=WindowLiving` (verhängt).
+  Prüfung `RegressTest._t_cloth_1212`.

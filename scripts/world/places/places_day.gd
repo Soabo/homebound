@@ -639,6 +639,8 @@ static func _kontrollpunkt(root: Node3D) -> void:
 		else:
 			PlaceKit.loot(tent, "Water", "water", 2, Vector3(0.0, 0.0, 0.8), "bottles")
 			PlaceKit.loot(tent, "Fuel", "fuel_can", 1, Vector3(-0.9, 0.0, -1.2), "canister")
+			# Wolldecken der Grenzpolizei (Stoff, Christian 12.12.)
+			PlaceKit.loot(tent, "Blankets", "cloth", 4, Vector3(1.0, 0.3, 0.7), "cloth", 2)
 			for k in 4:
 				BuildKit.box(tent, Vector3(0.7, 0.3, 1.8), Vector3(-1.0 + (k % 2) * 2.0, 0.15, -1.5 + (k / 2) * 2.2), olive, false)
 	# Umgekippter Militär-LKW (Christians Modell, auf der Seite liegend)
@@ -723,6 +725,9 @@ static func _ferienlager(root: Node3D) -> void:
 			BuildKit.box(cab, Vector3(0.5, 0.1, 0.3), Vector3(-0.9 + b * 1.8, 0.57, -1.2), BuildKit.tex_mat("fabric", 0.4, Color(1.9, 1.85, 1.75)), false)
 		if i == 2:
 			PlaceKit.note(cab, "lager_bild", Vector3(0.0, 1.4, -1.53), true)
+		if i == 0 or i == 4:
+			# Bettwäsche der Kinderbetten (Stoff, Christian 12.12.)
+			PlaceKit.loot(cab, "Bedding", "cloth", 3, Vector3(0.9, 0.53, -0.4), "cloth", 1)
 			BuildKit.box(cab, Vector3(0.4, 0.3, 0.01), Vector3(0.0, 1.4, -1.55), BuildKit.color_mat(Color(0.95, 0.95, 0.9)), false)
 	# Fahnenmast mit Wimpelkette
 	var fp := PlaceKit.on_ground(root, 0, 4.0)

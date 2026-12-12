@@ -594,6 +594,34 @@
       "heal": 45
     }
   },
+  "cloth_dirty": {
+    "name": "Stofffetzen (schmutzig)",
+    "weight": 0.15,
+    "stack": 20,
+    "category": "Ressource"
+  },
+  "cloth": {
+    "name": "Sauberer Stoff",
+    "weight": 0.12,
+    "stack": 20,
+    "category": "Ressource"
+  },
+  "bandage": {
+    "name": "Verband",
+    "weight": 0.1,
+    "stack": 8,
+    "category": "Nahrung",
+    "use": {
+      "heal": 18
+    }
+  },
+  "torch": {
+    "name": "Fackel",
+    "weight": 0.6,
+    "stack": 6,
+    "category": "Werkzeug",
+    "hand": "torch"
+  },
   "wool": {
     "name": "Schafwolle",
     "weight": 0.3,

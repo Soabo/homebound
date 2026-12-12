@@ -24,6 +24,24 @@ func _ready() -> void:
 	pm.size = Vector2(40, 40)
 	floor.mesh = pm
 	add_child(floor)
+	if args.has("scrap"):
+		# Fundstellen (ScrapSpot) nebeneinander, z. B. --scrap=clothes_bag,tarp,jacket
+		var kinds := String(args["scrap"]).split(",")
+		for i in kinds.size():
+			var sp := ScrapSpot.new()
+			sp.kind = kinds[i]
+			sp.spot_id = i + 1
+			sp.position = Vector3((i - (kinds.size() - 1) * 0.5) * 2.2, 0, 0)
+			add_child(sp)
+		var c2 := Camera3D.new()
+		add_child(c2)
+		c2.position = Vector3(0, 2.2, 4.2)
+		c2.look_at(Vector3(0, 0.4, 0))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
 	if args.has("tent"):
 		# Iglu-Zelt (TentModel): intakt links, zerrissen rechts; --tent=inside = Blick von innen zum Eingang
 		var sz := Vector3(2.15, 1.3, 2.2)

@@ -93,4 +93,21 @@ extends Resource
 	"silo": {"name": "Stück eines Metallsilos", "scrap": [4, 6], "plug": 0.0, "oil": 0.0},
 	"tractor": {"name": "Traktorteile", "scrap": [3, 4], "plug": 0.3, "oil": 0.25},
 	"barrel": {"name": "Rostiges Ölfass", "scrap": [2, 3], "plug": 0.0, "oil": 0.5},
+	"clothes_bag": {"name": "Zerrissener Altkleidersack", "item": "cloth_dirty", "scrap": [3, 5], "plug": 0.0, "oil": 0.0},
+	"tarp": {"name": "Zerfetzte Plane", "item": "cloth_dirty", "scrap": [2, 4], "plug": 0.0, "oil": 0.0},
+	"jacket": {"name": "Wanderjacke an einem Ast", "item": "cloth_dirty", "scrap": [2, 3], "plug": 0.0, "oil": 0.0},
 }
+
+@export_group("Stoff (Christian 12.12.)")
+## Lumpenkiste im Schuppen: so viele Fetzen passen hinein, so viele kommen jeden Tag dazu, so viele pro Griff
+@export var rag_box_max: int = 6
+@export var rag_box_regrow: int = 2
+@export var rag_box_take: int = 2
+## Zelt flicken: so viele Stoffstücke (schmutzig oder sauber)
+@export var tent_patch_cloth: int = 3
+## Fenster verhängen: so viele Stoffstücke; abnehmen gibt sie zurück
+@export var window_cloth: int = 2
+## Fackel: Brenndauer in Spielstunden (danach ist sie verbraucht), Licht
+@export var torch_hours: float = 3.0
+@export var torch_light_range: float = 9.0
+@export var torch_light_energy: float = 1.5

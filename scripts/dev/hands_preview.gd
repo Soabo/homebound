@@ -147,6 +147,9 @@ func _run_fp() -> void:
 		hands._left_out = 0.0
 		hands._left.visible = true
 	hands._right.visible = true
+	if item == "torch" and hands.torch_flame and _args.has("lit"):
+		hands.torch_flame.light_up()
+		hands.torch_flame._process(0.05)
 	hands.log_raise = float(_arg("log", "0"))   # Aufgaben-Blick auf die Uhr (J)
 	if _args.has("logrot"):
 		var v := _arg("logrot", "0,0,0").split(",")

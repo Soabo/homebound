@@ -557,6 +557,66 @@
       "gives": {
         "fake_probe": 1
       }
+    },
+    {
+      "id": "bandage",
+      "needs": {
+        "cloth": 2
+      },
+      "gives": {
+        "bandage": 1
+      }
+    },
+    {
+      "id": "torch",
+      "needs": {
+        "wood": 1,
+        "cloth_dirty": 2,
+        "peat": 1
+      },
+      "gives": {
+        "torch": 1
+      }
+    },
+    {
+      "id": "torch_oil",
+      "name": "Fackel (mit Motoröl)",
+      "needs": {
+        "wood": 1,
+        "cloth_dirty": 2,
+        "motor_oil": 1
+      },
+      "gives": {
+        "torch": 2
+      }
+    },
+    {
+      "id": "wash_cloth",
+      "station": "stove",
+      "name": "Stoff auskochen (3 Fetzen)",
+      "needs": {
+        "cloth_dirty": 3,
+        "water_raw": 1
+      },
+      "gives": {
+        "cloth": 3,
+        "bottle_empty": 1
+      },
+      "minutes": 30
+    },
+    {
+      "id": "wash_cloth_clean",
+      "station": "stove",
+      "name": "Stoff auskochen (3 Fetzen, Trinkwasser)",
+      "needs": {
+        "cloth_dirty": 3,
+        "water": 1
+      },
+      "gives": {
+        "cloth": 3,
+        "bottle_empty": 1
+      },
+      "minutes": 30
     }
   ]
 }

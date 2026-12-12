@@ -47,6 +47,7 @@ static func build(parent: Node, model: String) -> Node3D:
 		"digicam", "camera": _digicam(n)
 		"watering_can": _watering_can(n)
 		"hammer": _hammer(n)
+		"torch": _torch(n)
 		_: n.set_meta("grip", 0.0)
 	return n
 
@@ -72,6 +73,36 @@ static func _steel(tint: float = 1.3, rough: float = 0.4) -> StandardMaterial3D:
 
 
 # --- Axt ---------------------------------------------------------------------
+
+## Fackel (Christian 12.12.): Holzstab, oben mit Stofffetzen umwickelt und mit Draht gebunden. Teil „tip“ = wo die
+## Flamme sitzt (TorchFlame hängt sich dort an).
+static func _torch(n: Node3D) -> void:
+	var wood := BuildKit.tex_mat("planks_v", 0.16, Color(1.05, 0.85, 0.62), 0.8)
+	var up := Vector3(0, 0, -1)
+	HandKit.loft(n, PackedVector3Array([Vector3(0, -0.16, 0), Vector3(0, 0.0, 0.002), Vector3(0, 0.2, 0.0), Vector3(0, 0.33, -0.002)]),
+			PackedVector2Array([Vector2(0.014, 0.014), Vector2(0.016, 0.016), Vector2(0.017, 0.017), Vector2(0.018, 0.018)]), wood, 8, up)
+	# Stoffwickel: mehrere schräge Lagen, dunkel verrußt nach oben
+	var rags := [Color(0.5, 0.45, 0.36), Color(0.42, 0.38, 0.32), Color(0.3, 0.26, 0.22), Color(0.18, 0.15, 0.13)]
+	for k in 4:
+		var y := 0.3 + k * 0.03
+		var r := 0.03 - absf(k - 1.5) * 0.003
+		var m := BuildKit.tex_mat("fabric", 0.1, (rags[k] as Color) * 1.4, 0.95)
+		BuildKit.cylinder(n, r, 0.04, Vector3(0, y, 0), m, false, Vector3(8.0 * (1 if k % 2 == 0 else -1), k * 40.0, 0), r - 0.004, 10)
+	# loses Stoffende
+	BuildKit.box(n, Vector3(0.025, 0.05, 0.004), Vector3(0.022, 0.29, 0.02), BuildKit.tex_mat("fabric", 0.1, Color(0.7, 0.62, 0.5)), false, Vector3(0, 40, -18))
+	# Draht
+	for y: float in [0.295, 0.395]:
+		BuildKit.cylinder(n, 0.031, 0.004, Vector3(0, y, 0), BuildKit.color_mat(Color(0.35, 0.33, 0.3), 0.5, 0.7), false, Vector3.ZERO, -1.0, 10)
+	var tip := Node3D.new()
+	tip.name = "Tip"
+	tip.position = Vector3(0, 0.41, 0)
+	n.add_child(tip)
+	n.set_meta("parts", {"tip": tip})
+	n.set_meta("grip", 0.016)
+	n.set_meta("tilt", Vector3(-22, 0, 0))
+	n.set_meta("base", Vector3(0, -0.16, 0))
+	n.set_meta("center", Vector3(0, 0.15, 0))
+
 
 static func _axe(n: Node3D) -> void:
 	# Christians Modell (10.12.): Datei-Stiel entlang z (Kopf bei +z), Schneide nach -y.

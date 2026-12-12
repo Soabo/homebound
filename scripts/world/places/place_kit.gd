@@ -126,6 +126,7 @@ static func loot(root: Node3D, n: String, item: String, amount: int, pos: Vector
 		"parts": size = Vector3(1.0, 0.5, 0.8)
 		"canister": size = Vector3(0.4, 0.5, 0.25)
 		"sack", "wool", "peat": size = Vector3(0.6, 0.5, 0.5)
+		"cloth", "rags": size = Vector3(0.5, 0.25, 0.4)
 	p.collider_size = size
 	p.collider_offset = Vector3(0, size.y * 0.5, 0)
 	root.add_child(p)
@@ -154,6 +155,17 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 			for i in clampi(amount, 1, 4):
 				var v: Node3D = piece.call()
 				BuildKit.sphere(v, 0.2, Vector3(-0.15 + (i % 2) * 0.3, 0.17 + (i / 2) * 0.25, 0), BuildKit.tex_mat("fabric", 0.4, col), Vector3(1.1, 0.85, 0.9), 8)
+		"cloth", "rags":
+			# gefaltete Decken/Bettwäsche (sauber) bzw. ein Haufen Lappen (schmutzig)
+			var cols := [Color(0.42, 0.45, 0.32), Color(0.7, 0.66, 0.55), Color(0.35, 0.4, 0.5)] if look == "cloth" \
+					else [Color(0.55, 0.48, 0.38), Color(0.38, 0.36, 0.32), Color(0.6, 0.35, 0.28)]
+			for i in clampi(amount, 1, 5):
+				var v: Node3D = piece.call()
+				var c: Color = cols[i % cols.size()]
+				if look == "cloth":
+					BuildKit.box(v, Vector3(0.4, 0.045, 0.3), Vector3(0, 0.023 + i * 0.047, 0), BuildKit.tex_mat("fabric", 0.3, c * 1.5, 0.95), false, Vector3(0, i * 4.0 - 6.0, 0))
+				else:
+					BuildKit.box(v, Vector3(0.3, 0.04, 0.22), Vector3(-0.08 + (i % 2) * 0.14, 0.02 + (i / 2) * 0.035, -0.05 + (i % 3) * 0.05), BuildKit.tex_mat("fabric", 0.3, c * 1.5, 0.95), false, Vector3(i * 6.0 - 10.0, i * 47.0, i * 4.0 - 6.0))
 		"cans":
 			for i in clampi(amount, 1, 6):
 				var v: Node3D = piece.call()
