@@ -590,8 +590,7 @@ func _t_camp_events() -> void:
 	await get_tree().create_timer(1.2).timeout
 	_ok("Kinderstimme gefolgt: das Zelt reißt hinter einem", camp.torn)
 	# Alle übrigen Vorfälle einmal abspielen (keine Skriptfehler, kein Hängenbleiben)
-	Inventory.add("planks", 1)
-	Inventory.add("nails", 3)
+	Inventory.add("cloth_dirty", Supplies.config.tent_patch_cloth)
 	camp.interact(p)
 	p.global_position = base + Vector3(0, 0.3, 3.0)
 	await get_tree().physics_frame

@@ -1440,8 +1440,7 @@ func _camp_test() -> void:
 		t += 0.5
 	print("SUCHER nach %.0f s: weg %s, Zelt zerrissen %s, Gesundheit %.0f, im Zelt %s" % [t, not is_instance_valid(sk), tent.camp.torn, player.health, tent.camp.occupied()])
 	print("ZELT Prompt: %s" % tent.camp.get_prompt())
-	Inventory.add("planks", 1)
-	Inventory.add("nails", 3)
+	Inventory.add("cloth_dirty", Supplies.config.tent_patch_cloth)
 	tent.camp.interact(player)
 	print("ZELT geflickt: %s" % (not tent.camp.torn))
 	# Schlafen im Zelt: Kälte über die Nacht
