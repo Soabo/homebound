@@ -1416,3 +1416,13 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   in `Supplies.torch_left` (im Spielstand), weglegen löscht, danach ist eine Fackel verbraucht. Großes Licht ohne Hände-Ebene + kleines Handlicht.
 - Vorschau: hands_preview `--item=torch --lit=1`, model_preview `--scrap=clothes_bag,tarp,jacket`, cabin_preview `--open=WindowLiving` (verhängt).
   Prüfung `RegressTest._t_cloth_1212`.
+
+## GEPLANT: Schellenbalg (Christian 12.12.2026 – noch NICHT bauen, Idee wird später weiter besprochen)
+- Name: **Schellenbalg**. Eine Form des Wechselbalgs, die sich in der Gestalt einer Percht wohlfühlt: hat eine echte Perchtengruppe
+  im Wald überrascht und deren Verkleidung übernommen (Vorgeschichte: Gruppe aus Finsterau, der Sechste kam nie zurück – Vorschlag).
+- Erscheint erstmals und überhaupt nur, wenn draußen Schnee liegt (`WorldState.snow`) – dann zuverlässig.
+- Modell liefert Christian: zwei Arme (Tarnung), Holzmaske mit Hörnern, Fell bis zum Boden, Schellengürtel, geriggt wie der Wechselbalg.
+  Zusatzarme nur als feiner Fehler (Hand schaut kurz aus dem Fell); Entlarvung = wahre Wechselbalg-Gestalt (vier Arme).
+- Vorschläge (noch nicht entschieden): falsch läutende Schellen, ruft mit Stimmen der Burschen (Bairisch), klopft an die Haustür
+  (Türspion), Gabe auf der Türschwelle, Axt reißt die Maske ab → Fund „Perchtenmaske“, Perchtenhütte als neuer Ort.
+- OFFENE Fragen an Christian: Gefährlichkeit (entführen/verletzen/töten), Perchtenhütte + Maske als Fund, Gabe zuverlässig oder nur manchmal.
