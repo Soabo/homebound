@@ -1387,3 +1387,11 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   (Sporenstaub) an `OrganismNode.hit_point` (Seite zum Spieler), Wucherung zuckt und schrumpft (`Patch._flinch`). Zerstört: `Fx.lumps`
   = 5–7 Klumpen (RigidBody3D nur gegen Gelände, Material des Modells), bleiben liegen, schrumpfen ein, Sporenwolke, weg. Der Knoten in der
   Höhle genauso (9 große Klumpen). Prüfung `RegressTest._t_growth_hit_1212`.
+- Zelt = grünes Iglu-Wurfzelt (Christian 12.12., selbst gebaut, weil KI-Modelle innen nicht hohl sind): `TentModel`
+  (scripts/building/tent_model.gd, `build(parent, size, {name, torn, doors, poles, guys})`): Kuppel mit fast quadratischem
+  Grundriss (`SQUARE`), Außenhaut (Schnee über SnowCover, dunkle Wanne unten) + hellere Innenhaut, D-förmiger Eingang vorn (+z,
+  `DOOR_W/DOOR_H`) mit Saum innen/außen, eingerollter Türplane, Regendach; zwei Stangenbögen über die Ecken mit Clips, Lüftung hinten,
+  Abspannleinen + Heringe. `Structure._build_tent` baut „Intact“ und (nicht in der Vorschau) „Torn“ (rechte Seite eingeknickt, Riss,
+  Fetzen); `TentCamp._apply_torn` schaltet um. Drinnen Isomatte, Schlafsack, Netz. Wechselbalg-Zelt nutzt dasselbe Modell
+  (deutlich: 2 Eingänge, fein: ohne Stangen). Größe buildables.json tent `size` [2.15, 1.3, 2.2]. Vorschau model_preview
+  `--tent=front|back|inside|roof`.

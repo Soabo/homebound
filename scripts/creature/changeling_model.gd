@@ -241,21 +241,11 @@ static func _signpost(root: Node3D, subtle: bool) -> Dictionary:
 
 
 static func _tent(root: Node3D, subtle: bool) -> Dictionary:
-	var t := _m("tent")
-	var half_w := 0.85
-	var h := 1.1
-	var length := 2.2
-	for side: float in [-1.0, 1.0]:
-		var panel := BuildKit.box(root, Vector3(0.02, Vector2(half_w, h).length(), length), Vector3(side * half_w * 0.5, h * 0.5, 0), t, false)
-		panel.rotation.z = side * atan2(half_w, h)
-	var doors := [1.0] if subtle else [1.0, -1.0]   # obvious = Fehler: Eingang auf beiden Seiten
-	for d: float in doors:
-		var door := BuildKit.box(root, Vector3(0.9, 0.85, 0.02), Vector3(0, 0.43, d * length * 0.5), _m("black"), false)
-		door.scale = Vector3(1, 1, 1)
-	if not subtle:
-		for c: float in [-1.0, 1.0]:
-			bar(root, Vector3(c * half_w, 0.02, length * 0.5), Vector3(c * (half_w + 0.4), 0.0, length * 0.5 + 0.3), 0.01, _m("board"), 4)
-	return {"height": h, "size": Vector3(half_w * 2.0, h, length)}
+	# Seit 12.12. dasselbe Iglu-Zelt wie das echte. Deutlicher Fehler: Eingang auf beiden Seiten;
+	# feiner Fehler: keine Stangenbögen (die Plane steht trotzdem).
+	var size := Vector3(2.15, 1.3, 2.2)
+	TentModel.build(root, size, {"name": "TentFake", "doors": 1 if subtle else 2, "poles": not subtle})
+	return {"height": size.y, "size": size}
 
 
 # --- Wahre Gestalt -------------------------------------------------------------

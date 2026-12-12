@@ -24,6 +24,38 @@ func _ready() -> void:
 	pm.size = Vector2(40, 40)
 	floor.mesh = pm
 	add_child(floor)
+	if args.has("tent"):
+		# Iglu-Zelt (TentModel): intakt links, zerrissen rechts; --tent=inside = Blick von innen zum Eingang
+		var sz := Vector3(2.15, 1.3, 2.2)
+		var a := TentModel.build(self, sz)
+		a.position = Vector3(-1.6, 0, 0)
+		var b := TentModel.build(self, sz, {"torn": true})
+		b.position = Vector3(1.6, 0, 0)
+		b.rotation_degrees.y = 180.0 if String(args["tent"]) == "back" else 0.0
+		var cam := Camera3D.new()
+		add_child(cam)
+		match String(args["tent"]):
+			"inside":
+				b.visible = false
+				cam.fov = 80.0
+				cam.position = Vector3(-1.85, 0.45, -0.3)
+				cam.look_at(Vector3(-1.6, 0.6, 1.2))
+			"roof":
+				b.visible = false
+				cam.fov = 85.0
+				cam.position = Vector3(-1.85, 0.4, -0.2)
+				cam.look_at(Vector3(-1.4, 1.3, -0.6))
+			"back":
+				cam.position = Vector3(0, 2.3, -5.0)
+				cam.look_at(Vector3(0, 0.5, 0))
+			_:
+				cam.position = Vector3(0.4, 2.0, 5.2)
+				cam.look_at(Vector3(0, 0.55, 0))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
 	if args.has("trees"):
 		# Wurzeln lebender Bäume (TreeKit, nah) an einer echten Stelle im Tal
 		var g0 := Terrain.height_at(30.0, -40.0)

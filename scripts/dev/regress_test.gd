@@ -2364,9 +2364,10 @@ func _t_batch4_1411() -> void:
 			far_ok = true
 			break
 	_ok("Zelt: lässt sich weit weg von der Hütte aufstellen", far_ok)
-	var cr := bc._preview.get_node_or_null("CanvasR") as Node3D
-	var cl := bc._preview.get_node_or_null("CanvasL") as Node3D
-	_ok("Zelt: Planen fallen vom First nach außen ab", cr != null and cl != null and cr.rotation.z < 0.0 and cl.rotation.z > 0.0)
+	var tent_skin := bc._preview.get_node_or_null("Intact/Canvas") as MeshInstance3D
+	var tent_box := tent_skin.get_aabb() if tent_skin else AABB()
+	_ok("Zelt: Iglu-Kuppel steht (%.2f × %.2f × %.2f m)" % [tent_box.size.x, tent_box.size.y, tent_box.size.z],
+			tent_skin != null and tent_box.size.y > 1.1 and tent_box.size.x > 1.9 and tent_box.size.z > 1.9)
 	bc.stop()
 	Inventory.remove("tent", 1)
 	# Wechselbalg kommt öfter, wenn man nachts wach ist – aber nur einmal pro Nacht und nicht im Schlaf

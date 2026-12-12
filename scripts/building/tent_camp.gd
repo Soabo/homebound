@@ -220,7 +220,7 @@ func _shadow_pass() -> void:
 func _press() -> void:
 	_busy = true
 	if _bulge == null:
-		_bulge = BuildKit.sphere(self, 0.25, Vector3.ZERO, BuildKit.tex_mat("fabric", 0.6, Color(0.55, 0.75, 0.5)), Vector3(1.0, 1.4, 0.4), 10)
+		_bulge = BuildKit.sphere(self, 0.25, Vector3.ZERO, BuildKit.tex_mat("fabric", 0.35, TentModel.GREEN, 0.75), Vector3(1.0, 1.4, 0.4), 10)
 	var side := 1.0 if _rng.randf() < 0.5 else -1.0
 	var w := structure.size.x * 0.5
 	var out := Vector3(side * w * 0.62, 0.55, _rng.randf_range(-0.6, 0.4))
@@ -299,14 +299,12 @@ func tear(damage: float) -> void:
 
 
 func _apply_torn() -> void:
-	var r := structure.get_node_or_null("CanvasR") as Node3D if structure else null
-	if r:
-		r.visible = not torn
-	var l := structure.get_node_or_null("CanvasL") as Node3D if structure else null
-	if l:
-		# Linke Plane: normal schräg vom First nach außen, zerrissen hängt sie flach durch
-		l.rotation_degrees.z = 12.0 if torn else rad_to_deg(atan2(structure.size.y, structure.size.x * 0.5))
-		l.position.y = structure.size.y * (0.22 if torn else 0.5)
+	# Iglu-Zelt (12.12.): zwei Varianten, zerrissen = rechte Seite eingeknickt, Riss, Fetzen
+	var ok := structure.get_node_or_null("Intact") as Node3D if structure else null
+	var bad := structure.get_node_or_null("Torn") as Node3D if structure else null
+	if ok and bad:
+		ok.visible = not torn
+		bad.visible = torn
 
 
 ## Am Morgen nach einer unruhigen Nacht: Spuren ums Zelt.

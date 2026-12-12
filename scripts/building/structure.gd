@@ -287,44 +287,26 @@ func _build_bear_trap() -> void:
 var _catch: Node3D
 
 
-## Zelt: grüne Plane als Dach mit zwei Stangen, Eingang vorne (+z), Isomatte und Schlafsack drinnen.
+## Zelt (Christian 12.12.): grünes Iglu-Wurfzelt (`TentModel`), Eingang vorne (+z); intakt und zerrissen als zwei
+## Varianten („Intact“/„Torn“, TentCamp schaltet um). Drinnen Isomatte, Schlafsack, Netz unterm Dach, Haken mit Schnur.
 func _build_tent() -> void:
-	var canvas := BuildKit.tex_mat("fabric", 0.6, Color(0.55, 0.75, 0.5))
-	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var pole := BuildKit.color_mat(Color(0.25, 0.25, 0.27), 0.5, 0.4)
-	var w := size.x * 0.5
+	TentModel.build(self, size, {"name": "Intact"})
+	if not preview:
+		var torn := TentModel.build(self, size, {"name": "Torn", "torn": true})
+		torn.visible = false
 	var h := size.y
-	var l := size.z
-	var slope := sqrt(w * w + h * h)
-	var ang := rad_to_deg(atan2(h, w))
-	# Dachflächen: vom First (Mitte oben) schräg nach außen unten (Christian 15.11.: vorher verkehrt herum gekippt)
-	for sx: float in [-1.0, 1.0]:
-		var side := BuildKit.box(self, Vector3(slope + 0.06, 0.02, l), Vector3(sx * w * 0.5, h * 0.5, 0), canvas, false, Vector3(0, 0, -sx * ang))
-		side.name = "CanvasR" if sx > 0.0 else "CanvasL"
-	# Rückwand: echtes Dreieck
-	var back := MeshInstance3D.new()
-	back.name = "CanvasBack"
-	var prism := PrismMesh.new()
-	prism.size = Vector3(w * 2.0, h, 0.02)
-	prism.left_to_right = 0.5
-	back.mesh = prism
-	back.material_override = canvas
-	back.position = Vector3(0, h * 0.5, -l * 0.5)
-	add_child(back)
-	# Eingang vorn: Planen zur Seite gerollt
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.beam_between(self, Vector3(sx * w * 0.15, h * 0.85, l * 0.5 + 0.02), Vector3(sx * w * 0.8, h * 0.18, l * 0.5 + 0.02), 0.05, canvas)
-	# Firststange
-	BuildKit.beam_between(self, Vector3(0, h, -l * 0.5), Vector3(0, h, l * 0.5), 0.025, pole)
-	for z: float in [-l * 0.5, l * 0.5]:
-		BuildKit.cylinder(self, 0.015, h, Vector3(0, h * 0.5, z), pole, false, Vector3.ZERO, -1.0, 6)
-	BuildKit.box(self, Vector3(0.6, 0.03, l * 0.85), Vector3(-0.25, 0.015, 0), BuildKit.color_mat(Color(0.2, 0.3, 0.5), 0.8), false)
-	BuildKit.box(self, Vector3(0.5, 0.1, l * 0.7), Vector3(-0.25, 0.06, -0.1), BuildKit.tex_mat("blanket", 0.5), false)
-	# Heringe und Leinen
-	var rope := BuildKit.color_mat(Color(0.75, 0.7, 0.55), 0.9)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			BuildKit.box(self, Vector3(0.01, 0.01, 0.6), Vector3(sx * (w + 0.25), 0.25, sz * l * 0.5), rope, false, Vector3(0, 0, sx * 45.0))
+	# Isomatte und Schlafsack (rechts vom Eingang, Kopf hinten)
+	BuildKit.box(self, Vector3(0.55, 0.025, 1.85), Vector3(-0.28, 0.025, -0.05), BuildKit.color_mat(Color(0.22, 0.32, 0.5), 0.8), false)
+	var bag := BuildKit.tex_mat("fabric", 0.3, Color(0.55, 0.3, 0.18), 0.85)
+	BuildKit.cylinder(self, 0.2, 1.6, Vector3(-0.28, 0.1, -0.1), bag, false, Vector3(90, 0, 0), 0.17, 14).scale = Vector3(1.0, 1.0, 0.55)
+	BuildKit.sphere(self, 0.17, Vector3(-0.28, 0.1, -0.88), bag, Vector3(1.0, 0.55, 0.7), 10)
+	BuildKit.box(self, Vector3(0.32, 0.08, 0.2), Vector3(-0.28, 0.07, -0.95), BuildKit.tex_mat("fabric", 0.3, Color(0.75, 0.73, 0.68)), false)
+	# Netz unterm Dach (Ablage) und ein Haken mit Schnur
+	var net := BuildKit.color_mat(Color(0.1, 0.1, 0.1, 0.55), 0.9)
+	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	BuildKit.box(self, Vector3(0.5, 0.01, 0.4), Vector3(0, h - 0.16, -0.1), net, false)
+	BuildKit.cylinder(self, 0.003, 0.14, Vector3(0, h - 0.1, 0.25), BuildKit.color_mat(Color(0.8, 0.75, 0.5)), false, Vector3.ZERO, -1.0, 4)
 
 
 func _build_snare() -> void:
