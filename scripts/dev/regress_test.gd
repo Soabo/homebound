@@ -409,6 +409,7 @@ func _t_more() -> void:
 	await _t_radio_0912()
 	await _t_siege_away_0912()
 	await _t_siege_postpone_0912()
+	await _t_growth_hit_1212()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4962,3 +4963,35 @@ func _t_batch_1012() -> void:
 	# Karte zeigt Blickrichtung
 	_ok("Karte: Pfeil für die Blickrichtung", MapScreen.Arrow.new() != null)
 	await get_tree().process_frame
+
+
+## Wucherung (Christian 12.12.): jeder Axthieb gibt Partikel, beim Zerstören fliegen Klumpen, die wieder verschwinden.
+func _t_growth_hit_1212() -> void:
+	var sc := _scene()
+	var pl := _player()
+	var at := pl.global_position + Vector3(4, 0, 0)
+	var patch := OrganismNode.Patch.new()
+	patch.patch_id = 9901
+	sc.add_child(patch)
+	patch.global_position = Vector3(at.x, Terrain.height_at(at.x, at.z), at.z)
+	await _frames(2)
+	var parts0 := _count_class(sc, "CPUParticles3D")
+	patch.axe_hit(pl)
+	await _frames(1)
+	_ok("Wucherung: Schlag gibt Partikel", _count_class(sc, "CPUParticles3D") >= parts0 + 2)
+	_ok("Wucherung: zuckt und schrumpft", patch.hp == 2)
+	patch.axe_hit(pl)
+	patch.axe_hit(pl)
+	await _frames(2)
+	var lumps := _count_class(sc, "RigidBody3D")
+	_ok("Wucherung: zerfällt in Klumpen (%d)" % lumps, lumps >= 5)
+	_ok("Wucherung: ist weg", not is_instance_valid(patch) or patch.is_queued_for_deletion())
+	await _wait(5.0)
+	_ok("Wucherung: Klumpen verschwinden wieder (%d übrig)" % _count_class(sc, "RigidBody3D"), _count_class(sc, "RigidBody3D") <= lumps - 5)
+
+
+func _count_class(n: Node, cls: String) -> int:
+	var c := 1 if n.get_class() == cls else 0
+	for ch in n.get_children():
+		c += _count_class(ch, cls)
+	return c

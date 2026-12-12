@@ -11,6 +11,10 @@ const KINDS := {
 	"dirt": {"colors": [Color(0.32, 0.24, 0.16), Color(0.42, 0.34, 0.22), Color(0.3, 0.38, 0.2)], "amount": 12, "size": Vector3(0.03, 0.02, 0.03), "speed": Vector2(1.0, 2.5), "life": 0.7, "gravity": 12.0},
 	"glass": {"colors": [Color(0.75, 0.85, 0.9), Color(0.9, 0.95, 1.0)], "amount": 22, "size": Vector3(0.03, 0.003, 0.02), "speed": Vector2(1.5, 3.5), "life": 1.0, "gravity": 10.0},
 	"dust": {"colors": [Color(0.6, 0.56, 0.5, 0.6), Color(0.7, 0.66, 0.6, 0.5)], "amount": 10, "size": Vector3(0.05, 0.05, 0.05), "speed": Vector2(0.3, 0.9), "life": 1.2, "gravity": -0.3},
+	# Wucherung (Christian 12.12.): feuchte, dunkelviolette Fetzen, dazwischen leuchtende Tropfen und Sporenstaub
+	"growth": {"colors": [Color(0.28, 0.22, 0.3), Color(0.45, 0.32, 0.5), Color(0.2, 0.17, 0.2)], "amount": 22, "size": Vector3(0.045, 0.025, 0.04), "speed": Vector2(1.6, 3.8), "life": 1.0, "gravity": 11.0},
+	"growth_glow": {"colors": [Color(0.8, 0.55, 1.0), Color(0.6, 0.9, 0.7)], "amount": 10, "size": Vector3(0.018, 0.018, 0.018), "speed": Vector2(1.0, 2.6), "life": 0.8, "gravity": 7.0, "glow": true},
+	"spores": {"colors": [Color(0.7, 0.6, 0.8, 0.55), Color(0.55, 0.7, 0.55, 0.45)], "amount": 14, "size": Vector3(0.06, 0.06, 0.06), "speed": Vector2(0.3, 1.0), "life": 1.6, "gravity": -0.2},
 	"water": {"colors": [Color(0.6, 0.75, 0.85, 0.7), Color(0.8, 0.9, 1.0, 0.6)], "amount": 14, "size": Vector3(0.02, 0.02, 0.02), "speed": Vector2(1.0, 2.2), "life": 0.6, "gravity": 9.0},
 }
 
@@ -69,6 +73,53 @@ static func burst(parent: Node, pos: Vector3, kind: String, normal: Vector3 = Ve
 	p.global_position = pos
 	p.emitting = true
 	parent.get_tree().create_timer(p.lifetime + 0.3).timeout.connect(p.queue_free)
+
+
+## Klumpen, die auseinanderfliegen, auf dem Boden liegen bleiben und dann einschrumpfen (zerfallende Wucherung).
+## Fliegen nur gegen Gelände/Bauten (stören den Spieler nicht), räumen sich selbst auf.
+static func lumps(parent: Node, center: Vector3, mat: Material, count: int = 6, size: float = 0.18, life: float = 2.6) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	for k in count:
+		var b := RigidBody3D.new()
+		b.collision_layer = 0
+		b.collision_mask = 1
+		b.mass = 2.0
+		b.linear_damp = 0.4
+		b.angular_damp = 1.0
+		var r := size * randf_range(0.55, 1.25)
+		var sq := Vector3(randf_range(0.8, 1.4), randf_range(0.55, 0.9), randf_range(0.8, 1.3))
+		var cs := CollisionShape3D.new()
+		var sh := SphereShape3D.new()
+		sh.radius = r * 0.75
+		cs.shape = sh
+		b.add_child(cs)
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = r
+		sm.height = r * 2.0
+		sm.radial_segments = 10
+		sm.rings = 6
+		mi.mesh = sm
+		mi.scale = sq
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(mi)
+		parent.add_child(b)
+		var a := TAU * (float(k) + randf() * 0.6) / float(count)
+		b.global_position = center + Vector3(cos(a) * 0.25, 0.15 + randf() * 0.25, sin(a) * 0.25)
+		b.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
+		b.linear_velocity = Vector3(cos(a), 0, sin(a)) * randf_range(1.6, 3.4) + Vector3(0, randf_range(2.2, 4.0), 0)
+		b.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+		# liegen bleiben, zucken, dann einschrumpfen und weg
+		var stay := life * randf_range(0.8, 1.2)
+		var tw := b.create_tween()
+		tw.tween_interval(stay)
+		tw.tween_property(mi, "scale", sq * 0.05, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(b):
+				Fx.burst(b.get_parent(), b.global_position, "spores", Vector3.UP, 0.4)
+				b.queue_free())
 
 
 ## Welche Partikel passen zu einem gesammelten Material?

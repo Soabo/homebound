@@ -97,8 +97,15 @@ func axe_hit(_player: Node) -> void:
 	CreatureSounds.play(get_parent(), "pain", global_position + Vector3(0, 0.8, 0), 0.0, randf_range(0.45, 0.6))
 	EventBus.screen_shake.emit(0.1)
 	_mass.scale *= 0.92
+	# Fetzen, leuchtende Tropfen, Sporen bei jedem Schlag (Christian 12.12.)
+	var at := hit_point(self, _player, 0.8)
+	Fx.burst(get_parent(), at, "growth", at - global_position, 1.4)
+	Fx.burst(get_parent(), at, "growth_glow", at - global_position)
+	Fx.burst(get_parent(), at, "spores", Vector3.UP)
 	if hp <= 0:
 		WorldState.kill_source()
+		Fx.lumps(get_parent(), global_position + Vector3(0, 0.6, 0), _mat, 9, 0.3, 3.5)
+		Fx.burst(get_parent(), global_position + Vector3(0, 0.8, 0), "spores", Vector3.UP, 2.5)
 		_drop_samples()
 
 
@@ -207,13 +214,45 @@ class Patch extends Interactable:
 	func axe_hit(_p: Node) -> void:
 		hp -= 1
 		SoundBank.play_at(get_parent(), "chop", global_position + Vector3(0, 0.3, 0), -4.0)
+		# Partikel bei jedem Schlag, Modell zuckt und schrumpft ein Stück (Christian 12.12.)
+		var at := OrganismNode.hit_point(self, _p, 0.25)
+		Fx.burst(get_parent(), at, "growth", at - global_position + Vector3(0, 0.5, 0))
+		Fx.burst(get_parent(), at, "growth_glow", Vector3.UP)
+		Fx.burst(get_parent(), at, "spores", Vector3.UP, 0.6)
+		_flinch()
 		if hp <= 0:
+			# zerfällt in Klumpen, die liegen bleiben, einschrumpfen und verschwinden
+			Fx.lumps(get_parent(), _ground_point() + Vector3(0, 0.25, 0), _lump_material(), randi_range(5, 7), 0.2, 2.6)
+			Fx.burst(get_parent(), _ground_point() + Vector3(0, 0.3, 0), "growth", Vector3.UP, 2.0)
+			Fx.burst(get_parent(), _ground_point() + Vector3(0, 0.4, 0), "spores", Vector3.UP, 2.0)
 			if Research.seen.find("organism_sample") < 0 or randf() < 0.3:
 				Inventory.add("organism_sample", 1)
 			elif randf() < 0.25:
 				Inventory.add("organism_node", 1)  # Knotenherz (Forschung 2.0)
 			WorldState.remove_patch(patch_id)
 			queue_free()
+
+	func _ground_point() -> Vector3:
+		return Vector3(global_position.x, Terrain.height_at(global_position.x, global_position.z), global_position.z)
+
+	## Material des Modells (für die Klumpen), sonst ein dunkles Fleisch-Material.
+	func _lump_material() -> Material:
+		var stack: Array[Node] = [self]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+				var m := (n as MeshInstance3D).get_active_material(0)
+				if m:
+					return m
+			stack.append_array(n.get_children())
+		return BuildKit.color_mat(Color(0.3, 0.25, 0.32), 0.3, 0.1)
+
+	## Kurz zusammenzucken und etwas kleiner werden.
+	func _flinch() -> void:
+		var target := 0.78 + 0.07 * float(maxi(hp, 0))
+		var tw := create_tween()
+		tw.tween_property(self, "scale", Vector3(target * 1.12, target * 0.8, target * 1.12), 0.07)
+		tw.tween_property(self, "scale", Vector3.ONE * target, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _physics_process(delta: float) -> void:
 		if _player == null:
@@ -231,3 +270,17 @@ class Patch extends Interactable:
 					EventBus.player_hurt.emit(4.0)
 					Bestiary.note("organism_hurt")
 					SoundBank.play_ui(_player, "hurt", -6.0, randf_range(0.72, 0.82))
+
+
+## Wo der Schlag trifft: Punkt auf der Seite zum Spieler, etwas über dem Boden.
+static func hit_point(n: Node3D, player: Node, height: float) -> Vector3:
+	var c := n.global_position
+	var g := Terrain.height_at(c.x, c.z)
+	var p := player as Node3D
+	var dir := Vector3.ZERO
+	if p:
+		dir = p.global_position - c
+		dir.y = 0.0
+	if dir.length() > 0.01:
+		dir = dir.normalized() * 0.4
+	return Vector3(c.x, g, c.z) + dir + Vector3(0, height, 0)

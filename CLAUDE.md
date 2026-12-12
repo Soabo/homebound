@@ -1383,3 +1383,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Whiteboard mehrfach (Christian 11.12. nachts): `PropMeshes.whiteboard(parent, mitte, blickrichtung, breite, clean, tint)` – Messstelle
   (saubere Rückseite + Schrift), Stefanies Büro (Nordwand zwischen Fenster und Schreibtisch, Zettelseite), Wendts Hochsitz (Rückwand rechts
   oben, `tint` 0,55 = grau und verschmiert).
+- Wucherung zerschlagen (Christian 12.12.): jeder Axthieb `Fx.burst` „growth“ (Fetzen) + „growth_glow“ (leuchtende Tropfen) + „spores“
+  (Sporenstaub) an `OrganismNode.hit_point` (Seite zum Spieler), Wucherung zuckt und schrumpft (`Patch._flinch`). Zerstört: `Fx.lumps`
+  = 5–7 Klumpen (RigidBody3D nur gegen Gelände, Material des Modells), bleiben liegen, schrumpfen ein, Sporenwolke, weg. Der Knoten in der
+  Höhle genauso (9 große Klumpen). Prüfung `RegressTest._t_growth_hit_1212`.
