@@ -1430,5 +1430,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   der Alienhand unter dem Fell hervor, fast tödlich bei voller Gesundheit (zweiter Schlag tötet – noch bestätigen). Geht man auf ihn
   zu, während man ihn ansieht, weicht er rückwärts zurück (schwer zu erreichen/schlagen). Kann nicht ins Haus; ist man drinnen,
   verschwindet er nach einer Weile.
+- Christian 13.12. weiter: der zweite Schlag tötet. Zelt: umrundet es nur, solange man drinnen ist. Auftrittschance bei Schnee
+  etwa 50 % (öfter, aber nicht immer). Nachts/in der Dämmerung trägt er eine Fackel (von Weitem sichtbar), nachts ums Haus manchmal auch.
+  Vorgeschichte muss VOR dem ersten Auftritt glasklar sein (Perchtengruppe/-verein überfallen, der Sechste fehlt) – Spieler soll wissen,
+  was er sieht. Ideen dazu sind vorgeschlagen, noch nicht entschieden.
 - OFFENE Fragen an Christian: wie wird man ihn draußen los (Vorschläge 13.12.: Bach überqueren, Feuer/geweihte Orte wie Kapelle und
   Feldkreuz, Kamerablitz entlarvt ihn, Gabe hinlegen, Name des Sechsten), Perchtenhütte + Maske als Fund, Gabe zuverlässig oder nur manchmal.
