@@ -1240,7 +1240,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 
 ## Wechselbalg und Manipulator als echte Modelle (Christian 09.12.2026)
 - Christians geriggte KI-Modelle MIT Textur (je 40 000 Dreiecke, Mixamo-Skelett mit Fingern, Front +z, Größe 1,0 in der Datei, kein Bake nötig).
-- Wechselbalg: `assets/models/changeling/changeling.glb` (vier Arme) = wahre Gestalt. `ChangelingModel.build_true(root, pose)` lädt das Modell
+- Wechselbalg: `assets/models/changeling/changeling.glb` (sechs Arme, Skelett hat nur 2 Armknochen – die 4 Zusatzarme hängen am Rumpf und bewegen sich mit) = wahre Gestalt. `ChangelingModel.build_true(root, pose)` lädt das Modell
   (Rückfall ohne Datei: `build_true_built`), Größe ChangelingConfig `true_height` (2,3 m), Clips `true_clip_crouch` („Crouch Idle“) /
   `true_clip_stand` („Idle“ – „Spell Simple Idle“ verzerrt die Zusatzarme), läuft mit eigener Wiedergabe. Rückgabe {height, head (BoneAttachment)}.
   Tarnungen und Spiegel-Gesicht (`face_texture`) bleiben gebaut.
@@ -1422,7 +1422,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   im Wald überrascht und deren Verkleidung übernommen (Vorgeschichte: Gruppe aus Finsterau, der Sechste kam nie zurück – Vorschlag).
 - Erscheint erstmals und überhaupt nur, wenn draußen Schnee liegt (`WorldState.snow`) – dann zuverlässig.
 - Modell liefert Christian: zwei Arme (Tarnung), Holzmaske mit Hörnern, Fell bis zum Boden, Schellengürtel, geriggt wie der Wechselbalg.
-  Zusatzarme nur als feiner Fehler (Hand schaut kurz aus dem Fell); Entlarvung = wahre Wechselbalg-Gestalt (vier Arme).
+  Zusatzarme nur als feiner Fehler (Hand schaut kurz aus dem Fell); Entlarvung = wahre Wechselbalg-Gestalt (sechs Arme).
 - Vorschläge (noch nicht entschieden): falsch läutende Schellen, ruft mit Stimmen der Burschen (Bairisch), klopft an die Haustür
   (Türspion), Gabe auf der Türschwelle, Axt reißt die Maske ab → Fund „Perchtenmaske“, Perchtenhütte als neuer Ort.
 - OFFENE Fragen an Christian: Gefährlichkeit (entführen/verletzen/töten), Perchtenhütte + Maske als Fund, Gabe zuverlässig oder nur manchmal.
