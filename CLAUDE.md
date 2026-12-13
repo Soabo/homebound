@@ -1444,4 +1444,10 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   im Wald (Kreis im Schnee, Fellfetzen, Schelle, Fackel, fünf Spuren weg, sechste endet, Laufplan mit sechs Namen); (6) Ilse über Funk
   (Bairisch, nennt die Regel „schau hi, schau ned weg“); (7) erste Sichtung nur von Weitem (Fackel am Hang + Läuten), danach Steckbrief „Der Sechste?“.
   Erster echter Auftritt erst nach mindestens zwei Hinweisen (Vorschlag, mit angenommen).
-- OFFENE Fragen an Christian: Name des Sechsten (Vorschlag Xaver „Xare“ Kandlbinder), Perchtenhütte + Maske als Fund.
+- Christian 13.12. nachmittags (alles entschieden): Der Sechste heißt Xaver „Xare“ Kandlbinder. Vereinsheim der Rauhpercht'n als neuer Ort
+  ja, Maske dort höchstens als Deko/Fund – NICHT anziehbar. Nachts am Haus: geht mit Fackel ums Haus, bleibt am Fenster stehen, klopft
+  manchmal (Türspion zeigt die Maske), kommt nicht hinein, nicht in Belagerungsnächten; wer das Haus verlässt, den jagt er, im Versteck
+  ist man sicher. Ansehen zählt nur, wenn man ihn wirklich sieht (Tag, seine Fackel brennt, Uhr-LED trifft ihn) – ohne Fackel im Dunkeln
+  nur Schellen. „Weg von der Hütte“ = > 150 m. Kamerablitz: Rest des Tages weg, mit 30 % kommt er doch wieder. Forschung: Schelle von der
+  Überfallstelle → Analyse verrät: kommt nicht über fließendes Wasser, und es ist ein Wechselbalg, dem es in der Percht gefällt.
+  Hinweise Tag 2–4, er selbst frühestens ab Tag 5. Weiter NICHT bauen, bis Christian Modell/Bilder/Klänge liefert.
