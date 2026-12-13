@@ -411,6 +411,7 @@ func _t_more() -> void:
 	await _t_siege_postpone_0912()
 	await _t_growth_hit_1212()
 	await _t_cloth_1212()
+	await _t_camera_1312()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4622,10 +4623,10 @@ func _t_bestiary_camera_0812() -> void:
 	# Kamera
 	var items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items/items.json"))
 	var flat := str(items)
-	_ok("Kamera + Batterien in items.json", flat.contains("digicam") and flat.contains("aa_batteries"))
-	_ok("Kamera liegt im Büro", _scene().find_child("OfficeCamera", true, false) != null)
+	_ok("Kamera in items.json", flat.contains("digicam"))
+	_ok("Kamera liegt im Büro (Ladegerät)", _scene().find_child("CameraCharger", true, false) != null)
 	var saved := PhotoCamera.get_state()
-	PhotoCamera.set_state({"charge": 3, "photos": []})
+	PhotoCamera.set_state({"battery": 100.0, "docked": false, "photos": []})
 	var cam := p.camera
 	# freie Stelle im Garten (sonst hängt es davon ab, wo frühere Prüfungen den Spieler stehen ließen)
 	var old_pos := p.global_position
@@ -4645,20 +4646,13 @@ func _t_bestiary_camera_0812() -> void:
 		dbg = "Spieler %s, Treffer %s" % [p.global_position, (hit["collider"] as Node).get_path() if not hit.is_empty() else "-"]
 	_ok("Kamera: Drohne auf dem Foto erkannt", subj.has("drone"), str(subj) + " " + dbg)
 	_ok("Kamera: Merker photo_drone", Tasks.flags.has("photo_drone"))
-	_ok("Kamera: Batterie zählt runter", PhotoCamera.shots_left() == 2, str(PhotoCamera.shots_left()))
+	_ok("Kamera: Akku sinkt", PhotoCamera.battery_now() < 100.0 and PhotoCamera.battery_now() >= 100.0 - PhotoCamera.cfg().shot_cost_max - 0.01, str(PhotoCamera.battery_now()))
 	p.global_position = old_pos
 	for i in 6:
 		await get_tree().process_frame
-	PhotoCamera.charge = 0
-	PhotoCamera._shot_msec = -100000
-	var aa := Inventory.count("aa_batteries")
-	Inventory.add("aa_batteries", 1)
-	PhotoCamera.shoot(p, p)
-	_ok("Kamera: leere Batterien werden ersetzt", PhotoCamera.shots_left() == PhotoCamera.cfg().shots_per_battery - 1, str(PhotoCamera.shots_left()))
-	Inventory.remove("aa_batteries", maxi(0, Inventory.count("aa_batteries") - aa))
 	dummy.queue_free()
 	var st := PhotoCamera.get_state()
-	_ok("Kamera im Spielstand", st.has("charge") and st.has("photos"))
+	_ok("Kamera im Spielstand", st.has("battery") and st.has("photos") and st.has("docked"))
 	PhotoCamera.set_state(saved)
 	for i in 4:
 		await get_tree().process_frame
@@ -5096,3 +5090,92 @@ func _count_class(n: Node, cls: String) -> int:
 	for ch in n.get_children():
 		c += _count_class(ch, cls)
 	return c
+
+
+## Christian 13.12.: Stefanies Kamera – Akku defekt (2–3 Fotos), Ladegerät im Büro (~2 Std.), Speicher 12, löschen mit 2× [R].
+func _t_camera_1312() -> void:
+	var sc := _scene()
+	var p := _player()
+	var c := PhotoCamera.cfg()
+	var saved := PhotoCamera.get_state()
+	var had_cam := Inventory.count("digicam")
+	_ok("Kamera: Speicher fasst 12 Fotos", c.max_photos == 12, str(c.max_photos))
+	_ok("Kamera: Laden dauert etwa 2 Spielstunden", is_equal_approx(c.charge_hours, 2.0), str(c.charge_hours))
+	# Wie viele Fotos reicht eine volle Ladung? (Akku-Rechnung wie in shoot)
+	var counts := {}
+	for k in 200:
+		var b := 100.0
+		var n := 0
+		while b >= c.min_battery:
+			b -= randf_range(c.shot_cost_min, c.shot_cost_max)
+			n += 1
+		counts[n] = true
+	_ok("Kamera: volle Ladung = 2 oder 3 Fotos", counts.keys().all(func(x: int) -> bool: return x == 2 or x == 3) and counts.has(2) and counts.has(3), str(counts.keys()))
+	# Neues Spiel: steckt im Ladegerät
+	PhotoCamera.set_state({})
+	_ok("Kamera: beim Spielstart im Ladegerät", PhotoCamera.docked)
+	var ch := sc.find_child("CameraCharger", true, false) as CameraCharger
+	_ok("Kamera: Ladegerät auf Stefanies Schreibtisch", ch != null)
+	if ch == null:
+		PhotoCamera.set_state(saved)
+		return
+	Inventory.remove("digicam", Inventory.count("digicam"))
+	var had_flag := Tasks.flags.has("camera_found")
+	Tasks.flags.erase("camera_found")
+	_ok("Kamera: Hinweis „nehmen“ mit Akku", ch.get_prompt(p).contains("Kamera nehmen") and ch.get_prompt(p).contains("%"), ch.get_prompt(p))
+	ch.interact(p)
+	_ok("Kamera: herausgenommen = im Rucksack, nicht mehr im Ladegerät", Inventory.count("digicam") == 1 and not PhotoCamera.docked)
+	_ok("Kamera: erster Gedanke nennt den defekten Akku", Tasks.flags.has("camera_found") and (get_tree().get_first_node_in_group("hud") as Hud).current_notification().contains("Akku ist hinüber"))
+	# Laden über die Spielzeit
+	PhotoCamera.battery = 0.0
+	_ok("Kamera: Hinweis „ans Ladegerät“", ch.get_prompt(p).contains("ans Ladegerät"), ch.get_prompt(p))
+	ch.interact(p)
+	_ok("Kamera: eingesteckt", PhotoCamera.docked and Inventory.count("digicam") == 0)
+	PhotoCamera.dock_since -= c.charge_hours * 0.5
+	_ok("Kamera: nach 1 Std. halb voll", absf(PhotoCamera.battery_now() - 50.0) < 1.0, str(PhotoCamera.battery_now()))
+	PhotoCamera.dock_since -= c.charge_hours
+	_ok("Kamera: nach 2 Std. voll (nicht über 100 %)", is_equal_approx(PhotoCamera.battery_now(), 100.0), str(PhotoCamera.battery_now()))
+	ch.interact(p)
+	_ok("Kamera: volle Kamera wieder in der Hand", Inventory.count("digicam") == 1 and is_equal_approx(PhotoCamera.battery_now(), 100.0))
+	# Leerer Akku: löst nicht aus
+	PhotoCamera.battery = c.min_battery - 1.0
+	PhotoCamera._shot_msec = -100000
+	var nphotos := PhotoCamera.photos.size()
+	PhotoCamera.shoot(p, p)
+	_ok("Kamera: leerer Akku = kein Foto", PhotoCamera.photos.size() == nphotos)
+	# Speicher voll: löst nicht aus
+	var fake := []
+	for i in c.max_photos:
+		fake.append({"file": "", "day": 1, "hour": 9.0, "subjects": []})
+	PhotoCamera.photos = fake
+	PhotoCamera.battery = 100.0
+	PhotoCamera._shot_msec = -100000
+	PhotoCamera.shoot(p, p)
+	_ok("Kamera: Speicher voll = kein Foto, Akku bleibt", PhotoCamera.photos.size() == c.max_photos and is_equal_approx(PhotoCamera.battery_now(), 100.0))
+	# Löschen beim Ansehen: erstes [R] fragt, zweites löscht
+	var hands := p.hands
+	if hands:
+		hands.review_index = 3
+		hands._delete_armed = -1.0
+		hands.review_delete()
+		_ok("Kamera: erstes [R] löscht noch nicht", PhotoCamera.photos.size() == c.max_photos)
+		hands.review_delete()
+		_ok("Kamera: zweites [R] löscht das Foto", PhotoCamera.photos.size() == c.max_photos - 1)
+	else:
+		_ok("Kamera: Hände gefunden", false)
+	# Steckbrief-Foto bleibt nach dem Löschen
+	PhotoCamera.photos = [{"file": "user://x.jpg", "day": 4, "hour": 9.0, "subjects": ["drone"]}]
+	PhotoCamera.best = {"drone": {"file": "user://steckbrief_drone.jpg", "day": 4}}
+	PhotoCamera.delete_photo(0)
+	_ok("Kamera: Steckbrief-Foto bleibt nach dem Löschen", PhotoCamera.photo_of("drone") != "" and PhotoCamera.photo_day_of("drone") == 4)
+	# Alter Spielstand mit Batterien lässt sich laden
+	PhotoCamera.set_state({"charge": 5, "photos": []})
+	_ok("Kamera: alter Spielstand (Batterien) → in der Hand, Akku gesetzt", not PhotoCamera.docked and PhotoCamera.battery_now() > 0.0)
+	# aufräumen
+	Inventory.remove("digicam", Inventory.count("digicam"))
+	if had_cam > 0:
+		Inventory.add("digicam", had_cam)
+	if had_flag:
+		Tasks.flags["camera_found"] = true
+	PhotoCamera.set_state(saved)
+	ch._refresh()

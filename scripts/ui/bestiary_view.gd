@@ -157,12 +157,12 @@ static func _detail(box: VBoxContainer, e: Dictionary) -> void:
 			pic.custom_minimum_size = Vector2(320, 240)
 			frame.add_child(pic)
 			# Datumsstempel wie bei alten Digitalkameras
-			for p: Dictionary in PhotoCamera.photos:
-				if String(p["file"]) == file:
-					var stp := _label(PhotoCamera.stamp(int(p["day"])), 18, Color(1.0, 0.55, 0.12))
-					stp.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-					stp.position = Vector2(210, 208)
-					pic.add_child(stp)
+			var pday := PhotoCamera.photo_day_of(String(e["id"]))
+			if pday > 0:
+				var stp := _label(PhotoCamera.stamp(pday), 18, Color(1.0, 0.55, 0.12))
+				stp.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+				stp.position = Vector2(210, 208)
+				pic.add_child(stp)
 		v.add_child(_label(String(e.get("photo", "")), 17, COL_TEXT, true))
 	else:
 		v.add_child(_label("Noch kein Foto. Mit der alten Digitalkamera ließe sich eins machen – wenn man sich traut.", 15, COL_DIM, true))

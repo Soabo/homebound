@@ -5,15 +5,22 @@ extends Node
 ## - Wer auf dem Foto ist, bekommt im Steckbrief ein eigenes Foto (Merker photo_<id>).
 ## - Der Blitz blendet: Kreatur weicht zurück, Zerfleischer flieht, Wechselbalg wird kurz enttarnt.
 ##   Aber er ist hell und laut: Sucher und Drohne werden aufmerksam, alle Wesen hören das Auslösen.
-## Ladung und Fotos liegen im Spielstand von Supplies („camera“). Werte: data/player/camera.tres.
+## Christian 13.12.: Stefanies alte Kamera – Akku defekt (2–3 Fotos pro Ladung), laden nur am Ladegerät in Stefanies
+## Büro (CameraCharger, ~2 Spielstunden bis voll), Speicher nur 12 Fotos; beim Ansehen löscht zweimal [R] ein Foto.
+## Steckbrief-Fotos werden extra abgelegt (best), damit Löschen sie nicht mitnimmt.
+## Akku, Ladegerät und Fotos liegen im Spielstand von Supplies („camera“). Werte: data/player/camera.tres.
 
 const CONFIG_PATH := "res://data/player/camera.tres"
 const SUBJECT_GROUPS := {"creature": "creature", "apparition": "creature", "mauler": "mauler", "seeker": "seeker",
 	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism"}
 
 static var _cfg: CameraConfig
-static var charge: int = -1                 ## verbleibende Fotos (-1 = noch nie gefunden → start_charge)
+static var battery: float = -1.0            ## Akku in Prozent (-1 = noch nie gesetzt → start_battery)
+static var docked: bool = true               ## steckt im Ladegerät in Stefanies Büro
+static var dock_since: float = 0.0           ## seit dieser Spielzeit (TimeManager.get_total_hours) im Ladegerät
+static var dock_from: float = 0.0            ## Akkustand beim Einstecken
 static var photos: Array = []                ## [{file, day, hour, subjects}]
+static var best: Dictionary = {}             ## Steckbrief-Fotos: Wesen-ID → {file, day}
 static var last_image: Image                 ## letztes Foto (für das Kamera-Display)
 static var _shot_msec: int = -100000
 
@@ -26,20 +33,95 @@ static func cfg() -> CameraConfig:
 	return _cfg
 
 
+static func _now() -> float:
+	return TimeManager.get_total_hours() if TimeManager else 0.0
+
+
 static func get_state() -> Dictionary:
-	return {"charge": charge, "photos": photos.duplicate(true)}
+	return {"battery": battery_now(), "docked": docked, "dock_since": dock_since, "dock_from": dock_from,
+		"photos": photos.duplicate(true), "best": best.duplicate(true)}
 
 
 static func set_state(s: Dictionary) -> void:
-	charge = int(s.get("charge", -1))
 	photos = (s.get("photos", []) as Array).duplicate(true)
+	best = (s.get("best", {}) as Dictionary).duplicate(true)
+	if s.has("battery"):
+		battery = float(s["battery"])
+		docked = bool(s.get("docked", false))
+		dock_since = float(s.get("dock_since", _now()))
+		dock_from = float(s.get("dock_from", battery))
+	elif s.has("charge"):
+		# alter Spielstand (Batterien): noch nie benutzt = liegt wohl noch im Büro (das Ladegerät prüft den Rucksack)
+		var old := int(s["charge"])
+		docked = old < 0
+		battery = 60.0 if old != 0 else 0.0
+		dock_from = battery
+		dock_since = _now()
+	else:
+		# neues Spiel: steckt im Ladegerät und lädt
+		battery = cfg().start_battery
+		docked = true
+		dock_from = battery
+		dock_since = _now()
+	# alte Spielstände: Steckbrief-Fotos aus der Fotoliste übernehmen
+	for p: Dictionary in photos:
+		for id: String in (p.get("subjects", []) as Array):
+			if not best.has(id):
+				best[id] = {"file": String(p["file"]), "day": int(p.get("day", 1))}
 	last_image = null
 	if not photos.is_empty():
 		last_image = load_photo(String(photos[-1]["file"]))
 
 
-static func shots_left() -> int:
-	return cfg().start_charge if charge < 0 else charge
+## Akkustand jetzt (im Ladegerät steigt er mit der Spielzeit)
+static func battery_now() -> float:
+	if battery < 0.0:
+		battery = cfg().start_battery
+	if docked:
+		var gain := (_now() - dock_since) / maxf(0.01, cfg().charge_hours) * 100.0
+		return clampf(dock_from + maxf(gain, 0.0), 0.0, 100.0)
+	return battery
+
+
+static func battery_text() -> String:
+	return "%d %%" % int(round(battery_now()))
+
+
+## In das Ladegerät stecken / herausnehmen
+static func dock() -> void:
+	battery = battery_now()
+	dock_from = battery
+	dock_since = _now()
+	docked = true
+
+
+static func undock() -> void:
+	battery = battery_now()
+	docked = false
+
+
+static func storage_full() -> bool:
+	return photos.size() >= cfg().max_photos
+
+
+static func storage_text() -> String:
+	return "%d/%d" % [photos.size(), cfg().max_photos]
+
+
+## Foto löschen (Ansehen-Modus). Steckbrief-Fotos bleiben, weil sie extra abgelegt sind.
+static func delete_photo(i: int) -> bool:
+	if i < 0 or i >= photos.size():
+		return false
+	var p: Dictionary = photos.pop_at(i)
+	var file := String(p.get("file", ""))
+	var keep := false
+	for id: String in best:
+		if String(best[id]["file"]) == file:
+			keep = true
+	if not keep and file != "" and FileAccess.file_exists(file):
+		DirAccess.remove_absolute(file)
+	last_image = load_photo(String(photos[-1]["file"])) if not photos.is_empty() else null
+	return true
 
 
 static func ready_to_shoot() -> bool:
@@ -59,12 +141,16 @@ static func load_photo(file: String) -> Image:
 	return img
 
 
-## Neuestes Foto, auf dem dieses Wesen zu sehen ist (für den Steckbrief), sonst "".
+## Steckbrief-Foto dieses Wesens (bleibt auch, wenn man das Foto in der Kamera löscht), sonst "".
 static func photo_of(subject: String) -> String:
-	for i in range(photos.size() - 1, -1, -1):
-		if (photos[i]["subjects"] as Array).has(subject):
-			return String(photos[i]["file"])
+	if best.has(subject):
+		return String(best[subject]["file"])
 	return ""
+
+
+## Tag des Steckbrief-Fotos (für den Datumsstempel), sonst -1
+static func photo_day_of(subject: String) -> int:
+	return int(best[subject].get("day", -1)) if best.has(subject) else -1
 
 
 ## Foto machen. `player` = Spieler, `parent` = Knoten im Baum (für Licht und Bildrechnung). Rückgabe: Liste der Wesen auf dem Bild.
@@ -72,18 +158,18 @@ static func shoot(player: Player, parent: Node) -> Array:
 	if not ready_to_shoot():
 		return []
 	_shot_msec = Time.get_ticks_msec()
-	if shots_left() <= 0:
-		if Inventory.count("aa_batteries") > 0:
-			Inventory.remove("aa_batteries", 1)
-			charge = cfg().shots_per_battery
-			SoundBank.play_ui(parent, "switch", -8.0, 1.2)
-			EventBus.notify("Neue Batterien eingelegt.", 2.0)
-		else:
-			SoundBank.play_ui(parent, "switch", -10.0, 0.8)
-			EventBus.notify("Die Kamera piept nur. Die Batterien sind leer – Mignon-Batterien (AA) bräuchte ich.", 3.0)
-			return []
-	charge = shots_left() - 1
+	if docked:
+		undock()   # sie ist offensichtlich in der Hand (Tests, alte Spielstände)
 	var c := cfg()
+	if storage_full():
+		SoundBank.play_ui(parent, "switch", -10.0, 0.8)
+		EventBus.notify("Speicher voll (%s). Rechtsklick halten zum Ansehen – [R] zweimal löscht ein Foto." % storage_text(), 3.5)
+		return []
+	if battery_now() < c.min_battery:
+		SoundBank.play_ui(parent, "switch", -10.0, 0.8)
+		EventBus.notify("Die Kamera piept nur – Akku leer (%s). Laden kann ich sie nur in Stefanies Büro." % battery_text(), 3.5)
+		return []
+	battery = maxf(0.0, battery_now() - randf_range(c.shot_cost_min, c.shot_cost_max))
 	var cam := player.camera
 	# Blitz
 	var flash := OmniLight3D.new()
@@ -126,7 +212,7 @@ static func shoot(player: Player, parent: Node) -> Array:
 	for id: String in subjects:
 		Bestiary.note("photo_" + id)
 	if subjects.is_empty():
-		EventBus.notify("Foto gemacht. (%d übrig)" % charge, 1.5)
+		EventBus.notify("Foto gemacht. Akku %s · Speicher %s" % [battery_text(), storage_text()], 2.0)
 	else:
 		var names := []
 		for id: String in subjects:
@@ -134,7 +220,7 @@ static func shoot(player: Player, parent: Node) -> Array:
 		EventBus.notify("Hab's auf dem Bild: %s." % ", ".join(names), 3.0)
 	if not Tasks.flags.has("hint_cam_review"):
 		Tasks.flag("hint_cam_review")
-		EventBus.notify("Rechtsklick halten: Fotos ansehen, Mausrad blättert.", 3.5)
+		EventBus.notify("Rechtsklick halten: Fotos ansehen, Mausrad blättert, [R] zweimal löscht.", 3.5)
 	return subjects
 
 
@@ -184,10 +270,11 @@ static func _capture(cam: Camera3D, parent: Node, subjects: Array) -> void:
 	var file := photo_dir() + "foto_%d_%d.jpg" % [TimeManager.day, Time.get_ticks_msec()]
 	img.save_jpg(file, 0.82)
 	photos.append({"file": file, "day": TimeManager.day, "hour": TimeManager.hour, "subjects": subjects.duplicate()})
-	while photos.size() > c.max_photos:
-		var old: Dictionary = photos.pop_front()
-		if FileAccess.file_exists(String(old["file"])):
-			DirAccess.remove_absolute(String(old["file"]))
+	# Steckbrief-Foto extra ablegen (bleibt, auch wenn man es in der Kamera löscht)
+	for id: String in subjects:
+		var bf := photo_dir() + "steckbrief_%s.jpg" % id
+		img.save_jpg(bf, 0.82)
+		best[id] = {"file": bf, "day": TimeManager.day}
 	Bestiary.changed.emit()
 
 

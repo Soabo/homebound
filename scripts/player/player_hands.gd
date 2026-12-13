@@ -521,6 +521,7 @@ var force_review: float = -1.0         ## nur Vorschau/Tests: feste Stellung sta
 var review_pos := Vector3(0.062, -0.03, -0.105)
 var review_rot := Vector3(4, -2, 0)
 var review_index: int = -1             ## welches Foto gezeigt wird (Index in PhotoCamera.photos)
+var _delete_armed: float = -1.0        ## Zeitpunkt des ersten [R] beim Löschen (-1 = nicht gefragt)
 var _review_file: String = ""
 var _review_img: Image
 
@@ -603,6 +604,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		var n := PhotoCamera.photos.size()
 		if n > 0:
 			review_index = posmod(review_index + (-1 if event.is_action_pressed("slot_next") else 1), n)
+		_delete_armed = -1.0
+		get_viewport().set_input_as_handled()
+		return
+	# Fotos ansehen: zweimal [R] löscht das gezeigte Foto (Christian 13.12.: Speicher nur 12 Fotos)
+	if reviewing_photos() and event.is_action_pressed("interact_secondary") and not event.is_echo():
+		review_delete()
 		get_viewport().set_input_as_handled()
 		return
 	for i in Inventory.SLOTS:
@@ -625,6 +632,26 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Kamera vor dem Gesicht (Rechtsklick gehalten)?
 func reviewing_photos() -> bool:
 	return _right_kind == "camera" and cam_review > 0.5
+
+
+## Beim Ansehen: erstes [R] fragt nach, zweites [R] (innerhalb delete_confirm_seconds) löscht das gezeigte Foto.
+func review_delete() -> void:
+	var n := PhotoCamera.photos.size()
+	if n == 0:
+		return
+	review_index = clampi(review_index, 0, n - 1)
+	var now := Time.get_ticks_msec() / 1000.0
+	if _delete_armed < 0.0 or now - _delete_armed > PhotoCamera.cfg().delete_confirm_seconds:
+		_delete_armed = now
+		SoundBank.play_ui(self, "switch", -12.0, 1.3)
+		return
+	_delete_armed = -1.0
+	if PhotoCamera.delete_photo(review_index):
+		SoundBank.play_ui(self, "switch", -9.0, 0.7)
+		review_index = clampi(review_index, 0, maxi(PhotoCamera.photos.size() - 1, 0))
+		_review_file = ""
+		_cam_shown = null
+		EventBus.notify("Foto gelöscht. Speicher %s" % PhotoCamera.storage_text(), 1.6)
 
 
 func _primary() -> void:
@@ -1239,6 +1266,13 @@ func _animate_camera() -> void:
 	# Beim Ansehen: das gewählte Foto + Zähler „3/14“
 	var count := parts.get("count") as Label3D
 	var n := PhotoCamera.photos.size()
+	var bat := parts.get("battery") as Label3D
+	if bat:
+		var pct := PhotoCamera.battery_now()
+		var low := pct < PhotoCamera.cfg().min_battery
+		bat.text = "▮ %s   %s" % [PhotoCamera.battery_text(), PhotoCamera.storage_text()]
+		bat.modulate = Color(1.0, 0.35, 0.25) if low else Color(1.0, 1.0, 0.92)
+		bat.visible = not low or fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.6
 	if cam_review > 0.05 and n > 0 and parts.has("screen"):
 		review_index = clampi(review_index, 0, n - 1)
 		var file := String(PhotoCamera.photos[review_index].get("file", ""))
@@ -1252,7 +1286,9 @@ func _animate_camera() -> void:
 			rs.albedo_color = Color(0.85, 0.85, 0.85)
 		if count:
 			count.visible = true
-			count.text = "%d/%d" % [review_index + 1, n]
+			var armed := _delete_armed >= 0.0 and Time.get_ticks_msec() / 1000.0 - _delete_armed <= PhotoCamera.cfg().delete_confirm_seconds
+			count.text = "Löschen? [R]" if armed else "%d/%d" % [review_index + 1, n]
+			count.modulate = Color(1.0, 0.45, 0.3) if armed else Color(1.0, 1.0, 0.92)
 		return
 	if count:
 		count.visible = cam_review > 0.05

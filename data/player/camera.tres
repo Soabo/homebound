@@ -4,8 +4,12 @@
 
 [resource]
 script = ExtResource("1")
-shots_per_battery = 30
-start_charge = 12
+start_battery = 30.0
+shot_cost_min = 36.0
+shot_cost_max = 46.0
+min_battery = 15.0
+charge_hours = 2.0
+delete_confirm_seconds = 2.5
 cooldown = 1.8
 flash_range = 12.0
 flash_energy = 16.0
@@ -14,4 +18,4 @@ photo_range = 45.0
 photo_cone_deg = 26.0
 noise_radius = 14.0
 photo_size = Vector2i(640, 480)
-max_photos = 60
+max_photos = 12

@@ -1185,8 +1185,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Bilder `assets/bestiary/<id>.jpg` + `<id>_unknown.jpg` (Christians KI-Bilder umgestaltet, Drohne/Wucherung/Manipulator selbst gemacht;
   Quellen/Skripte /home/claude/cards nur im Workspace). Merker setzen die Gegner selbst über `Bestiary.note("…")` (einmalig);
   `Bestiary.player_sees(node, punkt, weite)` für Sichtungen. Neue Erkenntnis = stiller Eintrag „Steckbrief ergänzt“.
-- Alte Digitalkamera `digicam` (Hand-Art „camera“, liegt auf Stefanies Schreibtisch `OfficeCamera`), Mignon-Batterien `aa_batteries`
-  (Büro, Ferienlager, Rasthaus, Grenze). `PhotoCamera` (scripts/player/photo_camera.gd), Werte `data/player/camera.tres` (`CameraConfig`).
+- Alte Digitalkamera `digicam` (Hand-Art „camera“, seit 13.12. im Ladegerät auf Stefanies Schreibtisch, siehe „Stefanies Kamera“). `PhotoCamera` (scripts/player/photo_camera.gd), Werte `data/player/camera.tres` (`CameraConfig`).
   Linksklick = Foto mit Blitz (laut, lockt), Wesen im Bild → Merker `photo_<id>`, Foto im Steckbrief (user://photos/slot_N/, Datumsstempel).
   Blitz trifft Gegner mit `on_camera_flash(from)`: Kreatur weicht zurück, Zerfleischer flieht, Sucher sieht nach, Wechselbalg zeigt sich.
   Eigene Bildkamera sieht die wahre Gestalt des Wechselbalgs. Spielstand in `Supplies` („camera“).
@@ -1416,6 +1415,18 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   in `Supplies.torch_left` (im Spielstand), weglegen löscht, danach ist eine Fackel verbraucht. Großes Licht ohne Hände-Ebene + kleines Handlicht.
 - Vorschau: hands_preview `--item=torch --lit=1`, model_preview `--scrap=clothes_bag,tarp,jacket`, cabin_preview `--open=WindowLiving` (verhängt).
   Prüfung `RegressTest._t_cloth_1212`.
+
+## Stefanies Kamera: Akku, Ladegerät, Speicher (Christian 13.12.2026)
+- Akku defekt: Foto kostet CameraConfig `shot_cost_min/max` (36–46 %), unter `min_battery` (15 %) löst sie nicht aus → 2–3 Fotos pro
+  Ladung. Laden nur am `CameraCharger` (scripts/interaction/camera_charger.gd, Knoten `CameraCharger` auf Stefanies Schreibtisch, ersetzt
+  OfficeCamera + Batterien): [E] einstecken/nehmen, `charge_hours` 2 Spielstunden von leer bis voll (über die Spielzeit gerechnet, also auch
+  im Schlaf), LED rot blinkend = lädt, grün = voll. Zum Spielstart steckt sie im Ladegerät (`start_battery` 30 %). Erstes Nehmen = Gedanke
+  „Stefanies alte Kamera … Akku hinüber …“ (Flag `camera_found`). Display zeigt Akku % + Speicher „n/12“ (Label „battery“ in HandItems._digicam).
+- Speicher `max_photos` 12: voll = kein Foto. Beim Ansehen (Rechtsklick halten) löscht zweimal [R] das gezeigte Foto (`PlayerHands.review_delete`,
+  `delete_confirm_seconds`). Steckbrief-Fotos werden extra abgelegt (`PhotoCamera.best`, `photo_of`, `photo_day_of`), Löschen nimmt sie nicht mit.
+- `PhotoCamera`: `battery_now()`, `dock()/undock()`, `docked`, `storage_full()`, `delete_photo(i)`; Spielstand {battery, docked, dock_since,
+  dock_from, photos, best}; alte Spielstände mit „charge“ werden übernommen. Mignon-Batterien liegen nicht mehr in der Welt (Item bleibt für alte Stände).
+- Prüfung `RegressTest._t_camera_1312`.
 
 ## GEPLANT: Schellenbalg (Christian 12.12.2026 – noch NICHT bauen, Idee wird später weiter besprochen)
 - Name: **Schellenbalg**. Eine Form des Wechselbalgs, die sich in der Gestalt einer Percht wohlfühlt: hat eine echte Perchtengruppe

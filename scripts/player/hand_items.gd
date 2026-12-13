@@ -751,7 +751,17 @@ static func _digicam(n: Node3D) -> void:
 	count.position = Vector3(cx - 0.036, -0.015, back + 0.0032)
 	count.visible = false
 	n.add_child(count)
-	n.set_meta("parts", {"screen": screen, "flash": flash, "count": count})
+	# Akku und Speicher oben rechts im Display (Christian 13.12.: Akku defekt, Speicher 12 Fotos)
+	var bat := Label3D.new()
+	bat.text = ""
+	bat.font_size = 34
+	bat.outline_size = 8
+	bat.pixel_size = 0.00016
+	bat.modulate = Color(1.0, 1.0, 0.92)
+	bat.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bat.position = Vector3(cx + 0.012, 0.015, back + 0.0032)
+	n.add_child(bat)
+	n.set_meta("parts", {"screen": screen, "flash": flash, "count": count, "battery": bat})
 	n.set_meta("grip", 0.016)
 	n.set_meta("tight", 0.7)
 	n.set_meta("up", 0.0)
