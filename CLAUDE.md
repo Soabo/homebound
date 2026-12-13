@@ -1425,4 +1425,10 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Zusatzarme nur als feiner Fehler (Hand schaut kurz aus dem Fell); Entlarvung = wahre Wechselbalg-Gestalt (sechs Arme).
 - Vorschläge (noch nicht entschieden): falsch läutende Schellen, ruft mit Stimmen der Burschen (Bairisch), klopft an die Haustür
   (Türspion), Gabe auf der Türschwelle, Axt reißt die Maske ab → Fund „Perchtenmaske“, Perchtenhütte als neuer Ort.
-- OFFENE Fragen an Christian: Gefährlichkeit (entführen/verletzen/töten), Perchtenhütte + Maske als Fund, Gabe zuverlässig oder nur manchmal.
+- Festgehalten 13.12. (Christian): Modell mit sechs Armen bleibt. Kommt auch TAGSÜBER, wenn man weg von der Hütte ist.
+  Kündigt sich durch Schellen und Glocken an. Angesehen = steht still; weggesehen = kommt schnell näher. Erwischt er dich: Schlag mit
+  der Alienhand unter dem Fell hervor, fast tödlich bei voller Gesundheit (zweiter Schlag tötet – noch bestätigen). Geht man auf ihn
+  zu, während man ihn ansieht, weicht er rückwärts zurück (schwer zu erreichen/schlagen). Kann nicht ins Haus; ist man drinnen,
+  verschwindet er nach einer Weile.
+- OFFENE Fragen an Christian: wie wird man ihn draußen los (Vorschläge 13.12.: Bach überqueren, Feuer/geweihte Orte wie Kapelle und
+  Feldkreuz, Kamerablitz entlarvt ihn, Gabe hinlegen, Name des Sechsten), Perchtenhütte + Maske als Fund, Gabe zuverlässig oder nur manchmal.
