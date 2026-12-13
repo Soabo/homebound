@@ -1437,4 +1437,11 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Draußen loswerden (Christian 13.12.: Vorschläge 1–3): (1) über fließendes Wasser (Bach, Steg/Furt) – er bleibt am Ufer, Schellen
   verklingen; (2) Feuer und geweihte Orte (Kapelle St. Gunther, Feldkreuze, Totenbretter, Lagerfeuer/Rastplatz-Feuer) – er bleibt am Rand
   stehen; (3) Kamerablitz – zeigt kurz die wahre Gestalt, Schrei, weg (kostet Batterien). Gabe und Name des Sechsten vorerst nicht.
-- OFFENE Fragen an Christian: Perchtenhütte + Maske als Fund, Ideen zur Vorgeschichte (13.12. vorgeschlagen).
+- Vorgeschichte (Christian 13.12.: „alle Punkte gut“): (1) Funk Waldfunk Ostbayern: Probelauf der „Finsterauer Rauhpercht'n“, sechs los,
+  fünf zurück, der Sechste vermisst; später Suche eingestellt + Jäger hört Schellen; (2) Tablet Waldkurier mit Vereinsfoto (sechs Perchten,
+  einer eingekreist = genau das Modell); (3) Vermisstenplakat (Rasthaus, Kontrollpunkt, Kapelle; Kerze + Gästebuch-Eintrag der Mutter);
+  (4) Aussage eines Überlebenden („wir waren sechs … waren sieben … zu viele Arme“, Kontrollpunkt Mauth oder Kanzlei-Mail); (5) Überfallstelle
+  im Wald (Kreis im Schnee, Fellfetzen, Schelle, Fackel, fünf Spuren weg, sechste endet, Laufplan mit sechs Namen); (6) Ilse über Funk
+  (Bairisch, nennt die Regel „schau hi, schau ned weg“); (7) erste Sichtung nur von Weitem (Fackel am Hang + Läuten), danach Steckbrief „Der Sechste?“.
+  Erster echter Auftritt erst nach mindestens zwei Hinweisen (Vorschlag, mit angenommen).
+- OFFENE Fragen an Christian: Name des Sechsten (Vorschlag Xaver „Xare“ Kandlbinder), Perchtenhütte + Maske als Fund.
