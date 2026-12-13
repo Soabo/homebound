@@ -1425,7 +1425,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Speicher `max_photos` 12: voll = kein Foto. Beim Ansehen (Rechtsklick halten) löscht zweimal [R] das gezeigte Foto (`PlayerHands.review_delete`,
   `delete_confirm_seconds`). Steckbrief-Fotos werden extra abgelegt (`PhotoCamera.best`, `photo_of`, `photo_day_of`), Löschen nimmt sie nicht mit.
 - `PhotoCamera`: `battery_now()`, `dock()/undock()`, `docked`, `storage_full()`, `delete_photo(i)`; Spielstand {battery, docked, dock_since,
-  dock_from, photos, best}; alte Spielstände mit „charge“ werden übernommen. Mignon-Batterien liegen nicht mehr in der Welt (Item bleibt für alte Stände).
+  dock_from, photos, best}; alte Spielstände mit „charge“ werden übernommen. Mignon-Batterien liegen nicht mehr in der Welt (Christian 13.12.: „bleiben weg“; Item bleibt nur für alte Stände).
 - Prüfung `RegressTest._t_camera_1312`.
 
 ## GEPLANT: Schellenbalg (Christian 12.12.2026 – noch NICHT bauen, Idee wird später weiter besprochen)
