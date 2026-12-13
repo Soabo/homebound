@@ -1434,5 +1434,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   etwa 50 % (öfter, aber nicht immer). Nachts/in der Dämmerung trägt er eine Fackel (von Weitem sichtbar), nachts ums Haus manchmal auch.
   Vorgeschichte muss VOR dem ersten Auftritt glasklar sein (Perchtengruppe/-verein überfallen, der Sechste fehlt) – Spieler soll wissen,
   was er sieht. Ideen dazu sind vorgeschlagen, noch nicht entschieden.
-- OFFENE Fragen an Christian: wie wird man ihn draußen los (Vorschläge 13.12.: Bach überqueren, Feuer/geweihte Orte wie Kapelle und
-  Feldkreuz, Kamerablitz entlarvt ihn, Gabe hinlegen, Name des Sechsten), Perchtenhütte + Maske als Fund, Gabe zuverlässig oder nur manchmal.
+- Draußen loswerden (Christian 13.12.: Vorschläge 1–3): (1) über fließendes Wasser (Bach, Steg/Furt) – er bleibt am Ufer, Schellen
+  verklingen; (2) Feuer und geweihte Orte (Kapelle St. Gunther, Feldkreuze, Totenbretter, Lagerfeuer/Rastplatz-Feuer) – er bleibt am Rand
+  stehen; (3) Kamerablitz – zeigt kurz die wahre Gestalt, Schrei, weg (kostet Batterien). Gabe und Name des Sechsten vorerst nicht.
+- OFFENE Fragen an Christian: Perchtenhütte + Maske als Fund, Ideen zur Vorgeschichte (13.12. vorgeschlagen).
