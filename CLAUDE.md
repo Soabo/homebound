@@ -1470,6 +1470,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   „Revier 4, Wendt.“ (KP 6 nur „Wendt.“), Tagebuch-Zettel tragen „– G. W.“ außerhalb der Anführungszeichen (nicht gesprochen).
   Alle Sprechertexte mit Stand: https://claude.ai/artifact/D5SurhkQynNLaPCNXCyyws
 - ElevenLabs-Stimmen (Christian 14.12.): Xares Mutter = SedaDa, Waldfunk-Sprecher = Torben, Wendt = FlorisSchuris, Ilse = Bettina Bayrisch.
+  Weitere: Messpunkt = Nexa, ReZort = Emily, Grenzfunk Bučina = Jan (Kind Educator), Wetterdienst = Alera, Flüsterstimme = D. Danish,
+  Stefanie = Lola, Kind = Rika Sturm, Christian = Christians eigene Stimme. radio_later_3_1: Christian liefert ein ganzes Musikstück –
+  Abbruch im Refrain + Neustart (2×, beim dritten Mal singt jemand mit) schneide ich selbst.
   Funksprüche vertonen: https://claude.ai/artifact/KDf4jA6wuWNmFagow67WAJ (46 gesprochene, Dateien radio_<schlüssel>; day_10/17/20 kommen als
   _a + _b → selbst zu radio_day_N zusammenfügen; 9 Geräusch-Meldungen ohne Worte baue ich selbst: day_13/19/21/24, ev_structure,
   later_5_0, night_0/1/3). Funkspruch Tag 6 (Wendt) ist jetzt Bairisch.
