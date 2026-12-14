@@ -419,6 +419,7 @@ func _t_more() -> void:
 	await _t_models_1412()
 	await _t_compounds_1412()
 	await _t_compounds_1412b()
+	await _t_compounds_1412c()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5522,6 +5523,36 @@ func _t_compounds_1412b() -> void:
 		ok = ok and door != null and door.done_flag == "ilse_knocked"
 		ok = ok and il.find_children("*", "ResearchNote", true, false).any(func(x: Node) -> bool: return (x as ResearchNote).note_id == "ilse_logbuch")
 	_ok("Lusenschutzhaus: Tür zu, Logbuch, Holzschuppe, Funkmast", ok)
+
+
+
+func _t_compounds_1412c() -> void:
+	var places := _scene().get_node("Places")
+	var checks := {
+		"tunnel": [["Tube", "Portal", "SiteOffice/Electronics", "Store/Scrap", "Store/Fuel", "Loco", "Excavator", "Silo", "ProjectBoard"],
+			["tunnel_abschaltfolge2", "tunnel_massnahme11", "stef_tunnel"]],
+		"wetterstation": [["Station/Map", "Station/Food", "Telescope", "Radome_0", "Radome_1", "Radome_0/RadarDoor", "Tower", "Screen", "SummitCross"],
+			["wetter_log", "stef_gipfelbuch"]],
+	}
+	for id: String in checks:
+		var pl := places.get_node_or_null(id) as Node3D
+		var ok := pl != null
+		if pl:
+			for n: String in checks[id][0]:
+				if not pl.has_node(n):
+					ok = false
+					print("  fehlt: ", id, "/", n)
+			var notes := pl.find_children("*", "ResearchNote", true, false).map(func(x: Node) -> String: return (x as ResearchNote).note_id)
+			for nid: String in checks[id][1]:
+				if not notes.has(nid):
+					ok = false
+					print("  Notiz fehlt: ", nid)
+		if id == "tunnel" and pl:
+			ok = ok and pl.find_children("*", "Blueprint", true, false).any(func(x: Node) -> bool: return (x as Blueprint).bp_id == "bp_overload")
+		if id == "wetterstation" and pl:
+			var scope := pl.get_node_or_null("Telescope") as PlaceInspect
+			ok = ok and scope != null and scope.done_flag == "telescope" and scope.text_provider.call().begins_with("Durchs Fernrohr")
+		_ok("Neu gebaut: " + id, ok)
 
 
 func _t_models_1412() -> void:

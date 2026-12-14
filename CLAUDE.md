@@ -1583,3 +1583,21 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   (Kabel ins Obergeschoss), Materialseilbahn „Cableway“ (Seile talwärts über eine Stütze), Brunnentrog mit Eiszapfen, Wetterhütte,
   gelbe Wegweiser, Briefkasten „I. Rankl“, Vogelhäuschen, Windrad, Blockmeer, Gipfelkreuz „SummitCross“ am höchsten Punkt.
 - Vorschau place_preview `--place=aussenstelle --radius=60` bzw. `--place=ilse --radius=40`. Prüfung `RegressTest._t_compounds_1412b`.
+
+## Tunnelportal und Wetterstation neu (Christian 14.12. abends: „Nun 24. Und 26.“)
+- `TunnelOst` (scripts/world/places/tunnel_ost.gd; `PlacesFar._tunnel` ruft nur build). Lokal +x = in den Berg (Portal bei x 22).
+  Röhre „Tube“ (44 m, Hufeisenprofil, Stahlbögen, Gleis, Wasserrinne, gelber Lüftungsschlauch, Kabel, 2 von 7 Lampen an, Lore,
+  hinten fremdes Geflecht „Growth“ mit violettem Licht, Kiste mit Notiz tunnel_abschaltfolge2). Über der Röhre füllen 2-m-Felsblöcke
+  den Geländeeinschnitt (map.json cuts) bis knapp unter die Hangoberfläche – Unterkante über dem Gewölbe. Portal „Portal“ (Stirnwand mit
+  Bogen, abgestufte Flügelmauern, Schild TUNNEL OST + WURZELWERK-Zeichen, 2019, Warnschilder, Ampel rot, Lüfter dreht + brummt).
+  Baustelle: Kies/Schlamm, Pfützen, Bauzaun, Bauschild „ProjectBoard“, Lichtmast, Dixi-Klos, Bürocontainer „SiteOffice“ (tunnel_massnahme11,
+  stef_tunnel, Bauplan bp_overload, Electronics; Aufbau „BAULEITUNG“), Lager „Store“ (Scrap, Fuel), Gleisfeld mit Grubenlok „Loco“ und
+  Loren, Bagger „Excavator“, Silo, Haufwerk, Ausbaubögen, Aggregat, Kompressor, Schichttisch „ShiftTable“ mit Brotzeit, Stiefelspuren.
+- `WetterwarteRachel` (scripts/world/places/wetterwarte_rachel.gd; `PlacesFar._wetterstation` ruft nur build). map.json flat 18 / clear 32.
+  Stationshaus „Station“ aus Granit (Blechdach, grüne Läden, Windfang, Schild, Holzstoß, Schneeschuhe; innen Schreibtisch mit Map +
+  wetter_log, Barograph/Thermograph, Funkgerät, Kanonenofen, Pritsche, Ordner seit 1951, Wetterkarte; Food), Beobachtungsturm „Tower“
+  (Windmesser dreht, Windfahne, Wolkenhöhenmesser), Messgarten mit Wetterhütte „Screen“, Regenmesser, Schneepegel, Glaskugel-Sonnenschein-
+  schreiber, Münzfernrohr „Viewer“ + Inspect „Telescope“ (Text wie bisher), Radome_0 (Schild, verschweißte Tür „RadarDoor“, Kreide) /
+  Radome_1 (Zaun, rotes Licht), Gittermast, Aggregathütte, Solar, Gipfelkreuz „SummitCross“ auf Granitblöcken mit Bank und
+  Gipfelbuch-Kasten (stef_gipfelbuch liegt jetzt dort), gelbe Wegweiser am Gratweg.
+- Vorschau place_preview `--place=tunnel --radius=55` bzw. `--place=wetterstation --radius=40`. Prüfung `RegressTest._t_compounds_1412c`.

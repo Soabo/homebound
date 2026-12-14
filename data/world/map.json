@@ -64,7 +64,7 @@
     {"id": "ilse", "name": "Lusenschutzhaus", "pos": [-930, -830], "ring": "multi", "clear": 28, "flat": 16},
     {"id": "tunnel", "name": "Tunnelportal", "pos": [842, -290], "ring": "multi", "clear": 36, "flat": 28, "drop": 20},
     {"id": "dorf", "name": "Altenreuth (versunkenes Glashüttendorf)", "sign": "Altenreuth", "stream_z": 870, "offset": [24, 0], "ring": "multi", "clear": 140, "flat": 0},
-    {"id": "wetterstation", "name": "Wetterstation am Rachel", "sign": "Wetterstation", "pos": [880, -930], "ring": "multi", "clear": 30, "flat": 17},
+    {"id": "wetterstation", "name": "Wetterstation am Rachel", "sign": "Wetterstation", "pos": [880, -930], "ring": "multi", "clear": 32, "flat": 18},
     {"id": "gewaechshaus", "name": "Gewächshäuser", "pos": [-860, 620], "ring": "multi", "clear": 56, "flat": 44},
     {"id": "wal", "name": "Der Wal", "pos": [690, 770], "ring": "multi", "clear": 48, "flat": 22},
     {"id": "grenze", "name": "Alter Grenzübergang Bučina", "sign": "Grenzübergang", "pos": [250, -1058], "ring": "multi", "clear": 28, "flat": 12},

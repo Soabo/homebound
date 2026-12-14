@@ -39,72 +39,9 @@ static func _ilse(root: Node3D) -> void:
 	LusenSchutzhaus.build(root)
 
 
-## Tunnelportal: halbfertiger Bahntunnel in der Ostwand, Baucontainer davor. Tief drinnen wird es fremd.
+## Tunnelportal – seit 14.12. neu gebaut (eigene Klasse TunnelOst).
 static func _tunnel(root: Node3D) -> void:
-	var g := PlaceKit.ground(root, 0, 0)
-	var floor_y := g
-	# Portal (Beton) bei x = +20, Tunnel nach +x
-	var portal := Node3D.new()
-	portal.name = "Portal"
-	portal.position = Vector3(20.0, floor_y, 0)
-	root.add_child(portal)
-	var conc := PlaceKit.mat("concrete")
-	BuildKit.box(portal, Vector3(1.5, 7.5, 2.0), Vector3(0, 3.75, -3.4), conc, true)
-	BuildKit.box(portal, Vector3(1.5, 7.5, 2.0), Vector3(0, 3.75, 3.4), conc, true)
-	BuildKit.box(portal, Vector3(1.5, 2.0, 8.8), Vector3(0, 6.5, 0), conc, true)
-	_label(portal, "TUNNEL OST – ReZort Industries\nBaustelle – Betreten verboten", Vector3(-0.8, 6.6, 0), 40, Color(0.9, 0.85, 0.2), -90.0)
-	# Tunnelröhre bis 46 m
-	var length := 46.0
-	var tube := Node3D.new()
-	tube.name = "Tube"
-	tube.position = Vector3(20.0, floor_y, 0)
-	root.add_child(tube)
-	BuildKit.box(tube, Vector3(length, 0.3, 6.0), Vector3(length * 0.5, -0.15, 0), PlaceKit.mat("stone_dark"), true)
-	for sz: float in [-1.0, 1.0]:
-		BuildKit.box(tube, Vector3(length, 5.5, 0.6), Vector3(length * 0.5, 2.75, sz * 3.0), PlaceKit.mat("rock"), true)
-	BuildKit.box(tube, Vector3(length, 0.6, 6.6), Vector3(length * 0.5, 5.6, 0), PlaceKit.mat("rock"), true)
-	# Fels über der Röhre (deckt den Einschnitt im Berg ab)
-	var top := floor_y
-	for k in 7:
-		top = maxf(top, PlaceKit.ground(root, 20.0 + k * 7.5, 4.5))
-		top = maxf(top, PlaceKit.ground(root, 20.0 + k * 7.5, -4.5))
-	if top > floor_y + 5.9:
-		BuildKit.box(root, Vector3(length + 1.0, top - floor_y - 5.6, 9.5), Vector3(20.0 + length * 0.5, floor_y + 5.6 + (top - floor_y - 5.6) * 0.5, 0), PlaceKit.mat("rock"), false)
-	# Schienen und Schwellen
-	for k in int(length / 0.8):
-		BuildKit.box(tube, Vector3(0.25, 0.12, 2.4), Vector3(0.5 + k * 0.8, 0.06, 0), PlaceKit.mat("wood_old"), false)
-	for sz: float in [-0.7, 0.7]:
-		BuildKit.box(tube, Vector3(length - 6.0, 0.1, 0.08), Vector3((length - 6.0) * 0.5, 0.17, sz), PlaceKit.mat("rust"), false)
-	# Baulampen (aus)
-	for k in 6:
-		BuildKit.box(tube, Vector3(0.3, 0.12, 0.12), Vector3(4.0 + k * 7.0, 4.6, 2.55), BuildKit.emissive_mat(Color(1.0, 0.85, 0.5), 0.0 if k > 1 else 0.8), false)
-	# Am Ende: fremdes Geflecht verschließt die Röhre
-	var wall := Node3D.new()
-	wall.position = Vector3(length - 2.0, 0, 0)
-	tube.add_child(wall)
-	for i in 30:
-		BuildKit.sphere(wall, randf_range(0.4, 1.1), Vector3(randf_range(-0.8, 0.8), randf_range(0.3, 5.0), randf_range(-2.6, 2.6)), PlaceKit.mat("alien"), Vector3(0.6, 1.0, 1.0), 8)
-	for i in 8:
-		BuildKit.sphere(wall, 0.12, Vector3(-0.9, randf_range(0.5, 4.5), randf_range(-2.2, 2.2)), PlaceKit.mat("glow"), Vector3.ONE, 6)
-	var glow := OmniLight3D.new()
-	glow.light_color = Color(0.7, 0.45, 1.0)
-	glow.light_energy = 1.4
-	glow.omni_range = 12.0
-	glow.position = Vector3(-2.0, 2.5, 0)
-	wall.add_child(glow)
-	BuildKit.box(tube, Vector3(0.8, 0.6, 0.8), Vector3(length - 6.0, 0.3, 1.6), PlaceKit.mat("wood_h"), true)
-	PlaceKit.note(tube, "tunnel_abschaltfolge2", Vector3(length - 6.0, 0.62, 1.6))
-	# Baucontainer vor dem Portal
-	var office := PlaceKit.hut(root, "SiteOffice", PlaceKit.on_ground(root, 2.0, -12.0), Vector2(6.0, 2.6), 2.5, 0.0, "tin", "flat", "tin", 0.9, true)
-	BuildKit.box(office, Vector3(1.6, 0.05, 0.8), Vector3(-1.5, 0.76, -0.7), PlaceKit.mat("wood"), true)
-	PlaceKit.note(office, "tunnel_massnahme11", Vector3(-1.8, 0.79, -0.7))
-	PlaceKit.blueprint(office, "bp_overload", "Überlastungsmodul", Vector3(-1.0, 0.79, -0.7))
-	PlaceKit.note(office, "stef_tunnel", Vector3(-0.35, 0.79, -0.75))   # Stefanies Spur: alter Parkschein
-	PlaceKit.loot(office, "Electronics", "electronics", 3, Vector3(2.0, 0.06, -0.7), "case")
-	var store := PlaceKit.hut(root, "Store", PlaceKit.on_ground(root, 2.0, 12.0), Vector2(6.0, 2.6), 2.5, 180.0, "tin", "flat", "tin", 0.9, false)
-	PlaceKit.loot(store, "Scrap", "scrap", 8, Vector3(-1.4, 0.06, 0.0), "parts", 2)
-	PlaceKit.loot(store, "Fuel", "fuel_can", 2, Vector3(1.6, 0.06, 0.4), "canister")
-	_tunnel_details(root, tube, length, office)
+	TunnelOst.build(root)
 
 
 ## Hütten aus PlaceKit.hut bekommen einen offenen Türflügel – wo die Tür zu bleiben muss, kommt er weg.
@@ -185,72 +122,12 @@ static func _dorf(root: Node3D) -> void:
 	_label(root, "STAUSEE ALTENREUTH  1964", Vector3(40.0, dam_y + 9.0, dam_z - 3.6), 120, Color(0.25, 0.25, 0.25), 180.0)
 
 
-## Wetterstation am Rachel: höchster Gipfel. Fernrohr, Windmesser, Kuppel – und eine Karte mit allen Orten.
+## Wetterstation am Rachel – seit 14.12. neu gebaut (eigene Klasse WetterwarteRachel).
 static func _wetterstation(root: Node3D) -> void:
-	var h := PlaceKit.hut(root, "Station", PlaceKit.on_ground(root, -3.0, 0), Vector2(5.0, 4.0), 2.6, 90.0, "stone", "flat", "concrete", 1.0, true)
-	_wetterstation_details(root, h)
-	BuildKit.box(h, Vector3(1.8, 0.05, 0.8), Vector3(0, 0.78, -1.4), PlaceKit.mat("wood"), true)
-	PlaceKit.loot(h, "Map", "hiking_map", 1, Vector3(-0.4, 0.8, -1.4), "paper")
-	PlaceKit.note(h, "wetter_log", Vector3(0.5, 0.8, -1.4))
-	PlaceKit.note(h, "stef_gipfelbuch", Vector3(1.2, 0.8, -1.45))   # Stefanies Spur: Gipfelbuch
-	PlaceKit.loot(h, "Food", "food", 2, Vector3(1.8, 0.06, 1.4), "cans")
-	# Kuppel
-	var dp := PlaceKit.on_ground(root, 6.0, -3.0)
-	BuildKit.cylinder(root, 2.0, 2.4, dp + Vector3(0, 1.2, 0), PlaceKit.mat("concrete"), true, Vector3.ZERO, -1.0, 16)
-	BuildKit.sphere(root, 2.0, dp + Vector3(0, 2.4, 0), PlaceKit.mat("white"), Vector3(1.0, 0.8, 1.0), 16)
-	# Mast mit Windmesser (dreht sich)
-	var mp := PlaceKit.on_ground(root, 3.0, 5.0)
-	BuildKit.cylinder(root, 0.06, 9.0, mp + Vector3(0, 4.5, 0), PlaceKit.mat("metal"), true, Vector3.ZERO, 0.04, 6)
-	var cups := Node3D.new()
-	cups.position = mp + Vector3(0, 9.1, 0)
-	root.add_child(cups)
-	for k in 3:
-		var a := TAU * k / 3.0
-		BuildKit.box(cups, Vector3(0.6, 0.02, 0.02), Vector3(cos(a) * 0.3, 0, sin(a) * 0.3), PlaceKit.mat("metal"), false, Vector3(0, -rad_to_deg(a), 0))
-		BuildKit.sphere(cups, 0.08, Vector3(cos(a) * 0.6, 0, sin(a) * 0.6), PlaceKit.mat("red"), Vector3.ONE, 8)
-	var spin := cups.create_tween().set_loops()
-	spin.tween_property(cups, "rotation:y", TAU, 1.6).from(0.0)
-	# Fernrohr auf Stativ
-	var tp := PlaceKit.on_ground(root, 1.0, -6.0)
-	for k in 3:
-		var a := TAU * k / 3.0
-		BuildKit.cylinder(root, 0.025, 1.4, tp + Vector3(cos(a) * 0.25, 0.65, sin(a) * 0.25), PlaceKit.mat("dark"), false, Vector3(cos(a) * 12.0, 0, -sin(a) * 12.0), -1.0, 5)
-	BuildKit.cylinder(root, 0.07, 0.9, tp + Vector3(0, 1.45, 0), PlaceKit.mat("steel_dark"), false, Vector3(70, 30, 0), 0.05, 10)
-	var scope := PlaceKit.inspect(root, "Telescope", "[E] Durchs Fernrohr ins Tal schauen", "", tp, Vector3(0.8, 1.6, 0.8))
-	scope.done_flag = "telescope"
-	scope.text_provider = func() -> String:
-		var st := WorldState.stage()
-		var what: String = ["Das Tal sieht aus wie immer. Nur über der Hütte hängt ein feiner Dunst.",
-			"Im Wald rund um die Hütte: Flecken, wo die Bäume grauer sind als sonst.",
-			"Nebelbänke liegen still in den Senken, obwohl Wind geht. Ein Netz aus hellen Linien zieht sich durch den Wald.",
-			"Der Bach glänzt violett. Lichtungen, die es vor Wochen nicht gab, liegen wie Pockennarben im Wald.",
-			"Das ganze Tal atmet. Von hier oben sieht man, dass die hellen Linien auf einen Punkt zulaufen – die Hütte."][clampi(st, 0, 4)]
-		return "Durchs Fernrohr: " + what
+	WetterwarteRachel.build(root)
 
 
 ## Gewächshäuser: drei lange Glashäuser, zerbrochen. Drinnen wachsen nur noch fremde Pflanzen.
-	# Bayerwald (Etappe 4): stillgelegte Radarstation – zwei große weiße Kuppeln auf Betontürmen, Zaun mit Schild
-	for k in 2:
-		var rp := PlaceKit.on_ground(root, -12.0 if k == 0 else 12.0, -11.0 if k == 0 else 12.0)
-		var radar := Node3D.new()
-		radar.name = "Radome_%d" % k
-		radar.position = rp
-		root.add_child(radar)
-		BuildKit.cylinder(radar, 2.3, 6.0, Vector3(0, 3.0, 0), PlaceKit.mat("concrete"), true, Vector3.ZERO, -1.0, 14)
-		BuildKit.box(radar, Vector3(1.0, 2.0, 0.08), Vector3(0, 1.0, 2.28), PlaceKit.mat("steel_dark"), false)
-		BuildKit.sphere(radar, 3.7, Vector3(0, 8.9, 0), PlaceKit.mat("white"), Vector3(1.0, 0.92, 1.0), 20)
-		# Nähte der Kuppelhaut (dunkle Ringe)
-		for ry: float in [-1.6, 0.0, 1.6]:
-			var rr := sqrt(maxf(3.72 * 3.72 - ry * ry / (0.92 * 0.92), 0.1))
-			BuildKit.cylinder(radar, rr + 0.02, 0.05, Vector3(0, 8.9 + ry, 0), PlaceKit.mat("steel_dark"), false, Vector3.ZERO, -1.0, 20)
-		if k == 0:
-			var sign_p := Vector3(0, 0, 3.6)
-			BuildKit.box(radar, Vector3(0.08, 1.6, 0.08), sign_p + Vector3(0, 0.8, 0), PlaceKit.mat("metal"), true)
-			BuildKit.box(radar, Vector3(1.4, 0.7, 0.04), sign_p + Vector3(0, 1.45, 0.05), PlaceKit.mat("white"), false)
-			_label(radar, "MILITÄRISCHER\nSICHERHEITSBEREICH\nRadarstation – stillgelegt", sign_p + Vector3(0, 1.45, 0.08), 22, Color(0.7, 0.08, 0.05))
-			var look := PlaceKit.inspect(radar, "RadarDoor", "[E] Stahltür am Radarturm", "Verschweißt. Jemand hat mit Kreide daneben geschrieben: »Sie hören noch.« Darunter, frischer: »Wer?«", Vector3(0, 0, 2.6), Vector3(1.4, 2.0, 0.6))
-
-
 static func _gewaechshaus(root: Node3D) -> void:
 	var frame := PlaceKit.mat("metal")
 	var glass := PlaceKit.mat("glass")
@@ -500,125 +377,6 @@ static func _glass_furnace(root: Node3D, at: Vector3, rng: RandomNumberGenerator
 	BuildKit.box(f, Vector3(1.3, 0.55, 0.05), sp + Vector3(0, 1.3, 0.06), PlaceKit.mat("wood_old"), false)
 	_label(f, "Glashütte Altenreuth\n1721 – 1898", sp + Vector3(0, 1.3, 0.1), 24, Color(0.92, 0.88, 0.78))
 	PlaceKit.note(f, "dorf_glashuette", Vector3(0.45, 0.08, 3.4))
-
-
-## Lebendige Orte: Bauzaun mit Planen, Baustellenschilder, Lüftungsschlauch unter der Tunneldecke, Kabel an der Wand,
-## Notausgang-Schilder, Lore auf den Schienen, Betonmischer, Bewehrungsstahl, Schubkarre, Helm; Container innen.
-static func _tunnel_details(root: Node3D, tube: Node3D, length: float, office: Node3D) -> void:
-	# Lüftungsschlauch (gelb) und Kabelstrang
-	var duct := PlaceDetail.col(Color(0.85, 0.7, 0.15), 0.8)
-	var pts := PackedVector3Array()
-	for k in 12:
-		pts.append(Vector3(-2.0 + k * (length - 4.0) / 11.0, 4.9 - sin(k * 0.9) * 0.08, -2.0))
-	HandKit.tube(tube, pts, 0.38, duct, 12)
-	for k in 8:
-		BuildKit.box(tube, Vector3(0.02, 0.6, 0.02), Vector3(2.0 + k * 5.5, 5.25, -2.0), PlaceKit.mat("metal"), false)
-	for k in 3:
-		PlaceDetail.cable(tube, Vector3(-1.0, 3.2 - k * 0.12, 2.68), Vector3(length - 4.0, 3.2 - k * 0.12, 2.68), 0.0, 0.02, [Color(0.05, 0.05, 0.05), Color(0.6, 0.3, 0.1), Color(0.1, 0.2, 0.5)][k] as Color)
-	for k in 4:
-		PlaceDetail.sign(tube, "NOTAUSGANG ←", Vector3(6.0 + k * 10.0, 2.4, 2.66), Vector2(0.45, 0.16), 180.0, Color(0.1, 0.55, 0.25), Color(0.95, 0.95, 0.95), 26, false)
-	# Lore auf den Schienen
-	var cart := Node3D.new()
-	cart.position = Vector3(18.0, 0.2, 0)
-	tube.add_child(cart)
-	BuildKit.lathe(cart, PackedVector2Array([Vector2(0, 0), Vector2(0.55, 0), Vector2(0.7, 0.7), Vector2(0.66, 0.7), Vector2(0.52, 0.04), Vector2(0, 0.04)]), Vector3(0, 0.35, 0), PlaceKit.mat("rust"), 4).scale = Vector3(1.2, 1, 0.9)
-	for sx: float in [-0.5, 0.5]:
-		for sz: float in [-0.7, 0.7]:
-			BuildKit.cylinder(cart, 0.15, 0.06, Vector3(sx, 0.15, sz), PlaceKit.mat("dark"), false, Vector3(90, 0, 0), -1.0, 10)
-	for k in 6:
-		BuildKit.sphere(cart, 0.18, Vector3(-0.3 + (k % 3) * 0.3, 0.95, -0.2 + (k / 3) * 0.4), PlaceKit.mat("rock"), Vector3(1.2, 0.8, 1.0), 6)
-	# Vor dem Portal: Bauzaun mit Planen, Schilder, Mischer, Bewehrungsstahl, Schubkarre, Helm
-	for k in 6:
-		var bp := PlaceKit.on_ground(root, 14.0, -9.0 + k * 3.6)
-		if absf(-9.0 + k * 3.6) < 3.0:
-			continue
-		for sx: float in [-1.6, 1.6]:
-			BuildKit.box(root, Vector3(0.5, 0.15, 0.25), bp + Vector3(0, 0.07, sx), PlaceKit.mat("concrete"), false)
-		BuildKit.box(root, Vector3(0.03, 2.0, 3.4), bp + Vector3(0, 1.15, 0), PlaceKit.chainlink_mat(), true)
-		if k % 2 == 0:
-			BuildKit.box(root, Vector3(0.01, 1.8, 3.3), bp + Vector3(-0.03, 1.15, 0), PlaceDetail.col(Color(0.15, 0.3, 0.2), 0.9), false)
-	PlaceDetail.sign(root, "BAUSTELLE\nZutritt verboten\nEltern haften für ihre Kinder", PlaceKit.on_ground(root, 13.9, 5.0, 1.4), Vector2(0.7, 0.45), -90.0, Color(0.95, 0.8, 0.1), Color(0.05, 0.05, 0.05), 28)
-	var mix := Node3D.new()
-	mix.position = PlaceKit.on_ground(root, 8.0, 5.0)
-	mix.rotation_degrees.y = 30.0
-	root.add_child(mix)
-	BuildKit.lathe(mix, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.35, 0.0), Vector2(0.55, 0.35), Vector2(0.5, 0.7), Vector2(0.25, 0.9), Vector2(0.2, 0.9), Vector2(0.0, 0.85)]), Vector3(0, 0.7, 0), PlaceDetail.col(Color(0.85, 0.4, 0.1), 0.5, 0.3), 14).rotation_degrees.x = 40.0
-	for sx: float in [-0.4, 0.4]:
-		BuildKit.box(mix, Vector3(0.06, 0.8, 0.06), Vector3(sx, 0.4, 0), PlaceKit.mat("metal"), false)
-		BuildKit.cylinder(mix, 0.2, 0.08, Vector3(sx * 1.2, 0.2, -0.3), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 10)
-	for k in 12:
-		BuildKit.cylinder(root, 0.012, 6.0, PlaceKit.on_ground(root, 6.0, -4.0 + k * 0.04, 0.05 + (k % 3) * 0.025), PlaceKit.mat("rust"), false, Vector3(0, 0, 90), -1.0, 5)
-	BuildKit.sphere(root, 0.15, PlaceKit.on_ground(root, 10.0, -1.0, 0.1), PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.5), Vector3(1.0, 0.7, 1.15), 10)
-	PlaceDetail.bucket(root, PlaceKit.on_ground(root, 9.0, -3.0), "metal", true)
-	# Container innen: Stuhl, Bauplan an der Wand, Helme, Kaffeebecher
-	PlaceDetail.chair(office, Vector3(-1.5, 0.06, 0.0), 180.0, "furn")
-	PlaceDetail.sign(office, "TUNNEL OST – BAUABSCHNITT 3\nVortrieb: 46 m – EINGESTELLT\nMaßnahme 11 umsetzen!", Vector3(0.6, 1.5, -1.24), Vector2(1.0, 0.55), 0.0, Color(0.92, 0.94, 0.96), Color(0.1, 0.15, 0.35), 24)
-	for k in 2:
-		BuildKit.sphere(office, 0.14, Vector3(2.4 - k * 0.35, 1.6, 1.2), PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.5), Vector3(1.0, 0.75, 1.1), 10)
-	PlaceDetail.clutter(office, Vector3(-1.2, 0.79, -0.5), Vector2(0.4, 0.2), 4646, 1, ["papers"])
-	PlaceDetail.litter(root, Vector3(8.0, 0, 0), 14.0, 4647, 70, ["stone", "leaf", "twig", "paper"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
-
-
-## Lebendige Orte: Wetterhütte (weißer Lamellenkasten), Regenmesser, Schneepegel, Solarpaneel, Abspannseile am Mast,
-## Gipfelkreuz des Rachel mit Bank; Station innen mit Barograph, Funkgerät, Pritsche, Karte, Thermometer.
-static func _wetterstation_details(root: Node3D, h: Node3D) -> void:
-	var white := PlaceDetail.col(Color(0.93, 0.93, 0.9), 0.6)
-	var sc := Node3D.new()
-	sc.name = "Screen"
-	sc.position = PlaceKit.on_ground(root, 6.0, 4.0)
-	root.add_child(sc)
-	for sx: float in [-0.35, 0.35]:
-		for sz: float in [-0.3, 0.3]:
-			BuildKit.box(sc, Vector3(0.06, 1.2, 0.06), Vector3(sx, 0.6, sz), white, false)
-	BuildKit.box(sc, Vector3(0.8, 0.7, 0.7), Vector3(0, 1.55, 0), white, true)
-	for k in 6:
-		BuildKit.box(sc, Vector3(0.82, 0.02, 0.06), Vector3(0, 1.3 + k * 0.1, 0.36), white, false, Vector3(40, 0, 0))
-	BuildKit.box(sc, Vector3(0.9, 0.05, 0.8), Vector3(0, 1.93, 0), white, false, Vector3(-6, 0, 0))
-	var rg := PlaceKit.on_ground(root, 4.0, 2.0)
-	BuildKit.box(root, Vector3(0.08, 1.0, 0.08), rg + Vector3(0, 0.5, 0), PlaceKit.mat("metal"), false)
-	BuildKit.cylinder(root, 0.1, 0.35, rg + Vector3(0, 1.15, 0), PlaceKit.mat("metal"), false, Vector3.ZERO, 0.08, 12)
-	var sp := PlaceKit.on_ground(root, 8.0, 0.0)
-	BuildKit.box(root, Vector3(0.1, 3.0, 0.1), sp + Vector3(0, 1.5, 0), PlaceDetail.col(Color(0.9, 0.3, 0.1), 0.6), false)
-	for k in 15:
-		BuildKit.box(root, Vector3(0.11, 0.02, 0.11), sp + Vector3(0, 0.2 + k * 0.2, 0), PlaceDetail.col(Color(0.05, 0.05, 0.05)), false)
-	var pv := PlaceKit.on_ground(root, 0.5, 3.0)
-	BuildKit.box(root, Vector3(0.08, 1.2, 0.08), pv + Vector3(0, 0.6, 0), PlaceKit.mat("metal"), false)
-	BuildKit.box(root, Vector3(1.2, 0.04, 0.8), pv + Vector3(0, 1.25, 0), PlaceDetail.col(Color(0.08, 0.1, 0.2), 0.2, 0.5), false, Vector3(-35, 0, 0))
-	var mp := PlaceKit.on_ground(root, 3.0, 5.0)
-	for k in 3:
-		var a := TAU * k / 3.0
-		var anchor := PlaceKit.on_ground(root, 3.0 + cos(a) * 4.0, 5.0 + sin(a) * 4.0)
-		PlaceDetail.cable(root, mp + Vector3(0, 7.0, 0), anchor + Vector3(0, 0.1, 0), 0.0, 0.006)
-		BuildKit.box(root, Vector3(0.3, 0.15, 0.3), anchor, PlaceKit.mat("concrete"), false)
-	# Gipfelkreuz mit Bank
-	var gk := PlaceKit.on_ground(root, -10.0, 8.0)
-	BuildKit.box(root, Vector3(1.4, 0.8, 1.4), gk + Vector3(0, 0.3, 0), PlaceKit.mat("stone"), true)
-	BuildKit.box(root, Vector3(0.22, 5.0, 0.22), gk + Vector3(0, 3.0, 0), PlaceKit.mat("wood_old"), true)
-	BuildKit.box(root, Vector3(2.4, 0.22, 0.2), gk + Vector3(0, 4.3, 0), PlaceKit.mat("wood_old"), false)
-	BuildKit.box(root, Vector3(0.4, 0.3, 0.2), gk + Vector3(0, 1.5, 0.2), PlaceKit.mat("tin"), false)
-	PlaceDetail.sign(root, "RACHEL\n1453 m", gk + Vector3(0, 2.1, 0.12), Vector2(0.5, 0.3), 0.0, Color(0.55, 0.4, 0.25), Color(0.95, 0.9, 0.75), 30, false)
-	var bench := Node3D.new()
-	bench.position = gk + Vector3(0, 0, 2.5)
-	bench.rotation_degrees.y = 180.0
-	root.add_child(bench)
-	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old")
-	# Station innen (Hütte um 90° gedreht, Tisch an der Rückwand)
-	var dark := PlaceDetail.col(Color(0.12, 0.12, 0.12), 0.5)
-	var baro := Node3D.new()
-	baro.position = Vector3(-0.6, 0.81, -1.55)
-	h.add_child(baro)
-	BuildKit.box(baro, Vector3(0.35, 0.18, 0.2), Vector3(0, 0.09, 0), PlaceKit.mat("furn"), false)
-	BuildKit.cylinder(baro, 0.06, 0.12, Vector3(-0.08, 0.2, 0), PlaceDetail.col(Color(0.95, 0.95, 0.9), 0.5), false, Vector3.ZERO, -1.0, 12)
-	BuildKit.box(baro, Vector3(0.3, 0.22, 0.2), Vector3(0, 0.12, 0), PlaceKit.mat("glass"), false)
-	BuildKit.box(h, Vector3(0.4, 0.22, 0.25), Vector3(0.0, 0.92, -1.55), dark, false)
-	PlaceDetail.chair(h, Vector3(0.3, 0.06, -0.8), 180.0, "furn")
-	BuildKit.box(h, Vector3(0.8, 0.4, 1.9), Vector3(1.9, 0.26, 0.6), PlaceKit.mat("furn"), true)
-	BuildKit.box(h, Vector3(0.75, 0.1, 1.85), Vector3(1.9, 0.5, 0.6), PlaceKit.mat("cloth"), false)
-	PlaceDetail.sign(h, "BAYERISCHER WALD\nRachel · Lusen · Grenzkamm", Vector3(-2.4, 1.5, 0.0), Vector2(1.0, 0.7), 90.0, Color(0.85, 0.88, 0.78), Color(0.15, 0.25, 0.15), 26)
-	BuildKit.box(h, Vector3(0.06, 0.4, 0.02), Vector3(0.9, 1.5, -1.9), white, false)
-	BuildKit.box(h, Vector3(0.015, 0.3, 0.01), Vector3(0.9, 1.45, -1.885), PlaceKit.mat("red"), false)
-	PlaceDetail.lamp(h, Vector3(0, 2.4, 0), "hanging", false)
-	PlaceDetail.litter(root, Vector3(0, 0, 0), 10.0, 1453, 50, ["stone", "stone", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
 ## Lebendige Orte: Pflanztische mit Töpfen, Bewässerungsrohre unter dem Dach, Heizungsrohre, Glasscherben, Erdsäcke,
