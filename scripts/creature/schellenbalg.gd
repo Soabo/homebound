@@ -345,13 +345,20 @@ func _do_hunt(delta: float, d: float) -> void:
 	var barrier := _barrier()
 	if _seen:
 		# angesehen: steht still – kommt man auf ihn zu, weicht er rückwärts zurück
-		if d < cfg.keep_distance and _closing > cfg.approach_speed and barrier.is_empty():
+		# Christian 14.12.: Er hält immer Abstand – weicht mindestens so schnell zurück, wie man auf ihn zugeht.
+		var away := global_position - _player.global_position
+		away.y = 0.0
+		var toward := maxf(maxf(_player.velocity.dot(away.normalized()), _closing), 0.0)   # wie schnell der Spieler auf ihn zugeht
+		if d < cfg.keep_distance and (toward > cfg.approach_speed or d < cfg.keep_distance * 0.7):
 			state = State.BACK
-			var away := global_position - _player.global_position
-			away.y = 0.0
-			_move_dir(away.normalized(), cfg.back_speed * clampf(_closing / 3.0 + 0.5, 0.6, 1.3), delta, false)
+			var spd := maxf(cfg.back_speed, toward * cfg.back_margin + (cfg.keep_distance - d) * 0.4)
+			var before := global_position
+			_move_dir(away.normalized(), spd, delta, false)
 			_face(_player.global_position)
-			_play(cfg.clip_back, cfg.back_speed / cfg.clip_back_speed)
+			_play(cfg.clip_back, spd / cfg.clip_back_speed)
+			# kommt er nicht weg (Wasser, Hütte) und man ist schon nah: Blitz, weg – erreichen kann man ihn nie
+			if global_position.distance_to(before) < spd * delta * 0.3 and d < cfg.cornered_vanish:
+				flash_away()
 		else:
 			state = State.STAND
 			_hold()

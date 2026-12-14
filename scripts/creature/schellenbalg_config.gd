@@ -49,6 +49,10 @@ static func get_default() -> SchellenbalgConfig:
 ## angesehen und der Spieler kommt näher als keep_distance: rückwärts weg
 @export var back_speed: float = 4.2
 @export var keep_distance: float = 9.0
+## rückwärts mindestens so viel schneller, als der Spieler auf ihn zugeht (1,15 = 15 % schneller)
+@export var back_margin: float = 1.15
+## kann er nicht weiter zurück und der Spieler ist näher als das: Teleporterblitz, weg
+@export var cornered_vanish: float = 4.0
 ## Spieler nähert sich mindestens so schnell (m/s), damit er zurückweicht
 @export var approach_speed: float = 0.4
 ## Abstand beim Auftauchen (Meter) – immer außerhalb des Blicks

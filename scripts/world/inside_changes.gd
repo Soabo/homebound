@@ -11,7 +11,7 @@ const Y := Cabin.FLOOR_Y
 ## Orte je Gegenstand: [Position (Boden des Gegenstands), Drehung y, gekippt (Grad um x)]; Index 0 = sein Platz
 const SPOTS := {
 	"teddy": [
-		[Vector3(-8.35, Y + 0.44, -0.15), 90.0, 0.0],     # auf Bens Bett
+		[Vector3(-8.35, Y + 0.44, -0.15), -90.0, 0.0],    # auf Bens Bett (Christian 14.12.: um 180° gedreht)
 		[Vector3(-2.5, Y, -0.55), 180.0, 0.0],             # vor der Schlafzimmertür, schaut hinein
 		[Vector3(-2.55, Y + 0.45, 1.35), 90.0, 0.0],       # auf der Couch
 		[Vector3(4.15, Y, 2.0), 0.0, 0.0],                 # unter der Dachbodenluke

@@ -5270,6 +5270,22 @@ func _t_schellenbalg_1412() -> void:
 		if sb.state == Schellenbalg.State.BACK:
 			backed = true
 	_ok("Schellenbalg: geht man auf ihn zu, weicht er rückwärts", backed)
+	# Christian 14.12.: auch beim Rennen auf ihn zu kommt man nicht näher
+	var dr0 := sb.dist()
+	var dmin := dr0
+	for i in 60:
+		var dirv := Vector3(sb.global_position.x - pos.x, 0, sb.global_position.z - pos.z).normalized()
+		p.velocity = dirv * p.sprint_speed
+		pos += dirv * p.sprint_speed / 60.0
+		p.global_position = pos
+		await get_tree().process_frame
+		if is_instance_valid(sb):
+			dmin = minf(dmin, sb.dist())
+	p.velocity = Vector3.ZERO
+	_ok("Schellenbalg: rennt man auf ihn zu, hält er Abstand", not is_instance_valid(sb) or dmin > dr0 - 1.2, "%.1f -> min %.1f" % [dr0, dmin])
+	if not is_instance_valid(sb):
+		sb = Schellenbalg.spawn(sc, at + Vector3(0, 0, 16), {"mode": "hunt", "director": dir})
+		await _frames(2)
 	# nachts ohne Fackel im Dunkeln: zählt nicht als gesehen – mit Fackel schon
 	TimeManager.set_time(dd, 23.0)
 	sb._set_torch(false)

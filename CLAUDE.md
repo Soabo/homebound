@@ -1501,3 +1501,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   `WildForest.ROCK_SOLID_HEIGHT` (0,32). Großer Wald: je Fels ein eigener Körper unter „RockBodies“ (beim Verstreuen gebaut, sonst Ruckler).
 - Bad: Fußleiste der Nordwand endet vor dem Bad (lag genau in der Vertäfelung → Flackern).
 - Prüfung `RegressTest._t_fixes_1412`.
+- Abends: Schellenbalg hält immer Abstand – angesehen und näher als keep_distance weicht er rückwärts mit mindestens
+  `back_margin` × der Geschwindigkeit, mit der man auf ihn zugeht (Spieler-Geschwindigkeit, nicht nur der Abstandsänderung –
+  sonst bremste er sich selbst aus). Kommt er nicht weiter zurück (Wasser, Hütte) und man ist näher als `cornered_vanish` (4 m):
+  Teleporterblitz, weg. Bens Teddy auf dem Bett um 180° gedreht (InsideChanges SPOTS teddy[0] = -90°).
