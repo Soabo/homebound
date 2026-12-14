@@ -1835,7 +1835,7 @@
     },
     "kapelle_buch": {
       "name": "Gästebuch der Waldkapelle",
-      "text": "Die letzten Einträge, verschiedene Handschriften:\n»Für Opa Hans. Ruhe in Frieden.« – »Danke für den Regenschutz! Wanderfreunde Sankt Englmar« – »Wer legt die Steine auf die Bänke? Jeden Morgen einer mehr.« – »Es sind jetzt elf.« – »Sie zählen. Sie zählen UNS.« – »Revier 4 kontrolliert, nix Auffälligs. G. W.«"
+      "text": "Die letzten Einträge, verschiedene Handschriften:\n»Für Opa Hans. Ruhe in Frieden.« – »Danke für den Regenschutz! Wanderfreunde Sankt Englmar« – »Wer legt die Steine auf die Bänke? Jeden Morgen einer mehr.« – »Es sind jetzt elf.« – »Sie zählen. Sie zählen UNS.« – »Revier 4 kontrolliert, nix Auffälligs. Wendt, Nationalparkwacht.«"
     },
     "friedhof_liste": {
       "name": "Abschussliste (durchnässt)",
@@ -1979,31 +1979,31 @@
     },
     "wendt_kp1": {
       "name": "Meldung KP 1 – Waldkapelle",
-      "text": "»Woche 41. H. heid an da Kapelln vorbei, ohne z'stehbleibn. Hod koa Gerät dabei. Alloa. Koa Bsuach an da Hüttn. – G. W.«"
+      "text": "»Woche 41. Da Einsiedler is heid an da Kapelln vorbei, ohne z'stehbleibn. Hod koa Gerät dabei. Alloa. Koa Bsuach an da Hüttn. Revier 4, Wendt.«"
     },
     "wendt_kp2": {
       "name": "Meldung KP 2 – Hochstand-Lichtung",
-      "text": "»H. trinkt weniger. Hackt jeden Morgn Hoiz, genau vierzg Minutn. Fahrt ned noch Grafenau. Fragt nix. Nachtrag: Heid Nacht hod oana olle Hochsitz umdraht. Ned da H. – G. W.«"
+      "text": "»Da Einsiedler trinkt weniger. Hackt jeden Morgn Hoiz, genau vierzg Minutn. Fahrt ned noch Grafenau. Fragt nix. Nachtrag: Heid Nacht hod oana olle Hochsitz umdraht. Ned da Einsiedler. Revier 4, Wendt.«"
     },
     "wendt_kp3": {
       "name": "Meldung KP 3 – Imkerei",
-      "text": "»Da Brandl hod Probn zum Amt brocht. As Amt hod's an N. weitergebn. Seitdem hod koana an Brandl mehr gsehgn. H. unauffällig. – G. W.«"
+      "text": "»Da Brandl hod Probn zum Amt brocht. As Amt hod's an N. weitergebn. Seitdem hod koana an Brandl mehr gsehgn. Da Einsiedler is unauffällig. Revier 4, Wendt.«"
     },
     "wendt_kp4": {
       "name": "Meldung KP 4 – Totholzhang",
-      "text": "»De Bam liegn seit heid Nacht. Olle vo oam Punkt weg. As Messgerät am Krater zoagt des Gleiche wia de Messstell Nord. Da H. hod nix ghört, sei Liacht is aus bliebn. – G. W.«"
+      "text": "»De Bam liegn seit heid Nacht. Olle vo oam Punkt weg. As Messgerät am Krater zoagt des Gleiche wia de Messstell Nord. Da Einsiedler hod nix ghört, sei Liacht is aus bliebn. Revier 4, Wendt.«"
     },
     "wendt_kp5": {
       "name": "Meldung KP 5 – Spiegel-Lichtung",
-      "text": "»Oana hängt Spiagl in d'Bam. Ned da H. – Da H. war de ganze Nacht im Haus, i hob aufpasst. I woaß nimmer, für wen i aufpass. – G. W.«"
+      "text": "»Oana hängt Spiagl in d'Bam. Ned da Einsiedler – der war de ganze Nacht im Haus, i hob aufpasst. I woaß nimmer, für wen i aufpass. Revier 4, Wendt.«"
     },
     "wendt_kp6": {
       "name": "Meldung KP 6 – Rachelsee",
-      "text": "»Am Kessler sei Wagn liegt im See. I hob an N. ogfunkt, Kanal 4. Antwort: Kein Handlungsbedarf. Beobachtung H. fortsetzen. – I hör auf. I geh zur Höhln und schau selber nach. G. W.«"
+      "text": "»Am Kessler sei Wagn liegt im See. I hob an N. ogfunkt, Kanal 4. Antwort: Kein Handlungsbedarf. Beobachtung Einsiedler fortsetzen. – I hör auf. I geh zur Höhln und schau selber nach. Wendt.«"
     },
     "hoehle_funkgeraet": {
       "name": "Wendts Funkgerät",
-      "text": "Im Rucksack: ein Handfunkgerät mit ReZort-Aufkleber, eingestellt auf Kanal 4. Im Speicher der letzte Spruch: »Beobachter 4 an Nord. H. weiterhin allein. De Wucherung wachst zur Hüttn. Erbitt Abholung.« Eine Antwort ist nicht gespeichert. Nord – die Messstelle 4-Nord."
+      "text": "Im Rucksack: ein Handfunkgerät mit ReZort-Aufkleber, eingestellt auf Kanal 4. Im Speicher der letzte Spruch: »Beobachter 4 an Nord. Da Einsiedler weiterhin allein. De Wucherung wachst zur Hüttn. Erbitt Abholung.« Eine Antwort ist nicht gespeichert. Nord – die Messstelle 4-Nord."
     },
     "stef_spange": {
       "name": "Eine Haarspange",

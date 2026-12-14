@@ -1466,6 +1466,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Forschungsbild assets/research/perchten_bell.jpg. Steckbrief `schellenbalg` („Der Sechste?“, nach der Analyse `name_when` → „Der Schellenbalg“,
   `Bestiary.display_name`), Bild assets/bestiary/schellenbalg.jpg, Merker percht_seen/hit/flashed/struck/distant. Foto-Subjekt „schellenbalg“.
 - Vorschau: creature_preview `--what=schellenbalg [--close=1]`. Prüfung `RegressTest._t_schellenbalg_1412`.
+- Wendt (Christian 14.12.): nennt Christian in Meldungen + Funkspruch „Einsiedler“ (vorher „H.“), Meldungen enden gesprochen mit
+  „Revier 4, Wendt.“ (KP 6 nur „Wendt.“), Tagebuch-Zettel tragen „– G. W.“ außerhalb der Anführungszeichen (nicht gesprochen).
+  Alle Sprechertexte mit Stand: https://claude.ai/artifact/D5SurhkQynNLaPCNXCyyws
 - Stimmen fehlen noch (freiwillig, Liste: https://claude.ai/artifact/15GwXFiKCEyLgTVvtutddP): radio_perchten_1/2, note_perchten_aussage,
   ilse_perchten, note_kapelle_xare.
 - 14.12. außerdem: W-17 = Christians Modell (`assets/models/props/w17.glb`, vehicles.json „w17“ 8,5 cm, `W17Slot.build_part`), Bildchen
