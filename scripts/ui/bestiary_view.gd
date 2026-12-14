@@ -43,7 +43,7 @@ static func fill(box: VBoxContainer, selected: String, pick: Callable) -> String
 		b.toggle_mode = true
 		b.button_pressed = e["id"] == selected
 		b.custom_minimum_size = Vector2(118, 186)
-		b.tooltip_text = String(e["name"]) if seen else "Unbekannt"
+		b.tooltip_text = Bestiary.display_name(e) if seen else "Unbekannt"
 		var v := VBoxContainer.new()
 		v.set_anchors_preset(Control.PRESET_FULL_RECT)
 		v.offset_left = 4
@@ -60,7 +60,7 @@ static func fill(box: VBoxContainer, selected: String, pick: Callable) -> String
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(tr)
 		var unread := _unread(e)
-		var name := (String(e["name"]).replace("Die ", "").replace("Der ", "") if seen else "???") + (" ●" if unread else "")
+		var name := (Bestiary.display_name(e).replace("Die ", "").replace("Der ", "") if seen else "???") + (" ●" if unread else "")
 		var nl := _label(name, 15, Color(1.0, 0.85, 0.5) if unread else (COL_TEXT if seen else COL_DIM))
 		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -105,7 +105,7 @@ static func _detail(box: VBoxContainer, e: Dictionary) -> void:
 		return
 	var head := HBoxContainer.new()
 	v.add_child(head)
-	var title := _label(String(e["name"]), 30, Color(0.95, 0.96, 0.98))
+	var title := _label(Bestiary.display_name(e), 30, Color(0.95, 0.96, 0.98))
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(_label("Erkenntnisse " + Bestiary.progress(e) + ("   ·   📷 Foto" if Bestiary.has_photo(e) else ""), 16, COL_DIM))

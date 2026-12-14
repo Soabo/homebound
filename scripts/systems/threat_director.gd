@@ -53,6 +53,8 @@ var menace: float = 0.0
 var hide_uses: Dictionary = {}
 ## Verstecke, Stille, Tagesvorfälle (scripts/systems/dread.gd)
 var dread: Dread
+## Schellenbalg (wann er kommt)
+var percht: PerchtDirector
 var changeling_offended_day: int = -100
 var _changeling_tonight := false
 var _changeling_day_rolled: int = -1
@@ -73,6 +75,10 @@ func _ready() -> void:
 	dread.name = "Dread"
 	dread.td = self
 	add_child(dread)
+	percht = PerchtDirector.new()
+	percht.name = "PerchtDirector"
+	percht.td = self
+	add_child(percht)
 	EventBus.siege_finished.connect(func(_ok: bool) -> void: siege_done_day = _planned_for_day)
 	_plan_if_needed.call_deferred()
 
@@ -92,7 +98,7 @@ func get_state() -> Dictionary:
 		"scared_until": scared_until, "blocked": blocked_memory.duplicate(), "mauler_until": mauler_until,
 		"last_siege": last_siege_day, "siege_count": siege_count, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
-		"menace": menace, "hide_uses": hide_uses.duplicate()}
+		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {}}
 
 
 func set_state(s: Dictionary) -> void:
@@ -112,6 +118,8 @@ func set_state(s: Dictionary) -> void:
 	blocked_memory = (s.get("blocked", {}) as Dictionary).duplicate()
 	menace = float(s.get("menace", 0.0))
 	hide_uses = (s.get("hide_uses", {}) as Dictionary).duplicate()
+	if percht:
+		percht.set_state(s.get("percht", {}))
 
 
 func reset_for_new_scene() -> void:
@@ -153,6 +161,7 @@ func _on_phase_changed(is_night: bool) -> void:
 	_roam_last = -99.0
 	get_tree().call_group("seeker", "dawn")
 	get_tree().call_group("changeling", "dawn")
+	get_tree().call_group("schellenbalg", "dawn")
 	# Christian 09.12.: nicht gemütlich abziehen – kurz darauf sind alle weg (Blitz), auch wer gerade beobachtet wird
 	get_tree().create_timer(config.dawn_vanish_seconds).timeout.connect(dawn_vanish)
 	# Nach einer Nacht mit dem Wechselbalg: ein Stuhl im Schlafzimmer, der zum Bett schaut

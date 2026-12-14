@@ -106,6 +106,16 @@ MAP = [
     ("drone scan*", "drone_scan", "one", None),
     ("organism growth*", "organism_growth", "one", None),
     ("organism pulse*", "organism_pulse", "loop", None),
+    # Schellenbalg (Perchta_sounds 14.12.)
+    ("perchta_schellen_gehen*", "perchta_bells", "loop", None),
+    ("perchta_schellen_stop*", "perchta_bells_stop", "one", None),
+    ("perchta_schellen_ferne*", "perchta_bells_far", "one", None),
+    ("perchta_glocke_tief*", "perchta_bell_deep", "one", None),
+    ("perchta_schritte_schnee*", "perchta_steps", "loop", None),
+    ("perchta_hand_fell*", "perchta_hand", "one", None),
+    ("perchta_schlag*", "perchta_hit", "one", None),
+    ("perchta_schrei*", "perchta_shriek", "one", None),
+    ("perchta_klopfen_tuer*", "perchta_knock", "one", None),
 ]
 hp = butter(4, 40, "highpass", fs=SR, output="sos")
 

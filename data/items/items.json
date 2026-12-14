@@ -1069,5 +1069,19 @@
     "weight": 0.1,
     "stack": 8,
     "category": "Ressource"
+  },
+  "perchten_bell": {
+    "name": "Perchtenschelle",
+    "weight": 0.5,
+    "stack": 1,
+    "category": "Fund",
+    "signature": 0.03
+  },
+  "perchten_fur": {
+    "name": "Fellfetzen einer Percht",
+    "weight": 0.2,
+    "stack": 3,
+    "category": "Fund",
+    "signature": 0.02
   }
 }

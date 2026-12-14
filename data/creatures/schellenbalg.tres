@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="SchellenbalgConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/creature/schellenbalg_config.gd" id="1_sb"]
+
+[resource]
+script = ExtResource("1_sb")
+model_height = 2.15
+clip_idle = "Idle"
+clip_idle_torch = "Idle Torch"
+clip_rush = "Sprint"
+clip_walk = "Walk"
+clip_back = "Walk Backward"
+clip_strike = "Overhand Throw"
+clip_rush_speed = 5.5
+clip_walk_speed = 1.6
+clip_back_speed = 1.5
+look_cone = 38.0
+look_range_day = 85.0
+look_range_torch = 95.0
+led_range = 22.0
+led_cone = 15.0
+torch_from_hour = 16.0
+torch_until_hour = 8.0
+rush_speed = 6.2
+back_speed = 4.2
+keep_distance = 9.0
+approach_speed = 0.4
+spawn_distance = Vector2(45.0, 70.0)
+strike_range = 1.7
+strike_delay = 0.45
+hit_damage = 66.0
+kill_damage = 500.0
+recoil_distance = 9.0
+water_check_step = 1.0
+fire_radius = 9.0
+holy_radius = 12.0
+blocked_leave_seconds = 25.0
+flash_return_chance = 0.3
+flash_return_hours = Vector2(1.5, 4.0)
+reveal_seconds = 0.7
+house_radius = 11.5
+window_stop_seconds = Vector2(6.0, 14.0)
+knock_chance = 0.35
+knock_stand_seconds = 18.0
+house_stay_seconds = 150.0
+hide_leave_seconds = 40.0
+tent_radius = 4.8
+tent_stay_seconds = 120.0
+hunt_max_seconds = 420.0
+distant_range = Vector2(70.0, 110.0)
+distant_seen_seconds = 3.0
+distant_max_seconds = 40.0
+bells_db = 2.0
+bells_max_distance = 90.0
+steps_db = -4.0
+far_bells_db = -2.0

@@ -8,6 +8,14 @@ var _part: Node3D
 
 ## Das Bauteil selbst: matter Kern in einer Industriefassung mit Aufkleber.
 static func build_part(parent: Node3D) -> void:
+	# Christians Modell (14.12.): dunkler Würfel mit Leiterbahnen, 8,5 cm. Rückfall: die gebaute Form
+	if ResourceLoader.exists("res://assets/models/props/w17.glb"):
+		VehicleModel.build(parent, "w17", false)
+		return
+	_build_part_built(parent)
+
+
+static func _build_part_built(parent: Node3D) -> void:
 	var metal := BuildKit.tex_mat("metal", 0.2, Color(0.9, 0.9, 0.92), 0.6)
 	var core := BuildKit.color_mat(Color(0.12, 0.12, 0.14), 0.3, 0.4)
 	BuildKit.box(parent, Vector3(0.1, 0.06, 0.08), Vector3(0, 0.03, 0), metal, false)

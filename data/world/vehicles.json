@@ -89,6 +89,11 @@
   "height": 0.168,
   "snow": false
  },
+ "w17": {
+  "file": "res://assets/models/props/w17.glb",
+  "length": 0.085,
+  "snow": false
+ },
  "axe": {
   "file": "res://assets/models/props/axe.glb",
   "length": 0.65,

@@ -77,7 +77,8 @@ func _run() -> void:
 	# Nur eine Prüfung (schneller beim Entwickeln): -- --night-test=regress --only=_t_changeling
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--only="):
-			await call(arg.get_slice("=", 1))
+			for fn in arg.get_slice("=", 1).split(","):   # auch mehrere: --only=_t_a,_t_b
+				await call(fn)
 			print("REGRESS TEST: %d Prüfungen, %d Fehler" % [checks, failed])
 			get_tree().quit(1 if failed > 0 else 0)
 			return
@@ -412,6 +413,7 @@ func _t_more() -> void:
 	await _t_growth_hit_1212()
 	await _t_cloth_1212()
 	await _t_camera_1312()
+	await _t_schellenbalg_1412()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -4589,7 +4591,7 @@ func _t_bestiary_camera_0812() -> void:
 	var p := _player()
 	# Steckbriefe: Daten und Bilder
 	var es: Array = Bestiary.entries()
-	_ok("Steckbriefe: 7 Gegner", es.size() == 7, str(es.size()))
+	_ok("Steckbriefe: 8 Gegner", es.size() == 8, str(es.size()))
 	var pics := true
 	var facts_ok := true
 	for e: Dictionary in es:
@@ -5179,3 +5181,172 @@ func _t_camera_1312() -> void:
 		Tasks.flags["camera_found"] = true
 	PhotoCamera.set_state(saved)
 	ch._refresh()
+
+
+## Schellenbalg (Christian 13./14.12.): Daten, Orte, wann er kommt, Ansehen = steht still, rückwärts, Schlag, Wasser/Feuer/geweiht,
+## Haus, Kamerablitz, Spielstand.
+func _t_schellenbalg_1412() -> void:
+	var sc := _scene()
+	var p := _player()
+	var td := ThreatDirector
+	var dir: PerchtDirector = td.percht
+	var c := SchellenbalgConfig.get_default()
+	var tc: ThreatConfig = td.config
+	_ok("Schellenbalg: Modell + Werte da", ResourceLoader.exists(Schellenbalg.MODEL) and c.model_height > 2.0 and dir != null)
+	for id in ["perchta_bells", "perchta_bells_stop", "perchta_bells_far", "perchta_bell_deep", "perchta_steps", "perchta_hand", "perchta_hit", "perchta_shriek", "perchta_knock"]:
+		_ok("Schellenbalg: Klang " + id, SoundBank.has_recording(id))
+	_ok("Schellenbalg: 8 Hinweise", (Schellenbalg.data().get("clues", []) as Array).size() == 8)
+	_ok("Schellenbalg: Steckbrief, Gegenstände, Analysen, Notizen", Bestiary.entries().any(func(e: Dictionary) -> bool: return e["id"] == "schellenbalg")
+			and DataDB.items().has("perchten_bell") and DataDB.items().has("perchten_fur")
+			and not Research.analysis("an_perchten_bell").is_empty() and not Research.analysis("an_perchten_fur").is_empty()
+			and ["perchten_plakat", "perchten_aussage", "perchten_laufplan", "vereinsheim_chronik", "kapelle_xare"].all(func(n: String) -> bool: return (Research.data()["notes"] as Dictionary).has(n)))
+	_ok("Schellenbalg: Bildchen", ["perchten_bell", "perchten_fur", "torch", "bandage", "cloth", "cloth_dirty"].all(func(i: String) -> bool: return ResourceLoader.exists("res://assets/icons/items/%s.png" % i)))
+	var places := sc.find_child("Places", true, false)
+	var kb := places.get_node_or_null("kreuzbuche") if places else null
+	_ok("Schellenbalg: Kreuzbuche mit Schelle, Fell, Fackel, Laufplan", kb != null and kb.has_node("Bell") and kb.has_node("Fur") and kb.has_node("Torch") and kb.has_node("Note_perchten_laufplan"))
+	var vh := places.get_node_or_null("vereinsheim") if places else null
+	_ok("Schellenbalg: Vereinsheim mit Larvenwand, Foto, Chronik", vh != null and vh.find_child("MaskWall", true, false) != null and vh.find_child("Note_vereinsheim_chronik", true, false) != null)
+	_ok("Schellenbalg: Plakate an Rasthaus und Kontrollpunkt, Aussage, Gästebuch", places.get_node_or_null("raststation/PerchtPoster") != null
+			and places.get_node_or_null("kontrollpunkt/PerchtPoster") != null and places.find_child("Note_perchten_aussage", true, false) != null
+			and places.find_child("Note_kapelle_xare", true, false) != null)
+	_ok("Schellenbalg: Kapelle und Totenbretter sind geweiht", get_tree().get_nodes_in_group("holy_place").size() >= 2)
+	# Wann darf er kommen?
+	var keep_snow := WorldState.snow
+	var d0 := TimeManager.day
+	var h0 := TimeManager.hour
+	var keep_flags := Tasks.flags.duplicate()
+	var keep_hp := p.health
+	var keep_pos := p.global_position
+	var keep_rot := p.rotation
+	for f in ["heard_ev_perchten_1", "read_news_perchten", "heard_ev_perchten_2", "heard_ev_ilse_perchten"]:
+		Tasks.flags.erase(f)
+	TimeManager.set_time(maxi(d0, tc.percht_from_day + 1), 12.0)
+	WorldState.snow = 0.0
+	_ok("Schellenbalg: ohne Schnee nicht", not dir.allowed())
+	WorldState.snow = 0.8
+	var base := PerchtDirector.clues_known()
+	_ok("Schellenbalg: ohne Hinweise nicht", base >= tc.percht_min_clues or not dir.allowed())
+	Tasks.flag("heard_ev_perchten_1")
+	Tasks.flag("read_news_perchten")
+	_ok("Schellenbalg: Schnee + 2 Hinweise = darf kommen", dir.allowed())
+	var dd := TimeManager.day
+	TimeManager.set_time(tc.percht_from_day - 1, 12.0)
+	_ok("Schellenbalg: vor Tag %d nicht" % tc.percht_from_day, not dir.allowed())
+	TimeManager.set_time(dd, 12.0)
+	# Draußen, Tag: er steht hinter dem Spieler
+	p.input_locked = true
+	var at := Vector3(-28.0, 0, 34.0)
+	at.y = Terrain.height_at(at.x, at.z) + 0.1
+	p.global_position = at
+	p.velocity = Vector3.ZERO
+	p.rotation = Vector3(0, 0, 0)   # schaut nach -z
+	p.camera.rotation.x = 0.0
+	p.hidden_in = null
+	var sb := Schellenbalg.spawn(sc, at + Vector3(0, 0, 16), {"mode": "hunt", "director": dir})
+	await _frames(2)
+	var why := func() -> String: return "%s/%s versteckt=%s Zelt=%s" % [sb.mode, sb.state, p.is_hidden(), sb._player_tent() != null] if is_instance_valid(sb) else "weg"
+	_ok("Schellenbalg: hinter dem Rücken nicht gesehen", not sb.is_seen())
+	var d1 := sb.dist()
+	await _wait(0.8)
+	p.global_position = at
+	_ok("Schellenbalg: ungesehen kommt er schnell näher", sb.dist() < d1 - 2.5, "%.1f -> %.1f %s" % [d1, sb.dist(), why.call()])
+	# umdrehen: angesehen = steht still
+	p.rotation.y = PI
+	await _frames(3)
+	_ok("Schellenbalg: bei Tag angesehen", sb.is_seen())
+	var d2 := sb.dist()
+	await _wait(0.8)
+	p.global_position = at
+	_ok("Schellenbalg: angesehen steht er still", absf(sb.dist() - d2) < 0.3 and sb.state == Schellenbalg.State.STAND, "%.2f -> %.2f" % [d2, sb.dist()])
+	# auf ihn zugehen: er weicht rückwärts zurück
+	var backed := false
+	var pos := at
+	for i in 40:
+		pos += Vector3(0, 0, 0.12)
+		p.global_position = pos
+		await get_tree().process_frame
+		if sb.state == Schellenbalg.State.BACK:
+			backed = true
+	_ok("Schellenbalg: geht man auf ihn zu, weicht er rückwärts", backed)
+	# nachts ohne Fackel im Dunkeln: zählt nicht als gesehen – mit Fackel schon
+	TimeManager.set_time(dd, 23.0)
+	sb._set_torch(false)
+	await _frames(2)
+	_ok("Schellenbalg: nachts ohne Fackel nicht zu sehen", not sb.is_seen())
+	sb._set_torch(true)
+	await _frames(2)
+	_ok("Schellenbalg: mit brennender Fackel zu sehen", sb.is_seen())
+	TimeManager.set_time(dd, 12.0)
+	# Wasser und Feuer
+	_ok("Schellenbalg: Bach dazwischen erkannt", Schellenbalg.crosses_stream(Vector3(15, 0, 0), Vector3(55, 0, 0)) and not Schellenbalg.crosses_stream(Vector3(-10, 0, 30), Vector3(-30, 0, 40)))
+	var gs := GDScript.new()
+	gs.source_code = "extends Node3D\nfunc burning() -> bool:\n\treturn true\n"
+	gs.reload()
+	var fire := Node3D.new()
+	fire.set_script(gs)
+	fire.add_to_group("campfire")
+	sc.add_child(fire)
+	fire.global_position = p.global_position + Vector3(2, 0, 0)
+	var bar := sb._barrier()
+	_ok("Schellenbalg: Feuer hält ihn fern", String(bar.get("kind", "")) == "fire", str(bar))
+	fire.queue_free()
+	# Schlag: erster fast tödlich, danach zählt der zweite als tödlich
+	p.health = 100.0
+	dir.hit_day = -1
+	sb._hit_player()
+	_ok("Schellenbalg: erster Schlag fast tödlich", p.health > 0.0 and p.health < 20.0 and not GameState.dead, "%.1f" % p.health)
+	_ok("Schellenbalg: zweiter Schlag wäre tödlich", dir.hits_today() == 1 and c.kill_damage * Survival.cfg.damage_factor > 100.0)
+	p.health = keep_hp
+	# Ins Haus: er geht ums Haus
+	var inside := Vector3(-2.0, 0.5, 1.0)
+	p.global_position = inside
+	await _frames(3)
+	_ok("Schellenbalg: Spieler drinnen = ums Haus", sb.mode == "house" or sb.state == Schellenbalg.State.LEAVE, sb.mode)
+	# Kamerablitz: wahre Gestalt, weg, Rest des Tages Ruhe
+	sb.on_camera_flash(p.global_position)
+	_ok("Schellenbalg: Blitz zeigt die wahre Gestalt", sb.has_node("TrueForm") and dir.flash_day == TimeManager.day)
+	await _wait(c.reveal_seconds + 0.3)
+	_ok("Schellenbalg: nach dem Blitz weg", not is_instance_valid(sb))
+	# Faust/Axt: zurück + Fellfetzen
+	var sb2 := Schellenbalg.spawn(sc, at + Vector3(0, 0, 3), {"mode": "hunt", "director": dir})
+	await _frames(2)
+	dir.fur_day = -1
+	sb2.on_melee_hit("axe")
+	_ok("Schellenbalg: Schlag = zurückweichen", sb2.state == Schellenbalg.State.RECOIL)
+	_ok("Schellenbalg: Fellfetzen fällt", dir.fur_day == TimeManager.day)
+	sb2.queue_free()
+	# Spielstand
+	var st := dir.get_state()
+	dir.set_state({})
+	dir.set_state(st)
+	_ok("Schellenbalg: Spielstand", dir.get_state() == st and td.get_state().has("percht"))
+	_ok("Schellenbalg: Steckbrief-Name wechselt nach der Analyse", Bestiary.display_name(Bestiary.entries().filter(func(e: Dictionary) -> bool: return e["id"] == "schellenbalg")[0]) != "")
+	_ok("Schellenbalg: Todestext", DataDB.load_json("res://data/ui/deaths.json").has("schellenbalg"))
+	# Nachts: erste Sichtung von Weitem, dann ums Haus (Spieler drinnen) – läuft ohne Fehler, klopft/umrundet
+	TimeManager.set_time(dd, 22.0)
+	p.global_position = inside
+	Tasks.flags.erase("percht_distant")
+	var far := dir.spawn_now("distant")
+	_ok("Schellenbalg: erste Sichtung von Weitem", far != null and far.mode == "distant" and far.dist() > 50.0, str(far.dist()) if far else "")
+	await _wait(0.5)
+	if is_instance_valid(far):
+		far.queue_free()
+	var hs := dir.spawn_now("house")
+	await _wait(2.5)
+	_ok("Schellenbalg: nachts ums Haus, bleibt draußen", is_instance_valid(hs) and hs.mode == "house" and not Cabin.in_footprint(hs.global_position.x, hs.global_position.z), str(hs.global_position) if is_instance_valid(hs) else "")
+	# Spieler geht hinaus: er jagt
+	p.global_position = at
+	await _frames(3)
+	_ok("Schellenbalg: wer hinausgeht, den jagt er", is_instance_valid(hs) and hs.mode == "hunt")
+	# aufräumen
+	for n in get_tree().get_nodes_in_group("schellenbalg"):
+		n.queue_free()
+	Tasks.flags = keep_flags
+	WorldState.snow = keep_snow
+	TimeManager.set_time(d0, h0)
+	p.global_position = keep_pos
+	p.rotation = keep_rot
+	p.health = keep_hp
+	p.input_locked = false
+	await _frames(3)
+

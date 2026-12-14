@@ -1,0 +1,27 @@
+{
+  "_info": "Schellenbalg (Christian 13./14.12.2026). clues = Hinweise auf die überfallene Perchtengruppe (Bedingungen wie tasks.json); er kommt erst, wenn mindestens ThreatConfig.percht_min_clues davon bekannt sind. texts = Gedanken des Spielers (jeder nur einmal, außer bei Schlag/Hinausgehen). Verhalten: schellenbalg.tres, wann: ThreatConfig percht_*.",
+  "clues": [
+    "flag:heard_ev_perchten_1",
+    "flag:read_news_perchten",
+    "note:perchten_plakat",
+    "note:perchten_aussage",
+    "note:perchten_laufplan",
+    "note:vereinsheim_chronik",
+    "flag:heard_ev_perchten_2",
+    "flag:heard_ev_ilse_perchten"
+  ],
+  "texts": {
+    "distant": "Da oben am Hang. Eine Fackel … und Schellen. Eine Percht? Allein, mitten im Wald? – Der Sechste.",
+    "bells": "Schellen. Irgendwo im Wald läuten Schellen. Und eine tiefe Glocke.",
+    "hit1": "Eine Hand – unter dem Fell. Noch so ein Schlag, und es ist vorbei. Nicht wegsehen!",
+    "hunt_out": "Die Schellen kommen näher. Er hat gesehen, dass ich draußen bin.",
+    "house_safe": "Ins Haus kommt er nicht. Ich höre ihn draußen um die Wände gehen.",
+    "knock": "Jemand klopft an die Haustür. Drei Mal. Danach ein leises Klingeln.",
+    "tent": "Schellen. Rund ums Zelt. Immer im Kreis.",
+    "blocked_water": "Er bleibt am Ufer stehen. Übers fließende Wasser kommt er nicht.",
+    "blocked_fire": "Er bleibt am Rand des Feuerscheins stehen. Näher traut er sich nicht.",
+    "blocked_holy": "Er bleibt stehen, wo der geweihte Boden anfängt.",
+    "flash": "Im Blitz – das war keine Percht. Zu viele Arme. Und dieses Grinsen.",
+    "leave": ""
+  }
+}

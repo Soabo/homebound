@@ -133,5 +133,14 @@
    "Wer bei Einbruch der Nacht weiter als 150 m weg ist, wird gejagt – Licht hilft dann nicht mehr.",
    "Mehrtagesmärsche so planen, dass du vor einer Belagerung zurück bist."
   ]
+ },
+ "schellenbalg": {
+  "title": "Der Schellenbalg hat dich erwischt.",
+  "tips": [
+   "Solange du ihn ansiehst, steht er still – nicht wegsehen, rückwärts gehen.",
+   "Im Dunkeln siehst du ihn nur im Schein seiner Fackel oder mit der Uhr-LED [F].",
+   "Über den Bach kommt er nicht. Feuer, die Kapelle und Totenbretter hält er auf Abstand.",
+   "Ein Foto mit Blitz vertreibt ihn für den Rest des Tages."
+  ]
  }
 }

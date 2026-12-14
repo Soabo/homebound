@@ -12,7 +12,7 @@ extends Node
 
 const CONFIG_PATH := "res://data/player/camera.tres"
 const SUBJECT_GROUPS := {"creature": "creature", "apparition": "creature", "mauler": "mauler", "seeker": "seeker",
-	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism"}
+	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism", "schellenbalg": "schellenbalg"}
 
 static var _cfg: CameraConfig
 static var battery: float = -1.0            ## Akku in Prozent (-1 = noch nie gesetzt → start_battery)
@@ -235,6 +235,8 @@ static func _aim_point(n: Node3D, group: String) -> Vector3:
 			return n.global_position + Vector3(0, 2.0, 0)
 		"manipulator":
 			return n.global_position + Vector3(0, 2.0, 0)
+		"schellenbalg":
+			return n.global_position + Vector3(0, 1.5, 0)
 		"changeling":
 			return n.global_position + Vector3(0, 0.8, 0)
 		"axe_target":

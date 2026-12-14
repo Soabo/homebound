@@ -13,6 +13,7 @@ var _list: VBoxContainer
 var _from: Label
 var _subject: Label
 var _body: Label
+var _picture: TextureRect   ## Bild zur Nachricht (tablet.json "image" = Pfad), z. B. Vereinsfoto im Waldkurier
 var _hint: Label
 var _fixed: Label
 var _current: String = ""
@@ -136,6 +137,12 @@ func _ready() -> void:
 	_subject = _label("", 24, Color(0.92, 0.94, 0.97))
 	_subject.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	read.add_child(_subject)
+	_picture = TextureRect.new()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_picture.custom_minimum_size = Vector2(0, 300)
+	_picture.visible = false
+	read.add_child(_picture)
 	_body = _label("", 19, Color(0.82, 0.84, 0.88))
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -386,6 +393,10 @@ func _show(m: Dictionary) -> void:
 	_from.text = kind + String(m.get("from", ""))
 	_subject.text = String(m.get("subject", ""))
 	_body.text = String(m.get("body", ""))
+	var img := String(m.get("image", ""))
+	_picture.texture = load(img) as Texture2D if img != "" and ResourceLoader.exists(img) else null
+	_picture.visible = _picture.texture != null
+	Tasks.flag("read_" + _current)   # z. B. Spur-Hinweise (Schellenbalg: Vereinsfoto im Waldkurier)
 	SoundBank.play_ui(self, "menu_click", -10.0)
 	_refresh()
 

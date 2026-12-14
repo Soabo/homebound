@@ -800,6 +800,16 @@ func _melee_hit(kind: String) -> void:
 		Changeling.grabbing.struggle_hit(kind)
 		EventBus.screen_shake.emit(0.2)
 		return
+	# Schellenbalg (selten nah genug): Schrei, er weicht zurück
+	for n in get_tree().get_nodes_in_group("schellenbalg"):
+		var sb := n as Schellenbalg
+		var ts := sb.global_position - player.global_position
+		ts.y = 0.0
+		if ts.length() < float(cfg["reach"]) + 0.7 and Vector3(fwd.x, 0.0, fwd.z).normalized().dot(ts.normalized()) > 0.5:
+			sb.on_melee_hit(kind)
+			SoundBank.play_at(get_tree().current_scene, "thud", sb.global_position + Vector3(0, 1.2, 0), -2.0, 0.9)
+			EventBus.screen_shake.emit(0.2)
+			return
 	# Schlag auf eine Tarnung des Wechselbalgs: enttarnt ihn
 	for n in get_tree().get_nodes_in_group("changeling"):
 		var ch := n as Changeling

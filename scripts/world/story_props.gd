@@ -308,6 +308,9 @@ func _totenbretter(tb: Dictionary) -> void:
 	root.rotation.y = atan2(-to_trail.x, -to_trail.y) + PI   # +z (Vorderseite) zum Weg
 	add_child(root)
 	memorial_pos = root.position
+	# geweihter Ort: hier bleibt der Schellenbalg stehen
+	root.add_to_group("holy_place")
+	root.set_meta("holy_radius", 9.0)
 	var boards: Array = tb.get("boards", [])
 	var n := boards.size()
 	for i in n:

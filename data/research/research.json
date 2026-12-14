@@ -1342,6 +1342,44 @@
           "text": "Solange ich hinsehe, rührt sie sich nicht. Als ich vom Okular aufsehe und wieder hineinschaue, liegt sie anders. Gefaltet. Wie ein winziges Stuhlbein."
         }
       ]
+    },
+    "an_perchten_bell": {
+      "find": "perchten_bell",
+      "name": "Perchtenschelle",
+      "area": "Spezies und Verhalten",
+      "station": "device",
+      "hours": 4,
+      "summary": "Eine schwere, alte Kuhschelle vom Gürtel einer Percht. Innen am Klöppel klebt eine dünne graue Haut mit winzigen Knoten – dieselben Gelenke wie bei der Gelenkhaut. Das hier ist ein Wechselbalg. Er hat sich die Percht nicht nur übergezogen: Es gefällt ihm darin. Und die Haut zieht sich vor fließendem Wasser zusammen – über einen Bach kommt er nicht.",
+      "experiments": [
+        {
+          "id": "water",
+          "label": "In Bachwasser legen",
+          "needs": "water",
+          "text": "Kaum berührt das Wasser die Haut, zieht sie sich zusammen und kriecht den Klöppel hinauf, weg vom Wasser. Stehendes Wasser lässt sie kalt – nur das fließende nicht. Wer den Bach zwischen sich und ihn bringt, ist sicher."
+        },
+        {
+          "id": "light",
+          "label": "Mit Licht durchleuchten",
+          "needs": "light",
+          "text": "Unter der Lampe liegen die Knoten still. Erst als ich das Licht wegdrehe, rücken sie ein Stück zur Öffnung der Schelle. Er bewegt sich nur, wenn ihn niemand sieht."
+        }
+      ]
+    },
+    "an_perchten_fur": {
+      "find": "perchten_fur",
+      "name": "Fellfetzen einer Percht",
+      "area": "Spezies und Verhalten",
+      "station": "device",
+      "hours": 3,
+      "summary": "Ziegenfell, von Hand vernäht – ein echtes Perchtengewand. Auf der Innenseite ist es mit warmer grauer Haut verwachsen. Das Gewand wird nicht getragen. Es wächst an ihm fest.",
+      "experiments": [
+        {
+          "id": "heat",
+          "label": "An die Wärme halten",
+          "needs": "heat",
+          "text": "Nah am Feuer rollt sich die Haut ein und löst sich vom Fell. Feuer hält ihn auf Abstand – genau wie geweihter Boden, sagen die Alten in der Vereinschronik."
+        }
+      ]
     }
   },
   "links": {
@@ -1775,7 +1813,10 @@
     }
   },
   "notes": {
-    "belagerung_regeln": {"name": "Belagerungsnacht – was zu tun ist", "text": "Sie kommen heute Nacht zur Hütte. Schlafen geht nicht. Halte bis zum Morgengrauen durch. Das Babyfon hältst du in der linken Hand: Es zeigt nur die Aufgaben dieser Nacht, der rote Balken zeigt, wo es gerade drängt. Dazu der Monitor in Stefanies Büro.\n\nMögliche Aufgaben:\n• Fenster: Steht es vor einem Fenster und kratzt, leuchte es mit der Uhr-LED [F] an. Bretter vor dem Fenster halten es länger auf.\n• Spieluhr: Bens Spieluhr im Kinderzimmer läuft ab – [E] aufziehen, bevor sie verstummt.\n• Dachboden: Es drückt gegen die Luke – [E] zuhalten oder [R] zunageln (2 Bretter). Lass die Leiter oben.\n• Keller: Wurzeln drücken gegen die zugemauerte Stelle – [E] mit einem Brett abstützen.\n• Falsches Ding: Etwas im Haus gehört nicht dorthin und rückt näher, wenn du wegschaust. Leuchte es mit der LED an.\n\nWichtig:\n• Nicht hinausgehen – draußen bist du Beute.\n• Leise sein – Rennen und knarrende Dielen hört es.\n• Schaffst du eine Aufgabe nicht, verletzt es dich. Beim zweiten Mal kommt es herein.\n• „Es ist im Haus“: sofort verstecken (Schrank, Spind, Deckenburg … oder Keller mit geschlossener Luke). Steht es davor: [Alt] Atem anhalten."},
+    "belagerung_regeln": {
+      "name": "Belagerungsnacht – was zu tun ist",
+      "text": "Sie kommen heute Nacht zur Hütte. Schlafen geht nicht. Halte bis zum Morgengrauen durch. Das Babyfon hältst du in der linken Hand: Es zeigt nur die Aufgaben dieser Nacht, der rote Balken zeigt, wo es gerade drängt. Dazu der Monitor in Stefanies Büro.\n\nMögliche Aufgaben:\n• Fenster: Steht es vor einem Fenster und kratzt, leuchte es mit der Uhr-LED [F] an. Bretter vor dem Fenster halten es länger auf.\n• Spieluhr: Bens Spieluhr im Kinderzimmer läuft ab – [E] aufziehen, bevor sie verstummt.\n• Dachboden: Es drückt gegen die Luke – [E] zuhalten oder [R] zunageln (2 Bretter). Lass die Leiter oben.\n• Keller: Wurzeln drücken gegen die zugemauerte Stelle – [E] mit einem Brett abstützen.\n• Falsches Ding: Etwas im Haus gehört nicht dorthin und rückt näher, wenn du wegschaust. Leuchte es mit der LED an.\n\nWichtig:\n• Nicht hinausgehen – draußen bist du Beute.\n• Leise sein – Rennen und knarrende Dielen hört es.\n• Schaffst du eine Aufgabe nicht, verletzt es dich. Beim zweiten Mal kommt es herein.\n• „Es ist im Haus“: sofort verstecken (Schrank, Spind, Deckenburg … oder Keller mit geschlossener Luke). Steht es davor: [Alt] Atem anhalten."
+    },
     "ranger_note": {
       "name": "Zerknitterte Notiz",
       "text": "»Tag 9. De Liachta kemman jetzt jede Nacht. Landen toan s' ned, de VERMESSN. Oiwei de gleichen drei Punkt. Des Ding im Krater hob i gfundn, des rührt se, wenn ma d'Plattn hihoit. Wer des liest: Bleib bei da Nacht im Haus. Und lass as Liacht o.« – G. W., Nationalparkwacht Finsterau"
@@ -2019,6 +2060,26 @@
     "dorf_glashuette": {
       "name": "Schild an der Glashütte",
       "text": "»Glashütte Altenreuth, 1721–1898. Hier wurde grünes Waldglas geblasen. Nach dem Ende der Hütte blieben die Glasmacherfamilien als Holzhauer. 1962 versank das Dorf im Stausee.«\nIm Ruß der Ofenöffnung hat jemand mit dem Finger geschrieben: »Sie haben hier schon einmal gesucht.«"
+    },
+    "perchten_plakat": {
+      "name": "Vermisstenplakat",
+      "text": "VERMISST\n\nXaver „Xare“ Kandlbinder, 23 Jahre, aus Finsterau.\n\nZuletzt gesehen am Abend des 9. November beim Probelauf der Finsterauer Rauhpercht'n zwischen Vereinsheim und Kreuzbuche. Er trug sein Perchtengewand: geschnitzte Holzlarve mit Hörnern, Ziegenfell, Schellengürtel.\n\nWer hat Xare gesehen? Hinweise an die Polizeiinspektion Freyung oder an Familie Kandlbinder, Finsterau.\n\n(Unten hat jemand mit Kugelschreiber dazugeschrieben: „Nicht ansprechen, wenn er im Gwand is.“)"
+    },
+    "perchten_aussage": {
+      "name": "Zeugenaussage (Abschrift)",
+      "text": "Polizeiinspektion Freyung – Zeugenaussage, Abschrift für den Kontrollpunkt Mauth.\nZeuge: Florian B., 22, Mitglied der Finsterauer Rauhpercht'n.\n\n»Mia san zu sechst los. Im Woid hamma durchzählt – und warn sieben. Oana hod foisch g'läut. Wia ma d'Fackeln hochg'hoitn ham … der hod z'vui Arm g'habt. Dann samma grennt. Da Xare is ned mitkemma.«\n\nVermerk: Zeuge stark unterkühlt, Angaben widersprüchlich. Die „siebte Percht“ wird nicht weiter verfolgt. Gewand des Vermissten nicht aufgefunden."
+    },
+    "perchten_laufplan": {
+      "name": "Laufplan Probelauf",
+      "text": "FINSTERAUER RAUHPERCHT'N – Probelauf 9. November\n\nAufstellung (der Reihe nach):\n1. Sepp Weinzierl (Vorstand, Glocke)\n2. Florian Bauer\n3. Michi Pfeffer\n4. Hias Stockinger\n5. Lukas Ertl\n6. Xaver Kandlbinder (Schluss)\n\nWeg: Vereinsheim – Forststraße – Kreuzbuche – zurück übern Bach.\nAb der Kreuzbuche Fackeln an, Schellen läuten. An jeder Station durchzählen!\n\nDarunter, mit zittriger Hand nachgezählt: 1 2 3 4 5 6 7 – und die Sieben dreimal durchgestrichen."
+    },
+    "vereinsheim_chronik": {
+      "name": "Vereinschronik der Rauhpercht'n",
+      "text": "Die Finsterauer Rauhpercht'n laufen seit 1952 in den Rauhnächten, um die bösen Geister aus dem Wald zu vertreiben. Jede Larve ist von Hand aus Zirbenholz geschnitzt, jedes Gewand aus Ziegenfell genäht, jeder Gürtel trägt sieben Schellen.\n\nAus den Erzählungen der Alten (aufgeschrieben 1987): „Wer zu lang in der Larve steckt, dem wachst s' o. Und wer im Woid oan mehr zählt, als losganga san, der soll ned schaun, wer's is. Übers rinnende Wasser geht koa Percht, de ned g'weiht is, und an a Feuer oder a Kreuz traut sie si ned.“\n\nNachtrag in Kugelschreiber, neu: „Probelauf 9.11. – Xare vermisst. Sein Haken bleibt frei, bis er hoamkimmt.“"
+    },
+    "kapelle_xare": {
+      "name": "Eintrag im Gästebuch",
+      "text": "Xare, mei Bua. Kimm hoam. Mia lassn as Liacht brenna, bis'd wieder do bist. Dei Mama.\n\n(Daneben eine frische Kerze und ein kleines Foto: ein junger Mann mit Locken, die Perchtenlarve unterm Arm, lachend.)"
     }
   },
   "lab": {

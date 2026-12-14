@@ -259,6 +259,15 @@
       "from": "Katrin",
       "subject": "Frohe Weihnachten",
       "body": "Frohe Weihnachten, Christian.\n\nWir sitzen hier, Mama, ich und dein leerer Teller. Mama hat ein Foto von euch daneben gestellt.\n\nIch wollte nur, dass du weißt: Heute Abend denkt hier jemand an dich. Ganz fest.\n\nK."
+    },
+    {
+      "id": "news_perchten",
+      "type": "news",
+      "day": 3,
+      "from": "Waldkurier",
+      "subject": "Finsterauer Rauhpercht'n: Bange Tage nach dem Probelauf",
+      "image": "res://assets/story/vereinsfoto.jpg",
+      "body": "FINSTERAU. Eigentlich sollte es nur ein Probelauf sein. Am Abend des 9. November zogen sechs Mitglieder der Finsterauer Rauhpercht'n mit Larven, Fellen und Schellen vom Vereinsheim in den Wald, um die Strecke für die Rauhnächte abzugehen. Zurück kamen fünf.\n\n„Mir ham an der Kreuzbuche durchzählt, wia immer“, sagt Vorstand Sepp Weinzierl. Was dann geschah, will er nicht erzählen. Die Männer wurden in der Nacht unterkühlt an der Forststraße gefunden, einer hatte seine Larve verloren.\n\nVermisst wird seitdem Xaver „Xare“ Kandlbinder (23), auf dem Vereinsfoto vom Sommer eingekreist. Die Polizei hat die Suche mit Hunden und Hubschrauber ausgeweitet. Die Familie bittet: Wer im Wald eine Percht sieht oder Schellen hört, soll sich melden.\n\nDie Rauhnachtsläufe des Vereins sind bis auf Weiteres abgesagt."
     }
   ]
 }

@@ -106,6 +106,32 @@
     "phase>=5"
    ],
    "text": "Waldfunk Ostbayern, letzte Durchsage: „…die Gemeinden Mauth und Finsterau werden heute Nacht evakuiert. Wer im Reschbachtal ist: Wir können Sie nicht mehr erreichen. Viel Glück.“ Dann spielt der Sender Musik, ohne dass jemand ansagt. Stundenlang."
+  },
+  {
+   "id": "ev_perchten_1",
+   "when": [
+    "day>=2"
+   ],
+   "voice": "radio_perchten_1",
+   "text": "Waldfunk Ostbayern: „Finsterau. Nach einem Probelauf der Finsterauer Rauhpercht'n wird ein Mitglied vermisst. Sechs Männer waren am Abend in den Wald gegangen, fünf kamen in der Nacht zurück – unterkühlt und verwirrt. Gesucht wird Xaver Kandlbinder, dreiundzwanzig Jahre. Er trug zuletzt sein Perchtengewand.“"
+  },
+  {
+   "id": "ev_perchten_2",
+   "when": [
+    "day>=4",
+    "flag:heard_ev_perchten_1"
+   ],
+   "voice": "radio_perchten_2",
+   "text": "Waldfunk Ostbayern: „Die Suche nach dem vermissten Xaver Kandlbinder wurde eingestellt. Ein Jäger aus Mauth gab an, in der Nacht Schellen im Wald gehört zu haben – an einer Stelle, wo kein Mensch war.“"
+  },
+  {
+   "id": "ev_ilse_perchten",
+   "when": [
+    "flag:mast_repaired",
+    "flag:heard_ev_perchten_1"
+   ],
+   "voice": "ilse_perchten",
+   "text": "Ilse über Funk: „Da Xare vo de Rauhpercht'n is ned hoamkemma. Wennst Schellen hearst und koana is do – schau hi. Und schau ja ned weg. Übers Wasser kimmt er ned.“"
   }
  ],
  "later_by_phase": {

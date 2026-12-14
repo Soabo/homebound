@@ -113,6 +113,25 @@
         {"kind": "bad", "text": "Später springen ihre Sporen weit über den Boden.", "when": ["sent:an_spores"]}
       ],
       "photo": "Im Blitz zieht sich die Wucherung zusammen. Das Leuchten flackert danach eine Weile."
+    },
+    {
+      "id": "schellenbalg", "name": "Der Sechste?", "name_when": {"sent:an_perchten_bell": "Der Schellenbalg"}, "image": "schellenbalg",
+      "seen": ["flag:percht_distant"],
+      "stats": {"Größe": "über zwei Meter, mit Hörnern", "Unterwegs": "nur bei Schnee – tags, wenn du weit weg bist, nachts überall", "Tödlich": "ja – der zweite Schlag"},
+      "intro": "Eine Percht mit geschnitzter Larve, Hörnern, zottigem Fell und Schellengürtel. Nachts mit Fackel. Die Finsterauer Rauhpercht'n sind zu sechst losgezogen und waren im Wald auf einmal sieben – Xaver Kandlbinder kam nie zurück.",
+      "facts": [
+        {"kind": "info", "text": "Man hört ihn, bevor man ihn sieht: Schellen und eine tiefe Glocke.", "when": ["flag:percht_distant"]},
+        {"kind": "help", "text": "Solange du ihn ansiehst, rührt er sich nicht. Schaust du weg, kommt er schnell näher.", "when": ["flag:percht_seen"]},
+        {"kind": "bad", "text": "Ansehen zählt nur, wenn man ihn wirklich sieht: bei Tag, im Schein seiner Fackel oder im Licht der Uhr-LED. Im Dunkeln ohne Fackel hört man nur die Schellen.", "when": ["flag:percht_seen"]},
+        {"kind": "bad", "text": "Gehst du auf ihn zu, weicht er rückwärts zurück. Heran kommst du kaum.", "when": ["flag:percht_seen"]},
+        {"kind": "bad", "text": "Ein Schlag mit der Hand unter dem Fell ist fast tödlich. Der zweite tötet.", "when": ["flag:percht_hit"]},
+        {"kind": "help", "text": "Ins Haus und in den Schuppen kommt er nicht, und im Versteck findet er dich nicht. Nach einer Weile geht er.", "when": ["flag:percht_seen"]},
+        {"kind": "help", "text": "Übers fließende Wasser kommt er nicht – bring den Bach zwischen dich und ihn.", "when": ["sent:an_perchten_bell"]},
+        {"kind": "help", "text": "Feuer und geweihte Orte (Kapelle, Feldkreuz, Totenbretter) hält er auf Abstand. Deine eigene Fackel zählt nicht.", "when": ["sent:an_perchten_fur"]},
+        {"kind": "help", "text": "Der Kamerablitz zeigt seine wahre Gestalt – dann ist er für den Rest des Tages weg. Meistens.", "when": ["flag:percht_flashed"]},
+        {"kind": "info", "text": "Es ist ein Wechselbalg. Er hat sich die Percht nicht nur übergezogen – es gefällt ihm darin.", "when": ["sent:an_perchten_bell"]}
+      ],
+      "photo": "Im Blitz sieht man keine Percht. Unter dem Fell: zu viele Arme, ein Grinsen bis zu den Ohren."
     }
   ]
 }

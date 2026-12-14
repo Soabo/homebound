@@ -46,6 +46,16 @@ func note(flag: String) -> void:
 		Tasks.flag(flag)
 
 
+## Name im Steckbrief – name_when {Bedingung: Name} ersetzt ihn, sobald man mehr weiß (Schellenbalg: „Der Sechste?“)
+func display_name(e: Dictionary) -> String:
+	var n := String(e.get("name", ""))
+	var w: Dictionary = e.get("name_when", {})
+	for c: String in w:
+		if Tasks.check(c):
+			n = String(w[c])
+	return n
+
+
 func is_seen(e: Dictionary) -> bool:
 	return Tasks.check_all(e.get("seen", []))
 

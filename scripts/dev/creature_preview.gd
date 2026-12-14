@@ -62,6 +62,41 @@ func _run() -> void:
 		get_viewport().get_texture().get_image().save_png(out)
 		get_tree().quit()
 		return
+	if "--what=schellenbalg" in OS.get_cmdline_user_args():
+		# Schellenbalg: Stand mit Fackel, Rennen, Rückwärts, Schlag (Clip-Mitte)
+		var clips := ["Idle Torch", "Sprint", "Walk Backward", "Overhand Throw"]
+		var sbs: Array = []
+		for i in clips.size():
+			var sb := Schellenbalg.new()
+			sb.torch_on = i == 0 or "--torch=1" in OS.get_cmdline_user_args()
+			sb.mode = "preview"
+			world.add_child(sb)
+			sb.set_process(false)
+			sb.position = Vector3(-3.3 + i * 2.2, 0, 0)
+			sb.rotation_degrees.y = angle
+			sb._play(clips[i], 0.0, 0.0)
+			sbs.append(sb)
+		var cs := Camera3D.new()
+		world.add_child(cs)
+		cs.position = Vector3(0, 1.4, 7.5)
+		cs.look_at(Vector3(0, 1.1, 0))
+		if "--close=1" in OS.get_cmdline_user_args():
+			cs.position = Vector3(-3.3, 1.5, 3.2)
+			cs.look_at(Vector3(-3.3, 1.3, 0))
+		cs.fov = 50
+		await get_tree().process_frame
+		for sb: Schellenbalg in sbs:
+			if sb._anim:
+				sb._anim.seek(sb._anim.current_animation_length * 0.45, true)
+		for i in 6:
+			await get_tree().process_frame
+		for sb: Schellenbalg in sbs:
+			sb._update_torch(0.0)
+		for i in 6:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out)
+		get_tree().quit()
+		return
 	var cl := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--changeling="): cl = a.get_slice("=", 1)

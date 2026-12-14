@@ -69,7 +69,9 @@
     {"id": "wal", "name": "Der Wal", "pos": [690, 770], "ring": "multi", "clear": 48, "flat": 22},
     {"id": "grenze", "name": "Alter Grenzübergang Bučina", "sign": "Grenzübergang", "pos": [250, -1058], "ring": "multi", "clear": 28, "flat": 12},
     {"id": "klause", "name": "Reschbachklause", "sign": "Reschbachklause", "stream_z": -276, "ring": "day", "clear": 16, "flat": 0},
-    {"id": "raststation", "name": "Rasthaus Waldblick", "road_z": 1040, "offset": [26, 0], "ring": "multi", "clear": 62, "flat": 46}
+    {"id": "raststation", "name": "Rasthaus Waldblick", "road_z": 1040, "offset": [26, 0], "ring": "multi", "clear": 62, "flat": 46},
+    {"id": "kreuzbuche", "name": "Kreuzbuche", "pos": [-112, 232], "ring": "near", "clear": 15, "flat": 0},
+    {"id": "vereinsheim", "name": "Vereinsheim der Rauhpercht'n", "sign": "Vereinsheim", "pos": [-360, 470], "ring": "day", "clear": 24, "flat": 12}
   ],
   "w17_sites": ["absturz", "struktur", "hoehle", "brunnen", "messstelle", "aussenstelle", "tunnel", "wal", "gewaechshaus", "windwurf", "moor", "imkerei"],
   "cuts": [
@@ -171,7 +173,7 @@
     {"pos": [58, -455], "to": ["messstelle", "aussenstelle", "hochsitz"]},
     {"pos": [-195, -922], "to": ["aussenstelle", "ilse", "messstelle"]},
     {"pos": [-10, 27], "to": ["imkerei", "ferienlager", "moor"]},
-    {"pos": [-250, 160], "to": ["imkerei", "ferienlager", "kapelle"]},
+    {"pos": [-250, 160], "to": ["imkerei", "ferienlager", "kapelle", "vereinsheim"]},
     {"pos": [-512, 278], "to": ["ferienlager", "moor", "gewaechshaus"]},
     {"pos": [4, 62], "to": ["friedhof", "steinbruch", "schaefer"]},
     {"pos": [548, 232], "to": ["steinbruch", "schaefer", "tunnel", "wal"]},

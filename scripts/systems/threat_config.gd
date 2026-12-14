@@ -294,6 +294,21 @@ extends Resource
 @export var changeling_awake_chance: float = 0.06
 @export var changeling_day_distance: Vector2 = Vector2(45.0, 140.0)
 
+@export_group("Schellenbalg (wann; Verhalten: data/creatures/schellenbalg.tres, Texte: schellenbalg.json)")
+## frühestens ab diesem Tag, nur bei Schnee (WorldState.snow ab percht_snow_min), erst nach so vielen Hinweisen
+@export var percht_from_day: int = 5
+@export var percht_snow_min: float = 0.2
+@export var percht_min_clues: int = 2
+## Chance je Tageshälfte (Tag: nur wenn man weg ist; Nacht: Haus, Zelt oder unterwegs) – Christian: etwa 50 %
+@export var percht_chance: float = 0.5
+## „weg von der Hütte“ (Meter)
+@export var percht_away_distance: float = 150.0
+## nachts an der Hütte: mit dieser Chance trägt er eine Fackel (unterwegs immer in der Dämmerung/Nacht)
+@export var percht_house_torch_chance: float = 0.6
+## so oft (s) wird geprüft, ob er jetzt kommt; Wartezeit nach dem Wurf, bis er wirklich auftaucht (s)
+@export var percht_check_seconds: float = 6.0
+@export var percht_delay_seconds: Vector2 = Vector2(20.0, 160.0)
+
 @export_group("Unberechenbar (Christian 23.11.: Spannungsbogen enorm und unberechenbar)")
 ## Druck 0..1: steigt in jeder ruhigen Nacht um einen Zufallswert, fällt nach einem Auftritt
 @export var menace_rise: Vector2 = Vector2(0.12, 0.3)

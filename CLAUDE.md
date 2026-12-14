@@ -1428,42 +1428,45 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   dock_from, photos, best}; alte Spielstände mit „charge“ werden übernommen. Mignon-Batterien liegen nicht mehr in der Welt (Christian 13.12.: „bleiben weg“; Item bleibt nur für alte Stände).
 - Prüfung `RegressTest._t_camera_1312`.
 
-## GEPLANT: Schellenbalg (Christian 12.12.2026 – noch NICHT bauen, Idee wird später weiter besprochen)
-- Name: **Schellenbalg**. Eine Form des Wechselbalgs, die sich in der Gestalt einer Percht wohlfühlt: hat eine echte Perchtengruppe
-  im Wald überrascht und deren Verkleidung übernommen (Vorgeschichte: Gruppe aus Finsterau, der Sechste kam nie zurück – Vorschlag).
-- Erscheint erstmals und überhaupt nur, wenn draußen Schnee liegt (`WorldState.snow`) – dann zuverlässig.
-- Modell liefert Christian: zwei Arme (Tarnung), Holzmaske mit Hörnern, Fell bis zum Boden, Schellengürtel, geriggt wie der Wechselbalg.
-  Zusatzarme nur als feiner Fehler (Hand schaut kurz aus dem Fell); Entlarvung = wahre Wechselbalg-Gestalt (sechs Arme).
-- Vorschläge (noch nicht entschieden): falsch läutende Schellen, ruft mit Stimmen der Burschen (Bairisch), klopft an die Haustür
-  (Türspion), Gabe auf der Türschwelle, Axt reißt die Maske ab → Fund „Perchtenmaske“, Perchtenhütte als neuer Ort.
-- Festgehalten 13.12. (Christian): Modell mit sechs Armen bleibt. Kommt auch TAGSÜBER, wenn man weg von der Hütte ist.
-  Kündigt sich durch Schellen und Glocken an. Angesehen = steht still; weggesehen = kommt schnell näher. Erwischt er dich: Schlag mit
-  der Alienhand unter dem Fell hervor, fast tödlich bei voller Gesundheit (zweiter Schlag tötet – noch bestätigen). Geht man auf ihn
-  zu, während man ihn ansieht, weicht er rückwärts zurück (schwer zu erreichen/schlagen). Kann nicht ins Haus; ist man drinnen,
-  verschwindet er nach einer Weile.
-- Christian 13.12. weiter: der zweite Schlag tötet. Zelt: umrundet es nur, solange man drinnen ist. Auftrittschance bei Schnee
-  etwa 50 % (öfter, aber nicht immer). Nachts/in der Dämmerung trägt er eine Fackel (von Weitem sichtbar), nachts ums Haus manchmal auch.
-  Vorgeschichte muss VOR dem ersten Auftritt glasklar sein (Perchtengruppe/-verein überfallen, der Sechste fehlt) – Spieler soll wissen,
-  was er sieht. Ideen dazu sind vorgeschlagen, noch nicht entschieden.
-- Draußen loswerden (Christian 13.12.: Vorschläge 1–3): (1) über fließendes Wasser (Bach, Steg/Furt) – er bleibt am Ufer, Schellen
-  verklingen; (2) Feuer und geweihte Orte (Kapelle St. Gunther, Feldkreuze, Totenbretter, Lagerfeuer/Rastplatz-Feuer) – er bleibt am Rand
-  stehen; (3) Kamerablitz – zeigt kurz die wahre Gestalt, Schrei, weg (kostet Batterien). Gabe und Name des Sechsten vorerst nicht.
-- Vorgeschichte (Christian 13.12.: „alle Punkte gut“): (1) Funk Waldfunk Ostbayern: Probelauf der „Finsterauer Rauhpercht'n“, sechs los,
-  fünf zurück, der Sechste vermisst; später Suche eingestellt + Jäger hört Schellen; (2) Tablet Waldkurier mit Vereinsfoto (sechs Perchten,
-  einer eingekreist = genau das Modell); (3) Vermisstenplakat (Rasthaus, Kontrollpunkt, Kapelle; Kerze + Gästebuch-Eintrag der Mutter);
-  (4) Aussage eines Überlebenden („wir waren sechs … waren sieben … zu viele Arme“, Kontrollpunkt Mauth oder Kanzlei-Mail); (5) Überfallstelle
-  im Wald (Kreis im Schnee, Fellfetzen, Schelle, Fackel, fünf Spuren weg, sechste endet, Laufplan mit sechs Namen); (6) Ilse über Funk
-  (Bairisch, nennt die Regel „schau hi, schau ned weg“); (7) erste Sichtung nur von Weitem (Fackel am Hang + Läuten), danach Steckbrief „Der Sechste?“.
-  Erster echter Auftritt erst nach mindestens zwei Hinweisen (Vorschlag, mit angenommen).
-- Christian 13.12. nachmittags (alles entschieden): Der Sechste heißt Xaver „Xare“ Kandlbinder. Vereinsheim der Rauhpercht'n als neuer Ort
-  ja, Maske dort höchstens als Deko/Fund – NICHT anziehbar. Nachts am Haus: geht mit Fackel ums Haus, bleibt am Fenster stehen, klopft
-  manchmal (Türspion zeigt die Maske), kommt nicht hinein, nicht in Belagerungsnächten; wer das Haus verlässt, den jagt er, im Versteck
-  ist man sicher. Ansehen zählt nur, wenn man ihn wirklich sieht (Tag, seine Fackel brennt, Uhr-LED trifft ihn) – ohne Fackel im Dunkeln
-  nur Schellen. „Weg von der Hütte“ = > 150 m. Kamerablitz: Rest des Tages weg, mit 30 % kommt er doch wieder. Forschung: Schelle von der
-  Überfallstelle → Analyse verrät: kommt nicht über fließendes Wasser, und es ist ein Wechselbalg, dem es in der Percht gefällt.
-  Hinweise Tag 2–4, er selbst frühestens ab Tag 5. Weiter NICHT bauen, bis Christian Modell/Bilder/Klänge liefert.
-- 14.12. geliefert: Modell Schellenbalg_rigged.glb, W-17.glb, Bilder (Vereinsfoto, Vermisstenplakat, Steckbrief, Forschungsbild Schelle),
-  Icons (perchten_bell, perchten_fur, torch, bandage, scraps_of_fabric_clean/dirty = cloth/cloth_dirty). Klänge folgen.
-  ElevenLabs-Liste (9 Geräusche + 5 Stimmen, Dateinamen): https://claude.ai/artifact/15GwXFiKCEyLgTVvtutddP
-  Stimmen-Dateien: radio_perchten_1/2, note_perchten_aussage, ilse_perchten, note_kapelle_xare; Geräusche: schellen_gehen (Schleife),
-  schellen_stopp, schellen_ferne, glocke_tief, schritte_schnee (Schleife), hand_fell, schlag, schrei, klopfen_tuer.
+## Schellenbalg (Christian 12.–14.12.2026, gebaut 14.12. nach Lieferung von Modell, Bildern, Klängen)
+- Ein Wechselbalg, der sich in der Gestalt einer Percht wohlfühlt. Hat beim Probelauf der Finsterauer Rauhpercht'n (9. November,
+  sechs los, im Wald sieben) Xaver „Xare“ Kandlbinder geholt. Modell `assets/models/schellenbalg/schellenbalg.glb` (Christian, sechs Arme,
+  31 Clips: Idle, Idle Torch, Sprint, Walk, Walk Backward, Overhand Throw …), Größe SchellenbalgConfig `model_height` 2,15 m.
+- `Schellenbalg` (scripts/creature/schellenbalg.gd, Gruppe „schellenbalg“), Werte `data/creatures/schellenbalg.tres` (`SchellenbalgConfig`),
+  Texte/Hinweisliste `data/creatures/schellenbalg.json`. Modi: distant (erste Sichtung von Weitem, Merker `percht_distant`) | hunt | house | tent.
+  - Ansehen (`is_seen`: nur bei Tag, mit seiner brennenden Fackel oder im Uhr-LED-Kegel, Blickkegel + freie Sicht) = steht still, Clip friert ein.
+    Ungesehen rennt er (`rush_speed` 6,2 > Spieler-Sprint). Geht man auf ihn zu (`keep_distance`, `approach_speed`) = rückwärts weg.
+  - Schlag (Overhand Throw, Hand unter dem Fell): erster `hit_damage` (×1,35 ≈ 89 → fast tödlich), zweiter am selben Tag `kill_damage`
+    (`PerchtDirector.hits_today`), danach weicht er `recoil_distance` zurück. Todesgrund `schellenbalg` (deaths.json).
+  - Kommt nicht in Hütte/Schuppen (geht dann ums Haus, `house_stay_seconds`), findet niemanden im Versteck (`hide_leave_seconds`).
+    Nachts am Haus: Kreis `house_radius`, bleibt an Fenstern stehen, klopft an die Haustür (`knock_chance`, Türspion zeigt ihn – echte Kamera).
+    Wer hinausgeht, den jagt er. Zelt: umrundet es nur (`tent_radius`), nie Schlag; verlässt man es, jagt er.
+  - Loswerden: fließender Bach dazwischen (`Schellenbalg.crosses_stream`, er betritt den Bach nie), Feuer (Gruppe campfire mit burning(),
+    NICHT die eigene Fackel; `fire_radius`), geweihte Orte (Gruppe „holy_place“ + Meta holy_radius: Kapelle 16 m, Totenbretter 9 m).
+    Dort bleibt er am Rand, nach `blocked_leave_seconds` verklingen die Schellen. Kamerablitz (`on_camera_flash`): wahre Gestalt
+    (ChangelingModel.build_true stand), Schrei, weg; Rest des Tages Ruhe, mit `flash_return_chance` 30 % kommt er nach 1,5–4 Std. wieder.
+    Faust/Axt (PlayerHands._melee_hit): Schrei, zurück, Fund `perchten_fur` (1× pro Tag).
+  - Fackel in der LINKEN Hand (Clip „Idle Torch“ hebt sie), Licht ohne Schatten/Volumennebel (Treiber-Abstürze 27.11./10.12.).
+  - Töne (Perchta_sounds, sfx.py MAP `perchta_*`): perchta_bells (Schleife beim Gehen), _bells_stop (bleibt stehen), _bells_far (Ankunft/Abgang),
+    _bell_deep (Ankunft, im Stehen ab und zu), _steps (Schleife, nur bei Schnee), _hand, _hit, _shriek, _knock.
+- Wann: `PerchtDirector` (scripts/systems/percht_director.gd, Kind des ThreatDirectors, Spielstand „percht“), ThreatConfig `percht_*`:
+  ab Tag 5, nur bei Schnee (`percht_snow_min`), erst ab 2 bekannten Hinweisen (schellenbalg.json clues), je Tageshälfte 50 %.
+  Erstes Mal immer „distant“. Tags nur weit weg (> 150 m), nachts Zelt / weit weg / ums Haus (nicht in Belagerungsnächten).
+  Fackel ab `torch_from_hour` 16 bis 8 Uhr, am Haus nur mit `percht_house_torch_chance`. Test-Hilfe `PerchtDirector.spawn_now(mode)`.
+- Vorgeschichte (alle 7 Punkte): Funk `ev_perchten_1` (ab Tag 2), `ev_perchten_2` (ab Tag 4), `ev_ilse_perchten` (nach mast_repaired) –
+  radio.json events mit `voice` (Dateiname radio_perchten_1/2, ilse_perchten); gehörte Events setzen Merker `heard_<id>`.
+  Tablet-News `news_perchten` (Tag 3, Waldkurier) mit Bild `image` (Vereinsfoto, assets/story/vereinsfoto.jpg; TabletMenu zeigt Bilder,
+  gelesen = Merker `read_<id>`). Vermisstenplakat (assets/story/vermisstenplakat.jpg) an Rasthaus, Kontrollpunkt (Anschlagbrett
+  `PerchtPoster`) und Kapelle (Außenwand), Notiz perchten_plakat. Zeugenaussage perchten_aussage im Zelt am Kontrollpunkt. Gästebuch-Eintrag
+  der Mutter kapelle_xare + Kerze am Opferlichtständer. Überfallstelle = neuer Ort „Kreuzbuche“ (-112, 232) mit Kreis im Schnee, fünf
+  Spuren weg, die sechste endet, Fellfetzen, Schelle (`perchten_bell`), Fackel, verlorene Larve, Laufplan (perchten_laufplan).
+  Neuer Ort „Vereinsheim der Rauhpercht'n“ (-360, 470): Larvenwand (fünf Larven, Haken „XARE“ leer – nur Deko, nicht anziehbar),
+  Vereinsfoto, Chronik (vereinsheim_chronik), Fackeln, Lappen. Bau: `PlacesPercht` (places_percht.gd, `extras` für bestehende Orte).
+- Forschung: `an_perchten_bell` (Analysegerät, 4 Std.: Wechselbalg, es gefällt ihm darin, fließendes Wasser), `an_perchten_fur` (Feuer).
+  Forschungsbild assets/research/perchten_bell.jpg. Steckbrief `schellenbalg` („Der Sechste?“, nach der Analyse `name_when` → „Der Schellenbalg“,
+  `Bestiary.display_name`), Bild assets/bestiary/schellenbalg.jpg, Merker percht_seen/hit/flashed/struck/distant. Foto-Subjekt „schellenbalg“.
+- Vorschau: creature_preview `--what=schellenbalg [--close=1]`. Prüfung `RegressTest._t_schellenbalg_1412`.
+- Stimmen fehlen noch (freiwillig, Liste: https://claude.ai/artifact/15GwXFiKCEyLgTVvtutddP): radio_perchten_1/2, note_perchten_aussage,
+  ilse_perchten, note_kapelle_xare.
+- 14.12. außerdem: W-17 = Christians Modell (`assets/models/props/w17.glb`, vehicles.json „w17“ 8,5 cm, `W17Slot.build_part`), Bildchen
+  torch, bandage, cloth, cloth_dirty, perchten_bell, perchten_fur.

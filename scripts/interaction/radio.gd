@@ -254,9 +254,15 @@ func set_on(v: bool, night_event: bool = false) -> void:
 			var msg := message_for_today()
 			if msg != "":
 				var again := "" if was_new else "(Wiederholung) "
-				if _msg_key.begins_with("ev_") and not heard_events.has(_msg_key):
-					heard_events.append(_msg_key)
-				Voice.say("radio_" + _msg_key, "radio")   # vertont, falls Christian eine Aufnahme liefert
+				var voice := "radio_" + _msg_key
+				if _msg_key.begins_with("ev_"):
+					if not heard_events.has(_msg_key):
+						heard_events.append(_msg_key)
+					Tasks.flag("heard_" + _msg_key)   # z. B. Hinweise zum Schellenbalg
+					for e in _data.get("events", []):
+						if String(e.get("id", "")) == _msg_key and e.has("voice"):
+							voice = String(e["voice"])   # eigener Dateiname (radio_perchten_1, ilse_perchten …)
+				Voice.say(voice, "radio")   # vertont, falls Christian eine Aufnahme liefert
 				EventBus.notify("Am Funkgerät: " + again + msg, 8.0)
 				message_until_msec = Time.get_ticks_msec() + int(float(_data.get("play_seconds", 20.0)) * 1000.0)
 				if not _msg_key.begins_with("ev_"):   # nach einer Fortschritts-Meldung bleibt die Tagesnachricht neu

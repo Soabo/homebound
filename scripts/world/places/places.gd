@@ -14,10 +14,11 @@ func _ready() -> void:
 		root.name = id
 		add_child(root)
 		root.global_position = WorldMap.place_point(id)
-		var built := PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root)
+		var built := PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root) or PlacesPercht.build(id, root)
 		if not built:
 			root.queue_free()
 			continue
+		PlacesPercht.extras(id, root)   # Schellenbalg-Hinweise an bestehenden Orten (Plakate, Aussage, Gästebuch)
 		var ring := String(WorldMap.places()[id]["ring"])
 		PlaceKit.limit_visibility(root, 260.0 if ring == "near" else 320.0, 900.0)
 	print("[Places] gebaut in %d ms" % (Time.get_ticks_msec() - t))
