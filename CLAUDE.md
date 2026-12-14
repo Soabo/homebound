@@ -1560,3 +1560,26 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Zweig-Pfeile der Schnitzeljagd in den Wald, Kreidepfeil „→ FÜCHSE“, Fahrräder, Wäscheleine.
 - Vorschau: place_preview `--place=raststation --radius=60` bzw. `--place=ferienlager --radius=95` (Weiher sichtbar).
   Prüfung `RegressTest._t_compounds_1412`.
+
+## Außenstelle Messpunkt 4 und Lusenschutzhaus neu (Christian 14.12. abends: „Nummer 22 und 23“)
+- `AussenstelleMP4` (scripts/world/places/aussenstelle_mp4.gd; `PlacesFar._aussenstelle` ruft nur build). Lokal +z = Süden (Tor).
+  Doppelzaun `FENCE` x -38..38 / z -30..28 mit Stacheldrahtrollen, Warnschildern, Eckkameras; Schiebetor „SlidingGate“ halb offen, Schranke
+  hoch, Firmenschild mit WURZELWERK-Zeichen (`_logo`). Wachhaus „Guard“ (Pforte, Monitore, Besucherbuch, Schlüsselbrett, Drehkreuz; Medkit,
+  stef_polaroid innen an der Scheibe). Hauptgebäude „Main“ (-10 | -8): Flur vorn (`CORR`), Büro West (3 Schreibtische, einer mit Bild,
+  Aktenschränke, Netzplan MP1–MP6 mit roten Fäden, Aktenvernichter; ast_wurzelwerk, Drive, ast_einsatzplan, ast_risiken, Electronics),
+  Labor Mitte (Abzug, Mikroskop, Zentrifuge, Kolben, Probenkühlschrank, Glastank mit Probe + grünem Licht, Whiteboard; ast_schutzstatus,
+  Cells), Schlafraum Ost (Stockbetten, Spinde, Teeküche; Food, Water, Nails), Notlicht rot, Evakuierungsschild, Aktenwagen umgekippt.
+  Glastür = `RasthausWaldblick._glass_door` (jetzt mit `labels`). Hubschrauberlandeplatz „Helipad“ mit Windsack, Fuhrpark (`_van` Van1 mit
+  offener Schiebetür, Van2, Jeep; Fuel), Aggregathaus, Dieseltank, Container, Bohrkernlager „CoreStore“ (ein Kern dunkel geädert),
+  Antennenmast „Mast“, Messfeld MP4-01.. mit Verteiler, orange Schutzrohre, Wetterhütte, Tonne mit verbrannten Akten.
+  Schacht B „ShaftB“ (ShaftLock/ShaftDoor/Winch/ast_abschaltfolge1 wie bisher) jetzt mit Förderturm + Seilscheibe, rotem Notlicht innen,
+  fremde Wurzeln brechen ringsum durch den Kies (`_roots`).
+- `LusenSchutzhaus` (scripts/world/places/lusen_schutzhaus.gd; `PlacesFar._ilse` ruft nur build). map.json ilse clear 28 / flat 16, Ort
+  weiter um 150° gedreht; lokal +z = Front (bergauf zum Gipfel), -z talwärts. Zweistöckig: Erdgeschoss Granit, Obergeschoss Holz mit
+  Balkon (ausgesägte Bretter, Wäsche), grüne Läden mit Herz, Vorhänge warm beleuchtet, durch einen Spalt Ilses Funkgerät „K 7“ (grün),
+  Kerze. Tür bleibt zu („Hut/Door“, Merker ilse_knocked, Zettel), Laterne brennt, Kamin raucht. Terrasse mit Granitbrüstung, Logbuch-Tisch
+  (ilse_logbuch), gestapelte Tische unter Plane, Hausbank mit Bergschuhen, Schild „Bewirtschaftung eingestellt“, Fußspuren zur Holzschuppe.
+  „WoodShed“ (Food/RadioParts/Wood) mit Solarpaneel, Hackstock, Schneeschaufel, Hörnerschlitten. „RadioMast“ mit Yagi und Abspannung
+  (Kabel ins Obergeschoss), Materialseilbahn „Cableway“ (Seile talwärts über eine Stütze), Brunnentrog mit Eiszapfen, Wetterhütte,
+  gelbe Wegweiser, Briefkasten „I. Rankl“, Vogelhäuschen, Windrad, Blockmeer, Gipfelkreuz „SummitCross“ am höchsten Punkt.
+- Vorschau place_preview `--place=aussenstelle --radius=60` bzw. `--place=ilse --radius=40`. Prüfung `RegressTest._t_compounds_1412b`.

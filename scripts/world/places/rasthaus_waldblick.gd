@@ -207,7 +207,7 @@ static func _building(root: Node3D) -> Node3D:
 
 
 ## Glastür in einer Wandöffnung (Wandknoten: x entlang, +z außen); ein Flügel offen.
-static func _glass_door(w: Node3D, at: float, width: float, height: float) -> void:
+static func _glass_door(w: Node3D, at: float, width: float, height: float, labels := ["GEÖFFNET\n6 – 22 Uhr", "DRÜCKEN"]) -> void:
 	var frame := PlaceDetail.col(Color(0.25, 0.26, 0.27), 0.4, 0.6)
 	var gm := BuildKit.glass_mat()
 	BuildKit.box(w, Vector3(width + 0.1, 0.08, T + 0.02), Vector3(at, height + 0.04, 0), frame, false)
@@ -230,7 +230,7 @@ static func _glass_door(w: Node3D, at: float, width: float, height: float) -> vo
 		if k == 0:
 			BuildKit.collider_box(hinge, Vector3(lw, height, 0.06), c + Vector3(0, height * 0.5, 0))
 		# Aufkleber „Geöffnet 6–22 Uhr“ und „DRÜCKEN“
-		var l := PlacesDay.label(hinge, "GEÖFFNET\n6 – 22 Uhr" if k == 0 else "DRÜCKEN", c + Vector3(0, 1.5, 0.012), 22, Color(0.95, 0.95, 0.9))
+		var l := PlacesDay.label(hinge, String(labels[k]), c + Vector3(0, 1.5, 0.012), 22, Color(0.95, 0.95, 0.9))
 		l.pixel_size = 0.0025
 	BuildKit.box(w, Vector3(width + 0.3, 0.02, 0.8), Vector3(at, 0.01, 0.55), PlaceDetail.col(Color(0.12, 0.12, 0.12), 1.0), false)   # Fußmatte
 

@@ -418,6 +418,7 @@ func _t_more() -> void:
 	await _t_fixes_1412()
 	await _t_models_1412()
 	await _t_compounds_1412()
+	await _t_compounds_1412b()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5491,6 +5492,36 @@ func _t_compounds_1412() -> void:
 			ok = ok and fl.has_node("Cabin_%d" % i)
 		ok = ok and fl.get_node("Cabin_2").find_children("*", "ResearchNote", true, false).size() == 1
 	_ok("Ferienlager: Hütten, Funde, Kinderbild, Tor, Steg", ok)
+
+
+## Außenstelle Messpunkt 4 + Lusenschutzhaus neu gebaut (Christian 14.12.): Funde/Notizen/Kartenleser unter den alten Namen.
+func _t_compounds_1412b() -> void:
+	var places := _scene().get_node("Places")
+	var ast := places.get_node_or_null("aussenstelle") as Node3D
+	var ok := ast != null
+	if ast:
+		for n: String in ["Guard/Medkit", "Main/Drive", "Main/Electronics", "Main/Cells", "Main/Food", "Main/Water", "Main/Nails", "Fuel",
+				"ShaftB/ShaftLock", "ShaftB/ShaftDoor", "ShaftB/Winch", "Helipad", "SlidingGate", "CoreStore", "Mast"]:
+			if not ast.has_node(n):
+				ok = false
+				print("  fehlt: aussenstelle/", n)
+		var notes := ast.find_children("*", "ResearchNote", true, false).map(func(x: Node) -> String: return (x as ResearchNote).note_id)
+		for id: String in ["stef_polaroid", "ast_wurzelwerk", "ast_einsatzplan", "ast_risiken", "ast_schutzstatus", "ast_abschaltfolge1"]:
+			if not notes.has(id):
+				ok = false
+				print("  Notiz fehlt: ", id)
+	_ok("Außenstelle: Funde, Notizen, Schacht B, Hof", ok)
+	var il := places.get_node_or_null("ilse") as Node3D
+	ok = il != null
+	if il:
+		for n: String in ["Hut/Door", "WoodShed/Food", "WoodShed/RadioParts", "WoodShed/Wood", "RadioMast", "Cableway", "SummitCross"]:
+			if not il.has_node(n):
+				ok = false
+				print("  fehlt: ilse/", n)
+		var door := il.get_node_or_null("Hut/Door") as PlaceInspect
+		ok = ok and door != null and door.done_flag == "ilse_knocked"
+		ok = ok and il.find_children("*", "ResearchNote", true, false).any(func(x: Node) -> bool: return (x as ResearchNote).note_id == "ilse_logbuch")
+	_ok("Lusenschutzhaus: Tür zu, Logbuch, Holzschuppe, Funkmast", ok)
 
 
 func _t_models_1412() -> void:

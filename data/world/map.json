@@ -61,7 +61,7 @@
     {"id": "windwurf", "name": "Totholzhang", "pos": [262, -282], "ring": "day", "clear": 72, "flat": 8},
     {"id": "spiegel", "name": "Lichtung der Spiegel", "pos": [-330, -565], "ring": "day", "clear": 26, "flat": 6},
     {"id": "aussenstelle", "name": "Außenstelle Messpunkt 4", "sign": "Außenstelle MP 4", "pos": [-180, -930], "ring": "multi", "clear": 62, "flat": 48},
-    {"id": "ilse", "name": "Lusenschutzhaus", "pos": [-930, -830], "ring": "multi", "clear": 22, "flat": 13},
+    {"id": "ilse", "name": "Lusenschutzhaus", "pos": [-930, -830], "ring": "multi", "clear": 28, "flat": 16},
     {"id": "tunnel", "name": "Tunnelportal", "pos": [842, -290], "ring": "multi", "clear": 36, "flat": 28, "drop": 20},
     {"id": "dorf", "name": "Altenreuth (versunkenes Glashüttendorf)", "sign": "Altenreuth", "stream_z": 870, "offset": [24, 0], "ring": "multi", "clear": 140, "flat": 0},
     {"id": "wetterstation", "name": "Wetterstation am Rachel", "sign": "Wetterstation", "pos": [880, -930], "ring": "multi", "clear": 30, "flat": 17},
