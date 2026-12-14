@@ -37,6 +37,68 @@ static func split_rocks(transforms: Array[Transform3D], cols: Array[Color]) -> A
 	return out
 
 
+## Christians Büsche (14.12.): Fuß bei y = 0, Breite wie der alte gebaute Busch (Radius 0,72), Höhe im Verhältnis des Modells.
+## Material = Laub-Shader (Wind, Schnee, Herbstfarben) mit der Textur des Modells, unten dunkler (Eckpunktfarbe).
+## Mit Detailstufen (ImporterMesh.generate_lods), weil im Wald sehr viele davon stehen. null = Modell fehlt.
+const BUSHES := ["bush_1", "bush_2", "bush_3"]
+
+
+static func bush(variant: int) -> Mesh:
+	var key := "bush_%d" % variant
+	if _cache.has(key):
+		return _cache[key]
+	var path := String(VehicleModel.cfg(BUSHES[variant % BUSHES.size()]).get("file", ""))
+	var mesh: Mesh = null
+	if ResourceLoader.exists(path):
+		var scn := (load(path) as PackedScene).instantiate()
+		var mis := scn.find_children("*", "MeshInstance3D", true, false)
+		if not mis.is_empty():
+			mesh = _bush_from(mis[0] as MeshInstance3D)
+		scn.free()
+	_cache[key] = mesh
+	return mesh
+
+
+static func _bush_from(mi: MeshInstance3D) -> Mesh:
+	var src := mi.mesh
+	var arr := src.surface_get_arrays(0)
+	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ab := src.get_aabb()
+	var s := 1.44 / maxf(ab.size.x, ab.size.z)
+	var sy := 1.2 / (ab.size.y * 0.94)   # gleiche Höhe wie der alte Busch (Deckung im Gebüsch rechnet damit)
+	var mid := ab.get_center()
+	var foot := ab.position.y + ab.size.y * 0.06   # unterste Blattreste stecken etwas im Boden
+	var out := PackedVector3Array()
+	var cols := PackedColorArray()
+	out.resize(pts.size())
+	cols.resize(pts.size())
+	var h := 1.2
+	for i in pts.size():
+		var p := Vector3((pts[i].x - mid.x) * s, (pts[i].y - foot) * sy, (pts[i].z - mid.z) * s)
+		out[i] = p
+		cols[i] = Color(1, 1, 1) * lerpf(0.5, 1.05, clampf(p.y / maxf(h, 0.1), 0.0, 1.0))
+	arr[Mesh.ARRAY_VERTEX] = out
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_TANGENT] = null
+	var tex: Texture2D = null
+	var sm := src.surface_get_material(0)
+	if sm == null:
+		sm = mi.get_active_material(0)
+	if sm is StandardMaterial3D:
+		tex = (sm as StandardMaterial3D).albedo_texture
+	var m := BuildKit.foliage_mat("leaves", 0.12, 1.2, 0.0, false, false, 1.0, 0.04).duplicate() as ShaderMaterial
+	if tex:
+		m.set_shader_parameter("albedo_tex", tex)
+	m.set_shader_parameter("tint", Color(1.15, 0.9, 0.62))   # Spätherbst
+	m.set_shader_parameter("snow_hold", 0.7)
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m)
+	im.generate_lods(25.0, 60.0, [])
+	var mesh := im.get_mesh()
+	mesh.surface_set_material(0, m)
+	return mesh
+
+
 ## Felsbrocken (rock_1.glb, verkleinert mit tools/decimate_static.py), auf x/z ±1 und y ±`half_y` gebracht.
 ## Ohne Datei: die alte Kugel.
 static func rock(half_y: float = 0.8, variant: int = 0) -> Mesh:

@@ -74,6 +74,31 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
 		get_tree().quit()
 		return
+	if args.has("bushes"):
+		# Christians Büsche (14.12.) so, wie sie im Wald stehen: drei Formen, Instanzfarben, normaler Busch / Dickicht / Brombeere
+		var cols := [Color(0.48, 0.62, 0.4), Color(0.38, 0.52, 0.32), Color(0.32, 0.4, 0.26)]
+		var scs := [Vector3(1.25, 0.9, 1.2), Vector3(2.1, 1.6, 2.0), Vector3(3.0, 0.7, 2.6)]
+		for v in 3:
+			for k in 3:
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_colors = true
+				mm.mesh = Forest.bush_mesh(300 + v * 7)
+				mm.instance_count = 1
+				mm.set_instance_transform(0, Transform3D(Basis.from_euler(Vector3(0, k * 1.1, 0)).scaled(scs[k]), Vector3(-4.0 + v * 4.0, 0, -k * 3.2)))
+				mm.set_instance_color(0, cols[k])
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				add_child(mmi)
+		var cam4 := Camera3D.new()
+		add_child(cam4)
+		cam4.position = Vector3(0, 3.2, 6.5)
+		cam4.look_at(Vector3(0, 0.5, -3.0))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
 	if args.has("trees"):
 		# Wurzeln lebender Bäume (TreeKit, nah) an einer echten Stelle im Tal
 		var g0 := Terrain.height_at(30.0, -40.0)

@@ -502,6 +502,12 @@ static func _raststation(root: Node3D) -> void:
 	PlaceKit.loot(shop, "CarParts", "car_parts", 2, Vector3(-4.8, 0.06, -3.2), "parts", 1)
 	PlaceKit.loot(shop, "Battery", "battery", 1, Vector3(-4.0, 0.06, -2.2), "case")
 	PlaceKit.loot(shop, "Rags", "cloth_dirty", 4, Vector3(-2.2, 1.62, 1.6), "rags", 2)
+	# Felgen an der Ladenwand (Christian 14.12.)
+	for k in 3:
+		var rim := VehicleModel.build(shop, "rim")
+		rim.name = "Rim%d" % k
+		rim.position = Vector3(-5.2 + k * 0.55, 0.0, 4.25)
+		rim.rotation_degrees = Vector3(-12, 0, 0)
 	# Verlassene Autos auf dem Parkplatz
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 55

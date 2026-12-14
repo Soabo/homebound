@@ -416,6 +416,7 @@ func _t_more() -> void:
 	await _t_schellenbalg_1412()
 	await _t_voices_1412()
 	await _t_fixes_1412()
+	await _t_models_1412()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5275,6 +5276,7 @@ func _t_schellenbalg_1412() -> void:
 	var dmin := dr0
 	for i in 60:
 		var dirv := Vector3(sb.global_position.x - pos.x, 0, sb.global_position.z - pos.z).normalized()
+		p.rotation.y = atan2(-dirv.x, -dirv.z)   # schaut ihn an (sonst rennt er zu Recht auf einen zu)
 		p.velocity = dirv * p.sprint_speed
 		pos += dirv * p.sprint_speed / 60.0
 		p.global_position = pos
@@ -5459,4 +5461,24 @@ func _t_fixes_1412() -> void:
 			if ch is CollisionShape3D and (ch as CollisionShape3D).shape is ConvexPolygonShape3D:
 				convex += 1
 	_ok("Felsen: Hülle in Felsform (%d)" % convex, convex > 20)
+
+
+## Christians Büsche und Autofelge (14.12.)
+func _t_models_1412() -> void:
+	var ok := true
+	for v in 3:
+		var m := Forest.bush_mesh(300 + v * 7)
+		ok = ok and m != null and not (m is ArrayMesh and (m as ArrayMesh).get_surface_count() == 2) and absf(m.get_aabb().size.y - 1.2) < 0.15
+	_ok("Büsche: drei Modelle, 1,2 m hoch", ok)
+	var spot := ScrapSpot.new()
+	spot.kind = "rims"
+	spot.spot_id = 3
+	_scene().add_child(spot)
+	await _frames(1)
+	_ok("Felgen: Fundstelle mit Felgen", spot.find_children("Rim*", "Node3D", false, false).size() >= 2 and Supplies.config.scrap_kinds.has("rims"),
+			str(spot.get_children().map(func(c: Node) -> String: return String(c.name))))
+	spot.queue_free()
+	var wreck := _scene().find_child("CarWreck", true, false)
+	_ok("Felgen: am Autowrack", wreck != null and wreck.has_node("Rim"),
+			str(wreck.get_children().map(func(c: Node) -> String: return String(c.name))) if wreck else "kein Wrack")
 

@@ -40,6 +40,18 @@ func _ready() -> void:
 			PlaceDetail.barrel(self, Vector3.ZERO, "rust", spot_id % 3 != 0, float(spot_id * 53 % 360))
 			BuildKit.box(self, Vector3(0.5, 0.01, 0.4), Vector3(0.1, 0.005, 0.5), BuildKit.color_mat(Color(0.05, 0.05, 0.04), 0.1), false)
 			size = Vector3(1.0, 0.9 if spot_id % 3 == 0 else 0.6, 1.0)
+		"rims":
+			# Christians Autofelge (14.12.): zwei, drei rostige Felgen – eine liegt, eine lehnt, manchmal ein Stapel
+			for k in 2 + spot_id % 2:
+				var rim := VehicleModel.build(self, "rim")
+				rim.name = "Rim%d" % k
+				if k == 1:
+					rim.position = Vector3(0.55, 0.02, 0.15)
+					rim.rotation_degrees = Vector3(-20, float(spot_id * 41 % 360), 0)   # lehnt schräg
+				else:
+					rim.rotation_degrees = Vector3(90, 0, float(spot_id * 29 % 360))   # liegt flach
+					rim.position = Vector3(-0.2 + k * 0.1, 0.11 + (0.21 if k == 2 else 0.0), -0.33)
+			size = Vector3(1.3, 0.5, 1.0)
 		"clothes_bag":
 			_clothes_bag()
 			size = Vector3(1.1, 0.5, 0.9)

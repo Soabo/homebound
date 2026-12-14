@@ -83,6 +83,12 @@ scrap_near_wreck = 0.3
 scrap_near_home = 0.35
 scrap_home_range = Vector2(10, 40)
 scrap_kinds = {
+"rims": {
+"name": "Alte Autofelgen",
+"oil": 0.0,
+"plug": 0.0,
+"scrap": [2, 4]
+},
 "barrel": {
 "name": "Rostiges Ölfass",
 "oil": 0.5,

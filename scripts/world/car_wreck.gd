@@ -20,6 +20,11 @@ func _ready() -> void:
 	model.rotation_degrees.y = 90.0
 	_build_overgrowth()
 	_build_colliders()
+	# abgefallene Felge im Gras (Christians Modell, 14.12.)
+	var rim := VehicleModel.build(self, "rim")
+	rim.name = "Rim"
+	rim.position = Vector3(1.2, 0.12, 1.3)
+	rim.rotation_degrees = Vector3(84, 0, 30)
 
 	_node("Scrap", "scrap", 1, 8, 0, "tin_snips", "Schrott abschneiden", 2.0, "collect_metal", Vector3(-1.4, 0.95, 0), Vector3(1.8, 0.6, 1.6))
 	_node("Battery", "battery", 1, 1, 0, "", "Batterie ausbauen", 2.4, "collect_metal", Vector3(1.65, 1.15, 0), Vector3(1.2, 0.35, 1.5))

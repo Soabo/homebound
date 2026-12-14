@@ -93,6 +93,7 @@ extends Resource
 	"silo": {"name": "Stück eines Metallsilos", "scrap": [4, 6], "plug": 0.0, "oil": 0.0},
 	"tractor": {"name": "Traktorteile", "scrap": [3, 4], "plug": 0.3, "oil": 0.25},
 	"barrel": {"name": "Rostiges Ölfass", "scrap": [2, 3], "plug": 0.0, "oil": 0.5},
+	"rims": {"name": "Alte Autofelgen", "scrap": [2, 4], "plug": 0.0, "oil": 0.0},
 	"clothes_bag": {"name": "Zerrissener Altkleidersack", "item": "cloth_dirty", "scrap": [3, 5], "plug": 0.0, "oil": 0.0},
 	"tarp": {"name": "Zerfetzte Plane", "item": "cloth_dirty", "scrap": [2, 4], "plug": 0.0, "oil": 0.0},
 	"jacket": {"name": "Wanderjacke an einem Ast", "item": "cloth_dirty", "scrap": [2, 3], "plug": 0.0, "oil": 0.0},

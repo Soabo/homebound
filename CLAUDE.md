@@ -1505,3 +1505,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   `back_margin` × der Geschwindigkeit, mit der man auf ihn zugeht (Spieler-Geschwindigkeit, nicht nur der Abstandsänderung –
   sonst bremste er sich selbst aus). Kommt er nicht weiter zurück (Wasser, Hütte) und man ist näher als `cornered_vanish` (4 m):
   Teleporterblitz, weg. Bens Teddy auf dem Bett um 180° gedreht (InsideChanges SPOTS teddy[0] = -90°).
+- Christians Büsche + Autofelge (14.12. abends): `assets/models/plants/bush_1..3.glb` (mit decimate_static auf 1500 Dreiecke),
+  `PropMeshes.bush(v)` → `Forest.bush_mesh` (Tal + großer Wald): Breite wie früher 1,44 m, Höhe 1,2 m (Deckung rechnet damit),
+  Laub-Shader mit der Modelltextur (Wind, Schnee, Herbstton), Detailstufen über `ImporterMesh.generate_lods`. Ohne Datei der gebaute Busch.
+  Großer Wald: Büsche + Zweige/Pilze (`_ground_litter`, eigener Zufall Salz 3) im eigenen Nachlade-Schritt (Stufe 7), sonst Ruckler.
+  Felge `assets/models/props/rim.glb` (vehicles.json `rim`, 0,46 m): Schrott-Art `rims` (SupplyConfig scrap_kinds), am Autowrack („Rim“),
+  drei an der Ladenwand am Rasthaus. Vorschau model_preview `--bushes=1`. Prüfung `RegressTest._t_models_1412`.

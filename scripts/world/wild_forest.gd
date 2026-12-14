@@ -184,6 +184,12 @@ class GroundParts:
 	var fern_cols: Array[Color] = []
 	var bushes: Array[Transform3D] = []
 	var bush_cols: Array[Color] = []
+	var bushes_done := false
+	var litter_done := false
+	var twigs: Array[Transform3D] = []
+	var twig_cols: Array[Color] = []
+	var shrooms: Array[Transform3D] = []
+	var shroom_cols: Array[Color] = []
 	var rocks: Array[Transform3D] = []
 	var rock_cols: Array[Color] = []
 	var cover: Array[Vector4] = []   ## dichte Büsche zum Verstecken (x, z, Radius, Höhe)
@@ -260,6 +266,14 @@ func _work_job(limit: int) -> bool:
 			if not _ground_scatter(j.key, j.ground, limit):
 				return false
 			j.stage = 7
+			return false
+		7:
+			if not Terrain.claim_heavy_step():
+				return false
+			if is_instance_valid(j.root):
+				_ground_bushes(j.root, j.ground)
+				_ground_litter(j.key, j.ground)
+			j.stage = 8
 			return false
 		_:
 			if not Terrain.claim_heavy_step():
@@ -525,6 +539,57 @@ func _granite(gp: GroundParts, rng: RandomNumberGenerator, x: float, z: float, g
 			gp.body.add_child(rb_body)
 
 
+## Dürre Zweige und Pilze verstreuen (viele Gelände-Abfragen – darum eigener Schritt beim Nachladen).
+func _ground_litter(key: Vector2i, gp: GroundParts) -> void:
+	if gp.litter_done:
+		return
+	gp.litter_done = true
+	var rng := _chunk_rng(key, 3)
+	var x0 := key.x * CHUNK
+	var z0 := key.y * CHUNK
+	var twigs := gp.twigs
+	var twig_cols := gp.twig_cols
+	var shrooms := gp.shrooms
+	var shroom_cols := gp.shroom_cols
+	for k in 70:
+		var x := x0 + rng.randf() * CHUNK
+		var z := z0 + rng.randf() * CHUNK
+		var g := Terrain.height_at(x, z)
+		var ok := maxf(absf(x), absf(z)) > INNER and WorldMap.tree_density(x, z, g) > 0.4 and WorldMap.trail_info(x, z).x > 0.5 \
+			and Terrain.water_level_at(x, z) < g - 0.1
+		var roll := rng.randf()
+		var yaw := rng.randf() * TAU
+		var len := rng.randf_range(0.6, 2.2)
+		if not ok:
+			continue
+		if roll < 0.75:
+			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.1, 0.1))
+			twigs.append(Transform3D(b.scaled_local(Vector3(rng.randf_range(0.025, 0.05), len, rng.randf_range(0.025, 0.05))), Vector3(x, g + 0.03, z)))
+			twig_cols.append(Color(0.75, 0.68, 0.6) * rng.randf_range(0.7, 1.0))
+		else:
+			var cap := Color(0.7, 0.35, 0.2) if rng.randf() < 0.4 else Color(0.85, 0.72, 0.5)
+			for m in rng.randi_range(3, 7):
+				var mx := x + rng.randf_range(-0.4, 0.4)
+				var mz := z + rng.randf_range(-0.4, 0.4)
+				var s := rng.randf_range(0.6, 1.3)
+				shrooms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(mx, Terrain.height_at(mx, mz) - 0.01, mz)))
+				shroom_cols.append(cap * rng.randf_range(0.85, 1.1))
+
+
+## Drei Buschformen im Wechsel (Christians Modelle, 14.12.) – eigener Schritt, damit das Fertigstellen nicht ruckelt.
+func _ground_bushes(root: Node3D, gp: GroundParts) -> void:
+	if gp.bushes_done:
+		return
+	gp.bushes_done = true
+	for v in 3:
+		var bv: Array[Transform3D] = []
+		var cv: Array[Color] = []
+		for i in range(v, gp.bushes.size(), 3):
+			bv.append(gp.bushes[i])
+			cv.append(gp.bush_cols[i])
+		_mm(root, "Bushes%d" % v, _meshes["bush%d" % v], bv, cv, null, true)
+
+
 func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	var rng := gp.rng
 	var x0 := key.x * CHUNK
@@ -590,14 +655,7 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	_stone_pile(key, root, rng)
 	_mm(root, "Grass", _meshes["cross"], gp.grass, gp.grass_cols, _mats["grass"], false)
 	_mm(root, "Ferns", _meshes["cross"], gp.ferns, gp.fern_cols, _mats["fern"], false)
-	# Drei Buschformen im Wechsel
-	for v in 3:
-		var bv: Array[Transform3D] = []
-		var cv: Array[Color] = []
-		for i in range(v, gp.bushes.size(), 3):
-			bv.append(gp.bushes[i])
-			cv.append(gp.bush_cols[i])
-		_mm(root, "Bushes%d" % v, _meshes["bush%d" % v], bv, cv, null, true)
+	_ground_bushes(root, gp)
 	Cover.remove_owner(key)
 	for c: Vector4 in gp.cover:
 		Cover.add(key, c.x, c.y, c.z, c.w)
@@ -611,34 +669,12 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	var ms := PropMeshes.split_rocks(gp.moss, mc)
 	for v in ms.size():
 		_mm(root, "RockMoss" + ("" if v == 0 else str(v)), PropMeshes.rock(0.8, v), ms[v][0], ms[v][1], _mats["moss_tri"], false)
-	# Waldboden: dürre Zweige und Pilzgruppen
-	var twigs: Array[Transform3D] = []
-	var twig_cols: Array[Color] = []
-	var shrooms: Array[Transform3D] = []
-	var shroom_cols: Array[Color] = []
-	for k in 70:
-		var x := x0 + rng.randf() * CHUNK
-		var z := z0 + rng.randf() * CHUNK
-		var g := Terrain.height_at(x, z)
-		var ok := maxf(absf(x), absf(z)) > INNER and WorldMap.tree_density(x, z, g) > 0.4 and WorldMap.trail_info(x, z).x > 0.5 \
-			and Terrain.water_level_at(x, z) < g - 0.1
-		var roll := rng.randf()
-		var yaw := rng.randf() * TAU
-		var len := rng.randf_range(0.6, 2.2)
-		if not ok:
-			continue
-		if roll < 0.75:
-			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.1, 0.1))
-			twigs.append(Transform3D(b.scaled_local(Vector3(rng.randf_range(0.025, 0.05), len, rng.randf_range(0.025, 0.05))), Vector3(x, g + 0.03, z)))
-			twig_cols.append(Color(0.75, 0.68, 0.6) * rng.randf_range(0.7, 1.0))
-		else:
-			var cap := Color(0.7, 0.35, 0.2) if rng.randf() < 0.4 else Color(0.85, 0.72, 0.5)
-			for m in rng.randi_range(3, 7):
-				var mx := x + rng.randf_range(-0.4, 0.4)
-				var mz := z + rng.randf_range(-0.4, 0.4)
-				var s := rng.randf_range(0.6, 1.3)
-				shrooms.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(mx, Terrain.height_at(mx, mz) - 0.01, mz)))
-				shroom_cols.append(cap * rng.randf_range(0.85, 1.1))
+	# Waldboden: dürre Zweige und Pilzgruppen (verstreut im eigenen Schritt, _ground_litter)
+	_ground_litter(key, gp)
+	var twigs := gp.twigs
+	var twig_cols := gp.twig_cols
+	var shrooms := gp.shrooms
+	var shroom_cols := gp.shroom_cols
 	_mm(root, "Twigs", _meshes["trunk_lod"], twigs, twig_cols, _mats["bark"], false)
 	_mm(root, "Mushrooms", _meshes["mushroom"], shrooms, shroom_cols, _mats["mushroom"], false)
 	root.add_child(gp.body)

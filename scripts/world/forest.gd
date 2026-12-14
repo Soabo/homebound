@@ -510,7 +510,11 @@ static func _leaf_cluster_mesh() -> ArrayMesh:
 
 ## Detaillierter Busch (ca. 1,2 m hoch, Fuß bei y = 0): dichter dunkler Kern, Zweige
 ## am Boden und viele Blattbüschel, die nach außen zeigen. Oben heller, unten dunkler.
-static func bush_mesh(seed_value: int) -> ArrayMesh:
+static func bush_mesh(seed_value: int) -> Mesh:
+	# Christian 14.12.: seine drei Busch-Modelle (falls vorhanden), sonst der gebaute Busch
+	var model := PropMeshes.bush(int((seed_value - 300) / 7))
+	if model:
+		return model
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
 	var mesh := ArrayMesh.new()
