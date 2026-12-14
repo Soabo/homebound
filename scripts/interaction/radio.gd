@@ -239,6 +239,7 @@ func set_on(v: bool, night_event: bool = false) -> void:
 	_play_id += 1
 	_dial.emission_energy_multiplier = 2.5 if v else 0.0
 	if v:
+		_voice_len = 0.0
 		_player3d.volume_db = -6.0
 		# jedes Mal eine andere Aufnahme (nie zweimal dieselbe hintereinander)
 		_player3d.stream = SoundBank.get_sound("radio")
@@ -248,7 +249,7 @@ func set_on(v: bool, night_event: bool = false) -> void:
 			if not night.is_empty():
 				var n := randi() % night.size()
 				EventBus.notify(String(night[n]), 6.0)
-				Voice.say("radio_night_%d" % n, "radio")
+				_voice_len = Voice.say("radio_night_%d" % n, "radio")
 		else:
 			var was_new := has_new_message()
 			var msg := message_for_today()
@@ -262,7 +263,7 @@ func set_on(v: bool, night_event: bool = false) -> void:
 					for e in _data.get("events", []):
 						if String(e.get("id", "")) == _msg_key and e.has("voice"):
 							voice = String(e["voice"])   # eigener Dateiname (radio_perchten_1, ilse_perchten …)
-				Voice.say(voice, "radio")   # vertont, falls Christian eine Aufnahme liefert
+				_voice_len = Voice.say(voice, "radio")   # vertont, falls Christian eine Aufnahme liefert
 				EventBus.notify("Am Funkgerät: " + again + msg, 8.0)
 				message_until_msec = Time.get_ticks_msec() + int(float(_data.get("play_seconds", 20.0)) * 1000.0)
 				if not _msg_key.begins_with("ev_"):   # nach einer Fortschritts-Meldung bleibt die Tagesnachricht neu
@@ -270,9 +271,13 @@ func set_on(v: bool, night_event: bool = false) -> void:
 					Tasks.flag("radio_day_%d" % TimeManager.day)   # z. B. Bauplan Wasserfilter nach der Wasser-Warnung (Tag 7)
 				if msg == String(_data.get("crash_hint", "")):
 					_hint_given = true
+		# Christian 14.12.: Kommt eine echte Ansage, schweigt das allgemeine Funkrauschen.
+		if _voice_len > 0.0:
+			_player3d.stop()
 		_fade_out_later(_play_id)
 	else:
 		_player3d.stop()
+		Voice.stop()
 	SoundBank.play_at(self, "switch", to_global(anchor), -6.0, 0.7)
 
 
@@ -280,8 +285,12 @@ func set_on(v: bool, night_event: bool = false) -> void:
 static var message_until_msec: int = -1
 
 
+## Länge der gerade gesprochenen Ansage (0 = keine Aufnahme, dann läuft das Funkrauschen).
+var _voice_len: float = 0.0
+
+
 func _fade_out_later(id: int) -> void:
-	await get_tree().create_timer(float(_data.get("play_seconds", 20.0))).timeout
+	await get_tree().create_timer(maxf(float(_data.get("play_seconds", 20.0)), _voice_len + 0.5)).timeout
 	if id != _play_id or not is_on:
 		return
 	var tw := create_tween()

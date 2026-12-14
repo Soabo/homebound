@@ -135,13 +135,8 @@ func _build_rocks() -> void:
 			var rt := rocks[rocks.size() - 1]
 			moss.append(Transform3D(rt.basis.scaled(Vector3(0.93, 0.55, 0.93)), rt.origin + Vector3(0, scale.y * 0.37, -scale.z * 0.12)))
 			moss_cols.append(Color(0.7, 0.85, 0.55) * randf_range(0.8, 1.1))
-		if s > 0.7 and not near_stream and Terrain.stream_distance(x, z) > 4.5:
-			var cs := CollisionShape3D.new()
-			var shape := SphereShape3D.new()
-			shape.radius = maxf(scale.x, scale.z) * 0.75
-			cs.shape = shape
-			cs.position = Vector3(x, g, z)
-			body.add_child(cs)
+		if scale.y > WildForest.ROCK_SOLID_HEIGHT and not near_stream and Terrain.stream_distance(x, z) > 4.5:
+			body.add_child(PropMeshes.rock_collision(rocks[rocks.size() - 1]))   # Christian 14.12.: Felsform statt Kugel
 		placed += 1
 	# je Felsform ein eigenes MultiMesh (Rocks, Rocks1, Rocks2 …)
 	var stone := SnowCover.register(_textured("stone", 1.2))

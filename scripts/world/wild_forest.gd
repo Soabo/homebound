@@ -28,6 +28,7 @@ func _ready() -> void:
 	FallenTree.warm()   # Christians Totholz-Modelle vorab laden (kein Ruckler beim ersten Waldstück)
 	for v in PropMeshes.rock_variants():
 		PropMeshes.rock(0.8, v)
+		PropMeshes.rock_collision(Transform3D(Basis.IDENTITY, Vector3((float(v) + 0.5) / 13.7, 0, 0))).free()   # Hülle vorab berechnen
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.55
 	trunk.bottom_radius = 1.0
@@ -176,6 +177,7 @@ class GroundParts:
 	var rng: RandomNumberGenerator
 	var tries: int = 0
 	var body: StaticBody3D
+	var rock_root: Node3D   ## Felsen bekommen je einen eigenen Körper, gleich beim Verstreuen (verteilt die Rechenzeit)
 	var grass: Array[Transform3D] = []
 	var grass_cols: Array[Color] = []
 	var ferns: Array[Transform3D] = []
@@ -251,6 +253,7 @@ func _work_job(limit: int) -> bool:
 			_chunks[j.key] = {"lod": 2, "node": j.root}
 			j.parts = null
 			j.ground = _ground_start(j.key)
+			j.ground.rock_root = j.root
 			j.stage = 6
 			return false
 		6:
@@ -378,6 +381,7 @@ func _build_chunk(key: Vector2i, lod: int) -> void:
 	_chunks[key] = {"lod": lod, "node": root}
 	if lod == 2:
 		var gp := _ground_start(key)
+		gp.rock_root = root
 		_ground_scatter(key, gp, -1)
 		_ground_finish(key, root, gp)
 
@@ -492,6 +496,10 @@ func _ground_scatter(key: Vector2i, gp: GroundParts, limit: int) -> bool:
 	return true
 
 
+## Ab dieser Brocken-Höhe (Maßstab y) ist ein Felsen fest – darunter steigt man einfach drüber.
+const ROCK_SOLID_HEIGHT := 0.32
+
+
 ## Ein Granitblock: rundlich, hellgrau mit Moos oben und an der Nordseite; ab 0,7 m mit Kollision.
 func _granite(gp: GroundParts, rng: RandomNumberGenerator, x: float, z: float, g: float, yaw: float, rs: float, trail_edge: float) -> void:
 	if trail_edge < rs * 1.7 + 0.3:   # Felsen nicht auf oder direkt am Weg
@@ -502,13 +510,19 @@ func _granite(gp: GroundParts, rng: RandomNumberGenerator, x: float, z: float, g
 	if rng.randf() < 0.65:
 		gp.moss.append(Transform3D(rb.scaled(Vector3(sc.x * 0.93, sc.y * 0.55, sc.z * 0.93)), Vector3(x, g + sc.y * 0.62, z - sc.z * 0.12)))
 	gp.rock_cols.append(Color(0.8, 0.79, 0.76) * rng.randf_range(0.82, 1.08) if rng.randf() < 0.6 else Color(0.45, 0.6, 0.32) * rng.randf_range(0.8, 1.1))
-	if rs > 0.7:
-		var cs := CollisionShape3D.new()
-		var shape := SphereShape3D.new()
-		shape.radius = maxf(sc.x, sc.z) * 0.75
-		cs.shape = shape
-		cs.position = Vector3(x, g, z)
-		gp.body.add_child(cs)
+	if sc.y > ROCK_SOLID_HEIGHT:   # Christian 14.12.: Hülle in Felsform statt Kugel, auch kleinere Brocken fest
+		var rb_body := StaticBody3D.new()
+		rb_body.name = "Rock_%d" % gp.rocks.size()
+		rb_body.add_child(PropMeshes.rock_collision(gp.rocks[gp.rocks.size() - 1]))
+		if gp.rock_root:
+			var holder := gp.rock_root.get_node_or_null("RockBodies")
+			if holder == null:
+				holder = Node3D.new()
+				holder.name = "RockBodies"
+				gp.rock_root.add_child(holder)
+			holder.add_child(rb_body)
+		else:
+			gp.body.add_child(rb_body)
 
 
 func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:

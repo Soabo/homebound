@@ -194,6 +194,7 @@ func _office_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 	station.screen_center = crt["center"]
 	station.screen_size = crt["size"]
 	station.screen_rot_y = 0.0
+	station.screen_tilt = crt["tilt"]
 	station.chair_feet = Vector3(2.6, y, iz0 + 1.0)
 	station.face_dir = Vector3(0, 0, -1)
 	c.add_child(station)

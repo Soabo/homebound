@@ -58,6 +58,11 @@ static func get_default() -> SchellenbalgConfig:
 ## Reichweite, Verzögerung bis zum Treffer (Hand kommt unter dem Fell hervor)
 @export var strike_range: float = 1.7
 @export var strike_delay: float = 0.45
+## Christian 14.12.: Wer nur geht, entkommt ihm nicht (Schlag trifft immer), wer rennt, zu run_hit_chance.
+## Beim Ausholen folgt er mit strike_lunge_speed, der Schlag reicht dann bis strike_range + strike_follow.
+@export var run_hit_chance: float = 0.5
+@export var strike_lunge_speed: float = 5.0
+@export var strike_follow: float = 2.2
 ## erster Schlag (× SurvivalConfig.damage_factor 1,35 = fast tödlich bei voller Gesundheit), zweiter tötet
 @export var hit_damage: float = 66.0
 @export var kill_damage: float = 500.0
@@ -92,6 +97,8 @@ static func get_default() -> SchellenbalgConfig:
 ## ums Zelt: Abstand, Dauer
 @export var tent_radius: float = 4.8
 @export var tent_stay_seconds: float = 120.0
+## Christian 14.12.: Steht er angesehen vor dem Zelt, verschwindet er nach so vielen Sekunden im Blitz (auch beim Abgang).
+@export var tent_seen_vanish: float = 7.0
 ## einen Auftritt beendet er spätestens nach so vielen Sekunden (draußen, Jagd)
 @export var hunt_max_seconds: float = 420.0
 

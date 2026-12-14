@@ -51,6 +51,8 @@ var _blocked_t := 0.0
 var _blocked_kind := ""
 var _stop_point := Vector3.ZERO
 var _hit_done := false
+var _strike_sure := true   ## trifft dieser Schlag (Gehen = immer, Rennen = Zufall)?
+var _tent_seen_t := 0.0
 var _recoil_to := Vector3.ZERO
 var _house_t := 0.0
 var _hide_t := 0.0
@@ -275,7 +277,7 @@ func _player_inside() -> bool:
 
 func _player_tent() -> Node3D:
 	for t in get_tree().get_nodes_in_group("tent_camp"):
-		if t.has_method("occupied") and t.call("occupied") and (t as Node3D).global_position.distance_to(_player.global_position) < 4.0:
+		if t.has_method("occupied") and t.call("occupied") and (t as Node3D).global_position.distance_to(_player.global_position) < 6.0:
 			return t as Node3D
 	return null
 
@@ -391,16 +393,27 @@ func _start_strike() -> void:
 	state = State.STRIKE
 	_state_t = 0.0
 	_hit_done = false
+	_strike_sure = not player_running() or randf() < cfg.run_hit_chance
 	_face(_player.global_position)
 	_play(cfg.clip_strike, 1.6, 0.08)
 	SoundBank.play_rec(get_parent(), "perchta_hand", _center(), 2.0, 30.0)
 
 
-func _do_strike(_delta: float) -> void:
+## Rennt der Spieler gerade (schneller als normales Gehen)?
+func player_running() -> bool:
+	var v: Vector3 = _player.velocity
+	v.y = 0.0
+	return v.length() > _player.walk_speed + 0.5
+
+
+func _do_strike(delta: float) -> void:
 	_face(_player.global_position)
+	if not _hit_done and dist() > cfg.strike_range * 0.7:
+		_moving = true
+		_move_to(_player.global_position, cfg.strike_lunge_speed, delta)   # holt aus und setzt nach
 	if not _hit_done and _state_t >= cfg.strike_delay:
 		_hit_done = true
-		if dist() <= cfg.strike_range + 0.8 and not _player.is_hidden() and not _player_inside():
+		if _strike_sure and dist() <= cfg.strike_range + cfg.strike_follow and not _player.is_hidden() and not _player_inside():
 			_hit_player()
 	if _state_t >= cfg.strike_delay + 0.5:
 		var away := global_position - _player.global_position
@@ -577,6 +590,7 @@ func _start_tent() -> void:
 	mode = "tent"
 	state = State.CIRCLE
 	_house_t = 0.0
+	_tent_seen_t = 0.0
 	var tent := _player_tent()
 	_circle_center = tent.global_position if tent else _player.global_position
 	_circle_r = cfg.tent_radius
@@ -593,11 +607,18 @@ func _do_tent(delta: float) -> void:
 		state = State.RUSH
 		_alive = 0.0
 		return
-	if _house_t > cfg.tent_stay_seconds or not TimeManager.is_night():
+	if not TimeManager.is_night():
+		flash_away()
+		return
+	if _house_t > cfg.tent_stay_seconds:
 		leave()
 		return
 	if _seen:
 		_hold()
+		# Christian 14.12.: steht er angesehen vor dem Zelt, bleibt er nicht bis zum Morgen – Blitz, weg
+		_tent_seen_t += delta
+		if _tent_seen_t > cfg.tent_seen_vanish:
+			flash_away()
 		return
 	var target := _circle_center + Vector3(cos(_angle) * _circle_r, 0, sin(_angle) * _circle_r)
 	if _flat_dist(target) > 2.0:
@@ -638,8 +659,10 @@ func leave() -> void:
 
 func _do_leave(delta: float) -> void:
 	_leave_t += delta
-	if _seen and _leave_t < 20.0:
+	if _seen:
 		_hold()
+		if _leave_t > cfg.tent_seen_vanish:
+			flash_away()   # angesehen geht er nicht – er verschwindet
 		return
 	var away := _flat(global_position - _player.global_position)
 	_move_dir(away.normalized() if away.length() > 0.1 else Vector3.FORWARD, cfg.clip_walk_speed * 1.5, delta, true)
@@ -655,7 +678,16 @@ func _vanish() -> void:
 
 func dawn() -> void:
 	if mode in ["house", "tent"]:
-		leave()
+		flash_away()
+
+
+## Teleporterblitz wie bei den anderen Wesen, Schellen verklingen, weg.
+func flash_away() -> void:
+	if is_queued_for_deletion():
+		return
+	Apparition.flash(get_parent(), global_position + Vector3(0, cfg.model_height * 0.6, 0), false)
+	SoundBank.play_rec(get_parent(), "perchta_bells_far", global_position + Vector3(0, 1.5, 0), cfg.far_bells_db - 6.0, 160.0)
+	queue_free()
 
 
 # --- Treffer und Kamerablitz ---------------------------------------------------------------------

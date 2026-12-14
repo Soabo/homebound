@@ -36,6 +36,11 @@ var moon_clear: float = 1.0
 var moon_visible: float = 0.0
 
 
+## Bodennebel liegt so hoch über den Füßen des Spielers (wandert mit, siehe Nebel in _process)
+const FOG_ABOVE_FEET := 0.3
+var _fog_base := -9999.0
+
+
 func _player_indoors() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	return player != null and (Cabin.is_inside(player.global_position) or Shed.is_inside(player.global_position) \
@@ -280,6 +285,14 @@ func _apply(h: float, delta: float) -> void:
 	var ground_fog := maxf(1.0 - absf(h - 6.5) / 2.2, 0.0) + maxf(1.0 - absf(h - 19.5) / 1.8, 0.0) * 0.7
 	env.fog_density = (lerpf(0.016, 0.004, day) + foggy * 0.05 + rainy * 0.008 + snowy * 0.018) * fog_mult
 	env.fog_height_density = ground_fog * 0.35 + foggy * 0.2
+	# Christian 14.12. („auf einmal schwarz-weiß“): Die Höhe des Bodennebels war fest bei y = 1,5 m. Alles, was tiefer liegt
+	# (große Welt, Senken, Täler), war damit ganz im Nebel – auch die Axt in der Hand. Jetzt liegt er knapp über den Füßen
+	# des Spielers und wandert mit (langsam, damit man Senken unter sich noch im Dunst sieht); nah bleibt alles farbig.
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	if pl:
+		var target_h := pl.global_position.y + FOG_ABOVE_FEET
+		_fog_base = target_h if _fog_base < -9000.0 or absf(_fog_base - target_h) > 40.0 else move_toward(_fog_base, target_h, delta * 2.5)
+		env.fog_height = _fog_base
 	env.volumetric_fog_density = (lerpf(0.035, 0.012, day) + ground_fog * 0.02 + foggy * 0.06 + rainy * 0.01 + snowy * 0.02) * fog_mult
 	env.volumetric_fog_albedo = Color(0.5, 0.55, 0.62).lerp(Color(0.85, 0.87, 0.9), day)
 

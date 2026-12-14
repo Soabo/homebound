@@ -1484,3 +1484,20 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Prüfung `RegressTest._t_voices_1412`. Umwandeln: timeout + loudnorm (silenceremove mit areverse blieb bei radio_night_4 hängen).
 - 14.12. außerdem: W-17 = Christians Modell (`assets/models/props/w17.glb`, vehicles.json „w17“ 8,5 cm, `W17Slot.build_part`), Bildchen
   torch, bandage, cloth, cloth_dirty, perchten_bell, perchten_fur.
+
+## Christians Liste 14.12. nachmittags
+- Funkgerät: Mit echter Ansage (Voice.say liefert Länge > 0) schweigt das allgemeine Funkrauschen (`Radio._voice_len`, `_player3d` aus),
+  auch kein Rauschen mehr unter Voice-Funk. Ausblenden erst nach der Ansage (max(play_seconds, Länge + 0,5)). Ausschalten stoppt die Stimme.
+- Schellenbalg: Schlag trifft beim Gehen immer, beim Rennen zu `run_hit_chance` (0,5) (`_strike_sure`, `player_running()` = schneller als
+  walk_speed + 0,5); beim Ausholen setzt er mit `strike_lunge_speed` nach, Reichweite strike_range + `strike_follow`.
+  Am Zelt: angesehen länger als `tent_seen_vanish` (7 s) → `flash_away()` (Teleporterblitz, Schellen verklingen); auch beim Abgang und
+  im Morgengrauen. Zelt erkannt bis 6 m.
+- Röhrenmonitor: Bildröhre flach gemacht (`tools/flatten_screen.py QUELLE ZIEL HALB_X Y_UNTEN Y_OBEN Z_OBEN NEIGUNG`, Original 0.645 -0.29 0.73
+  0.835 0.07); die Front ist leicht nach hinten geneigt → vehicles.json `screen_tilt` (4°), `MonitorStation.screen_tilt` neigt das Bild mit.
+- Nebel („auf einmal schwarz-weiß“): Bodennebel-Höhe war fest y = 1,5 → alles tiefer (Senken, große Welt) komplett im Nebel, auch die Hand.
+  Jetzt `DayNightEnvironment.FOG_ABOVE_FEET` (0,3 m) über den Füßen, wandert langsam mit (`_fog_base`).
+- Rasthaus: Sattelzug auf dem ebenen Parkplatz (14 | 30), Leitplanken folgen dem Gelände (zu steile Stücke entfallen).
+- Felsen: Kollision in Felsform (`PropMeshes.rock_collision`, Hülle aus wenigen äußersten Punkten), ab Brocken-Höhe
+  `WildForest.ROCK_SOLID_HEIGHT` (0,32). Großer Wald: je Fels ein eigener Körper unter „RockBodies“ (beim Verstreuen gebaut, sonst Ruckler).
+- Bad: Fußleiste der Nordwand endet vor dem Bad (lag genau in der Vertäfelung → Flackern).
+- Prüfung `RegressTest._t_fixes_1412`.

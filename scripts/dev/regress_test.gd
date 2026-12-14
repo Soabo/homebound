@@ -415,6 +415,7 @@ func _t_more() -> void:
 	await _t_camera_1312()
 	await _t_schellenbalg_1412()
 	await _t_voices_1412()
+	await _t_fixes_1412()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5375,4 +5376,71 @@ func _t_voices_1412() -> void:
 		if not ResourceLoader.exists("res://assets/audio/voice/%s.ogg" % id):
 			miss.append(id)
 	_ok("Stimmen: alle %d Aufnahmen da (Polizeifunk radio_crash_hint fehlt noch, freiwillig)" % want.size(), miss.is_empty(), str(miss))
+
+
+## Christians Liste 14.12. nachmittags: Rauschen, Schellenbalg-Schlag/Zelt, Monitor, Nebel, Sattelzug, Felsen, Fußleiste.
+func _t_fixes_1412() -> void:
+	var sc := _scene()
+	var p := _player()
+	# Funkgerät: mit echter Ansage schweigt das allgemeine Rauschen
+	var radio := sc.find_child("Radio", true, false) as Radio
+	if radio:
+		radio.set_on(true)
+		await _frames(2)
+		var p3: AudioStreamPlayer3D = radio._player3d
+		_ok("Funk: bei Ansage kein Rauschen", radio._voice_len <= 0.0 or not p3.playing, "Länge %.1f" % radio._voice_len)
+		radio.set_on(false)
+		Voice.stop()
+	# Schellenbalg: Schlag beim Gehen sicher, beim Rennen Zufall; am Zelt angesehen → Blitz, weg
+	var c := SchellenbalgConfig.get_default()
+	_ok("Schellenbalg: Rennen 50 %%, Nachsetzen", is_equal_approx(c.run_hit_chance, 0.5) and c.strike_follow > 1.0 and c.tent_seen_vanish > 0.0)
+	var at := Vector3(-28.0, 0, 34.0)
+	at.y = Terrain.height_at(at.x, at.z) + 0.1
+	p.input_locked = true
+	p.global_position = at
+	p.velocity = Vector3(0, 0, -p.walk_speed)   # geht weg
+	var sb := Schellenbalg.spawn(sc, at + Vector3(0, 0, 1.6), {"mode": "hunt", "director": ThreatDirector.percht})
+	await _frames(1)
+	sb._start_strike()
+	_ok("Schellenbalg: wer geht, wird sicher getroffen", sb._strike_sure and not sb.player_running())
+	p.velocity = Vector3(0, 0, -p.sprint_speed)
+	var hits := 0
+	for i in 200:
+		sb._start_strike()
+		hits += 1 if sb._strike_sure else 0
+	_ok("Schellenbalg: wer rennt, etwa jedes zweite Mal (%d/200)" % hits, hits > 60 and hits < 140)
+	p.velocity = Vector3.ZERO
+	sb.mode = "tent"
+	sb._tent_seen_t = c.tent_seen_vanish + 1.0
+	sb.flash_away()
+	await _frames(2)
+	_ok("Schellenbalg: verschwindet im Blitz", not is_instance_valid(sb))
+	p.input_locked = false
+	# Monitor: flaches Bild, geneigt wie die Bildröhre
+	var st := sc.find_child("MonitorStation", true, false) as MonitorStation
+	_ok("Monitor: Bild geneigt, Röhre flach", st != null and st.screen_tilt > 1.0 and absf(st._screen.rotation_degrees.x + st.screen_tilt) < 0.01)
+	# Nebel: Bodennebel liegt knapp über den Füßen (nicht fest bei 1,5 m)
+	var env := DayNightEnvironment.current
+	if env:
+		await _frames(3)
+		var e: Environment = env.env
+		_ok("Nebel: folgt dem Spieler", e != null and absf(e.fog_height - (p.global_position.y + DayNightEnvironment.FOG_ABOVE_FEET)) < 3.0,
+				"%.1f / %.1f" % [e.fog_height if e else -1.0, p.global_position.y])
+	# Sattelzug auf ebenem Boden
+	var truck := sc.find_child("SemiTruck", true, false) as Node3D
+	if truck:
+		var t := truck.global_transform
+		var hs: Array[float] = []
+		for dx: float in [-6.0, 0.0, 9.0]:
+			var q := t * Vector3(dx, 0, 0)
+			hs.append(Terrain.height_at(q.x, q.z))
+		_ok("Rasthaus: Sattelzug steht eben", hs.max() - hs.min() < 0.6, str(hs))
+	# Felsen: Kollision in Felsform
+	var rc := sc.find_child("RockColliders", true, false)
+	var convex := 0
+	if rc:
+		for ch in rc.get_children():
+			if ch is CollisionShape3D and (ch as CollisionShape3D).shape is ConvexPolygonShape3D:
+				convex += 1
+	_ok("Felsen: Hülle in Felsform (%d)" % convex, convex > 20)
 

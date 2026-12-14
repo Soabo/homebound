@@ -8,6 +8,8 @@ extends Interactable
 @export var screen_size: Vector2 = Vector2(0.45, 0.3)
 ## Drehung des Bildschirms (Grad um y) und wo man sitzt / wohin man schaut – für einen zweiten Monitor (Büro)
 @export var screen_rot_y: float = -90.0
+## Neigung der Bildfläche nach hinten (Grad), passend zur flachen Bildröhre des Modells
+@export var screen_tilt: float = 0.0
 @export var chair_feet: Vector3 = Vector3(0.92, Cabin.FLOOR_Y, 3.62)
 @export var face_dir: Vector3 = Vector3(1, 0, 0)
 
@@ -35,7 +37,7 @@ func _ready() -> void:
 	q.size = screen_size
 	_screen.mesh = q
 	_screen.position = screen_center
-	_screen.rotation_degrees.y = screen_rot_y
+	_screen.rotation_degrees = Vector3(-screen_tilt, screen_rot_y, 0.0)
 	add_child(_screen)
 	_black = BuildKit.color_mat(Color(0.02, 0.03, 0.03), 0.1)
 	_screen.material_override = _black

@@ -52,19 +52,7 @@ static func say(id: String, kind: String = "radio") -> float:
 	_player.bus = BUS_RADIO if kind == "radio" else (BUS_NOTE if kind == "note" else "Master")
 	_player.volume_db = 2.0 if kind == "radio" else 0.0
 	_player.play()
-	# leises Funkrauschen unter Ilse
-	_noise.stop()
-	if kind == "radio":
-		var st := SoundBank.get_sound("static")
-		if st:
-			_noise.stream = st
-			_noise.volume_db = -24.0
-			_noise.bus = BUS_RADIO
-			_noise.play()
-			var len := stream.get_length() if stream else 3.0
-			tree.create_timer(len + 0.4).timeout.connect(func() -> void:
-				if is_instance_valid(_noise):
-					_noise.stop())
+	_noise.stop()   # Christian 14.12.: kein Rauschen unter echten Ansagen (Funkklang steckt im Bus)
 	return stream.get_length() if stream else 0.0
 
 

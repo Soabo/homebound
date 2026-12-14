@@ -247,7 +247,8 @@ func _build_shell() -> void:
 		BuildKit.box(self, Vector3(0.22, 0.24, HALF_Z * 2.0 - 0.3), Vector3(x, WALL_TOP - 0.12, 0), m_beam, false)
 	# Fußleisten
 	var skirting := BuildKit.tex_mat("planks_h", 1.0, Color(0.5, 0.45, 0.42))
-	BuildKit.box_mm(self, Vector3(-ix, FLOOR_Y, -iz + 0.015), Vector3(ix, FLOOR_Y + 0.1, -iz + 0.04), skirting, false)
+	# Nordwand nur bis zum Bad: dort steht die Vertäfelung genau so weit vor (Christian 14.12.: Flächen flackerten ineinander)
+	BuildKit.box_mm(self, Vector3(-ix, FLOOR_Y, -iz + 0.015), Vector3(2.0 + INT_T * 0.5, FLOOR_Y + 0.1, -iz + 0.04), skirting, false)
 	BuildKit.box_mm(self, Vector3(-ix + 0.015, FLOOR_Y, -iz), Vector3(-ix + 0.04, FLOOR_Y + 0.1, iz), skirting, false)
 
 
@@ -264,9 +265,11 @@ static func crt_monitor(parent: Node3D, n: String, pos: Vector3, yaw: float, dep
 	var s := depth / float(c.get("length", 0.45))   # Datei-Einheiten -> Meter bei dieser Tiefe
 	var sc := VehicleModel.size("crt_monitor").z / 1.988 * s
 	var scr: Array = c.get("screen", [0.0, 1.1, 0.995, 1.3, 1.1])   # x, y über Unterkante, z vor Mitte, Breite, Höhe
-	var local := Vector3(float(scr[0]) * sc, float(scr[1]) * sc, float(scr[2]) * sc + 0.006)
+	var local := Vector3(float(scr[0]) * sc, float(scr[1]) * sc, float(scr[2]) * sc + 0.002)
 	holder.scale = Vector3.ONE * s
-	return {"center": pos + Basis(Vector3.UP, deg_to_rad(yaw)) * local, "size": Vector2(float(scr[3]), float(scr[4])) * sc}
+	# Christian 14.12.: Bildröhre flach gemacht (tools/flatten_screen.py), Front leicht nach hinten geneigt → Bild genauso neigen
+	return {"center": pos + Basis(Vector3.UP, deg_to_rad(yaw)) * local, "size": Vector2(float(scr[3]), float(scr[4])) * sc,
+		"tilt": float(c.get("screen_tilt", 0.0))}
 
 
 ## Radio und Analysegerät: auf einem alten Tisch in der Werkstatt an der Nordwand
@@ -812,6 +815,7 @@ func _build_living_room() -> void:
 	station.name = "MonitorStation"
 	station.screen_center = crt["center"]
 	station.screen_size = crt["size"]
+	station.screen_tilt = crt["tilt"]
 	add_child(station)
 	_build_radio_corner(y)
 	WaldlerHouse.herrgottswinkel(self)

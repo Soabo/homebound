@@ -525,11 +525,16 @@ static func _raststation(root: Node3D) -> void:
 	for k in 16:
 		var x := -60.0 + k * 8.0
 		for side: float in [-1.0, 1.0]:
-			var p := PlaceKit.on_ground(root, x, hz + side * 6.2, 0.55)
-			BuildKit.box(root, Vector3(8.0, 0.3, 0.1), p, PlaceKit.mat("metal"), true)
+			# Christian 14.12.: Leitplanken schwebten am Hang – jetzt folgen sie dem Gelände, zu steile Stücke entfallen
+			var a := PlaceKit.on_ground(root, x - 4.0, hz + side * 6.2, 0.55)
+			var b := PlaceKit.on_ground(root, x + 4.0, hz + side * 6.2, 0.55)
+			if absf(a.y - b.y) > 1.6:
+				continue
+			BuildKit.box(root, Vector3(8.0, 0.3, 0.1), (a + b) * 0.5, PlaceKit.mat("metal"), true, Vector3(0, 0, rad_to_deg(atan2(b.y - a.y, 8.0))))
 	# Abgestellter Sattelzug
 	var truck := Node3D.new()
-	truck.position = PlaceKit.on_ground(root, 30.0, hz - 2.0)
+	# Christian 14.12.: stand am Rand der Fläche halb im Hang – jetzt auf dem ebenen Parkplatz neben dem Laden
+	truck.position = PlaceKit.on_ground(root, 14.0, 30.0)
 	root.add_child(truck)
 	# Christians Modell (09.12.2026): Zugmaschine vorn bei +x, wie bisher
 	truck.name = "SemiTruck"

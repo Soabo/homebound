@@ -63,6 +63,49 @@ static func rock(half_y: float = 0.8, variant: int = 0) -> Mesh:
 	return mesh
 
 
+## Kollision passend zur Felsform (Christian 14.12.: in große Steine konnte man hineinlaufen – vorher eine Kugel).
+## t = derselbe Transform wie im MultiMesh. Liefert eine CollisionShape3D am Ort des Brockens (Hülle aus der Modellform).
+static func rock_collision(t: Transform3D, half_y: float = 0.8) -> CollisionShape3D:
+	var v := rock_variant(t.origin.x)
+	var key := "hull_%.2f_%d" % [half_y, v]
+	if not _cache.has(key):
+		var m := rock(half_y, v)
+		var hull := m.create_convex_shape(true, true) as ConvexPolygonShape3D
+		_cache[key] = _extreme_points(hull.points if hull else PackedVector3Array())
+	var src: PackedVector3Array = _cache[key]
+	var pts := PackedVector3Array()
+	pts.resize(src.size())
+	for i in src.size():
+		pts[i] = t.basis * src[i]
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position = t.origin
+	return cs
+
+
+## Wenige äußerste Punkte der Hülle (je Richtung einer) – reicht für die Form und baut sich schnell
+## (viele Felsen pro Waldstück, Bauzeit pro Bild begrenzt).
+static func _extreme_points(src: PackedVector3Array) -> PackedVector3Array:
+	if src.size() <= 18:
+		return src
+	var out := PackedVector3Array()
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				if dx == 0 and dy == 0 and dz == 0:
+					continue
+				var d := Vector3(dx, dy, dz).normalized()
+				var best := src[0]
+				for q in src:
+					if q.dot(d) > best.dot(d):
+						best = q
+				if not out.has(best):
+					out.append(best)
+	return out
+
+
 static func _normalized(src: Mesh, half_y: float) -> ArrayMesh:
 	var arr := src.surface_get_arrays(0)
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
