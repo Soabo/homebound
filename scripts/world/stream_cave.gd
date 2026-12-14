@@ -32,55 +32,21 @@ func _ready() -> void:
 	var rock_out := BuildKit.tex_mat("rock", 3.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 66
-	# Boden, Wände, Decke des Gangs (unregelmäßig aus mehreren Blöcken)
-	BuildKit.box_mm(self, Vector3(-0.5, -0.3, -WIDTH * 0.5 - 0.4), Vector3(LENGTH + 6.0, 0.02, WIDTH * 0.5 + 0.4), rock, true)
-	var x := 0.0
-	while x < LENGTH:
-		var seg := rng.randf_range(1.2, 2.0)
-		for side: float in [-1.0, 1.0]:
-			var off := rng.randf_range(-0.15, 0.15)
-			BuildKit.box(self, Vector3(seg + 0.2, HEIGHT + 0.4, 0.6), Vector3(x + seg * 0.5, HEIGHT * 0.5, side * (WIDTH * 0.5 + 0.3 + off)), rock, true,
-					Vector3(rng.randf_range(-3, 3), rng.randf_range(-4, 4), side * rng.randf_range(2, 7)))
-		BuildKit.box(self, Vector3(seg + 0.2, 0.6, WIDTH + 1.4), Vector3(x + seg * 0.5, HEIGHT + 0.25 + rng.randf_range(-0.15, 0.1), 0), rock, true,
-				Vector3(rng.randf_range(-4, 4), 0, rng.randf_range(-3, 3)))
-		x += seg
-	# Kammer am Ende (breiter und höher)
-	var cx := LENGTH + 3.0
-	for side: float in [-1.0, 1.0]:
-		BuildKit.box(self, Vector3(6.4, HEIGHT + 1.4, 0.7), Vector3(cx, (HEIGHT + 1.0) * 0.5, side * 3.2), rock, true, Vector3(0, 0, side * 4))
-	BuildKit.box(self, Vector3(0.8, HEIGHT + 1.4, 7.0), Vector3(cx + 3.2, (HEIGHT + 1.0) * 0.5, 0), rock, true)
-	BuildKit.box(self, Vector3(7.0, 0.7, 7.4), Vector3(cx, HEIGHT + 1.2, 0), rock, true, Vector3(0, 0, 3))
-	# Zwischenwände, die den Gang zur Kammer hin abschließen
-	for side: float in [-1.0, 1.0]:
-		BuildKit.box(self, Vector3(0.7, HEIGHT + 1.2, 1.8), Vector3(LENGTH - 0.1, (HEIGHT + 1.0) * 0.5, side * 2.4), rock, true)
-	# Felshügel außen (deckt alles ab)
-	# Brocken nur außen an den Wänden und auf der Decke, nie in den Gang hinein
-	for k in 9:
-		var mx := 0.8 + k * 2.1
-		var chamber := mx > LENGTH - 0.5
-		var half := (3.6 if chamber else WIDTH * 0.5 + 0.7)
-		var roof := (HEIGHT + 1.6 if chamber else HEIGHT + 0.65)
-		var r := rng.randf_range(2.2, 3.0)
-		for side: float in [-1.0, 1.0]:
-			BuildKit.sphere(self, r, Vector3(mx, r * 0.45, side * (half + r * 0.95)), rock_out, Vector3(1.1, 0.9, 1.0), 10)
-		var rt := rng.randf_range(2.6, 3.4)
-		BuildKit.sphere(self, rt, Vector3(mx, roof + rt * 0.5, rng.randf_range(-0.4, 0.4)), rock_out, Vector3(1.0, 0.5, 1.15), 10)
-	# Eingangsfelsen
-	for side: float in [-1.0, 1.0]:
-		BuildKit.sphere(self, 1.2, Vector3(-0.4, 0.8, side * 2.0), rock_out, Vector3(0.8, 1.4, 0.9), 8)
-	BuildKit.box(self, Vector3(1.0, 0.5, 4.2), Vector3(-0.3, HEIGHT + 0.1, 0), rock_out, false, Vector3(0, 0, -8))
+	# Christian 14.12.: „eine echte Höhle“ – Gang und Kammer als ein geschlossener Felsleib (innen + außen + Felsstirn am
+	# Eingang), Kollision exakt aus dem Netz. Kein Spalt mehr, nur der Eingang im Westen ist offen.
+	_build_rock(rock, rock_out, rng)
 	# Fäden der Wucherung an Wänden und Decke, zur Kammer hin dichter
 	var vein := BuildKit.color_mat(Color(0.32, 0.3, 0.33), 0.35, 0.1)
 	var glow := BuildKit.emissive_mat(Color(0.75, 0.55, 1.0), 1.5)
-	for k in 40:
-		var vx := rng.randf_range(4.0, LENGTH + 5.0)
-		var side := -1.0 if k % 2 == 0 else 1.0
-		var half := (WIDTH * 0.5 + 0.02) if vx < LENGTH else 2.85
-		var vy := rng.randf_range(0.1, HEIGHT)
-		BuildKit.box(self, Vector3(rng.randf_range(0.6, 1.6), 0.03, 0.03), Vector3(vx, vy, side * half), vein, false,
-				Vector3(0, 0, rng.randf_range(-50, 50)))
-		if k % 4 == 0:
-			BuildKit.sphere(self, 0.05, Vector3(vx, vy, side * (half - 0.03)), glow, Vector3.ONE, 6)
+	for k in 48:
+		var vx := pow(rng.randf(), 0.6) * (CHAMBER_END - 4.5) + 4.0
+		var th := rng.randf_range(0.2, PI - 0.2)
+		var p0 := inner_point(vx, th) * Vector3(1.0, 0.985, 0.985)
+		var p1 := inner_point(vx + rng.randf_range(-0.6, 0.6), th + rng.randf_range(-0.35, 0.35)) * Vector3(1.0, 0.985, 0.985)
+		HandKit.tube(self, PackedVector3Array([p0, (p0 + p1) * 0.5 * Vector3(1.0, 0.99, 0.99), p1]), 0.02, vein, 4)
+		if k % 3 == 0:
+			BuildKit.sphere(self, 0.05, p0, glow, Vector3.ONE, 6)
+	var cx := LENGTH + 3.0
 	# der Knoten
 	var node := OrganismNode.new()
 	node.name = "OrganismSource"
@@ -97,17 +63,18 @@ func _ready() -> void:
 	add_child(note)
 	# Wendts Funkgerät der Firma (Kanal 4) – führt zur Messstelle Nord
 	var radio_mat := BuildKit.color_mat(Color(0.12, 0.12, 0.13), 0.6)
-	BuildKit.box(self, Vector3(0.07, 0.2, 0.04), Vector3(cx - 2.25, 0.1, 2.45), radio_mat, false, Vector3(0, 30, 70))
-	BuildKit.box(self, Vector3(0.012, 0.012, 0.12), Vector3(cx - 2.3, 0.1, 2.55), radio_mat, false, Vector3(0, 30, 0))
-	BuildKit.box(self, Vector3(0.04, 0.02, 0.005), Vector3(cx - 2.25, 0.14, 2.47), BuildKit.color_mat(Color(0.9, 0.5, 0.1)), false, Vector3(0, 30, 70))
+	BuildKit.box(self, Vector3(0.07, 0.2, 0.04), Vector3(cx - 2.25, 0.04, 1.95), radio_mat, false, Vector3(0, 30, 70))
+	BuildKit.box(self, Vector3(0.012, 0.012, 0.12), Vector3(cx - 2.3, 0.04, 2.05), radio_mat, false, Vector3(0, 30, 0))
+	BuildKit.box(self, Vector3(0.04, 0.02, 0.005), Vector3(cx - 2.25, 0.08, 1.97), BuildKit.color_mat(Color(0.9, 0.5, 0.1)), false, Vector3(0, 30, 70))
 	var radio := ResearchNote.new()
 	radio.name = "RangerRadio"
 	radio.note_id = "hoehle_funkgeraet"
-	radio.anchor = Vector3(cx - 2.25, 0.0, 2.45)
+	radio.anchor = Vector3(cx - 2.25, 0.0, 1.95)
 	radio.hide_paper = true
 	add_child(radio)
 	_details(cx, rng)
-	_seal(cx)
+	# Boden darunter (falls das Gelände tiefer liegt)
+	BuildKit.collider_box(self, Vector3(CHAMBER_END + 3.0, 2.7, 9.6), Vector3(CHAMBER_END * 0.5, -1.65, 0))
 
 
 ## Geländehöhe (lokal), um Dinge vor dem Eingang auf den Boden zu stellen
@@ -115,29 +82,183 @@ func _ground(x: float, z: float) -> float:
 	return Terrain.height_at(SITE.x + x, SITE.z + z) - floor_height()
 
 
-## Christian 10.12.: Hinter dem Knoten konnte man unten durchkriechen und war wieder im Wald.
-## Unsichtbare, dicke Hülle um Gang und Kammer: nur der Eingang im Westen bleibt offen.
-func _seal(cx: float) -> void:
-	var top := HEIGHT + 3.0
-	var deep := -3.0
-	var h := top - deep
-	var mid_y := (top + deep) * 0.5
-	var x_end := cx + 4.6
-	# Boden darunter (falls das Gelände tiefer liegt)
-	BuildKit.collider_box(self, Vector3(x_end + 1.0, 2.7, 9.6), Vector3(x_end * 0.5, -1.65, 0))
-	# Gang: Seiten
+# --- Felsleib --------------------------------------------------------------------------------------
+
+const X0 := -0.6               ## Eingang
+const CHAMBER_START := 13.4
+const CHAMBER_END := 18.6      ## hinterstes Ende der Kammer (Kuppel)
+const RIM := 1.7               ## Felsdicke seitlich
+
+
+## Halbe Breite und Höhe des Hohlraums bei x (ohne Unebenheit).
+static func profile(x: float) -> Vector2:
+	var t := smoothstep(10.0, CHAMBER_START, x)
+	var w := lerpf(WIDTH * 0.52, 3.1, t)
+	var h := lerpf(HEIGHT, 3.6, t)
+	if x < 0.9:
+		var e := 1.0 - smoothstep(X0, 0.9, x)
+		w *= 1.0 + 0.22 * e
+		h *= 1.0 + 0.12 * e
+	if x > 17.2:
+		var f := sqrt(maxf(0.0, 1.0 - pow((x - 17.2) / (CHAMBER_END - 17.2), 2.0)))
+		w *= f
+		h *= f
+	return Vector2(w, h)
+
+
+static func _bump(x: float, th: float) -> float:
+	return 0.08 * sin(x * 1.9 + th * 3.3) + 0.05 * sin(x * 4.7 - th * 6.1) + 0.03 * sin(x * 9.3 + th * 11.0)
+
+
+## Punkt auf der Innenwand: th 0 = Boden rechts (+z), PI/2 = Decke, PI = Boden links.
+static func inner_point(x: float, th: float) -> Vector3:
+	var p := profile(x)
+	var n := 1.0 + _bump(x, th)
+	var s := sin(th)
+	return Vector3(x, p.y * pow(maxf(s, 0.0), 0.8) * n, p.x * cos(th) * n)
+
+
+## Punkt auf der Außenhaut (geht unten unter das Gelände).
+static func outer_point(x: float, th: float) -> Vector3:
+	var xi := minf(x, 17.2)
+	var p := profile(xi)
+	var w := p.x + RIM + 0.5 * sin(x * 0.7 + th * 2.0)
+	var h := p.y + 1.5 + 0.4 * sin(x * 0.9 + 1.0)
+	if x > 17.2:
+		var f := sqrt(maxf(0.0, 1.0 - pow((x - 17.2) / (CHAMBER_END + RIM - 17.2), 2.0)))
+		w *= f
+		h *= f
+	var n := 1.0 + 0.6 * _bump(x * 0.6, th)
+	return Vector3(x, h * sin(th) * n - 0.2, w * cos(th) * n)
+
+
+## Fügt ein Viereck so hinzu, dass die Vorderseite in Richtung „toward“ zeigt.
+static func _quad(st: SurfaceTool, faces: PackedVector3Array, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> void:
+	# In Godot zeigt (v1 - v0) × (v2 - v0) bei Vorderseiten vom Betrachter weg
+	var tri := [a, b, c, b, d, c]
+	if (b - a).cross(c - a).dot(toward) > 0.0:
+		tri = [a, c, b, b, c, d]
+	for v: Vector3 in tri:
+		st.add_vertex(v)
+		faces.append(v)
+
+
+func _build_rock(rock: Material, rock_out: Material, rng: RandomNumberGenerator) -> void:
+	var nth := 22
+	var xs: Array[float] = []
+	var x := X0
+	while x < CHAMBER_END:
+		xs.append(x)
+		x += 0.45 if x < 17.0 else 0.2
+	xs.append(CHAMBER_END)
+	var faces := PackedVector3Array()
+	# innen (Wände + Decke) und Boden
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in xs.size() - 1:
+		var xa: float = xs[i]
+		var xb: float = xs[i + 1]
+		for j in nth:
+			var ta := PI * j / nth
+			var tb := PI * (j + 1) / nth
+			var pa := inner_point(xa, ta)
+			var pb := inner_point(xb, ta)
+			var pc := inner_point(xa, tb)
+			var pd := inner_point(xb, tb)
+			var mid := (pa + pd) * 0.5
+			_quad(st, faces, pa, pb, pc, pd, Vector3(0, 0.6, 0) - Vector3(0, mid.y, mid.z))
+		# Boden: zwischen den beiden Fußpunkten, leicht uneben
+		var fa0 := inner_point(xa, PI)
+		var fa1 := inner_point(xa, 0.0)
+		var fb0 := inner_point(xb, PI)
+		var fb1 := inner_point(xb, 0.0)
+		var steps := 6
+		for k in steps:
+			var u0 := float(k) / steps
+			var u1 := float(k + 1) / steps
+			var a := fa0.lerp(fa1, u0) + Vector3(0, _floor_bump(xa, u0), 0)
+			var b := fb0.lerp(fb1, u0) + Vector3(0, _floor_bump(xb, u0), 0)
+			var c := fa0.lerp(fa1, u1) + Vector3(0, _floor_bump(xa, u1), 0)
+			var d := fb0.lerp(fb1, u1) + Vector3(0, _floor_bump(xb, u1), 0)
+			_quad(st, faces, a, b, c, d, Vector3.UP)
+	st.generate_normals()
+	var inner := MeshInstance3D.new()
+	inner.name = "CaveInner"
+	inner.mesh = st.commit()
+	inner.material_override = rock
+	add_child(inner)
+	# außen: Felsleib, vorn die Felsstirn um den Eingang
+	var so := SurfaceTool.new()
+	so.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var xo: Array[float] = []
+	x = X0
+	while x < CHAMBER_END + RIM:
+		xo.append(x)
+		x += 0.6 if x < 17.0 else 0.25
+	xo.append(CHAMBER_END + RIM)
+	var lo := -0.45
+	var hi := PI + 0.45
+	for i in xo.size() - 1:
+		for j in nth:
+			var ta := lerpf(lo, hi, float(j) / nth)
+			var tb := lerpf(lo, hi, float(j + 1) / nth)
+			var pa := outer_point(xo[i], ta)
+			var pb := outer_point(xo[i + 1], ta)
+			var pc := outer_point(xo[i], tb)
+			var pd := outer_point(xo[i + 1], tb)
+			var mid := (pa + pd) * 0.5
+			_quad(so, faces, pa, pb, pc, pd, Vector3(0, mid.y, mid.z) - Vector3(0, -1.0, 0))
+	for j in nth:
+		var a := inner_point(X0, PI * j / nth)
+		var b := outer_point(X0, lerpf(lo, hi, float(j) / nth))
+		var c := inner_point(X0, PI * (j + 1) / nth)
+		var d := outer_point(X0, lerpf(lo, hi, float(j + 1) / nth))
+		_quad(so, faces, a, b, c, d, Vector3(-1, 0, 0))
+	so.generate_normals()
+	var outer := MeshInstance3D.new()
+	outer.name = "CaveOuter"
+	outer.mesh = so.commit()
+	outer.material_override = rock_out
+	add_child(outer)
+	# Kollision genau aus beiden Netzen (beidseitig)
+	var body := StaticBody3D.new()
+	body.name = "CaveBody"
+	var cs := CollisionShape3D.new()
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(faces)
+	cs.shape = sh
+	body.add_child(cs)
+	add_child(body)
+	# Felsbrocken obenauf (nur außen, sitzen auf der Haut)
+	for k in 14:
+		var bx := rng.randf_range(0.5, CHAMBER_END)
+		var th := rng.randf_range(0.25, PI - 0.25)
+		var q := outer_point(bx, th)
+		var nrm := Vector3(0, q.y + 0.2, q.z).normalized()
+		var r := rng.randf_range(0.6, 1.4)
+		BuildKit.sphere(self, r, q + nrm * r * 0.15, rock_out, Vector3(1.2, 0.7, 1.0), 9)
+	# Felsen neben dem Eingang
 	for side: float in [-1.0, 1.0]:
-		BuildKit.collider_box(self, Vector3(LENGTH + 0.5, h, 1.0), Vector3(LENGTH * 0.5 + 0.25, mid_y, side * (WIDTH * 0.5 + 1.1)))
-	# Kammer: Seiten und Rückwand
-	for side: float in [-1.0, 1.0]:
-		BuildKit.collider_box(self, Vector3(7.6, h, 1.0), Vector3(cx + 0.6, mid_y, side * 4.2))
-	BuildKit.collider_box(self, Vector3(1.0, h, 9.6), Vector3(cx + 4.1, mid_y, 0))
-	# Ecken, wo der Gang in die Kammer übergeht
-	for side: float in [-1.0, 1.0]:
-		BuildKit.collider_box(self, Vector3(1.6, h, 2.5), Vector3(LENGTH - 0.25, mid_y, side * 3.35))
-	# Decken
-	BuildKit.collider_box(self, Vector3(LENGTH + 0.5, 1.0, WIDTH + 2.4), Vector3(LENGTH * 0.5 + 0.25, HEIGHT + 1.1, 0))
-	BuildKit.collider_box(self, Vector3(7.6, 1.0, 9.4), Vector3(cx + 0.6, HEIGHT + 2.3, 0))
+		BuildKit.sphere(self, 1.0, Vector3(X0 - 0.4, 0.5, side * 2.6), rock_out, Vector3(0.9, 1.3, 0.9), 8)
+
+
+static func _floor_bump(x: float, u: float) -> float:
+	return 0.035 * sin(x * 2.3 + u * 5.0) + 0.02 * sin(x * 5.1 - u * 9.0)
+
+
+## Wand bei x in Höhe y (z, auf der Seite side), für Dinge an der Wand.
+static func wall_point(x: float, y: float, side: float) -> Vector3:
+	var best := inner_point(x, 0.0 if side > 0.0 else PI)
+	var best_d := INF
+	for k in 41:
+		var th := PI * 0.5 * k / 40.0
+		th = th if side > 0.0 else PI - th
+		var p := inner_point(x, th)
+		if absf(p.y - y) < best_d:
+			best_d = absf(p.y - y)
+			best = p
+	return best
 
 
 ## Lebendige Orte: Tropfsteinzapfen, Pfützen, Wendts Lager im Gang (Isomatte, Kocher, Dosen, Kerzenstummel),
@@ -145,17 +266,16 @@ func _seal(cx: float) -> void:
 func _details(cx: float, rng: RandomNumberGenerator) -> void:
 	var drip := BuildKit.tex_mat("rock", 1.0, Color(0.55, 0.53, 0.5))
 	var wet := PlaceDetail.col(Color(0.3, 0.3, 0.3), 0.15, 0.0)
-	for k in 26:
-		var dx := rng.randf_range(1.0, LENGTH + 5.0)
-		var half := (WIDTH * 0.5 - 0.3) if dx < LENGTH else 2.6
-		var top := HEIGHT - 0.05 if dx < LENGTH else HEIGHT + 0.85
+	for k in 30:
+		var dx := rng.randf_range(1.0, CHAMBER_END - 1.2)
+		var top := inner_point(dx, PI * 0.5 + rng.randf_range(-0.6, 0.6))
 		var ln := rng.randf_range(0.08, 0.35)
-		BuildKit.cylinder(self, 0.035, ln, Vector3(dx, top - ln * 0.5, rng.randf_range(-half, half)), drip, false, Vector3(180, 0, 0), 0.004, 6)
+		BuildKit.cylinder(self, 0.035, ln, top + Vector3(0, -ln * 0.5 + 0.03, 0), drip, false, Vector3(180, 0, 0), 0.004, 6)
 	for k in 5:
 		var px := rng.randf_range(2.0, LENGTH + 4.0)
-		BuildKit.cylinder(self, rng.randf_range(0.2, 0.45), 0.004, Vector3(px, 0.025, rng.randf_range(-0.8, 0.8)), wet, false, Vector3.ZERO, -1.0, 14)
+		BuildKit.cylinder(self, rng.randf_range(0.2, 0.45), 0.004, Vector3(px, 0.07, rng.randf_range(-0.8, 0.8)), wet, false, Vector3.ZERO, -1.0, 14)
 	# Wendts Lager auf halbem Weg (gegen die Südwand)
-	var camp := Vector3(5.5, 0.02, 1.0)
+	var camp := Vector3(5.5, 0.04, 0.75)
 	BuildKit.box(self, Vector3(1.8, 0.02, 0.55), camp + Vector3(0, 0.01, 0), PlaceDetail.col(Color(0.18, 0.32, 0.22), 0.9), false, Vector3(0, 4, 0))
 	BuildKit.cylinder(self, 0.08, 0.1, camp + Vector3(1.2, 0.05, -0.4), PlaceDetail.col(Color(0.5, 0.5, 0.52), 0.4, 0.7), false, Vector3.ZERO, -1.0, 10)
 	BuildKit.cylinder(self, 0.06, 0.06, camp + Vector3(1.2, 0.13, -0.4), PlaceDetail.col(Color(0.25, 0.25, 0.27), 0.5, 0.6), false, Vector3.ZERO, -1.0, 10)
@@ -167,13 +287,15 @@ func _details(cx: float, rng: RandomNumberGenerator) -> void:
 	# Kreidemarken: Pfeile und Striche zum Zählen der Nächte
 	var chalk := PlaceDetail.col(Color(0.88, 0.88, 0.84), 1.0)
 	for k in 9:
-		BuildKit.box(self, Vector3(0.012, 0.16, 0.004), Vector3(4.4 + k * 0.06, 1.35, WIDTH * 0.5 - 0.02), chalk, false, Vector3(0, 0, -10 if k == 4 else 0))
-	BuildKit.box(self, Vector3(0.5, 0.012, 0.004), Vector3(4.6, 1.43, WIDTH * 0.5 - 0.02), chalk, false, Vector3(0, 0, 18))
+		var wp := wall_point(4.4 + k * 0.06, 1.35, 1.0)
+		BuildKit.box(self, Vector3(0.012, 0.16, 0.004), wp - Vector3(0, 0, 0.03), chalk, false, Vector3(0, 0, -10 if k == 4 else 0))
+	BuildKit.box(self, Vector3(0.5, 0.012, 0.004), wall_point(4.6, 1.43, 1.0) - Vector3(0, 0, 0.03), chalk, false, Vector3(0, 0, 18))
 	for k in 3:
 		var ax := 2.0 + k * 3.5
-		BuildKit.box(self, Vector3(0.45, 0.025, 0.004), Vector3(ax, 1.6, -WIDTH * 0.5 + 0.02), chalk, false)
+		var wp := wall_point(ax, 1.6, -1.0) + Vector3(0, 0, 0.03)
+		BuildKit.box(self, Vector3(0.45, 0.025, 0.004), wp, chalk, false)
 		for sgn: float in [-1.0, 1.0]:
-			BuildKit.box(self, Vector3(0.16, 0.025, 0.004), Vector3(ax + 0.17, 1.6 + sgn * 0.05, -WIDTH * 0.5 + 0.02), chalk, false, Vector3(0, 0, -sgn * 35))
+			BuildKit.box(self, Vector3(0.16, 0.025, 0.004), wp + Vector3(0.17, sgn * 0.05, 0), chalk, false, Vector3(0, 0, -sgn * 35))
 	# Knochen vor der Kammer
 	var bone := PlaceDetail.col(Color(0.8, 0.77, 0.68), 0.7)
 	for k in 9:

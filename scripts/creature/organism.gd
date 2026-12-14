@@ -213,24 +213,31 @@ class Patch extends Interactable:
 
 	func axe_hit(_p: Node) -> void:
 		hp -= 1
-		SoundBank.play_at(get_parent(), "chop", global_position + Vector3(0, 0.3, 0), -4.0)
+		SoundBank.play_at(_fx_parent(), "chop", global_position + Vector3(0, 0.3, 0), -4.0)
 		# Partikel bei jedem Schlag, Modell zuckt und schrumpft ein Stück (Christian 12.12.)
 		var at := OrganismNode.hit_point(self, _p, 0.25)
-		Fx.burst(get_parent(), at, "growth", at - global_position + Vector3(0, 0.5, 0))
-		Fx.burst(get_parent(), at, "growth_glow", Vector3.UP)
-		Fx.burst(get_parent(), at, "spores", Vector3.UP, 0.6)
+		Fx.burst(_fx_parent(), at, "growth", at - global_position + Vector3(0, 0.5, 0))
+		Fx.burst(_fx_parent(), at, "growth_glow", Vector3.UP)
+		Fx.burst(_fx_parent(), at, "spores", Vector3.UP, 0.6)
 		_flinch()
 		if hp <= 0:
 			# zerfällt in Klumpen, die liegen bleiben, einschrumpfen und verschwinden
-			Fx.lumps(get_parent(), _ground_point() + Vector3(0, 0.25, 0), _lump_material(), randi_range(5, 7), 0.2, 2.6)
-			Fx.burst(get_parent(), _ground_point() + Vector3(0, 0.3, 0), "growth", Vector3.UP, 2.0)
-			Fx.burst(get_parent(), _ground_point() + Vector3(0, 0.4, 0), "spores", Vector3.UP, 2.0)
+			Fx.lumps(_fx_parent(), _ground_point() + Vector3(0, 0.25, 0), _lump_material(), randi_range(5, 7), 0.2, 2.6)
+			Fx.burst(_fx_parent(), _ground_point() + Vector3(0, 0.3, 0), "growth", Vector3.UP, 2.0)
+			Fx.burst(_fx_parent(), _ground_point() + Vector3(0, 0.4, 0), "spores", Vector3.UP, 2.0)
 			if Research.seen.find("organism_sample") < 0 or randf() < 0.3:
 				Inventory.add("organism_sample", 1)
 			elif randf() < 0.25:
 				Inventory.add("organism_node", 1)  # Knotenherz (Forschung 2.0)
 			WorldState.remove_patch(patch_id)
 			queue_free()
+
+	## Effekte nicht in die Wucherungs-Ebene hängen (die wird beim Entfernen aufgeräumt), sondern eine Ebene höher.
+	func _fx_parent() -> Node:
+		var p := get_parent()
+		if p and p.get_parent() and p.name == "Patches":
+			return p.get_parent()
+		return p
 
 	func _ground_point() -> Vector3:
 		return Vector3(global_position.x, Terrain.height_at(global_position.x, global_position.z), global_position.z)

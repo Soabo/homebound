@@ -159,6 +159,7 @@ func _ready() -> void:
 	_build_workshop()
 	CabinRooms.build(self)   # Büro, Kinderzimmer, Dachboden, Keller
 	_build_reflection_probe()
+	add_child(HomeIntrusion.new())   # Haustür offen gelassen → Überraschung bei der Rückkehr (Christian 14.12.)
 	_build_wear()
 	# Staub in der Luft (sichtbar im Licht) und Rauch aus dem Schornstein
 	var dust := ParticlesKit.dust(Vector3(HALF_X - 0.4, WALL_H * 0.45, HALF_Z - 0.4))

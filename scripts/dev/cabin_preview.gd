@@ -1,7 +1,7 @@
 extends Node3D
 ## Schnelle Ansicht der Hütte ohne Welt (Sekunden statt Minuten, wenig Speicher):
 ## xvfb-run -a godot --path . --rendering-driver vulkan --resolution 1280x720 res://scenes/dev/cabin_preview.tscn --
-##   --out=BILD.png --cam=x,y,z --look=x,y,z [--fov=70] [--open=MovingBox] [--tier=2]
+##   --out=BILD.png --cam=x,y,z --look=x,y,z [--fov=70] [--open=MovingBox] [--tier=2] [--intrusion=ransack]
 
 
 func _ready() -> void:
@@ -46,6 +46,12 @@ func _ready() -> void:
 	shed.name = "Shed"
 	shed.position = Vector3(14.0, 0.0, 6.5)
 	add_child(shed)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--intrusion="):   # Haustür-Überraschung zeigen (ransack|growth|theft|sleeper|gift|cold)
+			var hi := cabin.get_node("HomeIntrusion") as HomeIntrusion
+			if a.get_slice("=", 1) == "theft":
+				(cabin.get_node("StorageChest") as StorageChest).items = {"food": 6}
+			hi.apply(a.get_slice("=", 1))
 	if "--props" in OS.get_cmdline_user_args():
 		# Fundstücke (Kamerakartons usw.) und eine eingebaute Überwachungskamera an der Hausfront
 		var sp := SupplyProps.new()

@@ -142,18 +142,119 @@ func _details() -> void:
 	BuildKit.box(self, Vector3(0.18, 0.12, 0.18), sl + Vector3(0, 1.45, 0), PlaceDetail.col(Color(0.82, 0.78, 0.72), 0.8), false)
 	var fr := Vector3(3.0, 0, 11.0)
 	fr.y = Terrain.height_at(global_position.x + fr.x, global_position.z + fr.z) - global_position.y if is_inside_tree() else 0.0
+	_feeding_rack(fr)
+
+
+## Rehfutterraufe (Christian 14.12.: „schön machen“): vier Rundholzpfosten mit Rinde und Kopfbändern, Satteldach aus Schindeln
+## mit Windbrettern und Firstbrett, darunter die V-förmige Heuraufe aus Rundstäben, prall mit Heu gefüllt (Halme stehen heraus),
+## seitlich zwei Futtertröge, Heu am Boden, Rehspuren.
+func _feeding_rack(fr: Vector3) -> void:
 	var rack := Node3D.new()
+	rack.name = "FeedingRack"
 	rack.position = fr
-	rack.rotation_degrees.y = 20.0
+	rack.rotation_degrees.y = 200.0     # Raufe zeigt mit der Breitseite zum Hochsitz
 	add_child(rack)
-	for sx: float in [-0.9, 0.9]:
-		BuildKit.box(rack, Vector3(0.1, 1.8, 0.1), Vector3(sx, 0.9, 0), wood, true)
-	for k in 7:
-		BuildKit.box(rack, Vector3(0.03, 0.8, 0.03), Vector3(-0.75 + k * 0.25, 1.1, 0.1), wood, false, Vector3(25, 0, 0))
+	var bark := PlaceKit.mat("bark")
+	var wood := PlaceKit.mat("wood_old")
+	var board := PlaceKit.mat("wood")
+	var hay := PlaceDetail.col(Color(0.6, 0.5, 0.28), 1.0)
+	var hay_dark := PlaceDetail.col(Color(0.45, 0.38, 0.2), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	var hx := 1.15
+	var hz := 0.75
+	var eave := 1.7
+	var ridge := 2.45
+	# Pfosten: jeder steht auf seinem eigenen Boden
 	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(rack, Vector3(2.2, 0.04, 0.7), Vector3(0, 1.95, sx * 0.25), PlaceKit.mat("shingles"), false, Vector3(-sx * 30.0, 0, 0))
-	for k in 14:
-		BuildKit.box(rack, Vector3(0.02, 0.5, 0.02), Vector3(-0.7 + k * 0.1, 1.15, 0.16), PlaceDetail.col(Color(0.42, 0.36, 0.2), 1.0), false, Vector3(25 + (k % 3) * 8, 0, (k % 5) * 6 - 12))
+		for sz: float in [-1.0, 1.0]:
+			var lp := Vector3(sx * hx, 0, sz * hz)
+			var w := rack.global_transform * lp if rack.is_inside_tree() else lp
+			var gy := (Terrain.height_at(w.x, w.z) - rack.global_position.y) if rack.is_inside_tree() else 0.0
+			var hgt := eave - gy + 0.25
+			BuildKit.cylinder(rack, 0.075, hgt, Vector3(lp.x, gy + hgt * 0.5 - 0.15, lp.z), bark, true, Vector3.ZERO, 0.065, 9)
+			# Kopfbänder schräg zum Rähm
+			BuildKit.beam_between(rack, Vector3(lp.x, eave - 0.45, lp.z), Vector3(lp.x - sx * 0.35, eave, lp.z), 0.05, wood)
+	# Rähm (Längsbalken oben) und Querbalken
+	for sz: float in [-1.0, 1.0]:
+		BuildKit.box(rack, Vector3(hx * 2.0 + 0.4, 0.12, 0.12), Vector3(0, eave, sz * hz), wood, false)
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(rack, Vector3(0.1, 0.1, hz * 2.0 + 0.2), Vector3(sx * hx, eave + 0.1, 0), wood, false)
+		BuildKit.gable(rack, hz * 2.0 + 0.5, ridge - eave - 0.06, 0.04, Vector3(sx * (hx + 0.02), eave + 0.06, 0), 90.0, board)
+	# Dach: Schindeln, Überstand, Windbretter, Firstbrett
+	var roof := PlaceKit.mat("shingles")
+	var rise := ridge - eave
+	var run := hz + 0.45
+	var slope := sqrt(run * run + rise * rise) + 0.05
+	var ang := rad_to_deg(atan2(rise, run))
+	for sz: float in [-1.0, 1.0]:
+		BuildKit.box(rack, Vector3(hx * 2.0 + 0.9, 0.06, slope), Vector3(0, eave + rise * 0.5 + 0.08, sz * run * 0.5), roof, false, Vector3(sz * ang, 0, 0))
+		for sx: float in [-1.0, 1.0]:
+			BuildKit.box(rack, Vector3(0.04, 0.16, slope), Vector3(sx * (hx + 0.46), eave + rise * 0.5 + 0.06, sz * run * 0.5), board, false, Vector3(sz * ang, 0, 0))
+	BuildKit.box(rack, Vector3(hx * 2.0 + 0.95, 0.06, 0.24), Vector3(0, ridge + 0.13, 0), wood, false)
+	# Heuraufe: V aus Rundstäben zwischen zwei Brett-Seitenteilen
+	var top_y := 1.5
+	var bot_y := 0.72
+	var top_w := 0.5
+	for sx: float in [-1.0, 1.0]:
+		var side := Node3D.new()
+		side.position = Vector3(sx * (hx - 0.12), 0, 0)
+		side.rotation_degrees.y = 90.0
+		rack.add_child(side)
+		HandKit.extrude(side, PackedVector2Array([Vector2(-top_w - 0.06, top_y + 0.04), Vector2(top_w + 0.06, top_y + 0.04), Vector2(0.08, bot_y - 0.06), Vector2(-0.08, bot_y - 0.06)]), 0.025, board)
+	var n := 16
+	for k in n:
+		var x := lerpf(-hx + 0.2, hx - 0.2, (k + 0.5) / n)
+		for sz: float in [-1.0, 1.0]:
+			BuildKit.beam_between(rack, Vector3(x, top_y, sz * top_w), Vector3(x, bot_y, sz * 0.06), 0.017, wood)
+	for sz: float in [-1.0, 1.0]:
+		BuildKit.box(rack, Vector3(hx * 2.0 - 0.15, 0.06, 0.06), Vector3(0, top_y, sz * top_w), wood, false)
+	BuildKit.box(rack, Vector3(hx * 2.0 - 0.15, 0.05, 0.14), Vector3(0, bot_y - 0.02, 0), wood, false)
+	# Heu im V: Füllung + herausstehende Halme
+	var fill := Node3D.new()
+	fill.rotation_degrees.y = 90.0
+	rack.add_child(fill)
+	var hay_mesh := HandKit.extrude(fill, PackedVector2Array([Vector2(-top_w + 0.04, top_y - 0.02), Vector2(-0.2, top_y + 0.14), Vector2(0.15, top_y + 0.17), Vector2(top_w - 0.04, top_y - 0.02), Vector2(0.03, bot_y + 0.04), Vector2(-0.03, bot_y + 0.04)]), hx - 0.18, hay)
+	var _h := hay_mesh
+	for k in 70:
+		var x := rng.randf_range(-hx + 0.25, hx - 0.25)
+		var t := rng.randf()
+		var sz := -1.0 if k % 2 == 0 else 1.0
+		var y := lerpf(top_y + 0.05, bot_y + 0.1, t * 0.8)
+		var z := sz * lerpf(top_w, 0.06, t * 0.8)
+		var len := rng.randf_range(0.12, 0.32)
+		BuildKit.box(rack, Vector3(0.012, len, 0.012), Vector3(x, y, z + sz * len * 0.25), hay if k % 3 else hay_dark, false, Vector3(sz * rng.randf_range(30, 70), rng.randf() * 40.0, rng.randf_range(-25, 25)))
+	# Futtertröge an beiden Seiten
+	for sz: float in [-1.0, 1.0]:
+		var tz := sz * 0.55
+		BuildKit.box(rack, Vector3(hx * 2.0 - 0.1, 0.04, 0.34), Vector3(0, 0.5, tz), board, true)
+		BuildKit.box(rack, Vector3(hx * 2.0 - 0.1, 0.18, 0.03), Vector3(0, 0.58, tz + sz * 0.17), board, false)
+		BuildKit.box(rack, Vector3(hx * 2.0 - 0.1, 0.1, 0.03), Vector3(0, 0.54, tz - sz * 0.17), board, false)
+		for k in 22:
+			BuildKit.box(rack, Vector3(0.012, 0.012, rng.randf_range(0.15, 0.3)), Vector3(rng.randf_range(-hx + 0.15, hx - 0.15), 0.535, tz + rng.randf_range(-0.1, 0.1)), hay, false, Vector3(rng.randf_range(-15, 15), rng.randf() * 180.0, 0))
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(rack, Vector3(0.05, 0.5, 0.05), Vector3(sx * (hx - 0.12), 0.25, 0.55), wood, false)
+		BuildKit.box(rack, Vector3(0.05, 0.5, 0.05), Vector3(sx * (hx - 0.12), 0.25, -0.55), wood, false)
+	BuildKit.collider_box(rack, Vector3(hx * 2.0, 1.0, 1.2), Vector3(0, 1.0, 0))
+	# Heu am Boden, Rehspuren rundum
+	var ground := func(lx: float, lz: float) -> float:
+		if not rack.is_inside_tree():
+			return 0.0
+		var w := rack.global_transform * Vector3(lx, 0, lz)
+		return Terrain.height_at(w.x, w.z) - rack.global_position.y
+	for k in 30:
+		var lx := rng.randf_range(-1.4, 1.4)
+		var lz := rng.randf_range(-1.1, 1.1)
+		BuildKit.box(rack, Vector3(0.012, 0.012, rng.randf_range(0.15, 0.35)), Vector3(lx, ground.call(lx, lz) + 0.02, lz), hay, false, Vector3(0, rng.randf() * 180.0, 0))
+	var hoof := PlaceDetail.col(Color(0.1, 0.09, 0.08), 0.9)
+	for trail in 3:
+		var a := rng.randf() * TAU
+		var dir := Vector2(cos(a), sin(a))
+		for k in 9:
+			var c := Vector2(0, 0.9 * (-1.0 if trail % 2 == 0 else 1.0)) + dir * (0.8 + k * 0.45) + dir.orthogonal() * (0.08 if k % 2 == 0 else -0.08)
+			for hp: float in [-0.025, 0.025]:
+				var q := c + dir.orthogonal() * hp
+				BuildKit.box(rack, Vector3(0.025, 0.004, 0.06), Vector3(q.x, ground.call(q.x, q.y) + 0.03, q.y), hoof, false, Vector3(0, rad_to_deg(atan2(dir.x, dir.y)), 0))
 
 
 ## Mittelpunkt des Pfostens (sx, sz) auf Höhe y – die Pfosten stehen leicht schräg.

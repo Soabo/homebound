@@ -145,7 +145,8 @@ func _sync_patches() -> void:
 	for p: Dictionary in WorldState.patches:
 		wanted["Patch_%d" % int(p["id"])] = p
 	for c in l.get_children():
-		if not wanted.has(String(c.name)):
+		# nur Wucherungen weg – Klumpen und Partikel vom Zerschlagen bleiben (Christian 14.12.)
+		if c is OrganismNode.Patch and not wanted.has(String(c.name)):
 			c.queue_free()
 	for n: String in wanted:
 		if l.has_node(n):

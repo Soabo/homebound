@@ -421,6 +421,7 @@ func _t_more() -> void:
 	await _t_compounds_1412b()
 	await _t_compounds_1412c()
 	await _t_compounds_1412d()
+	await _t_wishes_1412e()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5588,6 +5589,112 @@ func _t_compounds_1412d() -> void:
 			var top := DerWal.point(t, PI * 0.5, false).y * 0.93
 			room_ok = room_ok and top - fy > 2.6 and DerWal.half_width(t, fy + 1.0) > 2.5
 	_ok("Wal: Innenraum begehbar (Höhe, Breite)", room_ok)
+
+
+
+## Christian 14.12. abends: Futterraufe, echte Höhle, offene Haustür, kleine Wucherungen zerfallen, Axt absenken.
+func _t_wishes_1412e() -> void:
+	var sc := _scene()
+	var pl := _player()
+	var home := pl.global_position
+	# Futterraufe am Hochsitz
+	var tower := sc.find_child("RangerTower", true, false)
+	_ok("Hochsitz: Futterraufe gebaut", tower != null and tower.has_node("FeedingRack"))
+	# Höhle: geschlossener Felsleib mit Kollision aus dem Netz
+	var cave := sc.find_child("StreamCave", true, false)
+	var shape: ConcavePolygonShape3D = null
+	if cave and cave.has_node("CaveBody"):
+		shape = ((cave.get_node("CaveBody") as Node).get_child(0) as CollisionShape3D).shape as ConcavePolygonShape3D
+	_ok("Höhle: Felsleib innen + außen + Kollision", cave != null and cave.has_node("CaveInner") and cave.has_node("CaveOuter") and shape != null and shape.get_faces().size() > 3000)
+	# Strahlen aus der Kammer nach hinten, oben und zur Seite treffen Fels (kein Spalt mehr)
+	if cave:
+		var space := (cave as Node3D).get_world_3d().direct_space_state
+		var c := (cave as Node3D).to_global(Vector3(15.0, 1.2, 0.0))
+		var leaks := 0
+		for dir: Vector3 in [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0.6, 0.6).normalized(), Vector3(0.5, 0.2, -1).normalized()]:
+			var q := PhysicsRayQueryParameters3D.create(c, c + dir * 12.0)
+			if space.intersect_ray(q).is_empty():
+				leaks += 1
+		_ok("Höhle: Kammer rundum dicht (%d Lücken)" % leaks, leaks == 0)
+	# Kleine Wucherung über den Terraformer: Klumpen bleiben, auch wenn die Liste aufgeräumt wird
+	var before := WorldState.patches.size()
+	WorldState.spawn_patch_near(home + Vector3(25, 0, 25))
+	await _frames(3)
+	var patch: Node = null
+	for n in sc.get_tree().get_nodes_in_group("organism_patch"):
+		if int(n.get("patch_id")) == int(WorldState.patches[WorldState.patches.size() - 1]["id"]):
+			patch = n
+	_ok("Wucherung: neue über den Terraformer", patch != null and WorldState.patches.size() == before + 1)
+	if patch:
+		var l0 := _count_class(sc, "RigidBody3D")
+		for k in 3:
+			patch.call("axe_hit", pl)
+		await _frames(4)
+		var lumps := _count_class(sc, "RigidBody3D") - l0
+		_ok("Wucherung (Terraformer): zerfällt in Klumpen (%d), Partikel bleiben" % lumps, lumps >= 5)
+	# Axt: nach 2 s abgesenkt, beim Schlagen sofort oben
+	Inventory.add("axe", 1)
+	Inventory.select(Inventory.slot_of("axe"))
+	await _wait(3.2)
+	var hands := pl.hands
+	_ok("Axt: nach 2 s abgesenkt (%.2f)" % hands.axe_lowered, hands.axe_lowered > 0.8)
+	hands.call("_primary")
+	await _wait(0.2)
+	_ok("Axt: beim Schlagen sofort oben (%.2f)" % hands.axe_lowered, hands.axe_lowered < 0.2)
+	# Haustür offen gelassen
+	var cabin := sc.find_child("Cabin", true, false) as Cabin
+	var hi := cabin.get_node("HomeIntrusion") as HomeIntrusion
+	_ok("Haustür: Überraschungen geladen (%d)" % (hi.cfg.get("kinds", {}) as Dictionary).size(), (hi.cfg.get("kinds", {}) as Dictionary).size() >= 5)
+	WorldState.snow = 0.6
+	var chest := cabin.get_node("StorageChest") as StorageChest
+	for kind: String in ["ransack", "growth", "theft", "sleeper", "gift", "cold", "inside"]:
+		chest.items = {"food": 6}
+		cabin.front_door.set_open(true, true)
+		hi.apply(kind)
+		await _frames(2)
+		var ok := hi.active == kind or kind == "inside"
+		match kind:
+			"theft":
+				ok = ok and int(chest.items.get("food", 0)) == 3 and hi.has_node("Stolen")
+			"inside":
+				ok = not cabin.front_door.is_open
+			_:
+				ok = ok and hi.has_node("Visuals") and hi.get_node("Visuals").find_children("*", "", true, false).size() > 3
+		_ok("Haustür: Überraschung %s" % kind, ok)
+		if kind == "growth":
+			var g := hi.find_child("HouseGrowth", true, false)
+			var l0 := _count_class(sc, "RigidBody3D")
+			for k in 3:
+				g.call("axe_hit", pl)
+			await _frames(3)
+			_ok("Haustür: Wucherung in der Stube zerfällt in Klumpen", _count_class(sc, "RigidBody3D") - l0 >= 5 and hi.active == "")
+		elif kind in ["ransack", "sleeper", "gift"]:
+			var m := hi.find_child("Mess", true, false) as Interactable
+			m.interact(pl)
+			await _wait(1.8)
+			_ok("Haustür: %s aufgeräumt" % kind, hi.active == "" and not hi.has_node("Visuals"))
+		hi.clean(false)
+		hi.last = ""
+	hi.stolen = {}
+	hi._rebuild()
+	# Ablauf: weit weg mit offener Tür → zurück → Überraschung → beim Betreten der Gedanke
+	cabin.front_door.set_open(true, true)
+	pl.global_position = Vector3(0, Terrain.height_at(0, 210) + 1.0, 210)
+	await _wait(1.3)
+	_ok("Haustür: offen gelassen und weit weg = scharf", hi.armed)
+	hi.away_since -= 3.0
+	pl.global_position = Vector3(-3.0, Terrain.height_at(-3, 40) + 1.0, 40)
+	await _wait(1.3)
+	var applied := hi.active
+	_ok("Haustür: bei der Rückkehr angelegt (%s)" % applied, applied != "" or not cabin.front_door.is_open)
+	pl.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.9, 2.5)
+	await _wait(1.3)
+	_ok("Haustür: Gedanke beim Betreten", hi.told or hi.active == "")
+	hi.clean(false)
+	hi.stolen = {}
+	hi._rebuild()
+	cabin.front_door.set_open(false, true)
+	pl.global_position = home
 
 
 func _t_models_1412() -> void:

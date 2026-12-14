@@ -101,6 +101,10 @@ var log_rot := Vector3(50.0, -55.0, 15.0)        ## Drehung, damit das Display z
 const LOG_SPEED := 4.0
 
 var _action: String = ""
+## Axt: nach AXE_IDLE_DELAY Sekunden ohne Benutzung sinkt sie ab (Christian 14.12.: „nicht so im Bild“)
+const AXE_IDLE_DELAY := 2.0
+var axe_idle_t: float = 0.0
+var axe_lowered: float = 0.0     ## 0 = bereit, 1 = abgesenkt
 var _action_t: float = 0.0
 var _action_len: float = 0.0
 var _action_hit_done: bool = false
@@ -1066,6 +1070,22 @@ func _pose_right(delta: float) -> void:
 	var pos: Vector3 = rest["pos"]
 	var rot: Vector3 = rest["rot"]
 	var wrist: Vector3 = rest["wrist"]
+	# Axt abgesenkt, wenn sie eine Weile nicht benutzt wird; beim Schlagen/Blocken sofort wieder oben
+	if _right_kind == "axe":
+		var busy := _action != "" or _block_amount > 0.0 or Input.is_action_pressed("attack")
+		if busy:
+			axe_idle_t = 0.0
+			axe_lowered = move_toward(axe_lowered, 0.0, delta / 0.1)
+		else:
+			axe_idle_t += delta
+			if axe_idle_t >= AXE_IDLE_DELAY:
+				axe_lowered = move_toward(axe_lowered, 1.0, delta / 0.6)
+		var lw := smoothstep(0.0, 1.0, axe_lowered)
+		pos += Vector3(0.035, -0.13, 0.07) * lw
+		rot += Vector3(-30.0, -8.0, 10.0) * lw
+	else:
+		axe_idle_t = 0.0
+		axe_lowered = 0.0
 	var e := _right_out * _right_out
 	pos.y -= HIDE_DROP * e
 	rot.x -= 35.0 * e

@@ -1622,3 +1622,22 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Isolatoren + Kontrollstreifen, „Watchtower“ umgekippt, Funkhütte „RadioHut“ (Grenzfunk Bučina: Funkgerät an, knackt alle 8–22 s,
   Erde und Wurzeln am Boden, „RadioLook“, Mast mit rotem Blinklicht).
 - Vorschau place_preview `--place=wal --radius=50` bzw. `--place=grenze --radius=40`. Prüfung `RegressTest._t_compounds_1412d`.
+
+## Christians Liste 14.12. abends (Futterraufe, Höhle, offene Haustür, Wucherungen, Axt)
+- Futterraufe am Hochsitz neu: `RangerTower._feeding_rack` (Knoten „FeedingRack“): vier Rundholzpfosten (je eigener Boden) mit Kopfbändern,
+  Satteldach aus Schindeln mit Windbrettern + Firstbrett, V-Heuraufe aus Rundstäben zwischen Brett-Seitenteilen, prall mit Heu (Halme
+  stehen heraus), zwei Futtertröge, Heu am Boden, Rehspuren, Kollision.
+- Höhle am Bach = echte Höhle: `StreamCave._build_rock` – Hohlraum als ein Netz (`inner_point(x, th)`, `profile(x)`: Gang → breitere
+  Kammer → Kuppel bis `CHAMBER_END`), Boden dazwischen, Außenhaut `outer_point` (geht unter das Gelände), Felsstirn um den Eingang;
+  Kollision `CaveBody` = ConcavePolygonShape3D aus beiden Netzen (beidseitig). Nur der Eingang im Westen ist offen. Fäden, Tropfsteine,
+  Kreidemarken sitzen auf der Wand (`wall_point`). Alte Kistenwände und `_seal` sind weg.
+- Offene Haustür beim Weggehen: `HomeIntrusion` (scripts/systems/home_intrusion.gd, Kind der Hütte, persistent), Werte + Texte
+  `data/house/intrusions.json` (far_distance 150, min_hours 1,5, apply_distance 70). Sieben Überraschungen: ransack (durchwühlt,
+  [E] Aufräumen), growth (Wucherung in der Stube, Axt, Klumpen), theft (Truhe halb leer bzw. Holzlager leer, Schleifspuren, Diebesgut liegt
+  45–75 m im Wald als Fund „Stolen/Stash…“), sleeper (nasser, zu langer Abdruck im Bett, [E] Bett abziehen), gift (Steinkreis + Vogel ohne
+  Augen auf dem Couchtisch, Fund blind_bird), cold (Ofen aus, Schnee bis in die Stube, schmilzt, wenn der Ofen brennt), inside (Tür ist zu,
+  Schritte auf dem Dachboden). Nie dieselbe zweimal hintereinander. Vorschau cabin_preview `--intrusion=<art>`.
+- Kleine Wucherungen zerfielen ohne Effekte: `Terraformer._sync_patches` räumte alle Kinder der Ebene „Patches“ weg – auch Klumpen und
+  Partikel. Jetzt nur noch Patches, und die Effekte hängen eine Ebene höher (`Patch._fx_parent`).
+- Axt sinkt nach `PlayerHands.AXE_IDLE_DELAY` (2 s) ohne Benutzung ab (`axe_lowered`), beim Schlagen/Blocken sofort wieder oben.
+- Prüfung `RegressTest._t_wishes_1412e`.

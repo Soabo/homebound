@@ -1,0 +1,46 @@
+{
+  "_info": "Haustür offen gelassen (Christian 14.12.2026): Wer mehr als far_distance Meter von der Hütte weg ist und die Haustür offen stehen hat, findet bei der Rückkehr eine Überraschung – aber nur, wenn er mindestens min_hours Spielstunden weg war. Angelegt wird sie, sobald man näher als apply_distance kommt (die Hütte ist dann noch nicht einsehbar). Der Gedanke erscheint beim Betreten der Hütte. kinds: weight = Häufigkeit, text = Gedanke beim Hineingehen, prompt = Aufräumen-Text. Dieselbe Überraschung kommt nie zweimal hintereinander.",
+  "far_distance": 150.0,
+  "min_hours": 1.5,
+  "apply_distance": 70.0,
+  "fear": 0.35,
+  "stolen_distance": [45.0, 75.0],
+  "kinds": {
+    "ransack": {
+      "weight": 3,
+      "text": "Alles durchwühlt. Papiere, Scherben, Schlamm bis in die Stube – und Krallenspuren in den Dielen. Ich hab die Tür offen gelassen.",
+      "prompt": "[E] Aufräumen"
+    },
+    "growth": {
+      "weight": 2,
+      "text": "Es ist durch die offene Tür gekrochen. Mitten in der Stube wuchert es – die Fäden kommen von der Schwelle.",
+      "prompt": ""
+    },
+    "theft": {
+      "weight": 3,
+      "text": "Die Truhe steht offen. Es fehlt etwas: %s. Schleifspuren führen zur Tür hinaus in den Wald.",
+      "text_wood": "Das Holzlager ist leer geräumt. Schleifspuren führen zur Tür hinaus in den Wald.",
+      "prompt": ""
+    },
+    "sleeper": {
+      "weight": 2,
+      "text": "Jemand hat in meinem Bett gelegen. Der Abdruck ist länger als das Bett. Die Laken sind nass und kalt.",
+      "prompt": "[E] Bett abziehen"
+    },
+    "gift": {
+      "weight": 2,
+      "text": "Auf dem Couchtisch: Steine im Kreis. In der Mitte ein Vogel – ohne Augen. Ein Geschenk?",
+      "prompt": "[E] Steine wegräumen"
+    },
+    "cold": {
+      "weight": 2,
+      "text": "Der Ofen ist aus. Schnee ist bis in die Stube geweht. Es ist eiskalt hier drin.",
+      "prompt": ""
+    },
+    "inside": {
+      "weight": 2,
+      "text": "Die Tür war zu. Ich hab sie offen gelassen. …Da oben. Schritte.",
+      "prompt": ""
+    }
+  }
+}
