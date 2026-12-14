@@ -64,36 +64,53 @@ func _pickup(n: String, item: String, amount: int, per_take: int, collider: Vect
 
 ## Überwachungskamera im Karton mit großer Nummer auf dem Deckel.
 func _camera_box(n: String, item: String, number: int, at: Vector3, yaw: float) -> void:
-	var p := _pickup(n, item, 1, 1, Vector3(0.36, 0.22, 0.3), at)
+	var p := _pickup(n, item, 1, 1, Vector3(0.44, 0.3, 0.32), at)
 	var v := Node3D.new()
 	p.add_child(v)
 	v.position = at
 	v.rotation_degrees.y = yaw
 	var card := BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85))
-	var body := BuildKit.tex_mat("metal", 0.2, Color(1.6, 1.6, 1.55), 0.5)
-	var dark := BuildKit.color_mat(Color(0.08, 0.08, 0.09), 0.4, 0.3)
-	# offener Karton, Kamera liegt darin
-	BuildKit.box(v, Vector3(0.3, 0.012, 0.24), Vector3(0, 0.006, 0), card, false)
+	var card_in := BuildKit.tex_mat("fabric", 0.3, Color(1.2, 0.98, 0.7))
+	# offener Karton (Christian 14.12.): Boden, Wände, vier aufgeklappte Laschen, Klebeband-Reste, Polster
+	var bx := 0.42
+	var bz := 0.28
+	var bh := 0.14
+	BuildKit.box(v, Vector3(bx, 0.008, bz), Vector3(0, 0.004, 0), card, false)
 	for s: float in [-1.0, 1.0]:
-		BuildKit.box(v, Vector3(0.3, 0.1, 0.01), Vector3(0, 0.05, s * 0.12), card, false)
-		BuildKit.box(v, Vector3(0.01, 0.1, 0.24), Vector3(s * 0.15, 0.05, 0), card, false)
-	var cam := Node3D.new()
-	v.add_child(cam)
-	cam.position = Vector3(0, 0.07, 0)
-	cam.rotation_degrees = Vector3(0, 0, 8)
-	BuildKit.box(cam, Vector3(0.22, 0.09, 0.1), Vector3.ZERO, body, false)
-	BuildKit.box(cam, Vector3(0.26, 0.012, 0.13), Vector3(0, 0.05, 0), body, false)
-	BuildKit.cylinder(cam, 0.035, 0.02, Vector3(-0.12, 0, 0), dark, false, Vector3(0, 0, 90), -1.0, 10)
-	# Nummer auf einem Klebeschild
+		BuildKit.box(v, Vector3(bx, bh, 0.008), Vector3(0, bh * 0.5, s * bz * 0.5), card, false)
+		BuildKit.box(v, Vector3(0.008, bh, bz), Vector3(s * bx * 0.5, bh * 0.5, 0), card, false)
+		# Laschen: lange Seiten weit offen, kurze Seiten halb
+		var f1 := Node3D.new()
+		v.add_child(f1)
+		f1.position = Vector3(0, bh, s * bz * 0.5)
+		f1.rotation_degrees.x = s * 118.0
+		BuildKit.box(f1, Vector3(bx * 0.98, 0.006, bz * 0.48), Vector3(0, 0, -s * bz * 0.24), card_in, false)
+		var f2 := Node3D.new()
+		v.add_child(f2)
+		f2.position = Vector3(s * bx * 0.5, bh, 0)
+		f2.rotation_degrees.z = -s * (100.0 + number * 6.0)
+		BuildKit.box(f2, Vector3(bx * 0.36, 0.006, bz * 0.96), Vector3(-s * bx * 0.18, 0, 0), card_in, false)
+	BuildKit.box(v, Vector3(0.05, 0.002, bz * 0.9), Vector3(-bx * 0.5 + 0.02, bh + 0.001, 0), BuildKit.color_mat(Color(0.75, 0.6, 0.35), 0.3), false, Vector3(0, 0, 60))
+	# Schaumstoff-Polster unten
+	BuildKit.box(v, Vector3(bx * 0.92, 0.03, bz * 0.88), Vector3(0, 0.023, 0), BuildKit.color_mat(Color(0.82, 0.82, 0.8), 0.95), false)
+	# Christians Überwachungskamera, leicht schräg im Karton
+	if ResourceLoader.exists(SecurityCamera.MODEL_HEAD):
+		var cam := (load("res://assets/models/props/security_camera.glb") as PackedScene).instantiate() as Node3D
+		v.add_child(cam)
+		var sc := 0.155
+		cam.scale = Vector3.ONE * sc
+		cam.rotation_degrees = Vector3(0, 90.0 + number * 7.0, 0)
+		cam.position = Vector3(0.0, 0.038 + 0.707 * sc, 0.0)
+	# Nummer auf einem Klebeschild an der Kartonwand
+	BuildKit.box(v, Vector3(0.08, 0.07, 0.002), Vector3(0.1, bh * 0.55, bz * 0.5 + 0.005), BuildKit.color_mat(Color(0.95, 0.85, 0.3)), false)
 	var lab := Label3D.new()
 	lab.text = str(number)
 	lab.font_size = 96
 	lab.pixel_size = 0.0011
 	lab.modulate = Color(0.1, 0.1, 0.1)
 	lab.outline_size = 0
-	lab.position = Vector3(0.02, 0.0, 0.051)
-	cam.add_child(lab)
-	BuildKit.box(cam, Vector3(0.07, 0.07, 0.002), Vector3(0.02, 0, 0.0505), BuildKit.color_mat(Color(0.95, 0.85, 0.3)), false)
+	lab.position = Vector3(0.1, bh * 0.55, bz * 0.5 + 0.007)
+	v.add_child(lab)
 	p.visuals.append(v)
 
 

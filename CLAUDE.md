@@ -844,7 +844,7 @@
   - Wetterstation am Rachel: zwei Radarkuppeln auf Betontürmen (`Radome_0/1`), Schild „Militärischer Sicherheitsbereich“, verschweißte Tür.
   - Versunkenes Dorf heißt „Altenreuth (versunkenes Glashüttendorf)“ (Wegweiser „Altenreuth“): Glasofen-Ruine mit Scherbenhalde,
     Schild 1721–1898 (`PlacesFar._glass_furnace`, Notiz `dorf_glashuette`).
-  - Kontrollpunkt Mauth (Grenzpolizei an der Straße) bleibt wie er ist.
+  - Kontrollpunkt Mauth: seit 14.12. neu gebaut, siehe „Kontrollpunkt Mauth neu“.
   - Seen am Bach (`stream_z`): Quellsee = Spiegel am Bachanfang, alle anderen (Klausweiher) = Bachwasser am unteren Seeende
     (`WorldMap.lake_level`). Stollen: Portal am Wandfuß (X0 37), Gestein darüber in 1-m-Abschnitten, Einschnitt map.json cuts passend.
   - Tour-Bilder J0–J4. Prüfung `RegressTest._t_places_2411`.
@@ -1511,3 +1511,25 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Großer Wald: Büsche + Zweige/Pilze (`_ground_litter`, eigener Zufall Salz 3) im eigenen Nachlade-Schritt (Stufe 7), sonst Ruckler.
   Felge `assets/models/props/rim.glb` (vehicles.json `rim`, 0,46 m): Schrott-Art `rims` (SupplyConfig scrap_kinds), am Autowrack („Rim“),
   drei an der Ladenwand am Rasthaus. Vorschau model_preview `--bushes=1`. Prüfung `RegressTest._t_models_1412`.
+
+## Liste 14.12. abends: Hufe, Kamera-Modell, Fleckerlteppich, Kontrollpunkt Mauth neu
+- Schellenbalg hinterlässt im Schnee Hufabdrücke (Christians Bild → `assets/textures/tracks/hoof.png`, SnowTracks `schellenbalg`).
+- Überwachungskamera = Christians Modell, zerlegt mit split_static in `security_camera_base.glb` (Wandhalter, y < -0,08) und
+  `security_camera_head.glb` (Gehäuse schwenkt aufs Ziel); `SecurityCamera._build_model` (MODEL_SCALE 0,18, JOINT, LENS, Linse = Blickpunkt
+  `eye_transform`), Rückfall `_build_boxes`. Kamerakartons (`SupplyProps._camera_box`): offener Karton mit Laschen, Polster, ganzes Modell
+  liegt darin, Nummer auf Klebeschild. Vorschau cabin_preview `--props` (Kartons + eine Kamera an der Hausfront).
+- Wohnzimmerteppich = Fleckerlteppich (`Cabin._fleckerl_rug`, Knoten „Rug“): Textur `assets/textures/house/rug_fleckerl_*` (erzeugt mit
+  `tools/rug_texture.py`), eingeschlagene Ränder, Fransen (MultiMesh), ausgeblichen (albedo 0,78).
+- Kontrollpunkt Mauth neu (`CheckpointMauth`, scripts/world/places/checkpoint_mauth.gd; `PlacesDay._kontrollpunkt` ruft nur noch build):
+  Ort folgt der Straße (Drehung aus der Straßenneigung, `road_x(root, lz)`), map.json flat 26 / clear 34. Asphalt mit Markierungen,
+  „HALT POLIZEI“ auf der Fahrbahn, Bordsteine, zwei Schlagbäume (Nord zu mit Stützgabel, Süd hochgerissen), Kontrollhäuschen „Booth“
+  (Fenster eingeschlagen, Funk, Monitor, Kontrollbuch als PlaceInspect – letzter Eintrag bricht ab, Glocken!, Krallenkratzer),
+  Verkehrsleitanhänger (blinkt), Leitbaken, Kegel, Nagelband, Tempo-60/30, STOP, Achtung-Schild, Kennzeichenkamera-Mast, Bauzäune mit
+  Sichtschutz/Polizei-Banner, Stromaggregat (brummt, Kabel), Lichtmast (Spot ohne Schatten, ein Strahler flackert) + umgestürzter,
+  Bürocontainer (Lagekarte, Spinde, Kaffee, Funkmast, flackernde Röhre, Medkit/Batterien), Dixi-Klos, Fahnen (D, Bayern, Polizei),
+  Lager mit Schotter + Bauzaun (Lücke Richtung Wald), Biertischgarnitur mit Brotzeit, leerer Hundezwinger „Arko“, Wasserpaletten,
+  Waschtisch, Wäscheleine, Sandsackstellungen, Dienstmütze, Taschenlampe am Waldrand (leuchtet in den Wald), Funkgerät.
+  Namen Tent1/Tent2 (Funde, Notizen), PoliceCar, ArmyTruck bleiben. Perchten-Plakat jetzt bei (4,8 | -6,5).
+  Vorschau place_preview `--place=kontrollpunkt --radius=40`.
+- Birkenstamm (Christian): ist ein kurzes Stammstück (Wurzelanlauf unten, flach abgeschnitten oben, 1:8) – für 9–15 m hohe Birken müsste
+  man es 4–6-fach strecken oder stapeln (sichtbare Nähte). Nicht eingebaut; bei Christian nachgefragt (nahtlose Rindenbilder oder hohe Stämme).

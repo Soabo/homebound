@@ -21,6 +21,7 @@ const ARM_LENGTH := 0.32
 
 var _led_mat: StandardMaterial3D
 var _head: Node3D
+var _lens_local := Vector3.ZERO   ## Linse im Gehäuse-Knoten (nur beim Modell)
 var _t: float = 0.0
 
 
@@ -56,6 +57,65 @@ func _ready() -> void:
 	var n := wall_normal.normalized()
 	var body_mat := BuildKit.tex_mat("metal", 0.2, Color(1.6, 1.6, 1.55), 0.5)
 	var dark_mat := BuildKit.color_mat(Color(0.08, 0.08, 0.09), 0.4, 0.3)
+	if ResourceLoader.exists(MODEL_HEAD) and ResourceLoader.exists(MODEL_BASE):
+		_build_model(n)
+	else:
+		_build_boxes(n, body_mat, dark_mat)
+	for vi in find_children("*", "VisualInstance3D", true, false):
+		(vi as VisualInstance3D).layers = BODY_LAYER | (1 if preview else 0)
+	if preview:
+		return
+	# zum Anvisieren (abbauen)
+	var area := Area3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(0.3, 0.3, 0.45)
+	cs.shape = sh
+	cs.position = n * ARM_LENGTH * 0.7
+	area.add_child(cs)
+	add_child(area)
+
+
+## Christians Kamera-Modell (14.12.): Wandhalter (fest) und Gehäuse (schwenkt aufs Ziel) getrennt.
+## Datei-Maße: Wandplatte bei z = -1 (Mitte y = PLATE_Y), Gelenk unter dem Gehäuse bei JOINT, Linse bei +z.
+const MODEL_HEAD := "res://assets/models/props/security_camera_head.glb"
+const MODEL_BASE := "res://assets/models/props/security_camera_base.glb"
+const MODEL_SCALE := 0.18          ## Datei-Einheit → Meter (Gehäuse ≈ 34 cm lang)
+const PLATE_Y := -0.45
+const JOINT := Vector3(0.0, -0.08, 0.07)
+const LENS := Vector3(0.0, 0.3, 1.0)   ## Linse in Datei-Maßen
+
+
+func _build_model(n: Vector3) -> void:
+	var mount := Node3D.new()
+	add_child(mount)
+	mount.basis = Basis.looking_at(-n, Vector3.UP if absf(n.y) < 0.9 else Vector3.FORWARD)   # +z = von der Wand weg
+	var base := (load(MODEL_BASE) as PackedScene).instantiate() as Node3D
+	mount.add_child(base)
+	base.scale = Vector3.ONE * MODEL_SCALE
+	base.position = Vector3(0, -PLATE_Y, 1.0) * MODEL_SCALE   # Platte liegt auf der Wand, Mitte im Wandpunkt
+	var joint_local := (JOINT + Vector3(0, -PLATE_Y, 1.0)) * MODEL_SCALE
+	_head = Node3D.new()
+	add_child(_head)
+	_head.position = mount.basis * joint_local
+	var from := global_position + _head.position
+	var up := Vector3.UP if absf((look_target - from).normalized().y) < 0.95 else Vector3.FORWARD
+	_head.basis = Basis.looking_at(look_target - from, up)   # -z = Blickrichtung
+	var head := (load(MODEL_HEAD) as PackedScene).instantiate() as Node3D
+	_head.add_child(head)
+	head.scale = Vector3.ONE * MODEL_SCALE
+	head.rotation.y = PI   # Linse der Datei (+z) nach vorn (-z)
+	head.position = Basis(Vector3.UP, PI) * (-JOINT * MODEL_SCALE)
+	_lens_local = Basis(Vector3.UP, PI) * ((LENS - JOINT) * MODEL_SCALE)
+	# Rote Betriebsleuchte vorn am Gehäuse
+	_led_mat = BuildKit.emissive_mat(Color(1.0, 0.1, 0.05), 2.0)
+	BuildKit.sphere(_head, 0.006, _lens_local + Vector3(0.045, 0.02, 0.01), _led_mat, Vector3.ONE, 4)
+	# Kabel vom Halter an der Wand entlang nach unten
+	var dark_mat := BuildKit.color_mat(Color(0.08, 0.08, 0.09), 0.4, 0.3)
+	BuildKit.cylinder(mount, 0.006, 0.5, Vector3(0.04, -0.3, 0.01), dark_mat, false, Vector3.ZERO, -1.0, 5)
+
+
+func _build_boxes(n: Vector3, body_mat: Material, dark_mat: Material) -> void:
 	# Wandhalter: Platte auf der Wand, Arm nach außen (lokal +Z = von der Wand weg)
 	var mount := Node3D.new()
 	add_child(mount)
@@ -85,19 +145,6 @@ func _ready() -> void:
 	BuildKit.cylinder(_head, 0.028, 0.012, Vector3(0, -0.1, -0.207), BuildKit.glass_mat(), false, Vector3(90, 0, 0), -1.0, 12)
 	_led_mat = BuildKit.emissive_mat(Color(1.0, 0.1, 0.05), 2.0)
 	BuildKit.sphere(_head, 0.008, Vector3(0.035, -0.065, -0.192), _led_mat, Vector3.ONE, 4)
-	for vi in find_children("*", "VisualInstance3D", true, false):
-		(vi as VisualInstance3D).layers = BODY_LAYER | (1 if preview else 0)
-	if preview:
-		return
-	# zum Anvisieren (abbauen)
-	var area := Area3D.new()
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.3, 0.3, 0.45)
-	cs.shape = sh
-	cs.position = n * ARM_LENGTH * 0.7
-	area.add_child(cs)
-	add_child(area)
 
 
 func get_prompt(_p: Node) -> String:
@@ -114,6 +161,8 @@ func interact(_p: Node) -> void:
 ## Blickpunkt des Überwachungsbilds: vor der Linse, Richtung Ziel.
 func eye_transform() -> Transform3D:
 	var lens := global_position + wall_normal.normalized() * ARM_LENGTH + Vector3(0, -0.1, 0)
+	if _lens_local != Vector3.ZERO and _head and _head.is_inside_tree():
+		lens = _head.global_transform * _lens_local
 	var dir := (look_target - lens).normalized()
 	var t := Transform3D(Basis(), lens + dir * 0.25)
 	return t.looking_at(look_target, Vector3.UP)

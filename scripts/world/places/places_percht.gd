@@ -36,7 +36,7 @@ static func extras(id: String, root: Node3D) -> void:
 					image(stand, POSTER, Vector3(-0.05, 1.07, -0.1), Vector2(0.09, 0.12), 0.0, Rect2(0.18, 0.28, 0.64, 0.48))
 					PlaceKit.note(stand, "kapelle_xare", Vector3(0.1, 0.83, 0.12), true)
 		"kontrollpunkt":
-			poster_board(root, "PerchtPoster", PlaceKit.on_ground(root, 4.6, 5.0), -90.0)
+			poster_board(root, "PerchtPoster", PlaceKit.on_ground(root, 4.8, -6.5), -90.0)   # neben dem Lichtmast, Blick zur Straße
 			var tent := root.get_node_or_null("Tent1") as Node3D
 			if tent:
 				PlaceKit.note(tent, "perchten_aussage", Vector3(0.45, 0.78, -0.8))

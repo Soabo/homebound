@@ -606,58 +606,8 @@ static func _steinbruch(root: Node3D) -> void:
 
 
 static func _kontrollpunkt(root: Node3D) -> void:
-	var olive := PlaceKit.mat("olive")
-	# Schranke über die Straße
-	var g := PlaceKit.ground(root, 0, 0)
-	BuildKit.box(root, Vector3(0.4, 1.0, 0.4), Vector3(-4.0, g + 0.5, 0), PlaceKit.mat("concrete"), true)
-	var bar := BuildKit.box(root, Vector3(7.5, 0.12, 0.12), Vector3(-0.3, g + 1.0, 0), PlaceKit.mat("white"), false, Vector3(0, 0, 12))
-	for k in 5:
-		BuildKit.box(bar, Vector3(0.6, 0.13, 0.13), Vector3(-3.0 + k * 1.5, 0, 0), PlaceKit.mat("red"), false)
-	# Sandsäcke
-	for side: float in [-1.0, 1.0]:
-		for k in 8:
-			for row in 3:
-				var p := PlaceKit.on_ground(root, side * 7.0, -3.0 + k * 0.8, 0.15 + row * 0.25)
-				BuildKit.box(root, Vector3(0.6, 0.25, 0.75), p + Vector3(0, 0, (row % 2) * 0.3), BuildKit.tex_mat("fabric", 0.4, Color(0.9, 0.82, 0.6)), false)
-		BuildKit.collider_box(root, Vector3(0.7, 0.8, 6.5), PlaceKit.on_ground(root, side * 7.0, 0.0, 0.4))
-	# Zelte
-	for t in 2:
-		var tp := PlaceKit.on_ground(root, 12.0 + t * 7.0, -5.0 + t * 8.0)
-		var tent := Node3D.new()
-		# fester Name: die Funde darin gehören zum Spielstand
-		tent.name = "Tent%d" % (t + 1)
-		tent.position = tp
-		tent.rotation_degrees.y = 90.0
-		root.add_child(tent)
-		_army_tent(tent)
-		if t == 0:
-			BuildKit.box(tent, Vector3(1.6, 0.05, 0.8), Vector3(0, 0.75, -1.0), PlaceKit.mat("wood"), true)
-			PlaceKit.note(tent, "kontrollpunkt_funk", Vector3(-0.3, 0.78, -1.0))
-			BuildKit.box(tent, Vector3(0.4, 0.3, 0.3), Vector3(0.4, 0.92, -1.1), PlaceKit.mat("steel_dark"), false)
-			PlaceKit.loot(tent, "Rations", "ration", 4, Vector3(-0.8, 0.0, 1.0), "box", 1)
-			PlaceKit.loot(tent, "Medkits", "medkit", 2, Vector3(0.8, 0.0, 1.2), "medkit")
-		else:
-			PlaceKit.loot(tent, "Water", "water", 2, Vector3(0.0, 0.0, 0.8), "bottles")
-			PlaceKit.loot(tent, "Fuel", "fuel_can", 1, Vector3(-0.9, 0.0, -1.2), "canister")
-			# Wolldecken der Grenzpolizei (Stoff, Christian 12.12.)
-			PlaceKit.loot(tent, "Blankets", "cloth", 4, Vector3(1.0, 0.3, 0.7), "cloth", 2)
-			for k in 4:
-				BuildKit.box(tent, Vector3(0.7, 0.3, 1.8), Vector3(-1.0 + (k % 2) * 2.0, 0.15, -1.5 + (k / 2) * 2.2), olive, false)
-	# Umgekippter Militär-LKW (Christians Modell, auf der Seite liegend)
-	var truck := Node3D.new()
-	truck.name = "ArmyTruck"
-	truck.position = PlaceKit.on_ground(root, -13.0, 9.0, 0.0)
-	truck.rotation_degrees = Vector3(0, 70, 0)
-	root.add_child(truck)
-	var tsz := VehicleModel.size("army_truck")
-	var lay := Node3D.new()
-	lay.rotation_degrees.z = 86.0          # kippt über die rechte Seite
-	lay.position = Vector3(0, tsz.x * 0.5 - 0.05, 0)
-	truck.add_child(lay)
-	var tm := VehicleModel.build(lay, "army_truck")
-	tm.position.y = -tsz.y * 0.5          # Drehpunkt in der Mitte der Höhe
-	BuildKit.collider_box(truck, Vector3(tsz.y * 0.95, tsz.x * 0.95, tsz.z * 0.96), Vector3(0, tsz.x * 0.475, 0))
-	_kontrollpunkt_details(root)
+	# Christian 14.12.: liebevoll neu gebaut – siehe CheckpointMauth
+	CheckpointMauth.build(root)
 
 
 ## Mannschaftszelt der Grenzpolizei (Christian 09.12.: vorher zwei riesige dunkle Platten): Firststange, Satteldach aus Plane,
@@ -1388,82 +1338,6 @@ static func _steinbruch_details(root: Node3D, dig: Node3D, office: Node3D) -> vo
 
 ## Lebendige Orte: Polizeiwagen mit Blaulicht und offener Tür, Leitkegel, Nagelband, Warndreieck, Schild „Halt Polizei“,
 ## Feldbetten, Funktisch mit Lampe und Karte, Kanister, Kisten, Absperrband, liegengelassener Helm, Lampenmast.
-static func _kontrollpunkt_details(root: Node3D) -> void:
-	var orange := PlaceDetail.col(Color(0.95, 0.4, 0.08), 0.6)
-	var white := PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.6)
-	for k in 8:
-		var cp := PlaceKit.on_ground(root, -3.0 + (k % 4) * 1.6, -2.0 if k < 4 else 2.2)
-		var cone := Node3D.new()
-		cone.position = cp
-		if k == 5:
-			cone.rotation_degrees.z = 88.0
-			cone.position.y += 0.12
-		root.add_child(cone)
-		BuildKit.box(cone, Vector3(0.36, 0.03, 0.36), Vector3(0, 0.015, 0), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
-		BuildKit.lathe(cone, PackedVector2Array([Vector2(0, 0.03), Vector2(0.15, 0.03), Vector2(0.03, 0.7), Vector2(0, 0.7)]), Vector3.ZERO, orange, 10)
-		BuildKit.cylinder(cone, 0.095, 0.08, Vector3(0, 0.35, 0), white, false, Vector3.ZERO, 0.075, 10)
-	# Nagelband über die Fahrbahn
-	var sp := PlaceKit.on_ground(root, 2.5, 0.0, 0.02)
-	BuildKit.box(root, Vector3(0.12, 0.03, 6.0), sp, PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.6), false, Vector3(0, 10, 0))
-	for k in 20:
-		BuildKit.box(root, Vector3(0.015, 0.06, 0.015), sp + Vector3(0.0, 0.03, -2.85 + k * 0.3).rotated(Vector3.UP, deg_to_rad(10.0)), PlaceKit.mat("metal"), false)
-	# Schild auf Ständer
-	var hp := PlaceKit.on_ground(root, -5.0, -5.0)
-	BuildKit.box(root, Vector3(0.05, 1.6, 0.05), hp + Vector3(0, 0.8, 0), PlaceKit.mat("metal"), true)
-	PlaceDetail.sign(root, "HALT\nPOLIZEI\nGrenzkontrolle", hp + Vector3(0, 1.45, 0.04), Vector2(0.75, 0.6), 0.0, Color(0.9, 0.9, 0.88), Color(0.1, 0.35, 0.15), 28)
-	var tri := PlaceKit.on_ground(root, 6.0, -1.0, 0.0)
-	for k in 3:
-		var a := k * 120.0
-		BuildKit.box(root, Vector3(0.5, 0.06, 0.03), tri + Vector3(0, 0.25, 0) + Vector3(0, 0.15, 0).rotated(Vector3.FORWARD, deg_to_rad(a + 90.0)), PlaceDetail.col(Color(0.85, 0.1, 0.08), 0.4), false, Vector3(0, 0, a))
-	# Polizeiwagen (verlassen, Blaulicht aus) – Christians Modell (09.12.2026)
-	var car := Node3D.new()
-	car.name = "PoliceCar"
-	car.position = PlaceKit.on_ground(root, 1.6, 7.5, 0.0)   # am Straßenrand, nicht am Hang
-	car.rotation_degrees.y = 165.0
-	root.add_child(car)
-	VehicleModel.settle(car, "police_car", func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
-	VehicleModel.build(car, "police_car")
-	var csz := VehicleModel.size("police_car")
-	BuildKit.collider_box(car, Vector3(csz.x * 0.85, csz.y * 0.9, csz.z * 0.97), Vector3(0, csz.y * 0.45, 0))
-	# Feldbetten und Funktisch in den Zelten, Kisten, Kanister
-	for t in 2:
-		var tent := root.get_node_or_null("Tent%d" % (t + 1)) as Node3D
-		if tent == null:
-			continue
-		for b in 2:
-			var cot := Node3D.new()
-			cot.position = Vector3(-0.9 + b * 1.8, 0, 0.8 if t == 0 else -0.2)
-			tent.add_child(cot)
-			BuildKit.box(cot, Vector3(0.7, 0.04, 1.9), Vector3(0, 0.42, 0), PlaceKit.mat("olive"), false)
-			for sz: float in [-0.85, 0.85]:
-				BuildKit.box(cot, Vector3(0.75, 0.42, 0.04), Vector3(0, 0.21, sz), PlaceKit.mat("metal"), false)
-			BuildKit.box(cot, Vector3(0.6, 0.08, 0.5), Vector3(0, 0.48, -0.6), PlaceKit.mat("cloth"), false)
-		PlaceDetail.lamp(tent, Vector3(0, 1.9, 0), "hanging", false)
-		PlaceDetail.crate(tent, Vector3(1.3, 0, -2.0), Vector3(0.6, 0.4, 0.4), 10.0)
-	var t1 := root.get_node_or_null("Tent1") as Node3D
-	if t1:
-		PlaceDetail.sign(t1, "LAGEKARTE\nB12 · Mauth · Finsterau\nSperrkreis MP4 (rot)", Vector3(0, 1.3, -2.44), Vector2(0.9, 0.6), 0.0, Color(0.88, 0.9, 0.82), Color(0.15, 0.25, 0.15), 26)
-		BuildKit.cylinder(t1, 0.2, 0.004, Vector3(0.2, 1.25, -2.43), PlaceKit.mat("red"), false, Vector3(90, 0, 0), -1.0, 16)
-	for k in 4:
-		var jp := PlaceKit.on_ground(root, 9.0 + k * 0.45, -8.0)
-		BuildKit.box(root, Vector3(0.18, 0.46, 0.34), jp + Vector3(0, 0.23, 0), PlaceKit.mat("olive"), false)
-		BuildKit.box(root, Vector3(0.06, 0.06, 0.1), jp + Vector3(0, 0.49, 0.1), PlaceKit.mat("olive"), false)
-	# Absperrband zwischen den Sandsäcken, liegengelassener Helm, Lampenmast
-	for k in 2:
-		var a := PlaceKit.on_ground(root, -7.0 + k * 14.0, -3.5, 0.9)
-		var b := PlaceKit.on_ground(root, -7.0 + k * 14.0, 3.5, 0.9)
-		var a2 := PlaceKit.on_ground(root, -7.0 + k * 14.0, -3.5, 0.9)
-		PlaceDetail.cable(root, a, a2 + Vector3(0, 0, -3.0), 0.1, 0.012, Color(0.9, 0.1, 0.08))
-		PlaceDetail.cable(root, b, b + Vector3(0, 0, 3.0), 0.1, 0.012, Color(0.95, 0.95, 0.95))
-	BuildKit.sphere(root, 0.15, PlaceKit.on_ground(root, 1.0, 4.0, 0.08), PlaceKit.mat("olive"), Vector3(1.0, 0.7, 1.15), 10)
-	var lp := PlaceKit.on_ground(root, -6.0, 6.0)
-	BuildKit.cylinder(root, 0.06, 4.0, lp + Vector3(0, 2.0, 0), PlaceKit.mat("metal"), true, Vector3.ZERO, 0.05, 8)
-	PlaceDetail.lamp(root, lp + Vector3(0, 3.9, 0), "flood", false, 120.0)
-	BuildKit.box(root, Vector3(0.6, 0.5, 0.4), lp + Vector3(0.6, 0.25, 0), PlaceDetail.col(Color(0.3, 0.38, 0.3), 0.6), true)
-	PlaceDetail.cable(root, lp + Vector3(0.35, 0.3, 0), lp + Vector3(0.04, 0.5, 0), 0.05, 0.015)
-	PlaceDetail.litter(root, Vector3(0, 0, 0), 12.0, 4545, 60, ["leaf", "leaf", "paper", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
-
-
 ## Lebendige Orte: Speisehütte mit Tischdecken, Geschirr, Küchenzeile, Pinnwand mit Kinderbildern; Lagerfeuerkreis mit
 ## Baumstamm-Bänken, Schaukel, Volleyballnetz, Plumpsklo, Waschrinne, Wegweiserpfahl, vergessene Rucksäcke.
 static func _ferienlager_details(root: Node3D, canteen: Node3D) -> void:

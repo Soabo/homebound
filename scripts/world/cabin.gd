@@ -754,9 +754,61 @@ func _switch(key: String, label: String, pos: Vector3, rot_y: float, lamps: Arra
 
 # --- Wohnzimmer ---------------------------------------------------------
 
+## Fleckerlteppich (Christian 14.12.: „Teppich im Wohnzimmer schöner“): gewebter Flickenteppich wie in alten Waldlerhäusern,
+## Querstreifen aus Stoffresten (Textur tools/rug_texture.py), leicht gewölbte Kanten, Fransen an den Enden. Kette läuft in z.
+func _fleckerl_rug(a: Vector3, b: Vector3) -> void:
+	var rug := Node3D.new()
+	rug.name = "Rug"
+	add_child(rug)
+	var size := Vector3(b.x - a.x, 0.012, b.z - a.z)
+	rug.position = Vector3((a.x + b.x) * 0.5, a.y, (a.z + b.z) * 0.5)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/textures/house/rug_fleckerl_color.jpg")
+	m.normal_enabled = true
+	m.normal_texture = load("res://assets/textures/house/rug_fleckerl_normal.jpg")
+	m.normal_scale = 0.8
+	m.albedo_color = Color(0.78, 0.74, 0.7)   # alt und ausgeblichen, nicht zu bunt
+	m.roughness = 1.0
+	m.texture_filter = Look.tex_filter()
+	var top := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	top.mesh = bm
+	top.material_override = m
+	top.position.y = size.y * 0.5
+	rug.add_child(top)
+	# Kanten: eingeschlagener Rand, etwas dicker
+	var edge := BuildKit.color_mat(Color(0.32, 0.1, 0.08), 0.95)
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(rug, Vector3(0.03, 0.016, size.z), Vector3(sx * (size.x * 0.5 - 0.012), 0.008, 0), edge, false)
+	# Fransen an beiden Enden (Kettfäden, leicht ungleich)
+	var fringe := BuildKit.color_mat(Color(0.62, 0.57, 0.48), 1.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1903
+	var tassels := MultiMesh.new()
+	tassels.transform_format = MultiMesh.TRANSFORM_3D
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.012, 0.004, 1.0)
+	tassels.mesh = tm
+	var n := int(size.x / 0.04)
+	tassels.instance_count = n * 2
+	var k := 0
+	for sz: float in [-1.0, 1.0]:
+		for i in n:
+			var len := rng.randf_range(0.05, 0.08)
+			var x := -size.x * 0.5 + 0.02 + i * (size.x - 0.04) / maxf(n - 1, 1)
+			var basis := Basis(Vector3.UP, rng.randf_range(-0.18, 0.18)).scaled_local(Vector3(1, 1, len))
+			tassels.set_instance_transform(k, Transform3D(basis, Vector3(x, 0.002, sz * (size.z * 0.5 + len * 0.5 - 0.005))))
+			k += 1
+	var tmi := MultiMeshInstance3D.new()
+	tmi.multimesh = tassels
+	tmi.material_override = fringe
+	rug.add_child(tmi)
+
+
 func _build_living_room() -> void:
 	var y := FLOOR_Y
-	BuildKit.box_mm(self, Vector3(-4.6, y, 0.6), Vector3(-2.4, y + 0.015, 2.9), BuildKit.tex_mat("rug", 2.2), false, "Rug")
+	_fleckerl_rug(Vector3(-4.6, y, 0.6), Vector3(-2.4, y, 2.9))
 	_sofa(Vector3(-2.5, y, 1.75), 90.0)
 	var couch := Couch.new()
 	couch.name = "Couch"

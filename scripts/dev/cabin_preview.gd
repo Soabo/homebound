@@ -46,6 +46,17 @@ func _ready() -> void:
 	shed.name = "Shed"
 	shed.position = Vector3(14.0, 0.0, 6.5)
 	add_child(shed)
+	if "--props" in OS.get_cmdline_user_args():
+		# Fundstücke (Kamerakartons usw.) und eine eingebaute Überwachungskamera an der Hausfront
+		var sp := SupplyProps.new()
+		sp.name = "SupplyProps"
+		add_child(sp)
+		var cam := SecurityCamera.new()
+		cam.preview = true
+		cam.wall_normal = Vector3(0, 0, 1)
+		cam.position = Vector3(1.5, 2.6, Cabin.HALF_Z + 0.2)
+		cam.look_target = Vector3(-2.0, 0.5, 12.0)
+		add_child(cam)
 	for i in 5:
 		await get_tree().process_frame
 	if open != "":

@@ -54,7 +54,7 @@
     {"id": "funkmast", "name": "Funkmast am Siebensteinkopf", "sign": "Funkmast", "pos": [-560, -420], "ring": "day", "clear": 26, "flat": 13},
     {"id": "see", "name": "Rachelsee", "pos": [470, -506], "ring": "day", "clear": 14, "flat": 7},
     {"id": "steinbruch", "name": "Granitbruch", "pos": [565, 245], "ring": "day", "clear": 62, "flat": 0},
-    {"id": "kontrollpunkt", "name": "Kontrollpunkt Mauth", "road_z": 560, "ring": "day", "clear": 22, "flat": 0},
+    {"id": "kontrollpunkt", "name": "Kontrollpunkt Mauth", "road_z": 560, "ring": "day", "clear": 34, "flat": 26},
     {"id": "ferienlager", "name": "Ferienlager Waldfuchs", "pos": [-505, 285], "ring": "day", "clear": 38, "flat": 26},
     {"id": "schaefer", "name": "Schäferkarren", "pos": [330, 520], "ring": "day", "clear": 46, "flat": 10},
     {"id": "moor", "name": "Finsterauer Filz", "pos": [-640, 40], "ring": "day", "clear": 24, "flat": 0},
