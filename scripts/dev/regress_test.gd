@@ -414,6 +414,7 @@ func _t_more() -> void:
 	await _t_cloth_1212()
 	await _t_camera_1312()
 	await _t_schellenbalg_1412()
+	await _t_voices_1412()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5349,4 +5350,29 @@ func _t_schellenbalg_1412() -> void:
 	p.health = keep_hp
 	p.input_locked = false
 	await _frames(3)
+
+
+## Christians Sprachaufnahmen (14.12.): jede Stimme, die das Spiel abspielen will, liegt als Datei vor.
+func _t_voices_1412() -> void:
+	var miss: Array = []
+	var want: Array = ["ilse_kontakt_1", "ilse_kontakt_2", "ilse_kontakt_3", "ilse_ende_gehoert", "note_ilse_logbuch",
+		"radio_perchten_1", "radio_perchten_2", "ilse_perchten", "note_perchten_aussage", "note_kapelle_xare"]
+	for d in range(1, 25):
+		want.append("radio_day_%d" % d)
+	for n in 9:
+		want.append("radio_night_%d" % n)
+	for p in ["1_0", "1_1", "2_0", "2_1", "2_2", "3_0", "3_1", "3_2", "4_0", "4_1", "4_2", "5_0", "5_1", "5_2"]:
+		want.append("radio_later_" + p)
+	for e in ["crash", "w17", "structure", "messstelle", "abducted", "einsatzplan", "mappe", "shaft", "phase5"]:
+		want.append("radio_ev_" + e)
+	for n in ["ranger_note", "ranger_note2", "ranger_note3", "wendt_runde", "wendt_kp1", "wendt_kp2", "wendt_kp3", "wendt_kp4",
+			"wendt_kp5", "wendt_kp6", "hoehle_funkgeraet", "kapelle_buch"]:
+		want.append("note_" + n)
+	for st in (DataDB.load_json("res://data/story/story.json").get("steps", []) as Array):
+		if (st as Dictionary).has("hint_ilse"):
+			want.append("ilse_" + String(st["id"]))
+	for id: String in want:
+		if not ResourceLoader.exists("res://assets/audio/voice/%s.ogg" % id):
+			miss.append(id)
+	_ok("Stimmen: alle %d Aufnahmen da (Polizeifunk radio_crash_hint fehlt noch, freiwillig)" % want.size(), miss.is_empty(), str(miss))
 

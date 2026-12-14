@@ -1476,7 +1476,11 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Funksprüche vertonen: https://claude.ai/artifact/KDf4jA6wuWNmFagow67WAJ (46 gesprochene, Dateien radio_<schlüssel>; day_10/17/20 kommen als
   _a + _b → selbst zu radio_day_N zusammenfügen; 9 Geräusch-Meldungen ohne Worte baue ich selbst: day_13/19/21/24, ev_structure,
   later_5_0, night_0/1/3). Funkspruch Tag 6 (Wendt) ist jetzt Bairisch.
-- Stimmen fehlen noch (freiwillig, Liste: https://claude.ai/artifact/15GwXFiKCEyLgTVvtutddP): radio_perchten_1/2, note_perchten_aussage,
-  ilse_perchten, note_kapelle_xare.
+- 14.12. nachmittags geliefert und eingebaut (91 Dateien in assets/audio/voice, OGG mono, Lautheit -18 LUFS, Geräusche -21/-24):
+  alle Ilse-, Wendt-, Schellenbalg- und Funkspruch-Aufnahmen. day_10/17/20 aus _a + 0,8 s Pause + _b zusammengesetzt. Selbst gebaut
+  (ffmpeg): later_3_1 (Christians Schlager zweimal bei 3,8 s abgebrochen, beim dritten Mal verlangsamt „mitgesummt“), day_13 + night_3
+  (Spieluhr abgebrochen / rückwärts), day_19 (Atem mit Echo), day_21 (Morse im Herzschlag), day_24/ev_structure/later_5_0/night_1
+  (tiefer Säulen-Ton), night_0 (Rauschen + Fetzen aus night_8). Es fehlt nur radio_crash_hint (Polizeifunk, freiwillig).
+  Prüfung `RegressTest._t_voices_1412`. Umwandeln: timeout + loudnorm (silenceremove mit areverse blieb bei radio_night_4 hängen).
 - 14.12. außerdem: W-17 = Christians Modell (`assets/models/props/w17.glb`, vehicles.json „w17“ 8,5 cm, `W17Slot.build_part`), Bildchen
   torch, bandage, cloth, cloth_dirty, perchten_bell, perchten_fur.
