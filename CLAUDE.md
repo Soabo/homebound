@@ -1462,3 +1462,8 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   nur Schellen. „Weg von der Hütte“ = > 150 m. Kamerablitz: Rest des Tages weg, mit 30 % kommt er doch wieder. Forschung: Schelle von der
   Überfallstelle → Analyse verrät: kommt nicht über fließendes Wasser, und es ist ein Wechselbalg, dem es in der Percht gefällt.
   Hinweise Tag 2–4, er selbst frühestens ab Tag 5. Weiter NICHT bauen, bis Christian Modell/Bilder/Klänge liefert.
+- 14.12. geliefert: Modell Schellenbalg_rigged.glb, W-17.glb, Bilder (Vereinsfoto, Vermisstenplakat, Steckbrief, Forschungsbild Schelle),
+  Icons (perchten_bell, perchten_fur, torch, bandage, scraps_of_fabric_clean/dirty = cloth/cloth_dirty). Klänge folgen.
+  ElevenLabs-Liste (9 Geräusche + 5 Stimmen, Dateinamen): https://claude.ai/artifact/15GwXFiKCEyLgTVvtutddP
+  Stimmen-Dateien: radio_perchten_1/2, note_perchten_aussage, ilse_perchten, note_kapelle_xare; Geräusche: schellen_gehen (Schleife),
+  schellen_stopp, schellen_ferne, glocke_tief, schritte_schnee (Schleife), hand_fell, schlag, schrei, klopfen_tuer.
