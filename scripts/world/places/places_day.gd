@@ -654,44 +654,9 @@ static func _army_tent(tent: Node3D) -> void:
 	BuildKit.box(tent, Vector3(HW * 2.0 - 0.1, 0.02, L - 0.1), Vector3(0, 0.01, 0), dark, false)
 
 
-## Ferienlager Waldfuchs: kleine Hütten im Halbkreis, Speisehütte, Fahnenmast. Die Betten sind frisch gemacht.
+## Ferienlager Waldfuchs – seit 14.12. neu gebaut (eigene Klasse FerienlagerWaldfuchs).
 static func _ferienlager(root: Node3D) -> void:
-	var canteen := PlaceKit.hut(root, "Canteen", Vector3(0, PlaceKit.ground(root, 0, -8.0), -8.0), Vector2(8.0, 5.0), 2.6, 0.0, "wood", "gable", "shingles", 1.2, true)
-	for k in 2:
-		BuildKit.box(canteen, Vector3(3.0, 0.05, 0.9), Vector3(-1.8 + k * 3.6, 0.75, 0.0), PlaceKit.mat("wood"), true)
-	PlaceKit.loot(canteen, "Tent", "tent", 1, Vector3(-2.8, 0.06, -1.6), "bag")
-	PlaceKit.loot(canteen, "Food", "food", 3, Vector3(1.8, 0.78, 0.0), "cans")
-	PlaceKit.loot(canteen, "Batteries", "battery", 2, Vector3(3.0, 0.06, -1.7), "case")
-	label(canteen, "FERIENLAGER WALDFUCHS", Vector3(0, 2.25, 2.58), 44, Color(0.15, 0.3, 0.12))
-	BuildKit.box(canteen, Vector3(3.6, 0.4, 0.03), Vector3(0, 2.25, 2.56), BuildKit.color_mat(Color(0.95, 0.9, 0.75)), false)
-	for i in 5:
-		var a := deg_to_rad(-60.0 + i * 30.0)
-		var p := Vector3(sin(a) * 15.0, 0, cos(a) * 15.0 - 2.0)
-		var cab := PlaceKit.hut(root, "Cabin_%d" % i, Vector3(p.x, PlaceKit.ground(root, p.x, p.z), p.z), Vector2(3.0, 3.2), 2.2, rad_to_deg(a) + 180.0, "wood", "gable", "shingles", 0.9, true)
-		for b in 2:
-			BuildKit.box(cab, Vector3(0.9, 0.3, 2.0), Vector3(-0.9 + b * 1.8, 0.3, -0.4), PlaceKit.mat("wood_h"), true)
-			BuildKit.box(cab, Vector3(0.85, 0.08, 1.9), Vector3(-0.9 + b * 1.8, 0.49, -0.4), BuildKit.tex_mat("fabric", 0.4, Color(1.7, 1.65, 1.5)), false)
-			BuildKit.box(cab, Vector3(0.5, 0.1, 0.3), Vector3(-0.9 + b * 1.8, 0.57, -1.2), BuildKit.tex_mat("fabric", 0.4, Color(1.9, 1.85, 1.75)), false)
-		if i == 2:
-			PlaceKit.note(cab, "lager_bild", Vector3(0.0, 1.4, -1.53), true)
-		if i == 0 or i == 4:
-			# Bettwäsche der Kinderbetten (Stoff, Christian 12.12.)
-			PlaceKit.loot(cab, "Bedding", "cloth", 3, Vector3(0.9, 0.53, -0.4), "cloth", 1)
-			BuildKit.box(cab, Vector3(0.4, 0.3, 0.01), Vector3(0.0, 1.4, -1.55), BuildKit.color_mat(Color(0.95, 0.95, 0.9)), false)
-	# Fahnenmast mit Wimpelkette
-	var fp := PlaceKit.on_ground(root, 0, 4.0)
-	BuildKit.cylinder(root, 0.06, 8.0, fp + Vector3(0, 4.0, 0), PlaceKit.mat("white"), true, Vector3.ZERO, 0.04, 8)
-	for k in 10:
-		var t := float(k) / 9.0
-		var c := [Color(0.8, 0.2, 0.15), Color(0.95, 0.75, 0.2), Color(0.2, 0.5, 0.8)][k % 3] as Color
-		BuildKit.box(root, Vector3(0.25, 0.3, 0.01), fp + Vector3(t * 7.0, 7.6 - t * 6.0 - sin(t * PI) * 0.8, 0), BuildKit.color_mat(c), false, Vector3(0, 0, 180))
-	# Fahrräder
-	for k in 3:
-		var bp := PlaceKit.on_ground(root, -6.0 + k * 1.0, 1.5)
-		BuildKit.cylinder(root, 0.33, 0.03, bp + Vector3(0, 0.33, -0.5), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 12)
-		BuildKit.cylinder(root, 0.33, 0.03, bp + Vector3(0, 0.33, 0.5), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 12)
-		BuildKit.box(root, Vector3(0.04, 0.04, 1.0), bp + Vector3(0, 0.55, 0), BuildKit.color_mat([Color(0.7, 0.1, 0.1), Color(0.1, 0.3, 0.7), Color(0.2, 0.6, 0.2)][k]), false, Vector3(-15, 0, 0))
-	_ferienlager_details(root, canteen)
+	FerienlagerWaldfuchs.build(root)
 
 
 ## Schäferkarren: Bauwagen auf einer Lichtung, die Herde liegt in einem perfekten Kreis, Köpfe nach innen.
@@ -1334,87 +1299,6 @@ static func _steinbruch_details(root: Node3D, dig: Node3D, office: Node3D) -> vo
 	PlaceDetail.chair(office, Vector3(-1.2, 0.06, -0.1), 180.0, "furn")
 	PlaceDetail.clutter(office, Vector3(-1.2, 0.8, -0.6), Vector2(1.2, 0.3), 31, 2, ["papers", "binders"])
 	PlaceDetail.litter(root, Vector3(0, 0, 0), 20.0, 3132, 80, ["stone", "stone", "leaf", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.03)
-
-
-## Lebendige Orte: Polizeiwagen mit Blaulicht und offener Tür, Leitkegel, Nagelband, Warndreieck, Schild „Halt Polizei“,
-## Feldbetten, Funktisch mit Lampe und Karte, Kanister, Kisten, Absperrband, liegengelassener Helm, Lampenmast.
-## Lebendige Orte: Speisehütte mit Tischdecken, Geschirr, Küchenzeile, Pinnwand mit Kinderbildern; Lagerfeuerkreis mit
-## Baumstamm-Bänken, Schaukel, Volleyballnetz, Plumpsklo, Waschrinne, Wegweiserpfahl, vergessene Rucksäcke.
-static func _ferienlager_details(root: Node3D, canteen: Node3D) -> void:
-	var wood := PlaceKit.mat("wood_old")
-	# Speisehütte innen
-	for k in 2:
-		BuildKit.box(canteen, Vector3(3.05, 0.01, 0.95), Vector3(-1.8 + k * 3.6, 0.78, 0.0), PlaceDetail.col(Color(0.75, 0.2, 0.18), 0.9), false)
-		for sz: float in [-0.75, 0.75]:
-			BuildKit.box(canteen, Vector3(3.0, 0.05, 0.3), Vector3(-1.8 + k * 3.6, 0.45, sz), PlaceKit.mat("furn"), true)
-		for d in 4:
-			BuildKit.cylinder(canteen, 0.11, 0.015, Vector3(-3.0 + k * 3.6 + d * 0.8, 0.79, 0.25 - (d % 2) * 0.5), PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.3), false, Vector3.ZERO, -1.0, 12)
-			BuildKit.lathe(canteen, PackedVector2Array([Vector2(0, 0), Vector2(0.035, 0), Vector2(0.04, 0.09), Vector2(0.036, 0.09), Vector2(0.032, 0.01), Vector2(0, 0.01)]), Vector3(-2.8 + k * 3.6 + d * 0.8, 0.79, 0.35 - (d % 2) * 0.7), PlaceDetail.col(Color(0.3, 0.5, 0.75), 0.3), 10)
-	BuildKit.box(canteen, Vector3(2.0, 0.9, 0.6), Vector3(2.6, 0.45, -2.1), PlaceKit.mat("cabinet"), true)
-	BuildKit.box(canteen, Vector3(0.5, 0.15, 0.4), Vector3(2.2, 0.95, -2.1), PlaceKit.mat("metal"), false)
-	PlaceDetail.clutter(canteen, Vector3(3.0, 0.9, -2.1), Vector2(0.8, 0.4), 919, 3, ["cans", "jars"])
-	var board := PlaceDetail.sign(canteen, "WOCHENPLAN\nMo Schnitzeljagd · Di Bach · Mi Wanderung Lusen\nDo Lagerfeuer · Fr Abschlussfest", Vector3(-1.0, 1.6, -2.42), Vector2(1.4, 0.7), 0.0, Color(0.62, 0.45, 0.28), Color(0.1, 0.08, 0.05), 24)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2468
-	for k in 6:
-		var c := Color.from_hsv(rng.randf(), 0.4, 0.95)
-		BuildKit.box(board, Vector3(0.2, 0.15, 0.004), Vector3(-0.55 + k * 0.22, -0.22 + (k % 2) * 0.06, 0.012), PlaceDetail.col(c, 0.9), false, Vector3(0, 0, rng.randf_range(-10, 10)))
-	PlaceDetail.lamp(canteen, Vector3(-1.8, 2.3, 0), "hanging", false)
-	PlaceDetail.lamp(canteen, Vector3(1.8, 2.3, 0), "hanging", false)
-	# Lagerfeuerkreis mit Stammbänken
-	var fp := PlaceKit.on_ground(root, -6.0, 8.0)
-	for k in 10:
-		var a := TAU * k / 10.0
-		BuildKit.sphere(root, 0.16, fp + Vector3(cos(a) * 0.7, 0.06, sin(a) * 0.7), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 7)
-	for k in 5:
-		BuildKit.cylinder(root, 0.05, 0.6, fp + Vector3(cos(k * 1.3) * 0.2, 0.08, sin(k * 1.3) * 0.2), PlaceDetail.col(Color(0.07, 0.06, 0.05), 1.0), false, Vector3(80, k * 70.0, 0), 0.035, 6)
-	for k in 4:
-		var a := TAU * k / 4.0 + 0.4
-		var lp := fp + Vector3(cos(a) * 2.4, 0, sin(a) * 2.4)
-		lp.y = PlaceKit.ground(root, lp.x, lp.z)
-		BuildKit.cylinder(root, 0.2, 1.8, lp + Vector3(0, 0.2, 0), PlaceKit.mat("bark"), true, Vector3(0, -rad_to_deg(a), 90), -1.0, 10)
-	# Schaukel, Volleyballnetz, Plumpsklo, Waschrinne
-	var sw := PlaceKit.on_ground(root, 7.0, 6.0)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			BuildKit.beam_between(root, sw + Vector3(sx * 1.2, 0, sz * 0.6), sw + Vector3(sx * 1.0, 2.4, 0), 0.06, wood)
-	BuildKit.cylinder(root, 0.06, 2.2, sw + Vector3(0, 2.42, 0), wood, false, Vector3(0, 0, 90), -1.0, 8)
-	for sx: float in [-0.3, 0.3]:
-		PlaceDetail.cable(root, sw + Vector3(sx, 2.4, 0), sw + Vector3(sx, 0.55, 0.0), 0.0, 0.01, Color(0.6, 0.5, 0.35))
-	BuildKit.box(root, Vector3(0.7, 0.04, 0.22), sw + Vector3(0, 0.55, 0), wood, false)
-	var vp := PlaceKit.on_ground(root, 10.0, -4.0)
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.cylinder(root, 0.04, 2.5, vp + Vector3(sx * 4.0, 1.25, 0), PlaceKit.mat("metal"), true, Vector3.ZERO, -1.0, 6)
-	var net := BuildKit.color_mat(Color(0.15, 0.15, 0.15, 0.55), 1.0)
-	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	net.cull_mode = BaseMaterial3D.CULL_DISABLED
-	BuildKit.box(root, Vector3(8.0, 0.8, 0.01), vp + Vector3(0, 2.0, 0), net, false, Vector3(0, 0, 3))
-	BuildKit.sphere(root, 0.11, PlaceKit.on_ground(root, 11.5, -2.5, 0.11), PlaceDetail.col(Color(0.95, 0.95, 0.9), 0.6), Vector3.ONE, 10)
-	var op := PlaceKit.on_ground(root, -12.0, -10.0)
-	var out := Node3D.new()
-	out.position = op
-	out.rotation_degrees.y = 60.0
-	root.add_child(out)
-	BuildKit.box(out, Vector3(1.2, 2.1, 1.2), Vector3(0, 1.05, 0), PlaceKit.mat("wood"), true)
-	BuildKit.box(out, Vector3(1.4, 0.06, 1.5), Vector3(0, 2.15, 0), PlaceKit.mat("shingles"), false, Vector3(-12, 0, 0))
-	BuildKit.box(out, Vector3(0.12, 0.2, 0.02), Vector3(0, 1.75, 0.61), PlaceDetail.col(Color(0.05, 0.05, 0.05)), false, Vector3(0, 0, 45))
-	var wt := PlaceKit.on_ground(root, -4.0, -2.0)
-	BuildKit.box(root, Vector3(3.0, 0.3, 0.5), wt + Vector3(0, 0.8, 0), PlaceKit.mat("metal"), true)
-	for k in 4:
-		BuildKit.cylinder(root, 0.015, 0.25, wt + Vector3(-1.2 + k * 0.8, 1.05, -0.2), PlaceKit.mat("metal"), false, Vector3(-30, 0, 0), -1.0, 6)
-	for sx: float in [-1.4, 1.4]:
-		BuildKit.box(root, Vector3(0.1, 0.8, 0.1), wt + Vector3(sx, 0.4, 0), PlaceKit.mat("metal"), false)
-	# Wegweiserpfahl im Lager, vergessene Rucksäcke
-	var gp := PlaceKit.on_ground(root, 3.0, 2.0)
-	BuildKit.box(root, Vector3(0.1, 2.4, 0.1), gp + Vector3(0, 1.2, 0), wood, true)
-	var dirs := [["Speisehütte", 0.0], ["Lagerfeuer", 140.0], ["Klo", 210.0], ["Bach", 300.0]]
-	for k in dirs.size():
-		var sg := PlaceDetail.sign(root, String(dirs[k][0]), gp + Vector3(0, 2.1 - k * 0.25, 0), Vector2(0.6, 0.14), float(dirs[k][1]), Color(0.9, 0.8, 0.55), Color(0.2, 0.12, 0.05), 28, false)
-		sg.position += Vector3(0.3, 0, 0).rotated(Vector3.UP, deg_to_rad(float(dirs[k][1])))
-	for k in 2:
-		var bp := PlaceKit.on_ground(root, -2.0 + k * 1.2, 5.0, 0.2)
-		BuildKit.box(root, Vector3(0.35, 0.45, 0.22), bp, PlaceDetail.col([Color(0.8, 0.2, 0.2), Color(0.2, 0.4, 0.75)][k], 0.8), false, Vector3(-70 + k * 20, k * 40.0, 0))
-	PlaceDetail.litter(root, Vector3(0, 0, 0), 14.0, 1357, 90, ["leaf", "leaf", "twig", "paper"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
 ## Lebendige Orte: Schäferkarren mit Treppe, Tür, Ofenrohr, Fensterläden, Innenleben (Pritsche, Ofen, Kessel);

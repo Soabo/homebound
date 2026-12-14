@@ -55,7 +55,7 @@
     {"id": "see", "name": "Rachelsee", "pos": [470, -506], "ring": "day", "clear": 14, "flat": 7},
     {"id": "steinbruch", "name": "Granitbruch", "pos": [565, 245], "ring": "day", "clear": 62, "flat": 0},
     {"id": "kontrollpunkt", "name": "Kontrollpunkt Mauth", "road_z": 560, "ring": "day", "clear": 34, "flat": 26},
-    {"id": "ferienlager", "name": "Ferienlager Waldfuchs", "pos": [-505, 285], "ring": "day", "clear": 38, "flat": 26},
+    {"id": "ferienlager", "name": "Ferienlager Waldfuchs", "pos": [-505, 285], "ring": "day", "clear": 42, "flat": 26},
     {"id": "schaefer", "name": "Schäferkarren", "pos": [330, 520], "ring": "day", "clear": 46, "flat": 10},
     {"id": "moor", "name": "Finsterauer Filz", "pos": [-640, 40], "ring": "day", "clear": 24, "flat": 0},
     {"id": "windwurf", "name": "Totholzhang", "pos": [262, -282], "ring": "day", "clear": 72, "flat": 8},
@@ -69,7 +69,7 @@
     {"id": "wal", "name": "Der Wal", "pos": [690, 770], "ring": "multi", "clear": 48, "flat": 22},
     {"id": "grenze", "name": "Alter Grenzübergang Bučina", "sign": "Grenzübergang", "pos": [250, -1058], "ring": "multi", "clear": 28, "flat": 12},
     {"id": "klause", "name": "Reschbachklause", "sign": "Reschbachklause", "stream_z": -276, "ring": "day", "clear": 16, "flat": 0},
-    {"id": "raststation", "name": "Rasthaus Waldblick", "road_z": 1040, "offset": [26, 0], "ring": "multi", "clear": 62, "flat": 46},
+    {"id": "raststation", "name": "Rasthaus Waldblick", "road_z": 1040, "offset": [26, 0], "ring": "multi", "clear": 66, "flat": 50},
     {"id": "kreuzbuche", "name": "Kreuzbuche", "pos": [-112, 232], "ring": "near", "clear": 15, "flat": 0},
     {"id": "vereinsheim", "name": "Vereinsheim der Rauhpercht'n", "sign": "Vereinsheim", "pos": [-360, 470], "ring": "day", "clear": 24, "flat": 12}
   ],

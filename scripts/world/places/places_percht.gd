@@ -41,7 +41,7 @@ static func extras(id: String, root: Node3D) -> void:
 			if tent:
 				PlaceKit.note(tent, "perchten_aussage", Vector3(0.45, 0.78, -0.8))
 		"raststation":
-			poster_board(root, "PerchtPoster", PlaceKit.on_ground(root, 2.0, 5.0), 0.0)
+			poster_board(root, "PerchtPoster", PlaceKit.on_ground(root, 0.4, -6.7), 0.0)   # vor dem Rasthaus, rechts vom Ladenfenster
 
 
 # --- Bausteine --------------------------------------------------------------------------------

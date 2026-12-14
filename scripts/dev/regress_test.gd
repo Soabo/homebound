@@ -417,6 +417,7 @@ func _t_more() -> void:
 	await _t_voices_1412()
 	await _t_fixes_1412()
 	await _t_models_1412()
+	await _t_compounds_1412()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5464,6 +5465,34 @@ func _t_fixes_1412() -> void:
 
 
 ## Christians Büsche und Autofelge (14.12.)
+## Rasthaus Waldblick + Ferienlager Waldfuchs neu gebaut (Christian 14.12.): Funde/Notizen unter den alten Namen,
+## LKW-Parkplatz mit Sattelzügen in den Stellplätzen, Steg am Fuchsweiher.
+func _t_compounds_1412() -> void:
+	var places := _scene().get_node("Places")
+	var rs := places.get_node_or_null("raststation") as Node3D
+	var ok := rs != null
+	if rs:
+		for n: String in ["Shop/Food", "Shop/Water", "Shop/Rags", "Shop/Fuel", "Shop/CarParts", "Shop/Battery", "SemiTruck", "SemiTruck2", "Truckpark", "Pylon", "Sanitary", "SnackTrailer", "PerchtPoster"]:
+			if not rs.has_node(n):
+				ok = false
+				print("  fehlt: raststation/", n)
+		ok = ok and rs.get_node("Shop").find_children("*", "ResearchNote", true, false).size() == 1
+		var t := rs.get_node_or_null("SemiTruck") as Node3D
+		ok = ok and t != null and RasthausWaldblick.PARK.has_point(Vector2(t.position.x, t.position.z))
+	_ok("Rasthaus: Funde, Notiz, LKW-Parkplatz, Sattelzüge", ok)
+	var fl := places.get_node_or_null("ferienlager") as Node3D
+	ok = fl != null
+	if fl:
+		for n: String in ["Canteen/Tent", "Canteen/Food", "Canteen/Batteries", "Cabin_0/Bedding", "Cabin_4/Bedding", "Gate", "FlagPole", "Washhouse", "Campfire", "CanoeRack", "Jetty"]:
+			if not fl.has_node(n):
+				ok = false
+				print("  fehlt: ferienlager/", n)
+		for i in 5:
+			ok = ok and fl.has_node("Cabin_%d" % i)
+		ok = ok and fl.get_node("Cabin_2").find_children("*", "ResearchNote", true, false).size() == 1
+	_ok("Ferienlager: Hütten, Funde, Kinderbild, Tor, Steg", ok)
+
+
 func _t_models_1412() -> void:
 	var ok := true
 	for v in 3:

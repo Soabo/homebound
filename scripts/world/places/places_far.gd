@@ -475,87 +475,9 @@ static func _wal(root: Node3D) -> void:
 	_wal_details(root, hull)
 
 
-## Rasthaus Waldblick an der B12: Tankstelle, Laden, verlassene Autos.
+## Rasthaus Waldblick an der B12 – seit 14.12. neu gebaut mit LKW-Parkplatz (eigene Klasse RasthausWaldblick).
 static func _raststation(root: Node3D) -> void:
-	var g := PlaceKit.ground(root, 0, 0)
-	# Tankdach
-	var canopy := Vector3(-6.0, g, 14.0)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			BuildKit.box(root, Vector3(0.4, 5.0, 0.4), canopy + Vector3(sx * 6.0, 2.5, sz * 4.0), PlaceKit.mat("white"), true)
-	BuildKit.box(root, Vector3(14.0, 0.8, 10.0), canopy + Vector3(0, 5.4, 0), PlaceKit.mat("white"), false)
-	BuildKit.box(root, Vector3(14.1, 0.3, 10.1), canopy + Vector3(0, 5.0, 0), PlaceKit.mat("red"), false)
-	for k in 2:
-		var pp := canopy + Vector3(-2.5 + k * 5.0, 0, 0)
-		BuildKit.box(root, Vector3(0.8, 1.7, 0.5), pp + Vector3(0, 0.85, 0), PlaceKit.mat("red"), true)
-		BuildKit.box(root, Vector3(0.5, 0.3, 0.02), pp + Vector3(0, 1.3, 0.26), PlaceKit.mat("dark"), false)
-	_label(root, "Rasthaus WALDBLICK", Vector3(-6.0, g + 5.4, 19.05), 70, Color(0.95, 0.95, 0.95))
-	# Laden
-	var shop := PlaceKit.hut(root, "Shop", PlaceKit.on_ground(root, 12.0, -4.0), Vector2(12.0, 8.0), 3.2, 180.0, "concrete", "flat", "concrete", 1.6, true)
-	for k in 3:
-		BuildKit.box(shop, Vector3(4.0, 1.6, 0.5), Vector3(-1.5, 0.8, -2.0 + k * 1.8), PlaceKit.mat("steel_dark"), true)
-	BuildKit.box(shop, Vector3(2.4, 1.0, 0.7), Vector3(3.8, 0.5, 2.0), PlaceKit.mat("wood_h"), true)
-	PlaceKit.note(shop, "rast_zettel", Vector3(3.6, 1.02, 2.0))
-	PlaceKit.loot(shop, "Food", "food", 4, Vector3(-1.5, 1.62, -2.0), "cans")
-	PlaceKit.loot(shop, "Water", "water", 4, Vector3(-1.5, 1.62, -0.2), "bottles")
-	PlaceKit.loot(shop, "Fuel", "fuel_can", 3, Vector3(4.6, 0.06, -3.0), "canister")
-	PlaceKit.loot(shop, "CarParts", "car_parts", 2, Vector3(-4.8, 0.06, -3.2), "parts", 1)
-	PlaceKit.loot(shop, "Battery", "battery", 1, Vector3(-4.0, 0.06, -2.2), "case")
-	PlaceKit.loot(shop, "Rags", "cloth_dirty", 4, Vector3(-2.2, 1.62, 1.6), "rags", 2)
-	# Felgen an der Ladenwand (Christian 14.12.)
-	for k in 3:
-		var rim := VehicleModel.build(shop, "rim")
-		rim.name = "Rim%d" % k
-		rim.position = Vector3(-5.2 + k * 0.55, 0.0, 4.25)
-		rim.rotation_degrees = Vector3(-12, 0, 0)
-	# Verlassene Autos auf dem Parkplatz
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 55
-	for k in 5:
-		var cp := PlaceKit.on_ground(root, -20.0 + k * 4.0 + rng.randf_range(-0.5, 0.5), -10.0 + rng.randf_range(-1, 1))
-		var car := Node3D.new()
-		car.position = cp
-		car.rotation_degrees.y = rng.randf_range(-10, 10)
-		root.add_child(car)
-		var paint := BuildKit.tex_mat("car_paint", 1.0, [Color(0.5, 0.1, 0.1), Color(0.2, 0.25, 0.35), Color(0.6, 0.6, 0.6), Color(0.15, 0.3, 0.2), Color(0.8, 0.75, 0.6)][k])
-		BuildKit.box(car, Vector3(1.8, 0.7, 4.2), Vector3(0, 0.6, 0), paint, true)
-		BuildKit.box(car, Vector3(1.6, 0.55, 2.0), Vector3(0, 1.2, -0.2), paint, false)
-		for sx: float in [-0.9, 0.9]:
-			for sz: float in [-1.3, 1.3]:
-				BuildKit.cylinder(car, 0.32, 0.22, Vector3(sx, 0.32, sz), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 10)
-		if k == 2:
-			car.rotation_degrees.z = 4.0
-			BuildKit.box(car, Vector3(1.0, 0.02, 1.4), Vector3(0, 0.02, 0), PlaceKit.mat("mud"), false)
-	# Leitplanken an der B12
-	var hz := 1086.0 - root.global_position.z
-	for k in 16:
-		var x := -60.0 + k * 8.0
-		for side: float in [-1.0, 1.0]:
-			# Christian 14.12.: Leitplanken schwebten am Hang – jetzt folgen sie dem Gelände, zu steile Stücke entfallen
-			var a := PlaceKit.on_ground(root, x - 4.0, hz + side * 6.2, 0.55)
-			var b := PlaceKit.on_ground(root, x + 4.0, hz + side * 6.2, 0.55)
-			if absf(a.y - b.y) > 1.6:
-				continue
-			BuildKit.box(root, Vector3(8.0, 0.3, 0.1), (a + b) * 0.5, PlaceKit.mat("metal"), true, Vector3(0, 0, rad_to_deg(atan2(b.y - a.y, 8.0))))
-	# Abgestellter Sattelzug
-	var truck := Node3D.new()
-	# Christian 14.12.: stand am Rand der Fläche halb im Hang – jetzt auf dem ebenen Parkplatz neben dem Laden
-	truck.position = PlaceKit.on_ground(root, 14.0, 30.0)
-	root.add_child(truck)
-	# Christians Modell (09.12.2026): Zugmaschine vorn bei +x, wie bisher
-	truck.name = "SemiTruck"
-	var ssz := VehicleModel.size("semi_truck")
-	var sm := VehicleModel.build(truck, "semi_truck")
-	sm.rotation_degrees.y = 90.0
-	sm.position.x = 9.85 - ssz.z * 0.5
-	BuildKit.collider_box(truck, Vector3(ssz.z * 0.97, ssz.y * 0.95, ssz.x * 0.85), Vector3(sm.position.x, ssz.y * 0.475, 0))
-	var front := 9.85
-	_label(truck, "DEG-RZ 117", Vector3(front + 0.06, 0.55, 0), 40, Color(0.1, 0.1, 0.1), 90.0)
-	BuildKit.box(truck, Vector3(0.01, 0.16, 0.5), Vector3(front + 0.05, 0.55, 0), BuildKit.color_mat(Color(0.95, 0.95, 0.9), 0.5), false)
-	# Blauer Lacksplitter an der Stoßstange (Story: Maßnahme 11)
-	BuildKit.box(truck, Vector3(0.03, 0.12, 0.2), Vector3(front + 0.04, 0.62, 0.7), BuildKit.color_mat(Color(0.15, 0.3, 0.75), 0.4), false)
-	PlaceKit.note(truck, "lkw_raststation", Vector3(front + 0.5, 0.0, 0.4), true)
-	_raststation_details(root, canopy, shop, truck)
+	RasthausWaldblick.build(root)
 
 
 ## Alter Grenzübergang Bučina (Etappe 4): Zollhaus, offene Schranke, Grenzpfähle (Bayern/Tschechien), Grenzstein,
@@ -1096,65 +1018,6 @@ static func _wal_details(root: Node3D, hull: Node3D) -> void:
 		BuildKit.box(root, Vector3(0.05, 1.0, 0.05), p1 - Vector3(0, 0.45, 0), PlaceKit.mat("metal"), false)
 		if k % 2 == 0:
 			PlaceDetail.cable(root, p1, p2, 0.6, 0.012, Color(0.9, 0.1, 0.08))
-
-
-## Lebendige Orte: Zapfsäulen mit Schläuchen und Preisanzeige, Preistafel, Mülleimer, Luftdruckstation, Picknicktische,
-## Laternen, Telefonzelle, Container; Laden mit Regalen voller Waren, Kasse, Kühlregal, Kaffeeautomat, Zeitungsständer;
-## Sattelzug = Christians Modell.
-static func _raststation_details(root: Node3D, canopy: Vector3, shop: Node3D, truck: Node3D) -> void:
-	var dark := PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.5)
-	for k in 2:
-		var pp := canopy + Vector3(-2.5 + k * 5.0, 0, 0)
-		BuildKit.box(root, Vector3(1.2, 0.25, 0.9), pp + Vector3(0, 0.12, 0), PlaceKit.mat("concrete"), false)
-		BuildKit.box(root, Vector3(0.45, 0.25, 0.005), pp + Vector3(0, 1.32, 0.262), BuildKit.emissive_mat(Color(0.2, 0.6, 0.3), 0.0), false)
-		for sx: float in [-1.0, 1.0]:
-			HandKit.tube(root, PackedVector3Array([pp + Vector3(sx * 0.42, 1.2, 0.0), pp + Vector3(sx * 0.55, 0.6, 0.15), pp + Vector3(sx * 0.48, 0.9, 0.3)]), 0.02, dark, 6)
-			BuildKit.box(root, Vector3(0.06, 0.18, 0.12), pp + Vector3(sx * 0.42, 1.0, 0.27), dark, false)
-	var pb := canopy + Vector3(8.5, 0, 6.0)
-	BuildKit.box(root, Vector3(0.2, 5.0, 0.2), pb + Vector3(0, 2.5, 0), PlaceKit.mat("white"), true)
-	PlaceDetail.sign(root, "WALDBLICK\nDiesel  1,79\nSuper E10  1,85\nSuper  1,92", pb + Vector3(0, 4.0, 0.12), Vector2(1.4, 1.6), 0.0, Color(0.85, 0.15, 0.12), Color(0.98, 0.98, 0.95), 26)
-	for k in 3:
-		var bp := canopy + Vector3(-5.5 + k * 5.5, 0, -4.6)
-		BuildKit.cylinder(root, 0.25, 0.8, bp + Vector3(0, 0.4, 0), PlaceDetail.col(Color(0.2, 0.3, 0.25), 0.6, 0.3), true, Vector3.ZERO, -1.0, 12)
-	var air := canopy + Vector3(7.5, 0, -3.0)
-	BuildKit.box(root, Vector3(0.4, 1.4, 0.35), air + Vector3(0, 0.7, 0), PlaceDetail.col(Color(0.15, 0.35, 0.7), 0.5, 0.3), true)
-	HandKit.tube(root, PackedVector3Array([air + Vector3(0.2, 1.0, 0.0), air + Vector3(0.5, 0.3, 0.2), air + Vector3(0.3, 0.6, 0.4)]), 0.012, dark, 5)
-	for k in 2:
-		var tp := PlaceKit.on_ground(root, -18.0 + k * 4.0, 6.0)
-		PlaceDetail.table(root, tp, Vector3(1.8, 0.75, 0.7), "wood_old")
-		for sz: float in [-0.65, 0.65]:
-			BuildKit.box(root, Vector3(1.8, 0.05, 0.3), tp + Vector3(0, 0.45, sz), PlaceKit.mat("wood_old"), true)
-	for k in 4:
-		var lp := PlaceKit.on_ground(root, -22.0 + k * 10.0, -4.0)
-		BuildKit.cylinder(root, 0.07, 6.0, lp + Vector3(0, 3.0, 0), PlaceKit.mat("metal"), true, Vector3.ZERO, 0.05, 8)
-		PlaceDetail.lamp(root, lp + Vector3(0, 5.9, 0), "flood", false, 0.0)
-	var ph := PlaceKit.on_ground(root, 3.0, 4.0)
-	var booth := Node3D.new()
-	booth.position = ph
-	root.add_child(booth)
-	BuildKit.box(booth, Vector3(1.0, 2.3, 1.0), Vector3(0, 1.15, 0), PlaceKit.mat("glass"), false)
-	BuildKit.box(booth, Vector3(1.05, 0.25, 1.05), Vector3(0, 2.35, 0), PlaceDetail.col(Color(0.95, 0.8, 0.1), 0.5), true)
-	for sx: float in [-0.5, 0.5]:
-		for sz: float in [-0.5, 0.5]:
-			BuildKit.box(booth, Vector3(0.05, 2.3, 0.05), Vector3(sx, 1.15, sz), PlaceDetail.col(Color(0.95, 0.8, 0.1), 0.5), true)
-	BuildKit.box(booth, Vector3(0.25, 0.4, 0.12), Vector3(0, 1.4, -0.42), dark, false)
-	var dump := PlaceKit.on_ground(root, 20.0, -6.0)
-	BuildKit.box(root, Vector3(2.0, 1.3, 1.2), dump + Vector3(0, 0.65, 0), PlaceDetail.col(Color(0.15, 0.3, 0.2), 0.6, 0.3), true)
-	# Laden innen
-	for k in 3:
-		PlaceDetail.clutter(shop, Vector3(-1.5, 1.6, -2.0 + k * 1.8), Vector2(3.8, 0.4), 700 + k, 10, ["cans", "bottles", "boxes", "jars"])
-		PlaceDetail.clutter(shop, Vector3(-1.5, 0.9, -2.0 + k * 1.8), Vector2(3.8, 0.4), 710 + k, 8, ["boxes", "cans"])
-	BuildKit.box(shop, Vector3(0.35, 0.25, 0.3), Vector3(3.3, 1.12, 2.0), dark, false)
-	BuildKit.box(shop, Vector3(0.3, 0.18, 0.004), Vector3(3.3, 1.2, 1.84), BuildKit.emissive_mat(Color(0.2, 0.5, 0.3), 0.3), false)
-	var fridge := BuildKit.emissive_mat(Color(0.75, 0.9, 1.0), 0.4)
-	BuildKit.box(shop, Vector3(3.0, 2.0, 0.7), Vector3(1.0, 1.0, -3.6), PlaceDetail.col(Color(0.85, 0.85, 0.85), 0.4), true)
-	BuildKit.box(shop, Vector3(2.9, 1.8, 0.01), Vector3(1.0, 1.0, -3.24), fridge, false)
-	BuildKit.box(shop, Vector3(0.6, 1.7, 0.5), Vector3(5.4, 0.85, 3.4), PlaceDetail.col(Color(0.2, 0.15, 0.1), 0.5), true)
-	BuildKit.box(shop, Vector3(0.4, 0.3, 0.01), Vector3(5.4, 1.3, 3.14), BuildKit.emissive_mat(Color(0.9, 0.6, 0.3), 0.3), false)
-	BuildKit.box(shop, Vector3(0.6, 1.2, 0.4), Vector3(2.2, 0.6, 3.5), PlaceKit.mat("metal"), false)
-	PlaceDetail.clutter(shop, Vector3(2.2, 1.2, 3.5), Vector2(0.5, 0.3), 720, 2, ["papers"])
-	PlaceDetail.litter(shop, Vector3(0, 0.06, 0), 4.0, 721, 25, ["paper", "leaf"])
-	PlaceDetail.litter(root, Vector3(0, 0, 0), 24.0, 722, 90, ["leaf", "paper", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
 ## Lebendige Orte: Zollhaus innen mit Schreibtisch, Stempeln, Schreibmaschine, Kanonenofen, Fahnen, altem Plakat; draußen

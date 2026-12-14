@@ -1496,7 +1496,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   0.835 0.07); die Front ist leicht nach hinten geneigt → vehicles.json `screen_tilt` (4°), `MonitorStation.screen_tilt` neigt das Bild mit.
 - Nebel („auf einmal schwarz-weiß“): Bodennebel-Höhe war fest y = 1,5 → alles tiefer (Senken, große Welt) komplett im Nebel, auch die Hand.
   Jetzt `DayNightEnvironment.FOG_ABOVE_FEET` (0,3 m) über den Füßen, wandert langsam mit (`_fog_base`).
-- Rasthaus: Sattelzug auf dem ebenen Parkplatz (14 | 30), Leitplanken folgen dem Gelände (zu steile Stücke entfallen).
+- Rasthaus: Leitplanken folgen dem Gelände (zu steile Stücke entfallen). Seit 14.12. abends neu gebaut, siehe „Rasthaus und Ferienlager neu“.
 - Felsen: Kollision in Felsform (`PropMeshes.rock_collision`, Hülle aus wenigen äußersten Punkten), ab Brocken-Höhe
   `WildForest.ROCK_SOLID_HEIGHT` (0,32). Großer Wald: je Fels ein eigener Körper unter „RockBodies“ (beim Verstreuen gebaut, sonst Ruckler).
 - Bad: Fußleiste der Nordwand endet vor dem Bad (lag genau in der Vertäfelung → Flackern).
@@ -1533,3 +1533,30 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Vorschau place_preview `--place=kontrollpunkt --radius=40`.
 - Birkenstamm (Christian): ist ein kurzes Stammstück (Wurzelanlauf unten, flach abgeschnitten oben, 1:8) – für 9–15 m hohe Birken müsste
   man es 4–6-fach strecken oder stapeln (sichtbare Nähte). Nicht eingebaut; bei Christian nachgefragt (nahtlose Rindenbilder oder hohe Stämme).
+
+## Rasthaus und Ferienlager neu (Christian 14.12. abends: „neu und mit Liebe gestalten, beim Rasthaus einen LKW-Parkplatz“)
+- Neue Bausteine in `PlaceDetail`: `ground_patch(root, Rect2, mat, lift, step, name)` = Belag als EIN Netz, das dem Gelände folgt
+  (Asphalt, Kies, Sand – statt vieler Kisten), `ground_line` (Markierung), `ground_text` (Schrift auf der Fahrbahn).
+- `RasthausWaldblick` (scripts/world/places/rasthaus_waldblick.gd; `PlacesFar._raststation` ruft nur build). Lokal +z = B12 (Rand z ≈ 40).
+  map.json raststation clear 66 / flat 50. Rasthaus „Shop“ bei (-8 | -13), Front +z: weißer Putz, dunkle Holzgiebel, Schriftband,
+  Glastür (ein Flügel offen), Gaststube im Westen (Tische mit Gedeck, halb gegessenes Essen, Schanktheke, Geweihe, Uhr steht auf 22:31,
+  vergessene Jacke), Laden im Osten (Regalgondeln, Kühlregal leuchtet, Kasse mit Zettel rast_zettel, Zigarettenregal, Kaffeeautomat,
+  Zeitungen, Autozubehör, flackernde Röhre), Terrasse zum Wald (Bierbänke, Schirme, Tagesgericht-Tafel). Funde Food/Water/Rags/Fuel/
+  CarParts/Battery und Felgen Rim0..2 (Ostwand außen) unter den alten Namen. Tankstelle (-9 | 15, zwei Deckenlampen an, eine flackert),
+  Preismast „Autohof Waldblick“ an der B12, PKW-Parkplatz mit drei Autos (`_car`: CarRed, CarGrey mit offener Tür + Innenlicht, CarGreen
+  mit platten Reifen) und OldPickup, Telefonzelle, Picknicktische. LKW-Parkplatz `PARK` x 8..42, z -38..40, 2 × 8 Stellplätze
+  (`ROW_N`/`ROW_S`, Nummern, „LKW“, Pfeile, Ölflecken): SemiTruck (DEG-RZ 117, Notiz lkw_raststation, Stellplatz 11), SemiTruck2
+  (FRG-LK 402, Leselicht im Führerhaus, daneben `DriverCamp` mit Stuhl, Kocher, Wäscheleine), Auflieger `_trailer` reefer (Kühlaggregat
+  brummt, Anzeige -18,0 flackert) | tarp (Plane aufgerissen, Dünger-Säcke) | box (Hecktür offen, leer). LKW-Tankspur mit AdBlue,
+  Sanitärcontainer (Dusche flackert), Imbisswagen „Brummi-Grill“ (Winterpause), Wildzaun, Paletten, Altreifen, Container,
+  Laternen (`_lights`, Ausleger zeigen auf die Fläche). PerchtPoster jetzt vor dem Laden (0,4 | -6,7).
+- `FerienlagerWaldfuchs` (scripts/world/places/ferienlager_waldfuchs.gd; `PlacesDay._ferienlager` ruft nur build). map.json clear 42.
+  Tor mit Fuchskopf an der Einfahrt von Osten („Gate“, Kette zu, Infotafel „Saison 2026 beendet“, Lagerplan), Appellplatz aus Kies mit
+  Fahnenmast (Lagerfahne auf halbmast), Wimpelketten, Glocke, Tafel „Abschlusstag“; Speisehütte „Canteen“ mit Veranda, Triangel,
+  Küche, Pinnwand, Paddel/Schwimmwesten (Funde Tent/Food/Batteries); fünf Schlafhütten Cabin_0..4 (Fuchsbau, Dachsbau, Eulennest,
+  Hirschsprung, Igelhöhle – `CABINS`) mit je zwei frisch bezogenen Stockbetten, Rucksäcken, Gummistiefeln (Bettwäsche in 0 und 4,
+  lager_bild in 2); Waschhaus + zwei Plumpsklos, Lagerfeuer-Rund mit Totempfahl, Spielplatz (21,5 | 9,5), Volleyball-Sandfeld,
+  Bogenschießstand, Tischtennis, Kanuständer, Badesteg „Jetty“ am Fuchsweiher (sucht das Ufer selbst: Kiespfad mit Rundholzstufen),
+  Zweig-Pfeile der Schnitzeljagd in den Wald, Kreidepfeil „→ FÜCHSE“, Fahrräder, Wäscheleine.
+- Vorschau: place_preview `--place=raststation --radius=60` bzw. `--place=ferienlager --radius=95` (Weiher sichtbar).
+  Prüfung `RegressTest._t_compounds_1412`.

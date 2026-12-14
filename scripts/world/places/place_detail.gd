@@ -604,3 +604,61 @@ static func weeds(parent: Node3D, pos: Vector3, seed_v: int, count: int = 5, spr
 		var h := rng.randf_range(0.15, 0.45)
 		var c := Color(0.32, 0.3, 0.16).lerp(Color(0.5, 0.42, 0.22), rng.randf())   # Spätherbst: strohig
 		BuildKit.cylinder(parent, 0.004, h, p + Vector3(0, h * 0.5, 0), col(c, 1.0), false, Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20)), 0.001, 3)
+
+
+## Belag (Asphalt, Kies, Pflaster …) als EIN Netz, das dem Gelände folgt (statt vieler Kisten).
+## rect = Fläche in Ortskoordinaten (x, z), step = Rastergröße, lift = Abstand über dem Boden.
+static func ground_patch(root: Node3D, rect: Rect2, mat: Material, lift: float = 0.04, step: float = 2.0,
+		n: String = "") -> MeshInstance3D:
+	var nx := maxi(1, int(ceil(rect.size.x / step)))
+	var nz := maxi(1, int(ceil(rect.size.y / step)))
+	var pts: Array[Vector3] = []
+	for iz in nz + 1:
+		for ix in nx + 1:
+			var x := rect.position.x + rect.size.x * ix / nx
+			var z := rect.position.y + rect.size.y * iz / nz
+			pts.append(Vector3(x, PlaceKit.ground(root, x, z) + lift, z))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in nz:
+		for ix in nx:
+			var a := pts[iz * (nx + 1) + ix]
+			var b := pts[iz * (nx + 1) + ix + 1]
+			var c := pts[(iz + 1) * (nx + 1) + ix]
+			var d := pts[(iz + 1) * (nx + 1) + ix + 1]
+			# von oben gesehen im Uhrzeigersinn = Vorderseite oben
+			for v: Vector3 in [a, b, c, b, d, c]:
+				st.set_uv(Vector2(v.x, v.z) * 0.25)
+				st.add_vertex(v)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	if n != "":
+		mi.name = n
+	root.add_child(mi)
+	return mi
+
+
+## Gemalte Linie / Streifen auf dem Boden von a nach b (Ortskoordinaten x/z).
+static func ground_line(root: Node3D, a: Vector2, b: Vector2, w: float, mat: Material, lift: float = 0.05) -> void:
+	var mid := (a + b) * 0.5
+	var p := Vector3(mid.x, PlaceKit.ground(root, mid.x, mid.y) + lift, mid.y)
+	var d := b - a
+	BuildKit.box(root, Vector3(w, 0.004, d.length()), p, mat, false, Vector3(0, rad_to_deg(atan2(d.x, d.y)), 0))
+
+
+## Schrift flach auf dem Boden (Fahrbahn), lesbar von „von“ aus gesehen (yaw = Blickrichtung des Lesers in Grad).
+static func ground_text(root: Node3D, text: String, at: Vector2, yaw: float, pixel: float = 0.006,
+		c := Color(0.86, 0.86, 0.82), lift: float = 0.055) -> Label3D:
+	var lab := Label3D.new()
+	lab.text = text
+	lab.font_size = 150
+	lab.pixel_size = pixel
+	lab.modulate = c
+	lab.outline_size = 0
+	lab.position = Vector3(at.x, PlaceKit.ground(root, at.x, at.y) + lift, at.y)
+	lab.rotation_degrees = Vector3(-90, yaw, 0)
+	root.add_child(lab)
+	return lab
