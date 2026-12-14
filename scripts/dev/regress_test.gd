@@ -420,6 +420,7 @@ func _t_more() -> void:
 	await _t_compounds_1412()
 	await _t_compounds_1412b()
 	await _t_compounds_1412c()
+	await _t_compounds_1412d()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5553,6 +5554,40 @@ func _t_compounds_1412c() -> void:
 			var scope := pl.get_node_or_null("Telescope") as PlaceInspect
 			ok = ok and scope != null and scope.done_flag == "telescope" and scope.text_provider.call().begins_with("Durchs Fernrohr")
 		_ok("Neu gebaut: " + id, ok)
+
+
+
+func _t_compounds_1412d() -> void:
+	var places := _scene().get_node("Places")
+	var checks := {
+		"wal": [["Hull/Inner/Cells", "Hull/Inner/Hull", "Hull/Sleeper", "Hull/Heart", "Hull/Body/Skin", "Hull/Floor", "Furrow", "HazmatSuit"], []],
+		"grenze": [["Zollhaus/Battery", "Zollhaus/Food", "Zollhaus/Rags", "Barrier", "BarrierLook", "Watchtower", "Canopy", "Booth",
+			"RadioHut/RadioLook", "Memorial/CandleLook", "Exchange", "OldCar"], ["grenze_dienstbuch"]],
+	}
+	for id: String in checks:
+		var pl := places.get_node_or_null(id) as Node3D
+		var ok := pl != null
+		if pl:
+			for n: String in checks[id][0]:
+				if not pl.has_node(n):
+					ok = false
+					print("  fehlt: ", id, "/", n)
+			var notes := pl.find_children("*", "ResearchNote", true, false).map(func(x: Node) -> String: return (x as ResearchNote).note_id)
+			for nid: String in checks[id][1]:
+				if not notes.has(nid):
+					ok = false
+					print("  Notiz fehlt: ", nid)
+		_ok("Neu gebaut: " + id, ok)
+	# Im Wal kann man stehen: vom Riss bis vor das Herz ist der Boden frei und hoch genug
+	var wal := places.get_node_or_null("wal/Hull") as Node3D
+	var room_ok := wal != null
+	if wal:
+		for t: float in [0.45, 0.7, 0.95]:
+			var x := -DerWal.L * 0.5 + t * DerWal.L
+			var fy := DerWal.floor_y(wal.get_parent(), wal, x, 0.0)
+			var top := DerWal.point(t, PI * 0.5, false).y * 0.93
+			room_ok = room_ok and top - fy > 2.6 and DerWal.half_width(t, fy + 1.0) > 2.5
+	_ok("Wal: Innenraum begehbar (Höhe, Breite)", room_ok)
 
 
 func _t_models_1412() -> void:

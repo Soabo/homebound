@@ -1601,3 +1601,24 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Radome_1 (Zaun, rotes Licht), Gittermast, Aggregathütte, Solar, Gipfelkreuz „SummitCross“ auf Granitblöcken mit Bank und
   Gipfelbuch-Kasten (stef_gipfelbuch liegt jetzt dort), gelbe Wegweiser am Gratweg.
 - Vorschau place_preview `--place=tunnel --radius=55` bzw. `--place=wetterstation --radius=40`. Prüfung `RegressTest._t_compounds_1412c`.
+
+## Der Wal und Grenzübergang Bučina neu (Christian 14.12. abends: „28. bis 30. Mit viel Liebe“ – 30 Rasthaus war schon fertig)
+- `DerWal` (scripts/world/places/der_wal.gd; `PlacesFar._wal` ruft nur build). Lebendes Schiff, Nase im Hang (Ost-Südost), Heck offen
+  nach Nordwesten (Weg). Rumpf `Hull` (Achse lokal x, YAW 155°, Mitte `CENTER`, `SINK` 1,6 m unter Boden), Form über `radius(t)`,
+  `point(t, phi)`, `tear(phi)` (ausgefranstes Heck), `half_width`, `floor_y`. „Body“ atmet (Skin = eigenes Netz, Schuppenplatten/Stacheln/
+  Warzen als MultiMesh, leuchtende Nähte, Hautlappen am Riss, Rippen, Atemlöcher mit Dampf). Innen: Boden „Floor“, unsichtbare Wände,
+  Herz „Heart“ (pocht, Licht, organism_pulse), 8 Kokons (3 leer/aufgerissen), Wiege mit „Sleeper“, Funde „Hull/Inner“ (Cells, Hull) wie bisher.
+  Draußen: Furche „Furrow“ mit Erdwällen, geknickten Bäumen, Brandflecken, Adern; Kriechspur in den Wald; ReZort-Lager (Scheinwerfer
+  flackert, Laptop „PULS 7,4/min“, Probenkisten, Biogefahr-Kühlbox, Bohrgerät in der Flanke, leerer Schutzanzug „HazmatSuit“ mit
+  Stiefelspuren, die dort enden, eingefallenes Zelt, Vermessung), Sperrschild, Absperrband, tote Krähen.
+  `DerWal.strip(root, a, b, w0, w1, mat, lift)` = Band, das dem Gelände folgt (auch für andere Orte; Wicklung wird selbst geprüft).
+- `GrenzeBucina` (scripts/world/places/grenze_bucina.gd; `PlacesFar._grenze` ruft nur build). map.json grenze flat 20 / clear 38.
+  Grenze bei z = -12 (`BORDER_Z`), Norden = Tschechien. Deutsche Seite: Asphalt mit Markierungen/Rissen, Kontrolldach „Canopy“
+  (ZOLL, Bundesrepublik Deutschland, Leuchten, Eiszapfen), „Booth“ auf der Insel, Zollhaus „Zollhaus“ (Battery, Food, Rags,
+  grenze_dienstbuch; Schalter, Schreibmaschine, Stempel, Ofen, Aktenschrank, Mütze, Grenzkarte, Plakat 1987), Wechselstube „Exchange“
+  (Kurs 21.12.2007), „OldCar“, Laternen, Hinweistafel, Wegweiser, Notruf. Grenze: Grenzstein D|Č, Pfähle, Schilder, Schranke
+  „Barrier“ + „BarrierLook“ (Text wie bisher), Spuren nur nach Norden, Gedenkkreuz „Memorial“ (eine Kerze brennt, „CandleLook“).
+  Drüben: Betonplatten bergauf, zweite Schranke am Boden, Panzersperren, Ruine „PassControl“, Stacheldraht + Signalzaun mit
+  Isolatoren + Kontrollstreifen, „Watchtower“ umgekippt, Funkhütte „RadioHut“ (Grenzfunk Bučina: Funkgerät an, knackt alle 8–22 s,
+  Erde und Wurzeln am Boden, „RadioLook“, Mast mit rotem Blinklicht).
+- Vorschau place_preview `--place=wal --radius=50` bzw. `--place=grenze --radius=40`. Prüfung `RegressTest._t_compounds_1412d`.
