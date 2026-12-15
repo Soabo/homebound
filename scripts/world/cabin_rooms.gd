@@ -466,7 +466,6 @@ func _cellar() -> void:
 	# Vorratsregal an der Westwand: Weckgläser (zum Mitnehmen), Säcke aus der Speis
 	var shelf_x := x0 + 0.1
 	c._shelf(Vector3(shelf_x, fy, -6.6), Vector3(shelf_x + 0.4, fy + 1.7, -5.0), 4, false)
-	var glass := BuildKit.color_mat(Color(0.75, 0.6, 0.35), 0.2)
 	var jars := ItemPickup.new()
 	jars.name = "CellarJars"
 	jars.item_id = "food"
@@ -483,8 +482,12 @@ func _cellar() -> void:
 	for i in 3:
 		var j := Node3D.new()
 		jars.add_child(j)
-		BuildKit.cylinder(j, 0.06, 0.16, Vector3(shelf_x + 0.2, fy + 0.5425, -6.1 + i * 0.25), glass, false, Vector3.ZERO, -1.0, 10)
-		BuildKit.cylinder(j, 0.062, 0.02, Vector3(shelf_x + 0.2, fy + 0.6325, -6.1 + i * 0.25), c.m_iron, false, Vector3.ZERO, -1.0, 10)
+		# Christians Weckglas-Modell (15.12., Bodenplatte entfernt)
+		var wg := Node3D.new()
+		wg.position = Vector3(shelf_x + 0.2, fy + 0.4625, -6.1 + i * 0.25)
+		wg.rotation_degrees.y = i * 70.0
+		j.add_child(wg)
+		VehicleModel.build(wg, "weckglas", false)
 		jars.visuals.append(j)
 	var sack := Look.photo_mat(BuildKit.tex_mat("fabric", 0.4, Color(1.4, 1.25, 0.95)), "fab_sack", 0.4)
 	BuildKit.sphere(c, 0.28, Vector3(0.0, fy + 0.22, -3.0), sack, Vector3(1.0, 0.8, 0.8), 10)

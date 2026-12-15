@@ -1671,3 +1671,22 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Blätter, Moos), Bildstock mit Wetterdach (`Shrine`), Xares Foto in Klarsichthülle, eingeritztes Herz, Grablichter + Blumen,
   Spurensuche der Polizei (`_kreuzbuche_search`: Absperrband, Spurentafeln 1–6, Sprühkreise, zerbrochene Rute, Glockensplitter).
 - Vorschau place_preview baut jetzt auch PlacesPercht-Orte (kreuzbuche, vereinsheim) und hebt die Kamera bei allen Orten auf y = 0 über das Gelände.
+
+## Modelle 15.12. (Christian): Opel, Weckglas, Babyfon-Sender, Bauhammer; Schellenbalg-Fehler; Bildchen
+- Christians Auto ist jetzt ein Opel Insignia Kombi (`assets/models/vehicles/opel_insignia.glb`, vehicles.json „opel_insignia“ 4,9 m,
+  `EscapeTruck.MODEL`). Texte sagen „Opel“/„Auto“ statt „Pickup“ (endings.json truck.text, journal truck_repaired, Intro „Kombi“).
+  Das Pickup-Modell steht jetzt als abgestelltes Auto überall dort, wo vorher Kisten-Autos waren (`RasthausWaldblick._car`, leicht eingefärbt,
+  Kollision; flat = schief, door = Innenlicht): Rasthaus CarRed/CarGrey/CarGreen, Außenstelle „Jeep“, Grenze „OldCar“.
+- Weckglas `assets/models/props/weckglas.glb` (vehicles.json „weckglas“ 0,17 m): Bodenplatte entfernt mit
+  `tools/remove_base_plate.py QUELLE ZIEL -0.29 0.19` (neu: Radius – nur Platte weg, Glasboden bleibt), auf 3000 Dreiecke reduziert.
+  Kellerregal (`CabinRooms`, CellarJars) und `PlaceDetail.clutter` „jars“ (×0,8).
+- Babyfon-Sender `assets/models/props/babyfon_sender.glb` (5000 Dreiecke, 0,16 m) in `Babyfon.sender` (grüne Leuchte vorn).
+- Bauhammer `assets/models/props/hammer.glb` (6000 Dreiecke, 0,32 m): `HandItems._hammer` (Knoten „HammerModel“, Datei z → Stiel +y,
+  Bahn -z, Klaue +z), dazu an der Werkzeugwand und auf der Werkbank.
+- Schellenbalg-Fehler (Christian: „ein zweiter Arm auf einer Seite?“): dritter Arm rechts unter dem Fell (`Schellenbalg._build_extra_arm`,
+  BoneAttachment an mixamorigSpine1), bleich, zu dünn, bis unters Knie, ein Gelenk zu viel (knickt falsch), lange Finger; zuckt und tastet
+  (`_twitch_extra_arm`). Ansatz SchellenbalgConfig `extra_arm_side/drop/forward`. Vorschau creature_preview `--what=schellenbalg --close=body`.
+- Bildchen mit weißem Hintergrund (bandage, cloth, cloth_dirty, perchten_bell, perchten_fur, torch) freigestellt: `tools/icon_alpha.py BILD…`
+  (weiße, mit dem Rand verbundene Fläche → durchsichtig, weiche Kanten).
+- Prüfung `RegressTest._t_models_1512`. Hinweis: `_t_schellenbalg_1412` „hält Abstand“ schlägt im Sammellauf manchmal knapp fehl
+  (Rechenzeit im Workspace), einzeln immer grün.

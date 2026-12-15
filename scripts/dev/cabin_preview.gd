@@ -52,6 +52,10 @@ func _ready() -> void:
 			if a.get_slice("=", 1) == "theft":
 				(cabin.get_node("StorageChest") as StorageChest).items = {"food": 6}
 			hi.apply(a.get_slice("=", 1))
+	if "--truck" in OS.get_cmdline_user_args():   # Christians Auto auf dem Hof (Opel, 15.12.)
+		var tr := EscapeTruck.new()
+		tr.position = EscapeTruck.HOME
+		add_child(tr)
 	if "--props" in OS.get_cmdline_user_args():
 		# Fundstücke (Kamerakartons usw.) und eine eingebaute Überwachungskamera an der Hausfront
 		var sp := SupplyProps.new()

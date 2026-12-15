@@ -29,7 +29,7 @@
     {"text": "Ich habe die Arbeit hingeschmissen. Die Wohnung verkauft. Irgendwann habe ich aufgehört, die Tage zu zählen.", "hold": 5.5},
     {"text": "Ein Jahr später.", "hold": 3.0, "sound": "wind"},
     {"text": "Es gibt nur einen Ort, an dem sie noch alle drei sind:\ndie Hütte, die Stefanie ausgesucht hat. Mitten im Bayerischen Wald.", "hold": 6.0},
-    {"text": "Ich nehme nur mit, was in den Pickup passt.", "hold": 4.0}
+    {"text": "Ich nehme nur mit, was in den Kombi passt.", "hold": 4.0}
   ],
   "skip_hint": "Esc halten = Intro überspringen"
 }

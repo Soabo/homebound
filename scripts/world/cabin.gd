@@ -1357,9 +1357,10 @@ func _tool_wall(fz: float, y: float) -> void:
 			BuildKit.box(self, Vector3(0.012, 0.012, 0.004), Vector3(x0 + 0.08 + ix * 0.11, y + 1.03 + iy * 0.115, z - 0.001), hole, false)
 	var f := z - 0.025  # Ebene der Werkzeuge
 	# Hammer (Kopf oben, Stiel nach unten)
-	BuildKit.box(self, Vector3(0.035, 0.32, 0.03), Vector3(2.3, y + 1.6, f), handle, false)
-	BuildKit.box(self, Vector3(0.13, 0.04, 0.04), Vector3(2.3, y + 1.78, f), steel, false)
-	BuildKit.box(self, Vector3(0.04, 0.035, 0.03), Vector3(2.37, y + 1.8, f), steel, false, Vector3(0, 0, 30))
+	# Christians Hammer-Modell (15.12.), wie in der Hand: Stiel nach unten, Bahn nach links
+	var wall_hammer := HandItems.build(self, "hammer")
+	wall_hammer.position = Vector3(2.3, y + 1.55, f - 0.01)
+	wall_hammer.rotation_degrees = Vector3(0, 90, 0)
 	# Fuchsschwanz-Säge: Blatt schmal zulaufend, Griff
 	var saw := Node3D.new()
 	saw.position = Vector3(2.62, y + 1.48, f)
@@ -1443,8 +1444,9 @@ func _build_workshop() -> void:
 	# Säge, Hammer, Hobel auf der Werkbank
 	BuildKit.box(self, Vector3(0.12, 0.01, 0.6), Vector3(5.5, y + 0.93, 0.3), BuildKit.tex_mat("metal", 0.3, Color(1.4, 1.4, 1.4), 0.3), false, Vector3(0, 10, 0))
 	BuildKit.box(self, Vector3(0.1, 0.05, 0.15), Vector3(5.3, y + 0.95, 0.72), m_wood, false)
-	BuildKit.box(self, Vector3(0.03, 0.03, 0.3), Vector3(5.35, y + 0.94, -0.15), m_wood, false, Vector3(0, 40, 0))
-	BuildKit.box(self, Vector3(0.1, 0.05, 0.04), Vector3(5.42, y + 0.95, -0.03), m_iron, false, Vector3(0, 40, 0))
+	var bench_hammer := HandItems.build(self, "hammer")
+	bench_hammer.position = Vector3(5.38, y + 0.945, -0.12)
+	bench_hammer.rotation_degrees = Vector3(-90, 40, 90)
 	BuildKit.box(self, Vector3(0.08, 0.08, 0.25), Vector3(5.62, y + 0.96, 0.72), m_wood_dark, false)
 	# Werkzeugwand an der Vorderwand links vom Werkstattfenster (nicht über einer Tür!)
 	_tool_wall(HALF_Z - CLAD - 0.015, y)

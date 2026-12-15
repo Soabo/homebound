@@ -1,12 +1,13 @@
 class_name EscapeTruck
 extends Interactable
-## Christians eigener Pickup auf dem Hof (Ende »Flucht«, Story-Bibel). Steht seit dem Umzug: Batterie tot, Keilriemen
+## Christians eigenes Auto (Opel Insignia Kombi, seit 15.12.; vorher ein Pickup) auf dem Hof (Ende »Flucht«, Story-Bibel). Steht seit dem Umzug: Batterie tot, Keilriemen
 ## gerissen, Tank leer. Mit Autoteilen, Batterie und Benzin (endings.json truck.needs) reparieren, dann wegfahren –
 ## das ist ein Ende (Abfrage vorher). Gespeichert: repariert ja/nein.
 
 var repaired: bool = false
 
 const HOME := Vector3(6.5, 0.0, 13.6)
+const MODEL := "opel_insignia"
 
 
 func _ready() -> void:
@@ -19,9 +20,9 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	# Christians Pickup als echtes Modell (09.12.2026); Front zeigt nach +z (zur Zufahrt)
-	VehicleModel.build(self, "pickup")
-	var sz := VehicleModel.size("pickup")
+	# Christians Opel Insignia als echtes Modell (15.12.2026, ersetzt den Pickup); Front zeigt nach +z (zur Zufahrt)
+	VehicleModel.build(self, MODEL)
+	var sz := VehicleModel.size(MODEL)
 	BuildKit.collider_box(self, Vector3(sz.x * 0.85, sz.y * 0.95, sz.z * 0.97), Vector3(0, sz.y * 0.475, 0))
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
@@ -48,7 +49,7 @@ func get_prompt(_player: Node) -> String:
 	var n := needs()
 	for id: String in n:
 		parts.append("%s %d/%d" % [Inventory.display_name(id), Inventory.count(id), int(n[id])])
-	return "[E] Pickup reparieren   (braucht: %s)" % ", ".join(parts)
+	return "[E] Auto reparieren   (braucht: %s)" % ", ".join(parts)
 
 
 func interact(_player: Node) -> void:

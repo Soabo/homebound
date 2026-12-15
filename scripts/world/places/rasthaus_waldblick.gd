@@ -696,65 +696,40 @@ static func _car_park(root: Node3D) -> void:
 
 ## Einfaches, aber stimmiges Auto: Karosserie, Kabine mit Scheiben, Räder mit Felgen, Lichter, Kennzeichen.
 ## state "" | "door" (Fahrertür offen, Innenlicht glimmt) | "flat" (platte Reifen, schief).
+## Abgestelltes Auto (Rasthaus, Außenstelle, Grenze). Seit 15.12. Christians Pickup-Modell (vorher Kisten), leicht
+## eingefärbt; state: "" | flat (platter Reifen, schief) | door (Innenlicht an, Handy auf dem Sitz).
 static func _car(root: Node3D, n: String, pos: Vector3, yaw: float, color: Color, state: String) -> Node3D:
 	var car := Node3D.new()
 	car.name = n
 	car.position = PlaceKit.on_ground(root, pos.x, pos.z)
 	car.rotation_degrees.y = yaw
 	root.add_child(car)
-	var paint := PlaceDetail.col(color, 0.35, 0.4)
-	SnowCover.register(paint)
-	var dark := PlaceDetail.col(Color(0.05, 0.05, 0.05), 0.8)
-	var glass := PlaceDetail.col(Color(0.12, 0.15, 0.17), 0.1, 0.3)
-	var chrome := PlaceDetail.col(Color(0.7, 0.7, 0.72), 0.25, 0.9)
-	var lift := -0.12 if state == "flat" else 0.0
-	BuildKit.box(car, Vector3(1.78, 0.62, 4.3), Vector3(0, 0.62 + lift, 0), paint, true)
-	BuildKit.box(car, Vector3(1.6, 0.06, 2.1), Vector3(0, 1.35 + lift, -0.2), paint, false)
-	# Kabine: Säulen + Scheiben
-	for s: float in [-1.0, 1.0]:
-		BuildKit.box(car, Vector3(0.02, 0.38, 1.9), Vector3(s * 0.79, 1.13 + lift, -0.2), glass, false)
-		BuildKit.box(car, Vector3(0.06, 0.42, 0.08), Vector3(s * 0.77, 1.13 + lift, -0.2), paint, false)
-	BuildKit.box(car, Vector3(1.56, 0.46, 0.02), Vector3(0, 1.12 + lift, 0.92), glass, false, Vector3(-30, 0, 0))
-	BuildKit.box(car, Vector3(1.56, 0.42, 0.02), Vector3(0, 1.12 + lift, -1.3), glass, false, Vector3(25, 0, 0))
-	for s: float in [-1.0, 1.0]:
-		BuildKit.box(car, Vector3(0.08, 0.44, 0.06), Vector3(s * 0.76, 1.12 + lift, 0.92), paint, false, Vector3(-30, 0, 0))
-		BuildKit.box(car, Vector3(0.08, 0.44, 0.06), Vector3(s * 0.76, 1.12 + lift, -1.3), paint, false, Vector3(25, 0, 0))
-	# Räder
-	for sx: float in [-0.86, 0.86]:
-		for sz: float in [-1.35, 1.35]:
-			var r := 0.33 if state != "flat" or sz > 0 else 0.25
-			BuildKit.cylinder(car, r, 0.22, Vector3(sx, r, sz), dark, false, Vector3(0, 0, 90), -1.0, 14)
-			BuildKit.cylinder(car, 0.18, 0.23, Vector3(sx, r, sz), chrome, false, Vector3(0, 0, 90), -1.0, 10)
-	# Lichter, Grill, Stoßstangen, Kennzeichen, Spiegel
-	for s: float in [-1.0, 1.0]:
-		BuildKit.box(car, Vector3(0.36, 0.14, 0.02), Vector3(s * 0.62, 0.78 + lift, 2.15), PlaceDetail.col(Color(0.9, 0.9, 0.85), 0.2), false)
-		BuildKit.box(car, Vector3(0.3, 0.14, 0.02), Vector3(s * 0.65, 0.8 + lift, -2.15), PlaceDetail.col(Color(0.6, 0.05, 0.05), 0.3), false)
-		BuildKit.box(car, Vector3(0.05, 0.1, 0.16), Vector3(s * 0.95, 1.0 + lift, 0.75), paint, false)
-	for e: float in [-1.0, 1.0]:
-		BuildKit.box(car, Vector3(1.8, 0.16, 0.12), Vector3(0, 0.42 + lift, e * 2.17), dark, false)
-		BuildKit.box(car, Vector3(0.52, 0.11, 0.01), Vector3(0, 0.55 + lift, e * 2.235), PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.5), false)
-	BuildKit.box(car, Vector3(0.9, 0.16, 0.02), Vector3(0, 0.78 + lift, 2.155), dark, false)
+	var model := VehicleModel.build(car, "pickup")
+	var tint := color.lerp(Color.WHITE, 0.45)
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		for k in g.mesh.get_surface_count():
+			var src := g.get_active_material(k) as BaseMaterial3D
+			if src:
+				var mat := src.duplicate() as BaseMaterial3D
+				mat.albedo_color = mat.albedo_color * tint
+				SnowCover.register(mat)
+				g.set_surface_override_material(k, mat)
+	var sz := VehicleModel.size("pickup")
+	BuildKit.collider_box(car, Vector3(sz.x * 0.85, sz.y * 0.9, sz.z * 0.95), Vector3(0, sz.y * 0.45, 0))
 	if state == "flat":
 		car.rotation_degrees.z = -2.5
+		car.position.y -= 0.08
 	if state == "door":
-		var door := Node3D.new()
-		door.position = Vector3(-0.9, 0, 0.55)
-		door.rotation_degrees.y = -55.0
-		car.add_child(door)
-		BuildKit.box(door, Vector3(0.06, 0.6, 1.1), Vector3(0, 0.66, -0.55), paint, false)
-		BuildKit.box(door, Vector3(0.02, 0.36, 0.95), Vector3(0, 1.13, -0.55), glass, false)
 		var dl := BuildKit.emissive_mat(Color(1.0, 0.85, 0.55), 0.8)
-		BuildKit.box(car, Vector3(0.12, 0.02, 0.08), Vector3(0, 1.33 + lift, 0.1), dl, false)
+		BuildKit.box(car, Vector3(0.12, 0.02, 0.08), Vector3(0, sz.y * 0.78, 0.4), dl, false)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.82, 0.5)
 		l.light_energy = 0.25
 		l.omni_range = 1.6
 		l.shadow_enabled = false
-		l.position = Vector3(0, 1.1, 0.1)
+		l.position = Vector3(0, sz.y * 0.65, 0.4)
 		car.add_child(l)
-		# Schlüssel steckt, Handy auf dem Sitz
-		BuildKit.box(car, Vector3(0.6, 0.08, 0.6), Vector3(-0.4, 0.98, 0.2), PlaceDetail.col(Color(0.15, 0.15, 0.16), 0.8), false)
-		BuildKit.box(car, Vector3(0.08, 0.01, 0.15), Vector3(-0.35, 1.03, 0.2), PlaceKit.mat("dark"), false, Vector3(0, 20, 0))
 	return car
 
 

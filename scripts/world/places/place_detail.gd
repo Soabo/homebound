@@ -354,9 +354,13 @@ static func clutter(parent: Node3D, pos: Vector3, area: Vector2, seed_v: int, co
 				for b in rng.randi_range(2, 4):
 					if x + 0.1 > area.x * 0.5:
 						break
-					var c3 := Color.from_hsv(rng.randf_range(0.02, 0.12), 0.7, rng.randf_range(0.3, 0.7))
-					BuildKit.cylinder(parent, 0.045, 0.13, pos + Vector3(x + 0.045, 0.065, z), col(c3, 0.25), false, Vector3.ZERO, -1.0, 10)
-					BuildKit.cylinder(parent, 0.046, 0.02, pos + Vector3(x + 0.045, 0.14, z), m("metal"), false, Vector3.ZERO, -1.0, 10)
+					# Christians Weckglas (15.12.), etwas kleiner
+					var wg := Node3D.new()
+					wg.position = pos + Vector3(x + 0.045, 0, z)
+					wg.rotation_degrees.y = rng.randf() * 360.0
+					wg.scale = Vector3.ONE * 0.8
+					parent.add_child(wg)
+					VehicleModel.build(wg, "weckglas", false)
 					x += 0.1
 			"cans":
 				for b in rng.randi_range(2, 4):

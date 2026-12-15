@@ -83,6 +83,11 @@ func _run() -> void:
 		if "--close=1" in OS.get_cmdline_user_args():
 			cs.position = Vector3(-3.3, 1.5, 3.2)
 			cs.look_at(Vector3(-3.3, 1.3, 0))
+		if "--close=body" in OS.get_cmdline_user_args():   # ganzer Körper von nah (dritter Arm, 15.12.)
+			cs.position = Vector3(-3.3, 0.4, 6.2)
+			cs.look_at(Vector3(-3.3, 0.1, 0))
+			for sb: Schellenbalg in sbs:
+				print("[Vorschau] dritter Arm: ", sb._extra_arm.size(), " Glieder")
 		cs.fov = 50
 		await get_tree().process_frame
 		for sb: Schellenbalg in sbs:

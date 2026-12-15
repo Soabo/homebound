@@ -422,6 +422,7 @@ func _t_more() -> void:
 	await _t_compounds_1412c()
 	await _t_compounds_1412d()
 	await _t_wishes_1412e()
+	await _t_models_1512()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5715,3 +5716,42 @@ func _t_models_1412() -> void:
 	_ok("Felgen: am Autowrack", wreck != null and wreck.has_node("Rim"),
 			str(wreck.get_children().map(func(c: Node) -> String: return String(c.name))) if wreck else "kein Wrack")
 
+
+
+## Christian 15.12.: Opel statt Pickup, Pickup-Modell für abgestellte Autos, Weckglas ohne Bodenplatte, Babyfon-Sender,
+## Bauhammer, dritter Arm am Schellenbalg, Bildchen mit durchsichtigem Hintergrund.
+func _t_models_1512() -> void:
+	var sc := _scene()
+	var truck := sc.find_child("EscapeTruck", true, false) as Node3D
+	var sz := VehicleModel.size("opel_insignia")
+	_ok("Auto am Hof ist der Opel", truck != null and truck.get_node_or_null("Model") != null and EscapeTruck.MODEL == "opel_insignia"
+			and sz.z > 4.5 and sz.z < 5.3, str(sz))
+	var wg := VehicleModel.size("weckglas")
+	_ok("Weckglas ohne Bodenplatte (schmal, höher als breit)", wg.y > wg.x * 1.3, str(wg))
+	var bf := Node3D.new()
+	sc.add_child(bf)
+	Babyfon.sender(bf, Vector3.ZERO, 0.0)
+	_ok("Babyfon-Sender ist das Modell", bf.find_child("Model", true, false) != null)
+	bf.queue_free()
+	var hm := HandItems.build(sc, "hammer")
+	_ok("Bauhammer ist das Modell", hm.find_child("HammerModel", true, false) != null)
+	hm.queue_free()
+	var car := Node3D.new()
+	sc.add_child(car)
+	var c := RasthausWaldblick._car(car, "TestCar", Vector3.ZERO, 0.0, Color.RED, "door")
+	_ok("Abgestellte Autos = Pickup-Modell", c.get_node_or_null("Model") != null)
+	car.queue_free()
+	var sb := Schellenbalg.new()
+	sb.mode = "preview"
+	sb.position = Vector3(0, -50, 0)
+	sc.add_child(sb)
+	await get_tree().process_frame
+	_ok("Schellenbalg: dritter Arm mit Fingern", sb._extra_arm.size() == 4 and sb._extra_fingers.size() == 5)
+	sb.queue_free()
+	var clear := true
+	for id: String in ["bandage", "cloth", "cloth_dirty", "perchten_bell", "perchten_fur", "torch"]:
+		var tex := load("res://assets/icons/items/%s.png" % id) as Texture2D
+		var img := tex.get_image() if tex else null
+		if img == null or img.get_pixel(0, 0).a > 0.05 or img.get_pixel(img.get_width() - 1, img.get_height() - 1).a > 0.05:
+			clear = false
+	_ok("Bildchen: Hintergrund durchsichtig", clear)

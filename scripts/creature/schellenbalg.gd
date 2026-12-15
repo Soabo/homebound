@@ -148,6 +148,7 @@ func _build_model() -> void:
 		att.bone_name = "mixamorigLeftHand"   # „Idle Torch“ hebt die linke Hand
 		_skeleton.add_child(att)
 		_hand = att
+		_build_extra_arm()
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
 	if aps.size() > 0:
 		_anim = aps[0] as AnimationPlayer
@@ -155,6 +156,76 @@ func _build_model() -> void:
 			if _anim.has_animation(c):
 				_anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
 		_play(cfg.clip_idle_torch if torch_on else cfg.clip_idle, 1.0)
+
+
+## Christian 15.12.: der Fehler, an dem man sieht, dass kein Mensch unter der Haube steckt – ein dritter Arm.
+## Er kommt rechts unter dem Fell hervor, unterhalb des echten Arms: zu dünn, zu lang (bis unters Knie), mit einem
+## Gelenk zu viel, bleiche Haut, lange Finger. Er hängt nicht still: zuckt, die Finger tasten (`_twitch_extra_arm`).
+var _extra_arm: Array[Node3D] = []   # Schulter, Ellbogen, zweites Gelenk, Hand
+var _extra_fingers: Array[Node3D] = []
+
+
+func _build_extra_arm() -> void:
+	if _skeleton == null or _skeleton.find_bone("mixamorigSpine1") < 0:
+		return
+	var att := BoneAttachment3D.new()
+	att.name = "ExtraArmMount"
+	att.bone_name = "mixamorigSpine1"
+	_skeleton.add_child(att)
+	# im Knochenraum stehen wir im Dateimaßstab – darunter wieder in Metern arbeiten
+	var holder := Node3D.new()
+	holder.name = "ExtraArm"
+	holder.scale = Vector3.ONE / maxf(_model.scale.x, 0.001)
+	att.add_child(holder)
+	var skin := FleshKit.skin(Color(0.72, 0.66, 0.6), 0.55, 0.2)
+	var nail := BuildKit.color_mat(Color(0.18, 0.15, 0.13), 0.4)
+	var shoulder := Node3D.new()
+	shoulder.position = Vector3(-cfg.extra_arm_side, cfg.extra_arm_drop, cfg.extra_arm_forward)
+	shoulder.rotation_degrees = Vector3(8, 0, -22)
+	holder.add_child(shoulder)
+	var lens: Array[float] = [0.36, 0.32, 0.27]
+	var radii := [[0.05, 0.036], [0.036, 0.028], [0.028, 0.022]]
+	var parent: Node3D = shoulder
+	_extra_arm = [shoulder]
+	for i in lens.size():
+		var seg := Node3D.new()
+		parent.add_child(seg)
+		FleshKit.limb(seg, [Vector3.ZERO, Vector3(0.008, -lens[i] * 0.5, 0.01), Vector3(0, -lens[i], 0)], [radii[i][0], (float(radii[i][0]) + float(radii[i][1])) * 0.45, radii[i][1]], skin, 8, 3)
+		BuildKit.sphere(seg, float(radii[i][1]) * 1.25, Vector3(0, -lens[i], 0), skin, Vector3.ONE, 8)   # knotiges Gelenk
+		var nxt := Node3D.new()
+		nxt.position = Vector3(0, -lens[i], 0)
+		nxt.rotation_degrees = [Vector3(14, 0, 18), Vector3(-26, 0, 8), Vector3(10, 0, 0)][i]   # nach dem Abspreizen wieder nach unten; das zweite Gelenk knickt falsch herum
+		seg.add_child(nxt)
+		parent = nxt
+		_extra_arm.append(nxt)
+	# Hand: schmal, fünf zu lange Finger, leicht gekrümmt
+	BuildKit.sphere(parent, 0.035, Vector3(0, -0.04, 0), skin, Vector3(1.0, 1.6, 0.55), 8)
+	for f in 5:
+		var fx := -0.03 + f * 0.015
+		var fn := Node3D.new()
+		fn.position = Vector3(fx, -0.09, 0.0)
+		fn.rotation_degrees = Vector3(12, 0, (f - 2) * 5.0)
+		parent.add_child(fn)
+		var fl := 0.15 if f > 0 else 0.1
+		FleshKit.limb(fn, [Vector3.ZERO, Vector3(0, -fl * 0.5, 0.012), Vector3(0, -fl, 0.03)], [0.007, 0.006, 0.0035], skin, 6, 2)
+		BuildKit.sphere(fn, 0.004, Vector3(0, -fl, 0.031), nail, Vector3(1, 1.6, 0.6), 5)
+		_extra_fingers.append(fn)
+
+
+func _twitch_extra_arm(delta: float) -> void:
+	if _extra_arm.is_empty():
+		return
+	var t := _t
+	# langsames Pendeln, dazwischen kurze Zuckungen
+	var jerk := 0.0
+	if fmod(t * 0.7, 3.1) < 0.12:
+		jerk = sin(t * 60.0) * 9.0
+	_extra_arm[0].rotation_degrees.x = 8.0 + sin(t * 0.9) * 6.0 + jerk
+	_extra_arm[0].rotation_degrees.z = -22.0 + sin(t * 0.63 + 1.0) * 5.0
+	_extra_arm[2].rotation_degrees.x = -26.0 + sin(t * 1.3) * 10.0 - jerk * 0.6
+	for i in _extra_fingers.size():
+		var f := _extra_fingers[i]
+		f.rotation_degrees.x = lerpf(f.rotation_degrees.x, 12.0 + (sin(t * 3.1 + i * 1.3) * 0.5 + 0.5) * 38.0, minf(delta * 6.0, 1.0))
 
 
 func _play(clip: String, speed: float = 1.0, blend: float = 0.2) -> void:
@@ -289,6 +360,7 @@ func _process(delta: float) -> void:
 	_alive += delta
 	_state_t += delta
 	_update_torch(delta)
+	_twitch_extra_arm(delta)
 	if _player == null or not is_instance_valid(_player):
 		queue_free()
 		return

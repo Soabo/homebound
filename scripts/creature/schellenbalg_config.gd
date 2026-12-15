@@ -18,6 +18,11 @@ static func get_default() -> SchellenbalgConfig:
 @export_group("Modell")
 ## Größe vom Boden bis zum Scheitel (ohne Hörner) – die Datei ist 1,0 hoch
 @export var model_height: float = 2.15
+## Dritter Arm (Christian 15.12.: „ein Fehler, damit man sieht, dass es kein Mensch ist“) – Ansatz am Knochen Spine1, in Metern:
+## seitlich nach rechts, nach unten, nach vorn.
+@export var extra_arm_side: float = 0.3
+@export var extra_arm_drop: float = 0.22
+@export var extra_arm_forward: float = 0.08
 ## Bewegungen aus der Modelldatei
 @export var clip_idle: String = "Idle"
 @export var clip_idle_torch: String = "Idle Torch"

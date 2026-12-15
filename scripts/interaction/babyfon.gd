@@ -102,6 +102,12 @@ static func sender(parent: Node3D, pos: Vector3, rot_y: float) -> void:
 	n.position = pos
 	n.rotation_degrees.y = rot_y
 	parent.add_child(n)
+	# Christians Modell (15.12.): weißer Sender mit Antenne, Linse vorn (+z), grüne Leuchte über der Linse
+	if ResourceLoader.exists("res://assets/models/props/babyfon_sender.glb"):
+		VehicleModel.build(n, "babyfon_sender", false)
+		var h := VehicleModel.size("babyfon_sender").y
+		BuildKit.sphere(n, 0.004, Vector3(0, h * 0.52, VehicleModel.size("babyfon_sender").z * 0.5 + 0.001), BuildKit.emissive_mat(Color(0.3, 1.0, 0.4), 1.2), Vector3.ONE, 5)
+		return
 	BuildKit.box(n, Vector3(0.07, 0.11, 0.05), Vector3(0, 0.055, 0), BuildKit.color_mat(Color(0.9, 0.88, 0.82), 0.5), false)
 	BuildKit.sphere(n, 0.006, Vector3(0, 0.095, 0.026), BuildKit.emissive_mat(Color(0.3, 1.0, 0.4), 1.2), Vector3.ONE, 5)
 	BuildKit.cylinder(n, 0.022, 0.003, Vector3(0, 0.06, 0.026), BuildKit.color_mat(Color(0.2, 0.2, 0.2)), false, Vector3(90, 0, 0), -1.0, 8)

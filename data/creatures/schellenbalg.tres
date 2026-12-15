@@ -5,6 +5,9 @@
 [resource]
 script = ExtResource("1_sb")
 model_height = 2.15
+extra_arm_side = 0.3
+extra_arm_drop = 0.22
+extra_arm_forward = 0.08
 clip_idle = "Idle"
 clip_idle_torch = "Idle Torch"
 clip_rush = "Sprint"

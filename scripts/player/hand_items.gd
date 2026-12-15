@@ -852,6 +852,21 @@ static func can_level(n: Node3D, frac: float) -> void:
 # --- Bauhammer ---------------------------------------------------------------
 
 static func _hammer(n: Node3D) -> void:
+	# Christians Modell (15.12.): Datei-Stiel entlang z (Kopf bei +z, Griff bei -z), Bahn nach -y, Klaue nach +y.
+	# Hier wie der gebaute Hammer: Stiel +y, Bahn -z, Klaue +z, Griffstelle im Ursprung.
+	if ResourceLoader.exists("res://assets/models/props/hammer.glb"):
+		var holder := Node3D.new()
+		holder.name = "HammerModel"
+		n.add_child(holder)
+		VehicleModel.build(holder, "hammer", false)
+		var s := VehicleModel.size("hammer").z / 1.988
+		holder.basis = Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0))
+		holder.position = Vector3(0, 0.06, -0.284 * s)
+		n.set_meta("grip", 0.012)
+		n.set_meta("tilt", Vector3(-16, 0, 0))
+		n.set_meta("base", Vector3(0, -0.105, 0))
+		n.set_meta("center", Vector3(0, 0.06, 0))
+		return
 	var wood := BuildKit.tex_mat("planks_v", 0.16, Color(1.3, 1.08, 0.8), 0.7)
 	var steel := _steel(1.0, 0.4)
 	var bright := BuildKit.tex_mat("metal", 0.1, Color(1.9, 1.9, 1.95), 0.25)
