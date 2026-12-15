@@ -101,13 +101,36 @@ func _build_visual() -> void:
 	rng.seed = uid * 77 + 3
 	match type:
 		"fence_panel":
-			var post := BuildKit.tex_mat("logs", 0.8)
-			var board := BuildKit.tex_mat("planks_h", 1.0, Color(1.15, 1.1, 1.0))
-			for x: float in [-1.1, 1.1]:
-				BuildKit.cylinder(self, 0.07, 1.3, Vector3(x, 0.65, 0), post, false, Vector3.ZERO, 0.06, 7)
-			for i in 4:
-				BuildKit.box(self, Vector3(2.35, 0.2, 0.04), Vector3(0, 0.25 + i * 0.26, 0.06), board, false, Vector3(0, 0, rng.randf_range(-1.5, 1.5)))
-			BuildKit.box(self, Vector3(2.5, 0.12, 0.04), Vector3(0, 0.6, 0.1), board, false, Vector3(0, 0, 24))
+			# Christian 15.12.: „bessere Holzoptik, schönere Textur“ – sägeraue Bretter (Foto-Holz), unterschiedlich breit,
+			# leicht verwittert, Nagelköpfe, Querriegel hinten, Diagonalstrebe, Rundholzpfosten mit angespitztem Kopf.
+			var post := Look.photo_mat(BuildKit.tex_mat("logs", 0.8), "logs", 1.0, Color(0.78, 0.7, 0.6))
+			var board := Look.photo_mat(BuildKit.tex_mat("planks_h", 1.0, Color(1.0, 0.95, 0.88)), "plank_wall", 1.6, Color(0.82, 0.76, 0.68))
+			var board_old := Look.photo_mat(BuildKit.tex_mat("planks_h", 1.0, Color(0.85, 0.82, 0.78)), "plank_wall", 1.6, Color(0.66, 0.63, 0.6))
+			var nail := BuildKit.color_mat(Color(0.18, 0.16, 0.15), 0.5)
+			for x: float in [-1.12, 1.12]:
+				BuildKit.cylinder(self, 0.075, 1.32, Vector3(x, 0.66, 0), post, false, Vector3.ZERO, 0.068, 10)
+				BuildKit.cylinder(self, 0.001, 0.1, Vector3(x, 1.37, 0), post, false, Vector3.ZERO, 0.068, 10)
+			# Querriegel hinten
+			for y: float in [0.28, 0.98]:
+				BuildKit.box(self, Vector3(2.36, 0.08, 0.05), Vector3(0, y, -0.06), board_old, false)
+			# senkrechte Bretter vorne, unterschiedlich breit, kleine Spalten, oben schräg/gerade abgesägt
+			var x0 := -1.08
+			var k := 0
+			while x0 < 1.06:
+				var w := rng.randf_range(0.11, 0.17)
+				if x0 + w > 1.1:
+					w = 1.1 - x0
+				var h := 1.12 + rng.randf_range(-0.04, 0.04)
+				var b := BuildKit.box(self, Vector3(w - 0.012, h, 0.022), Vector3(x0 + w * 0.5, 0.08 + h * 0.5, 0.0), board if k % 3 else board_old, false,
+						Vector3(0, 0, rng.randf_range(-0.8, 0.8)))
+				b.name = "Board_%d" % k
+				for y: float in [0.28, 0.98]:
+					for d: float in [0.0]:
+						BuildKit.cylinder(self, 0.006, 0.004, Vector3(x0 + w * (0.5 + d), y, 0.013), nail, false, Vector3(90, 0, 0), -1.0, 5)
+				x0 += w + rng.randf_range(0.008, 0.02)
+				k += 1
+			# Diagonalstrebe hinten
+			BuildKit.beam_between(self, Vector3(-1.02, 0.32, -0.1), Vector3(1.02, 0.94, -0.1), 0.045, board_old)
 		"spike_barricade":
 			var stake := BuildKit.tex_mat("logs", 0.5, Color(1.1, 1.0, 0.9))
 			_spike_mat = stake
@@ -150,9 +173,15 @@ func _build_visual() -> void:
 			for i in 5:
 				BuildKit.cylinder(self, 0.035, 0.1, Vector3(-1.0 + i * 0.5, 0.22, 0), can, false, Vector3(rng.randf_range(-15, 15), 0, 0), -1.0, 8)
 		"motion_light":
-			var pole := BuildKit.tex_mat("metal", 0.4, Color(0.9, 0.9, 0.9), 0.5)
-			BuildKit.cylinder(self, 0.04, 2.1, Vector3(0, 1.05, 0), pole, false, Vector3.ZERO, -1.0, 6)
-			BuildKit.box(self, Vector3(0.3, 0.2, 0.15), Vector3(0, 0.25, 0), pole, false)
+			# Christian 15.12.: „schwebende Scheinwerfer“ – der dünne graue Mast verschwand im Nebel. Jetzt ein Holzpfosten
+			# mit Betonfuß, Kabel und Schaltkasten, dunkles Lampengehäuse.
+			var pole := BuildKit.tex_mat("metal", 0.4, Color(0.35, 0.36, 0.38), 0.5)
+			var post_wood := Look.photo_mat(BuildKit.tex_mat("logs", 0.8), "logs", 1.0, Color(0.6, 0.52, 0.44))
+			BuildKit.cylinder(self, 0.07, 2.15, Vector3(0, 1.07, 0), post_wood, false, Vector3.ZERO, 0.065, 10)
+			BuildKit.cylinder(self, 0.16, 0.18, Vector3(0, 0.09, 0), PlaceKit.mat("concrete"), false, Vector3.ZERO, 0.13, 12)
+			BuildKit.box(self, Vector3(0.18, 0.24, 0.1), Vector3(0, 1.0, 0.1), pole, false)
+			BuildKit.cylinder(self, 0.008, 1.9, Vector3(0.05, 1.05, 0.07), BuildKit.color_mat(Color(0.05, 0.05, 0.05)), false, Vector3.ZERO, -1.0, 5)
+			BuildKit.box(self, Vector3(0.08, 0.06, 0.22), Vector3(0, 2.1, 0.04), pole, false)
 			var head := BuildKit.box(self, Vector3(0.3, 0.18, 0.18), Vector3(0, 2.1, 0.08), pole, false, Vector3(-30, 0, 0))
 			_light_mat = BuildKit.emissive_mat(Color(1.0, 0.95, 0.85), 0.0)
 			BuildKit.box(head, Vector3(0.24, 0.12, 0.01), Vector3(0, 0, 0.095), _light_mat, false)
@@ -182,9 +211,15 @@ func _build_visual() -> void:
 				var a := TAU * k / 3.0
 				BuildKit.box(self, Vector3(0.012, 0.35, 0.012), Vector3(cos(a) * 0.07, 1.25, sin(a) * 0.07), hull, false, Vector3(sin(a) * 15.0, 0, -cos(a) * 15.0))
 		"strobe_light":
-			var pole := BuildKit.tex_mat("metal", 0.4, Color(0.9, 0.9, 0.9), 0.5)
-			BuildKit.cylinder(self, 0.04, 2.1, Vector3(0, 1.05, 0), pole, false, Vector3.ZERO, -1.0, 6)
-			BuildKit.box(self, Vector3(0.3, 0.2, 0.15), Vector3(0, 0.25, 0), pole, false)
+			# Christian 15.12.: „schwebende Scheinwerfer“ – der dünne graue Mast verschwand im Nebel. Jetzt ein Holzpfosten
+			# mit Betonfuß, Kabel und Schaltkasten, dunkles Lampengehäuse.
+			var pole := BuildKit.tex_mat("metal", 0.4, Color(0.35, 0.36, 0.38), 0.5)
+			var post_wood := Look.photo_mat(BuildKit.tex_mat("logs", 0.8), "logs", 1.0, Color(0.6, 0.52, 0.44))
+			BuildKit.cylinder(self, 0.07, 2.15, Vector3(0, 1.07, 0), post_wood, false, Vector3.ZERO, 0.065, 10)
+			BuildKit.cylinder(self, 0.16, 0.18, Vector3(0, 0.09, 0), PlaceKit.mat("concrete"), false, Vector3.ZERO, 0.13, 12)
+			BuildKit.box(self, Vector3(0.18, 0.24, 0.1), Vector3(0, 1.0, 0.1), pole, false)
+			BuildKit.cylinder(self, 0.008, 1.9, Vector3(0.05, 1.05, 0.07), BuildKit.color_mat(Color(0.05, 0.05, 0.05)), false, Vector3.ZERO, -1.0, 5)
+			BuildKit.box(self, Vector3(0.08, 0.06, 0.22), Vector3(0, 2.1, 0.04), pole, false)
 			# Glaskolben mit Leuchtpilz-Röhre, ringsum strahlend
 			BuildKit.cylinder(self, 0.13, 0.05, Vector3(0, 2.08, 0), pole, false, Vector3.ZERO, -1.0, 10)
 			_light_mat = BuildKit.emissive_mat(Color(0.75, 1.0, 1.0), 0.3)

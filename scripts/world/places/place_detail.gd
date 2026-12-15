@@ -488,6 +488,7 @@ static func sign(parent: Node3D, text: String, pos: Vector3, size: Vector2, rot_
 	l.width = size.x / l.pixel_size * 0.92
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.position = Vector3(0, 0, 0.009)
+	l.shaded = true   # Christian 15.12.: Schrift leuchtete nachts – Schilder sind bemalt, nicht beleuchtet
 	n.add_child(l)
 	return n
 

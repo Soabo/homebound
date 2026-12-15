@@ -440,12 +440,14 @@ func _build_porch() -> void:
 	# Sitzbank an der Hauswand
 	_porch_bench()
 	WaldlerHouse.door_signs(self)
-	# Feuerholz auf der Veranda
-	var log_mat := BuildKit.tex_mat("logs", 0.6)
-	for row in 5:
-		for i in 7 - row:
-			BuildKit.cylinder(self, 0.09, 0.85, Vector3(-5.3, FLOOR_Y + 0.09 + row * 0.16, 4.95 + i * 0.19 + row * 0.09),
-					log_mat, false, Vector3(0, _rng.randf_range(-6, 6), 90), -1.0, 7)
+	# Feuerholz auf der Veranda – Christians Holzstapel-Modell (15.12., vorher Zylinder), Stirnseite zum Hof
+	var porch_wood := Node3D.new()
+	porch_wood.name = "PorchWoodStack"
+	porch_wood.position = Vector3(-5.3, FLOOR_Y, 5.6)
+	porch_wood.rotation_degrees.y = 90.0
+	porch_wood.scale = Vector3.ONE * 0.7
+	add_child(porch_wood)
+	VehicleModel.build(porch_wood, "woodstack", false)
 	BuildKit.collider_box(self, Vector3(0.9, 0.8, 1.4), Vector3(-5.3, FLOOR_Y + 0.4, 5.5))
 
 

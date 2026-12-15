@@ -38,7 +38,8 @@ func _ready() -> void:
 		max_health = cfg.window_health
 		max_barricade = cfg.barricade_health
 	health = max_health
-	var frame := BuildKit.tex_mat("planks_h", 0.6, Color(0.6, 0.55, 0.5))
+	# Christian 15.12.: Rahmen/Laibung und Fensterbank feiner (Foto-Holz statt der groben gezeichneten Bretter)
+	var frame := Look.photo_mat(BuildKit.tex_mat("planks_h", 0.6, Color(0.6, 0.55, 0.5)), "furn_fine", 0.5, Color(0.62, 0.52, 0.42))
 	var f := 0.07
 	var d := wall_thickness + 0.04
 	BuildKit.box(self, Vector3(width, f, d), Vector3(0, f * 0.5, 0), frame, false)
@@ -48,7 +49,7 @@ func _ready() -> void:
 	BuildKit.box(self, Vector3(0.035, height - f * 2.0, 0.05), Vector3(0, height * 0.5, 0), frame, false)
 	BuildKit.box(self, Vector3(width - f * 2.0, 0.035, 0.05), Vector3(0, height * 0.5, 0), frame, false)
 	BuildKit.box(self, Vector3(width + 0.12, 0.04, 0.22), Vector3(0, -0.02, -wall_thickness * 0.5 - 0.06),
-			BuildKit.tex_mat("planks_h", 0.8), false)
+			Look.photo_mat(BuildKit.tex_mat("planks_h", 0.8), "furn_table", 0.8, Color(0.8, 0.7, 0.58)), false)
 
 	_glass = BuildKit.box(self, Vector3(width - f * 2.0, height - f * 2.0, 0.012),
 			Vector3(0, height * 0.5, 0), BuildKit.glass_mat(), false)

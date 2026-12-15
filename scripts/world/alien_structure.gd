@@ -335,17 +335,26 @@ func _details_love() -> void:
 	hide.position = Vector3(hx, float(gnd.call(hx, hz)), hz)
 	add_child(hide)
 	hide.look_at(global_position, Vector3.UP)
+	# Christian 15.12.: Dach höher, Tarnflecken liegen auf dem Netz (vorher schwebten sie), Stuhl blickt zur Struktur
 	var pole := PlaceDetail.col(Color(0.25, 0.25, 0.22), 0.6, 0.5)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			BuildKit.cylinder(hide, 0.02, 1.7 if sz < 0 else 1.4, Vector3(sx * 1.0, 0.8 if sz < 0 else 0.7, sz * 0.9), pole, false, Vector3.ZERO, -1.0, 6)
+			var ph := 2.25 if sz < 0 else 1.95
+			BuildKit.cylinder(hide, 0.02, ph, Vector3(sx * 1.05, ph * 0.5, sz * 0.95), pole, false, Vector3.ZERO, -1.0, 6)
 	var net := PlaceDetail.col(Color(0.22, 0.26, 0.16), 1.0)
 	net.cull_mode = BaseMaterial3D.CULL_DISABLED
-	BuildKit.box(hide, Vector3(2.4, 0.02, 2.2), Vector3(0, 1.58, 0), net, false, Vector3(-9, 0, 0))
+	var roof := Node3D.new()
+	roof.position = Vector3(0, 2.1, 0)
+	roof.rotation_degrees.x = -rad_to_deg(atan2(0.3, 1.9))
+	hide.add_child(roof)
+	BuildKit.box(roof, Vector3(2.4, 0.02, 2.2), Vector3.ZERO, net, false)
 	for k in 18:
-		BuildKit.box(hide, Vector3(rng.randf_range(0.2, 0.4), 0.015, rng.randf_range(0.1, 0.25)), Vector3(rng.randf_range(-1.1, 1.1), 1.62, rng.randf_range(-1.0, 1.0)),
-				PlaceDetail.col(Color(0.3, 0.28, 0.15) if k % 2 else Color(0.15, 0.2, 0.1)), false, Vector3(-9 + rng.randf_range(-10, 10), rng.randf() * 180.0, 0))
-	PlaceDetail.chair(hide, Vector3(0.2, 0, 0.0), 180.0, "furn", false)
+		BuildKit.box(roof, Vector3(rng.randf_range(0.2, 0.4), 0.015, rng.randf_range(0.1, 0.25)), Vector3(rng.randf_range(-1.05, 1.05), 0.018, rng.randf_range(-0.95, 0.95)),
+				PlaceDetail.col(Color(0.3, 0.28, 0.15) if k % 2 else Color(0.15, 0.2, 0.1)), false, Vector3(0, rng.randf() * 180.0, 0))
+	# Netz hängt an den Seiten ein Stück herab
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(hide, Vector3(0.02, 0.6, 2.0), Vector3(sx * 1.2, 1.75, 0), net, false, Vector3(0, 0, sx * 8.0))
+	PlaceDetail.chair(hide, Vector3(0.2, 0, 0.0), 0.0, "furn", false)
 	BuildKit.cylinder(hide, 0.04, 0.26, Vector3(-0.4, 0.13, 0.2), PlaceDetail.col(Color(0.15, 0.35, 0.2), 0.4, 0.6), false, Vector3.ZERO, -1.0, 10)
 	BuildKit.box(hide, Vector3(0.2, 0.025, 0.28), Vector3(0.2, 0.47, 0.05), PlaceDetail.col(Color(0.1, 0.12, 0.2)), false, Vector3(0, 10, 0))
 	PlaceKit.inspect(self, "ObserverLog", "[E] Beobachtungsbuch ansehen",

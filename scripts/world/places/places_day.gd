@@ -32,6 +32,7 @@ static func label(parent: Node3D, text: String, pos: Vector3, size: int = 40, co
 	l.outline_size = 0
 	l.position = pos
 	l.rotation_degrees.y = yaw
+	l.shaded = true   # bemalt, leuchtet nicht
 	parent.add_child(l)
 	return l
 

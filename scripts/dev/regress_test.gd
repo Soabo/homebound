@@ -423,6 +423,7 @@ func _t_more() -> void:
 	await _t_compounds_1412d()
 	await _t_wishes_1412e()
 	await _t_models_1512()
+	await _t_fixes_1512()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5755,3 +5756,34 @@ func _t_models_1512() -> void:
 		if img == null or img.get_pixel(0, 0).a > 0.05 or img.get_pixel(img.get_width() - 1, img.get_height() - 1).a > 0.05:
 			clear = false
 	_ok("Bildchen: Hintergrund durchsichtig", clear)
+
+
+
+## Christians Liste 15.12. (Screenshots): Höhleneingang, Kreide, Holzstapel, Zaun, Beobachtungsstand, Schilder, Wegweiser.
+func _t_fixes_1512() -> void:
+	var sc := _scene()
+	var cave := sc.find_child("StreamCave", true, false) as Node3D
+	_ok("Höhle: Rampe am Eingang mit Kollision", cave != null and cave.has_node("EntranceRamp") and cave.has_node("EntranceRampBody"))
+	var chalk := 0
+	if cave:
+		for c in cave.get_children():
+			if c is Decal:
+				chalk += 1
+	_ok("Höhle: Kreide ist aufgemalt (Decals)", chalk == 4, str(chalk))
+	var cabin := sc.find_child("Cabin", true, false) as Node3D
+	_ok("Veranda: Holzstapel-Modell", cabin != null and cabin.has_node("PorchWoodStack"))
+	var st := sc.find_child("AlienStructure", true, false) as Node3D
+	_ok("Beobachtungsstand: Dach über Kopfhöhe", st != null and st.has_node("ObserverHide"))
+	var glowing := 0
+	for n in sc.find_children("*", "Label3D", true, false):
+		var l := n as Label3D
+		if not l.shaded and String(l.get_path()).contains("Places/ferienlager"):
+			glowing += 1
+	_ok("Ferienlager: keine leuchtende Schrift", glowing == 0, str(glowing))
+	var f := Structure.new()
+	f.type = "fence_panel"
+	f.preview = true
+	sc.add_child(f)
+	await get_tree().process_frame
+	_ok("Holzzaun: einzelne Bretter", f.find_children("Board_*", "", true, false).size() >= 10)
+	f.queue_free()

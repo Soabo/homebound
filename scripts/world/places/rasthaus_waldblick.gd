@@ -713,7 +713,6 @@ static func _car(root: Node3D, n: String, pos: Vector3, yaw: float, color: Color
 			if src:
 				var mat := src.duplicate() as BaseMaterial3D
 				mat.albedo_color = mat.albedo_color * tint
-				SnowCover.register(mat)
 				g.set_surface_override_material(k, mat)
 	var sz := VehicleModel.size("pickup")
 	BuildKit.collider_box(car, Vector3(sz.x * 0.85, sz.y * 0.9, sz.z * 0.95), Vector3(0, sz.y * 0.45, 0))

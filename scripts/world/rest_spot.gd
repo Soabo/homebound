@@ -40,6 +40,7 @@ func _ready() -> void:
 	BuildKit.box(self, Vector3(0.1, 1.4, 0.1), Vector3(2.6, 0.7, -1.4), dark, true)
 	BuildKit.box(self, Vector3(0.9, 0.35, 0.04), Vector3(2.6, 1.3, -1.36), BuildKit.color_mat(Color(0.82, 0.78, 0.68), 0.8), false)
 	var lab := Label3D.new()
+	lab.shaded = true   # bemalt, leuchtet nachts nicht
 	lab.text = title
 	lab.font_size = 22
 	lab.pixel_size = 0.0021

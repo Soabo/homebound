@@ -104,6 +104,7 @@ func _camera_box(n: String, item: String, number: int, at: Vector3, yaw: float) 
 	# Nummer auf einem Klebeschild an der Kartonwand
 	BuildKit.box(v, Vector3(0.08, 0.07, 0.002), Vector3(0.1, bh * 0.55, bz * 0.5 + 0.005), BuildKit.color_mat(Color(0.95, 0.85, 0.3)), false)
 	var lab := Label3D.new()
+	lab.shaded = true   # bemalt, leuchtet nachts nicht
 	lab.text = str(number)
 	lab.font_size = 96
 	lab.pixel_size = 0.0011

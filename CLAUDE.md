@@ -1690,3 +1690,24 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   (weiße, mit dem Rand verbundene Fläche → durchsichtig, weiche Kanten).
 - Prüfung `RegressTest._t_models_1512`. Hinweis: `_t_schellenbalg_1412` „hält Abstand“ schlägt im Sammellauf manchmal knapp fehl
   (Rechenzeit im Workspace), einzeln immer grün.
+
+## Christians Screenshots 15.12. nachmittags (Texturen, Höhle, Ferienlager …)
+- „Komische Texturen“ an gelieferten Modellen kamen von MEINER Verkleinerung: `tools/decimate_static.py` nahm die Bildkoordinaten
+  vom nächsten Original-Dreieck → Scherbenmuster. Jetzt MeshLab-Verkleinerung MIT Textur (pymeshlab, über OBJ mit Material;
+  `meshing_decimation_quadric_edge_collapse_with_texture`, Nähte bleiben). Optional 4. Argument `loose`. Workspace braucht
+  `pip install pymeshlab` + `apt-get install libopengl0 libglu1-mesa`. Neu aus Christians Originalen (/mnt/user-data/uploads):
+  alien_plant 8000, bush_1/2/3 (≈10600/11300/33500 – mehr geht ohne Texturfehler nicht), babyfon_sender 5000, deadwood_1..3 5000,
+  firewood 2000, hammer 6000, log_pile 8000, rim 4000, woodstack 10000, weckglas 3000 (Platte vorher weg), can_standing 1500
+  (Blechdosen comp:0). Felsen rock_1..3 haben eigenes Material (unverändert).
+- Weiße Flecken auf Opel/Pickup = Schneeschicht auf schrägen Flächen → vehicles.json `snow: false` für opel_insignia + pickup.
+- Veranda-Brennholz: Christians Holzstapel-Modell (`Cabin/PorchWoodStack`) statt Zylinder.
+- Holzzaun (Bauteil `fence_panel`): sägeraue Foto-Bretter unterschiedlich breit (`Board_N`), Nagelköpfe, Querriegel, Diagonalstrebe,
+  Rundholzpfosten mit Spitze. Fensterrahmen/Laibung (`CabinWindow`) furn_fine fein, Fensterbank furn_table.
+- Bewegungsmelder-Leuchte (Bauteil `motion_light`): Holzpfosten mit Betonfuß, Kabel, Schaltkasten (der dünne graue Mast verschwand
+  im Nebel → „schwebende Scheinwerfer“ vor der Hütte).
+- Fremde Struktur, Beobachtungsstand: Stuhl schaut zur Struktur, Dach höher (2,1 m), Tarnflecken liegen auf dem Netz.
+- Höhle: Stamm über der Felsstirn weg, Rampe `EntranceRamp`/`EntranceRampBody` vom Gelände auf den Höhlenboden (mit Schürze),
+  Kreidemarken als Decals `_chalk` (Strichliste, Pfeile zur Kammer, Bild selbst gezeichnet `_chalk_texture`).
+- Schilder leuchten nachts nicht mehr: `Label3D.shaded = true` in PlaceDetail.sign, PlacesDay.label, WorldTrails, RestSpot, StoryProps,
+  SupplyProps, PlacesNear. Wegweiser im Ferienlager stand in einer Hütte → map.json signpost (-466 | 289) am Lagerweg.
+- Prüfung `RegressTest._t_fixes_1512`.

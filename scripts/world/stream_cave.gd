@@ -35,6 +35,7 @@ func _ready() -> void:
 	# Christian 14.12.: „eine echte Höhle“ – Gang und Kammer als ein geschlossener Felsleib (innen + außen + Felsstirn am
 	# Eingang), Kollision exakt aus dem Netz. Kein Spalt mehr, nur der Eingang im Westen ist offen.
 	_build_rock(rock, rock_out, rng)
+	_entrance_ramp(rock)
 	# Fäden der Wucherung an Wänden und Decke, zur Kammer hin dichter
 	var vein := BuildKit.color_mat(Color(0.32, 0.3, 0.33), 0.35, 0.1)
 	var glow := BuildKit.emissive_mat(Color(0.75, 0.55, 1.0), 1.5)
@@ -286,18 +287,11 @@ func _details(cx: float, rng: RandomNumberGenerator) -> void:
 		HandItems.can_body(self, cp, 0.035, 0.1, "empty" if k > 0 else "closed")
 	PlaceDetail.candle(self, camp + Vector3(-1.1, 0.0, -0.55), 0.05)
 	PlaceDetail.litter(self, camp + Vector3(0, 0.02, -0.4), 1.0, 44, 4, ["paper"])
-	# Kreidemarken: Pfeile und Striche zum Zählen der Nächte
-	var chalk := PlaceDetail.col(Color(0.88, 0.88, 0.84), 1.0)
-	for k in 9:
-		var wp := wall_point(4.4 + k * 0.06, 1.35, 1.0)
-		BuildKit.box(self, Vector3(0.012, 0.16, 0.004), wp - Vector3(0, 0, 0.03), chalk, false, Vector3(0, 0, -10 if k == 4 else 0))
-	BuildKit.box(self, Vector3(0.5, 0.012, 0.004), wall_point(4.6, 1.43, 1.0) - Vector3(0, 0, 0.03), chalk, false, Vector3(0, 0, 18))
+	# Kreidemarken: Striche zum Zählen der Nächte und Pfeile zur Kammer – seit 15.12. auf den Fels gemalt (Decal),
+	# vorher kleine Kisten, die vor der unebenen Wand schwebten
+	_chalk(wall_point(4.6, 1.38, 1.0), 1.0, "tally", Vector2(0.7, 0.32))
 	for k in 3:
-		var ax := 2.0 + k * 3.5
-		var wp := wall_point(ax, 1.6, -1.0) + Vector3(0, 0, 0.03)
-		BuildKit.box(self, Vector3(0.45, 0.025, 0.004), wp, chalk, false)
-		for sgn: float in [-1.0, 1.0]:
-			BuildKit.box(self, Vector3(0.16, 0.025, 0.004), wp + Vector3(0.17, sgn * 0.05, 0), chalk, false, Vector3(0, 0, -sgn * 35))
+		_chalk(wall_point(2.0 + k * 3.5, 1.6, -1.0), -1.0, "arrow", Vector2(0.6, 0.3))
 	# Knochen vor der Kammer
 	var bone := PlaceDetail.col(Color(0.8, 0.77, 0.68), 0.7)
 	for k in 9:
@@ -353,9 +347,6 @@ func _entrance() -> void:
 				var dl := rng.randf_range(0.15, 0.4)
 				var o := Vector3(-0.15, 0, (f - 1) * 0.04)
 				HandKit.tube(self, PackedVector3Array([q + o, q + o + Vector3(-0.02, -dl, 0.01)]), 0.006, moss, 3)
-	# Stamm quer über der Felsstirn
-	var top := outer_point(1.2, PI * 0.5)
-	BuildKit.cylinder(self, 0.24, 7.0, top + Vector3(0.2, 0.25, 0), PlaceKit.mat("bark"), true, Vector3(90, 0, 8), 0.2, 10)
 	# Steine und vertrocknete Farne beidseits des Eingangs
 	var fern := PlaceDetail.col(Color(0.42, 0.28, 0.14), 1.0)
 	for k in 14:
@@ -389,3 +380,113 @@ func _entrance() -> void:
 	drip.emission_box_extents = Vector3(0.1, 0.02, 0.8)
 	drip.position = inner_point(X0 + 0.1, PI * 0.5) + Vector3(0, -0.1, 0)
 	add_child(drip)
+
+
+
+## Kreide auf den Fels malen: Decal, das von innen auf die Höhlenwand projiziert (side +1 = Wand bei +z, -1 = bei -z).
+func _chalk(at: Vector3, side: float, kind: String, size: Vector2) -> void:
+	var d := Decal.new()
+	d.name = "Chalk_" + kind
+	d.texture_albedo = _chalk_texture(kind)
+	d.size = Vector3(size.x, 0.9, size.y)
+	d.position = at - Vector3(0, 0, side * 0.25)
+	d.rotation_degrees.x = -90.0 if side > 0.0 else 90.0
+	d.modulate = Color(0.92, 0.92, 0.88, 0.85)
+	d.upper_fade = 0.05
+	d.lower_fade = 0.05
+	add_child(d)
+
+
+static var _chalk_cache := {}
+
+
+static func _chalk_texture(kind: String) -> Texture2D:
+	if _chalk_cache.has(kind):
+		return _chalk_cache[kind]
+	var w := 256
+	var h := 128
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1, 1, 1, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = kind.hash()
+	var line := func(a: Vector2, b: Vector2, th: float) -> void:
+		var n := int(a.distance_to(b) * 1.5) + 1
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / n)
+			for dx in range(-int(th), int(th) + 1):
+				for dy in range(-int(th), int(th) + 1):
+					if dx * dx + dy * dy > th * th:
+						continue
+					var q := Vector2i(int(p.x) + dx, int(p.y) + dy)
+					if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h:
+						continue
+					# Kreide ist körnig: nicht jeder Punkt deckt
+					if rng.randf() < 0.75:
+						img.set_pixelv(q, Color(1, 1, 1, rng.randf_range(0.6, 1.0)))
+	if kind == "tally":
+		for g in 2:
+			var x0 := 24 + g * 110
+			for k in (4 if g == 0 else 3):
+				line.call(Vector2(x0 + k * 16, 30 + rng.randi_range(-3, 3)), Vector2(x0 + k * 16 + rng.randi_range(-4, 4), 100), 2.5)
+			if g == 0:
+				line.call(Vector2(x0 - 8, 88), Vector2(x0 + 66, 40), 2.5)
+	else:
+		line.call(Vector2(20, 64), Vector2(220, 60), 4.0)
+		line.call(Vector2(220, 60), Vector2(175, 25), 4.0)
+		line.call(Vector2(220, 60), Vector2(178, 100), 4.0)
+	var tex := ImageTexture.create_from_image(img)
+	_chalk_cache[kind] = tex
+	return tex
+
+
+
+## Christian 15.12.: Am Eingang blieb man an der Bodenkante hängen und sah unter die Höhle. Eine Rampe aus Fels und Erde
+## führt jetzt vom Gelände sanft auf den Höhlenboden (y = 0 bei X0), mit Schürze nach unten und eigener Kollision.
+func _entrance_ramp(rock: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var faces := PackedVector3Array()
+	var len := 3.2
+	var nx := 8
+	var nz := 8
+	var half_w := profile(X0).x * 1.15 + 0.4
+	var grid: Array = []
+	for i in nx + 1:
+		var t := float(i) / nx                       # 0 = draußen, 1 = an der Bodenkante
+		var x := X0 + 0.35 - len * (1.0 - t)
+		var row: Array = []
+		for j in nz + 1:
+			var z := lerpf(-half_w, half_w, float(j) / nz)
+			var g := _ground(x, z)
+			var edge := 1.0 - pow(absf(z) / half_w, 4.0)   # zu den Seiten hin auf das Gelände zurück
+			var y := lerpf(g, 0.0, smoothstep(0.0, 1.0, t) * edge) + 0.02
+			y = maxf(y, g + 0.02)
+			row.append(Vector3(x, y, z))
+		grid.append(row)
+	for i in nx:
+		for j in nz:
+			var a: Vector3 = grid[i][j]
+			var b: Vector3 = grid[i + 1][j]
+			var c: Vector3 = grid[i][j + 1]
+			var d: Vector3 = grid[i + 1][j + 1]
+			_quad(st, faces, a, b, c, d, Vector3.UP)
+	# Schürze an der Vorderkante und den Seiten (verdeckt den Blick unter den Boden)
+	for j in nz:
+		var a: Vector3 = grid[nx][j]
+		var c: Vector3 = grid[nx][j + 1]
+		_quad(st, faces, a, a - Vector3(0, 1.5, 0), c, c - Vector3(0, 1.5, 0), Vector3(1, 0, 0))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "EntranceRamp"
+	mi.mesh = st.commit()
+	mi.material_override = rock
+	add_child(mi)
+	var body := StaticBody3D.new()
+	body.name = "EntranceRampBody"
+	var cs := CollisionShape3D.new()
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	cs.shape = shape
+	body.add_child(cs)
+	add_child(body)

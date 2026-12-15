@@ -103,6 +103,7 @@ func _sign(at: Vector2, targets: Array) -> void:
 		var km := ("%.1f km" % (dist / 1000.0)).replace(".", ",") if dist >= 950.0 else "%d m" % (int(round(dist / 50.0)) * 50)
 		for side: float in [1.0, -1.0]:
 			var lab := Label3D.new()
+			lab.shaded = true   # bemalt, leuchtet nachts nicht
 			lab.text = "%s  %s" % [name_text, km]
 			lab.font_size = 40 if lab.text.length() <= 24 else int(40.0 * 24.0 / lab.text.length())
 			lab.pixel_size = 0.0023
@@ -543,6 +544,7 @@ func _board() -> void:
 
 func _label(parent: Node3D, text: String, pos: Vector3, size: int) -> Label3D:
 	var lab := Label3D.new()
+	lab.shaded = true   # bemalt, leuchtet nachts nicht
 	lab.text = text
 	lab.font_size = size
 	lab.pixel_size = 0.0021

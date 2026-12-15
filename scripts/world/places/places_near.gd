@@ -286,6 +286,7 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 			var pic := PlaceDetail.picture(h, Vector3(sx * (ix - 0.02), y + 1.95, z), Vector2(0.26, 0.32), -sx * 90.0, Color(0.3, 0.22, 0.12),
 					[Color(0.35, 0.3, 0.25), Color(0.28, 0.22, 0.15)])
 			var lab := Label3D.new()
+			lab.shaded = true   # bemalt, leuchtet nachts nicht
 			lab.text = ["I", "IV", "VII", "X", "XII", "XIV"][k + (0 if sx < 0.0 else 3)]
 			lab.font_size = 22
 			lab.pixel_size = 0.0018
@@ -713,6 +714,7 @@ static func _imkerei(root: Node3D) -> void:
 	PlaceKit.blueprint(h, "bp_motion", "Bewegungsmelder-Leuchte", Vector3(1.95, 0.81, -1.4))
 	BuildKit.box(h, Vector3(0.25, 0.32, 0.01), Vector3(0.4, 1.3, 2.08), PlaceKit.mat("paper"), false)
 	var sign := Label3D.new()
+	sign.shaded = true   # bemalt, leuchtet nachts nicht
 	sign.text = "IMKEREI BRANDL\nWaldhonig aus Finsterau"
 	sign.font_size = 48
 	sign.pixel_size = 0.004
@@ -828,6 +830,7 @@ static func _imkerei_stand(root: Node3D) -> void:
 			var c: Color = COLS[(idx + row) % 5]
 			BuildKit.box(st, Vector3(0.66, 0.75, 0.03), Vector3(x, y + 0.38, d * 0.5), PlaceDetail.col(c.lerp(Color(0.6, 0.6, 0.58), 0.3), 0.85), true)
 			var lbl := Label3D.new()
+			lbl.shaded = true   # bemalt, leuchtet nachts nicht
 			lbl.text = SIGNS[idx]
 			lbl.font_size = 96
 			lbl.pixel_size = 0.0028

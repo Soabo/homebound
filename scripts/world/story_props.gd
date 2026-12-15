@@ -101,6 +101,7 @@ func _cable(c: Dictionary) -> void:
 		BuildKit.box(root, Vector3(0.9, 0.25, 0.9), Vector3(start.x, g + 0.08, start.y), _concrete, true)
 		BuildKit.box(root, Vector3(0.7, 0.04, 0.7), Vector3(start.x, g + 0.22, start.y), BuildKit.color_mat(Color(0.25, 0.26, 0.27), 0.5, 0.7), false)
 		var lab := Label3D.new()
+		lab.shaded = true   # bemalt, leuchtet nachts nicht
 		# zweizeilig und kleiner, damit die Schrift auf dem Deckel bleibt
 		lab.text = "ReZort Industries\nKabelschacht"
 		lab.font_size = 15
@@ -126,6 +127,7 @@ static func _ok(q: Vector2) -> bool:
 func _post_label(root: Node3D, at: Vector3, yaw: float, text: String) -> void:
 	for side: float in [1.0, -1.0]:
 		var lab := Label3D.new()
+		lab.shaded = true   # bemalt, leuchtet nachts nicht
 		lab.text = text
 		lab.font_size = 18
 		lab.pixel_size = 0.0022
@@ -221,6 +223,7 @@ func _wendt_box(b: Dictionary) -> void:
 	BuildKit.box(root, Vector3(0.36, 0.03, 0.19), Vector3(0, 1.52, 0.03), metal, false, Vector3(-8, 0, 0))
 	BuildKit.box(root, Vector3(0.2, 0.012, 0.005), Vector3(0, 1.43, 0.103), BuildKit.color_mat(Color(0.1, 0.1, 0.1)), false)
 	var lab := Label3D.new()
+	lab.shaded = true   # bemalt, leuchtet nachts nicht
 	lab.text = str(int(b["nr"]))
 	lab.font_size = 64
 	lab.pixel_size = 0.0025
@@ -359,6 +362,7 @@ func _totenbrett(root: Node3D, i: int, n: int, bd: Dictionary) -> Node3D:
 	BuildKit.box(board, Vector3(0.025, 0.16, 0.01), Vector3(0, h - 0.4, 0.022), black, false)
 	BuildKit.box(board, Vector3(0.1, 0.025, 0.01), Vector3(0, h - 0.36, 0.022), black, false)
 	var lab := Label3D.new()
+	lab.shaded = true   # bemalt, leuchtet nachts nicht
 	lab.text = String(bd.get("text", ""))
 	lab.font_size = 17
 	lab.pixel_size = 0.0021

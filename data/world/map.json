@@ -174,7 +174,7 @@
     {"pos": [-195, -922], "to": ["aussenstelle", "ilse", "messstelle"]},
     {"pos": [-10, 27], "to": ["imkerei", "ferienlager", "moor"]},
     {"pos": [-250, 160], "to": ["imkerei", "ferienlager", "kapelle", "vereinsheim"]},
-    {"pos": [-512, 278], "to": ["ferienlager", "moor", "gewaechshaus"]},
+    {"pos": [-466, 289], "to": ["ferienlager", "moor", "gewaechshaus"]},
     {"pos": [4, 62], "to": ["friedhof", "steinbruch", "schaefer"]},
     {"pos": [548, 232], "to": ["steinbruch", "schaefer", "tunnel", "wal"]},
     {"pos": [6, 594], "to": ["kontrollpunkt", "gewaechshaus", "raststation"]},
