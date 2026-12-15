@@ -1641,3 +1641,33 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Partikel. Jetzt nur noch Patches, und die Effekte hängen eine Ebene höher (`Patch._fx_parent`).
 - Axt sinkt nach `PlayerHands.AXE_IDLE_DELAY` (2 s) ohne Benutzung ab (`axe_lowered`), beim Schlagen/Blocken sofort wieder oben.
 - Prüfung `RegressTest._t_wishes_1412e`.
+
+## Orte 1–9 mit Liebe (Christian 14./15.12.2026: „Nun schau dir 1 bis 9 nochmal an“)
+- Nummern = Liste der Compounds (Ring near): 1 Brunnen, 2 Absturzstelle, 3 Fremde Struktur, 4 Höhle, 5 Hochsitz, 6 Kapelle,
+  7 Hochstand-Friedhof, 8 Imkerei, 9 Kreuzbuche.
+- Brunnen neu: `OldWell` (scripts/world/places/old_well.gd, `PlacesNear` ruft `OldWell.build`): Granitmauer in drei versetzten Lagen,
+  keilförmige Abdeckplatten (eine abgesackt), Moos Nordseite, Zimmermanns-Dach (Säulen auf Steinsockeln, Kopfbänder, Haspel mit Seil + Kurbel,
+  Sparren, Schindeln, Windbretter, Giebelbrett „18 · 87“), Abdeckung mit Querleisten, Nägeln, Kette + Vorhängeschloss, Stein obenauf,
+  graue Wurzeln aus den Fugen, Hauch durch die Ritzen (`WellBreath`), Pflasterring, Trittsteine zur Hütte, Granittrog mit Eis, Bank.
+  Knoten Boards / Winch / WellCollider / WellShaft / Notiz brunnen_hinweis bleiben.
+- Absturzstelle: `CrashSite._build_impact` – Erdwall um den Krater (`CraterRim`), umgelegte Bäume (`FallenTree.lying`), Rippen + leuchtende
+  Stränge im Rumpf mit Tropfen, Rauch aus drei Glutnestern, Probenlager der Firma (Koffer, Plane, Probenfähnchen).
+- Fremde Struktur: `AlienStructure._details_love` – Segmentringe an den Beinen, Krallen-Zehen, Glasboden mit leuchtenden Sprüngen,
+  Leitungen zu den Säulen, fremde Pflanzen (Modell alien_plant), schwebende Lichtpünktchen, Tarnnetz-Unterstand `ObserverHide` mit
+  Beobachtungsbuch (Inspect „ObserverLog“ nennt die Abschaltfolge 3 – 1 – 2 = ORDER).
+- Höhle: Felsstirn mit eigener Glättungsgruppe (keine Texturstreifen mehr), `StreamCave._entrance` (Eiszapfen, Wurzeln, Moosbärte,
+  Stamm quer darüber, Steine, trockene Farne, Tropfwasser).
+- Hochsitz: Foto-Holz im klaren Stil, `RangerTower._wendt_corner` (Holzstapel unter Plane, Kanister, Fahrrad, Sitzkissen auf der Leiter,
+  Wildkamera an einem Stamm „TrailCamLook“, Schussschneise mit rot-weißen Stäben, Pirschpfad aus Fichtenzweigen).
+- Kapelle: `PlacesNear._kapelle_grounds` – Waldfriedhof hinter Feldsteinmauer mit Eisentor + Laterne, schmiedeeiserne Kreuze mit Täfelchen
+  (Glasmacher Hilz, Holzhauer Weinzierl † 1923 im Stollen, Revierförster Ludwig Wendt), frisches Grab ohne Namen („FreshGrave“), Granitstufen,
+  Bank, Holzlege, Weihwassertrog.
+- Hochstand-Friedhof: `_friedhof_story` – Schleifspuren zu jedem Hochsitz, herausgerissene Ankerpfosten mit Betonfuß, Revier-Täfelchen aus dem
+  ganzen Gebiet, geschnitzter Stumpf mit eingebranntem Zeichen („CarvedStump“, „StumpLook“), Geweihkreis, Lodenjacke + Hut, Krähen (`_crow`),
+  kaputte Wildkamera („TrailCamLook“ – „G. W. – Friedhof“).
+- Imkerei: Magazinbeuten auf Böcken (`_magazine_hive`, offene mit Rähmchen, Geflecht, toten Bienen), Bienenstand mit bemalten Flugbrettern
+  (`_imkerei_stand`, „BeeStand“), Strohkörbe, Bienentränke, Wildbienen-Hotel, Staketenzaun mit Tor, Schild „Achtung Bienen“.
+- Kreuzbuche: echte alte Buche (`PlacesPercht._old_beech`/`_beech_limb`: Wurzelanläufe, Gabelung, dreifach verzweigte kahle Äste, trockene
+  Blätter, Moos), Bildstock mit Wetterdach (`Shrine`), Xares Foto in Klarsichthülle, eingeritztes Herz, Grablichter + Blumen,
+  Spurensuche der Polizei (`_kreuzbuche_search`: Absperrband, Spurentafeln 1–6, Sprühkreise, zerbrochene Rute, Glockensplitter).
+- Vorschau place_preview baut jetzt auch PlacesPercht-Orte (kreuzbuche, vereinsheim) und hebt die Kamera bei allen Orten auf y = 0 über das Gelände.

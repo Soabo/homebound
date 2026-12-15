@@ -60,7 +60,7 @@ func _ready() -> void:
 		root.name = id
 		add_child(root)
 		root.global_position = WorldMap.place_point(id)
-		var built := PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root)
+		var built := PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root) or PlacesPercht.build(id, root)
 		if not built:
 			push_error("Ort unbekannt: " + id)
 	_ground(root, radius)
@@ -80,7 +80,7 @@ func _ready() -> void:
 	for i in list.size():
 		# Orte, die selbst auf y = 0 stehen (Absturzstelle): Blick über dem Gelände
 		var lift := Vector3.ZERO
-		if cls != null and absf(root.global_position.y) < 0.01:
+		if absf(root.global_position.y) < 0.01:
 			lift.y = Terrain.height_at(root.global_position.x, root.global_position.z)
 		cam.global_position = root.to_global(list[i][0] + lift)
 		cam.look_at(root.to_global(list[i][1] + lift))

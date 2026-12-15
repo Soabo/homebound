@@ -17,9 +17,10 @@ func _ready() -> void:
 	name = "RangerTower"
 	position = Vector3(SITE.x, Terrain.height_at(SITE.x, SITE.z), SITE.z)
 	rotation_degrees.y = 15.0
-	var logs := BuildKit.tex_mat("logs", 0.5, Color(0.85, 0.8, 0.75))
-	var planks := BuildKit.tex_mat("planks_h", 0.8, Color(0.85, 0.8, 0.72))
-	var boards := BuildKit.tex_mat("planks_v", 0.8, Color(0.8, 0.75, 0.68))
+	# Christian 14.12.: im klaren Stil Foto-Holz (Rundholz, sägeraue Bretter) statt der gezeichneten Texturen
+	var logs := Look.photo_mat(BuildKit.tex_mat("logs", 0.5, Color(0.85, 0.8, 0.75)), "logs", 1.0, Color(0.78, 0.72, 0.66))
+	var planks := Look.photo_mat(BuildKit.tex_mat("planks_h", 0.8, Color(0.85, 0.8, 0.72)), "plank_wall", 2.0, Color(0.8, 0.76, 0.7))
+	var boards := Look.photo_mat(BuildKit.tex_mat("planks_v", 0.8, Color(0.8, 0.75, 0.68)), "plank_wall_v", 2.0, Color(0.76, 0.72, 0.66))
 	# Pfosten leicht schräg nach innen, mit Querstreben
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -143,6 +144,7 @@ func _details() -> void:
 	var fr := Vector3(3.0, 0, 11.0)
 	fr.y = Terrain.height_at(global_position.x + fr.x, global_position.z + fr.z) - global_position.y if is_inside_tree() else 0.0
 	_feeding_rack(fr)
+	_wendt_corner()
 
 
 ## Rehfutterraufe (Christian 14.12.: „schön machen“): vier Rundholzpfosten mit Rinde und Kopfbändern, Satteldach aus Schindeln
@@ -298,3 +300,79 @@ func _pickup(n: String, item: String, amount: int, at: Vector3) -> void:
 		_:
 			BuildKit.box(v, Vector3(0.12, 0.08, 0.07), at + Vector3(0, 0.04, 0), BuildKit.color_mat(Color(0.15, 0.15, 0.15)), false)
 	p.visuals.append(v)
+
+
+
+func _gy(x: float, z: float) -> float:
+	return Terrain.height_at(global_position.x + x, global_position.z + z) - global_position.y if is_inside_tree() else 0.0
+
+
+## Christian 14.12. („mit Liebe“): Wendts Ecke unter dem Hochsitz. Holzstapel unter einer Plane, Benzinkanister,
+## Fahrrad mit Gepäckträger an den Pfosten gelehnt, Sitzkissen auf der Leiter vergessen, Wildkamera an der Fichte
+## gegenüber (aufgebrochen), Schussschneise mit rot-weißen Markierungsstäben, abgeschnittene Fichtenzweige als Pirschpfad.
+func _wendt_corner() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8121
+	var wood := PlaceKit.mat("wood_old")
+	# Holzstapel unter Plane
+	var wp := Vector3(-2.4, _gy(-2.4, -0.8), -0.8)
+	for row in 4:
+		for k in 6:
+			PropMeshes.firewood(self, wp + Vector3(-0.6 + k * 0.24 + (row % 2) * 0.1, 0.1 + row * 0.19, 0), 0.4, 0.085, rng.randf() * 180.0, 0.0)
+	var tarp := PlaceDetail.col(Color(0.16, 0.24, 0.16), 0.8)
+	tarp.cull_mode = BaseMaterial3D.CULL_DISABLED
+	BuildKit.box(self, Vector3(1.7, 0.02, 0.8), wp + Vector3(0, 0.88, 0), tarp, false, Vector3(0, 0, 4))
+	BuildKit.box(self, Vector3(1.7, 0.5, 0.02), wp + Vector3(0, 0.62, -0.4), tarp, false, Vector3(-12, 0, 0))
+	for sx: float in [-0.8, 0.8]:
+		BuildKit.sphere(self, 0.08, wp + Vector3(sx, 0.95, 0.1), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
+	# Benzinkanister
+	var kp := Vector3(-1.5, _gy(-1.5, 0.5), 0.5)
+	BuildKit.box(self, Vector3(0.18, 0.34, 0.3), kp + Vector3(0, 0.17, 0), PlaceDetail.col(Color(0.18, 0.3, 0.16), 0.5, 0.3), true, Vector3(0, 25, 0))
+	BuildKit.cylinder(self, 0.025, 0.05, kp + Vector3(0.0, 0.37, 0.08), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false, Vector3(0, 0, 0), -1.0, 8)
+	# Fahrrad an den Pfosten gelehnt
+	var bike := Node3D.new()
+	bike.position = Vector3(1.75, _gy(1.75, 0.0), 0.0)
+	bike.rotation_degrees = Vector3(0, 90, -14)
+	add_child(bike)
+	var frame := PlaceDetail.col(Color(0.12, 0.2, 0.14), 0.5, 0.5)
+	var tire := PlaceDetail.col(Color(0.05, 0.05, 0.05), 0.9)
+	for sx: float in [-0.52, 0.52]:
+		HandKit.tube(bike, HandKit.arc(Vector3(sx, 0.34, 0), 0.32, 0, 360, 20, Vector3.RIGHT, Vector3.UP), 0.02, tire, 5)
+		BuildKit.cylinder(bike, 0.025, 0.04, Vector3(sx, 0.34, 0), frame, false, Vector3(90, 0, 0), -1.0, 8)
+	for pair: Array in [[Vector3(-0.52, 0.34, 0), Vector3(-0.05, 0.38, 0)], [Vector3(-0.05, 0.38, 0), Vector3(0.38, 0.78, 0)], [Vector3(-0.15, 0.78, 0), Vector3(0.38, 0.78, 0)],
+			[Vector3(-0.05, 0.38, 0), Vector3(-0.15, 0.8, 0)], [Vector3(-0.15, 0.78, 0), Vector3(-0.52, 0.34, 0)], [Vector3(0.38, 0.78, 0), Vector3(0.52, 0.34, 0)]]:
+		HandKit.tube(bike, PackedVector3Array([pair[0], pair[1]]), 0.016, frame, 5)
+	BuildKit.box(bike, Vector3(0.22, 0.04, 0.1), Vector3(-0.16, 0.86, 0), tire, false)
+	BuildKit.cylinder(bike, 0.012, 0.42, Vector3(0.4, 0.92, 0), frame, false, Vector3(90, 0, 0), -1.0, 6)
+	BuildKit.box(bike, Vector3(0.36, 0.02, 0.14), Vector3(-0.4, 0.66, 0), frame, false)
+	# Sitzkissen auf der dritten Sprosse vergessen
+	BuildKit.box(self, Vector3(0.34, 0.05, 0.3), Vector3(0.05, 1.07, 1.7), PlaceDetail.col(Color(0.5, 0.18, 0.12), 0.9), false, Vector3(6, 10, 0))
+	# Wildkamera an einem Baumstamm gegenüber, Deckel offen
+	var tp := Vector3(-4.5, _gy(-4.5, 6.0), 6.0)
+	BuildKit.cylinder(self, 0.2, 4.0, tp + Vector3(0, 2.0, 0), PlaceKit.mat("bark"), true, Vector3.ZERO, 0.16, 10)
+	var cam := Node3D.new()
+	cam.position = tp + Vector3(0.12, 1.3, -0.17)
+	cam.rotation_degrees.y = 210.0
+	add_child(cam)
+	var camo := PlaceDetail.col(Color(0.28, 0.26, 0.18), 0.8)
+	BuildKit.box(cam, Vector3(0.11, 0.16, 0.08), Vector3.ZERO, camo, false)
+	BuildKit.cylinder(cam, 0.022, 0.02, Vector3(0, 0.02, -0.045), PlaceDetail.col(Color(0.05, 0.05, 0.06), 0.2), false, Vector3(90, 0, 0), -1.0, 10)
+	BuildKit.box(cam, Vector3(0.1, 0.15, 0.015), Vector3(-0.09, 0, 0.04), camo, false, Vector3(0, -70, 0))
+	HandKit.tube(self, HandKit.arc(tp + Vector3(0, 1.3, 0), 0.215, 0, 360, 16, Vector3.RIGHT, Vector3.BACK), 0.01, PlaceDetail.col(Color(0.15, 0.15, 0.12)), 4)
+	PlaceKit.inspect(self, "TrailCamLook", "[E] Wildkamera ansehen",
+			"Wendts Wildkamera. Jemand hat sie aufgebrochen, die Speicherkarte fehlt. Die Linse ist von innen beschlagen, als hätte etwas ganz nah davor geatmet.",
+			cam.position, Vector3(0.6, 0.6, 0.6))
+	# Schussschneise: rot-weiße Stäbe in einer Linie zur Lichtung
+	for k in 5:
+		var z := 4.5 + k * 3.2
+		var x := 0.6 + k * 0.4
+		var y := _gy(x, z)
+		for h in 4:
+			BuildKit.cylinder(self, 0.018, 0.25, Vector3(x, y + 0.125 + h * 0.25, z), PlaceDetail.col(Color(0.85, 0.1, 0.08) if h % 2 == 0 else Color(0.92, 0.9, 0.86)),
+					false, Vector3.ZERO, -1.0, 6)
+	# Pirschpfad: abgeschnittene Fichtenzweige am Boden, damit es nicht knackt
+	var twig := PlaceDetail.col(Color(0.1, 0.18, 0.1), 1.0)
+	for k in 16:
+		var z := 2.6 - k * 0.7
+		var x := 0.2 + sin(k * 0.6) * 0.4 - 0.2
+		BuildKit.box(self, Vector3(0.55, 0.03, 0.22), Vector3(x, _gy(x, z - 4.0) + 0.02, z - 4.0), twig, false, Vector3(0, rng.randf_range(-40, 40), 0))

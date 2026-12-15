@@ -131,35 +131,20 @@ static func _footprints(root: Node3D, from: Vector2, dir: Vector2, length: float
 # --- Kreuzbuche (Überfallstelle) ------------------------------------------------------------
 
 static func _kreuzbuche(root: Node3D) -> void:
-	var bark := BuildKit.tex_mat("smooth_bark", 0.6, Color(0.75, 0.75, 0.72), 0.9)
-	var tree := Node3D.new()
-	tree.name = "Beech"
-	tree.position = PlaceKit.on_ground(root, -4.5, -3.0, -0.2)
-	root.add_child(tree)
-	BuildKit.cylinder(tree, 0.48, 9.0, Vector3(0, 4.5, 0), bark, true, Vector3.ZERO, 0.38, 14)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 914
-	for k in 7:
-		var a := k * TAU / 7.0 + rng.randf_range(-0.3, 0.3)
-		var y := 5.0 + rng.randf_range(0.0, 3.5)
-		var len := rng.randf_range(2.5, 4.5)
-		var d := Vector3(cos(a), 0.9, sin(a)).normalized()
-		HandKit.loft(tree, PackedVector3Array([Vector3(0, y, 0), d * len * 0.5 + Vector3(0, y, 0), d * len + Vector3(0, y + 0.4, 0)]),
-				PackedVector2Array([Vector2(0.16, 0.16), Vector2(0.09, 0.09), Vector2(0.03, 0.03)]), bark, 6)
-	# Das kleine Holzkreuz am Stamm (daher der Name), darunter ein Grablicht
-	var cross := Node3D.new()
-	cross.position = Vector3(0, 1.7, 0.47)
-	tree.add_child(cross)
-	var cw := PlaceKit.mat("wood_old")
-	BuildKit.box(cross, Vector3(0.06, 0.5, 0.04), Vector3.ZERO, cw, false)
-	BuildKit.box(cross, Vector3(0.3, 0.06, 0.04), Vector3(0, 0.1, 0), cw, false)
-	PlaceDetail.votive(tree, Vector3(0.1, 0.25, 0.55), false)
+	var tree := Node3D.new()
+	tree.name = "Beech"
+	tree.position = PlaceKit.on_ground(root, -4.5, -3.0, -0.15)
+	root.add_child(tree)
+	_old_beech(tree, rng)
+	_kreuzbuche_shrine(root, tree)
 	# Der zertrampelte Kreis im Schnee: dunkle, aufgewühlte Erde
 	var mud := PlaceDetail.col(Color(0.16, 0.13, 0.1), 1.0)
-	for i in 36:
-		var a := i * TAU / 36.0
-		var p := Vector2(cos(a), sin(a)) * 3.2
-		BuildKit.box(root, Vector3(0.62, 0.012, 0.42), PlaceKit.on_ground(root, p.x, p.y, 0.008), mud, false, Vector3(0, -rad_to_deg(a), 0))
+	for i in 24:
+		var a0 := i * TAU / 24.0
+		var a1 := (i + 1.15) * TAU / 24.0
+		DerWal.strip(root, Vector2(cos(a0), sin(a0)) * 3.2, Vector2(cos(a1), sin(a1)) * 3.2, 0.55 + 0.15 * sin(i * 1.7), 0.5 + 0.15 * sin(i * 2.3), mud, 0.02)
 	# Fünf Spuren führen weg (in Panik, auseinander) – die sechste hört nach drei Schritten auf
 	for k in 5:
 		var a := 2.2 + k * 0.32
@@ -194,6 +179,7 @@ static func _kreuzbuche(root: Node3D) -> void:
 	BuildKit.box(paper, Vector3(0.21, 0.004, 0.29), Vector3.ZERO, PlaceKit.mat("paper"), false, Vector3(0, 20, 0))
 	PlaceKit.note(root, "perchten_laufplan", paper.position + Vector3(0, 0.05, 0), true)
 	PlaceDetail.litter(root, Vector3.ZERO, 6.0, 914, 18, ["leaf", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
+	_kreuzbuche_search(root, rng)
 
 
 # --- Vereinsheim der Rauhpercht'n ------------------------------------------------------------
@@ -252,3 +238,171 @@ static func _vereinsheim(root: Node3D) -> void:
 	PlaceKit.loot(h, "Food", "food", 1, Vector3(3.0, 0.9, -2.2), "cans")
 	PlaceDetail.lamp(h, Vector3(0.6, 2.7, 0.2), "hanging", false)
 	PlaceDetail.litter(root, Vector3(0, 0, 3.5), 5.0, 471, 14, ["leaf", "twig", "paper"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
+
+
+## Eine alte, kahle Buche: glatte silbergraue Rinde, Wurzelanläufe, die sich in den Boden krallen, Gabelung in
+## gut fünf Metern, dreimal verzweigte Äste. Ein paar trockene Blätter hängen noch (Buchen halten ihr Laub).
+static func _old_beech(tree: Node3D, rng: RandomNumberGenerator) -> void:
+	var bark := Look.photo_mat(PlaceKit.mat("stone"), "rock", 1.3, Color(0.6, 0.61, 0.58))
+	var moss := PlaceDetail.col(Color(0.2, 0.26, 0.12), 1.0)
+	# Stamm, unten ausgestellt, leicht gebogen
+	var pts := PackedVector3Array()
+	var radii := PackedVector2Array()
+	for k in 9:
+		var t := k / 8.0
+		var h := t * 5.6
+		pts.append(Vector3(sin(t * 2.2) * 0.12, h, cos(t * 1.4) * 0.06 - 0.06))
+		var r := lerpf(0.46, 0.36, t) + 0.32 * pow(1.0 - minf(t * 3.0, 1.0), 2.0)
+		radii.append(Vector2(r, r * 0.94))
+	HandKit.loft(tree, pts, radii, bark, 16)
+	BuildKit.collider_box(tree, Vector3(0.9, 5.0, 0.9), Vector3(0, 2.5, 0))
+	# Wurzelanläufe
+	for k in 6:
+		var a := k * TAU / 6.0 + rng.randf_range(-0.25, 0.25)
+		var d := Vector3(cos(a), 0, sin(a))
+		var len := rng.randf_range(1.1, 1.9)
+		HandKit.loft(tree, PackedVector3Array([d * 0.25 + Vector3(0, 0.75, 0), d * 0.6 + Vector3(0, 0.25, 0), d * len * 0.75 + Vector3(0, 0.05, 0),
+				d * len + Vector3(0, -0.12, 0)]), PackedVector2Array([Vector2(0.24, 0.3), Vector2(0.17, 0.2), Vector2(0.09, 0.08), Vector2(0.03, 0.03)]), bark, 8)
+	# Moos auf der Wetterseite, Flechten
+	for k in 8:
+		var h := rng.randf_range(0.2, 2.2)
+		var a := rng.randf_range(PI * 1.2, PI * 1.8)
+		var blob := BuildKit.sphere(tree, rng.randf_range(0.1, 0.22), Vector3(cos(a) * 0.43, h, sin(a) * 0.43), moss, Vector3(1.0, 1.6, 0.25), 7)
+		blob.rotation.y = -a + PI * 0.5
+	# Krone: drei Hauptäste, je zwei bis drei Verzweigungen
+	var dry := PlaceDetail.col(Color(0.5, 0.33, 0.16), 1.0)
+	for k in 3:
+		var a := k * TAU / 3.0 + 0.4
+		var dir := Vector3(cos(a) * 0.55, 1.0, sin(a) * 0.55).normalized()
+		_beech_limb(tree, pts[8] + Vector3(0, -0.2, 0), dir, 3.6, 0.27, 3, rng, bark, dry)
+
+
+static func _beech_limb(tree: Node3D, from: Vector3, dir: Vector3, len: float, r: float, depth: int, rng: RandomNumberGenerator,
+		bark: Material, dry: Material) -> void:
+	var bend := Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.1, 0.15), rng.randf_range(-0.3, 0.3))
+	var mid := from + dir * len * 0.5 + bend * len * 0.25
+	var end := from + (dir + bend * 0.5).normalized() * len
+	HandKit.loft(tree, PackedVector3Array([from, mid, end]), PackedVector2Array([Vector2(r, r), Vector2(r * 0.8, r * 0.8), Vector2(r * 0.55, r * 0.55)]), bark,
+			10 if depth >= 2 else 6)
+	if depth <= 0:
+		# trockene Blätter am Zweigende
+		if rng.randf() < 0.45:
+			for l in 3:
+				BuildKit.box(tree, Vector3(0.07, 0.004, 0.045), end + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(-0.1, 0.05), rng.randf_range(-0.12, 0.12)),
+						dry, false, Vector3(rng.randf_range(-60, 60), rng.randf() * 360.0, rng.randf_range(-40, 40)))
+		return
+	var n := 2 if depth == 1 else rng.randi_range(2, 3)
+	var out := (end - from).normalized()
+	for k in n:
+		var side := out.cross(Vector3.UP).normalized().rotated(out, rng.randf() * TAU)
+		var nd := (out * 0.75 + side * rng.randf_range(0.35, 0.7) + Vector3(0, 0.15, 0)).normalized()
+		var start := mid.lerp(end, rng.randf_range(0.5, 1.0)) if k > 0 else end
+		_beech_limb(tree, start, nd, len * rng.randf_range(0.55, 0.72), r * 0.55, depth - 1, rng, bark, dry)
+
+
+## Am Stamm: Holzkreuz mit Wetterdach (daher der Name), eingeritztes Herz, Xares Foto in einer Klarsichthülle,
+## Grablichter und gefrorene Blumen von seiner Mutter.
+static func _kreuzbuche_shrine(root: Node3D, tree: Node3D) -> void:
+	var cw := PlaceKit.mat("wood_old")
+	var front := Vector3(0.2, 0, 1.0).normalized()   # Seite zur Lichtung
+	var yaw := rad_to_deg(atan2(front.x, front.z))
+	var shrine := Node3D.new()
+	shrine.name = "Shrine"
+	shrine.position = front * 0.44 + Vector3(0, 1.75, 0)
+	shrine.rotation_degrees.y = yaw
+	tree.add_child(shrine)
+	BuildKit.box(shrine, Vector3(0.34, 0.62, 0.03), Vector3(0, 0, 0.0), cw, false)
+	BuildKit.box(shrine, Vector3(0.44, 0.03, 0.16), Vector3(0, 0.33, 0.06), PlaceKit.mat("shingles"), false, Vector3(-14, 0, 0))
+	BuildKit.box(shrine, Vector3(0.04, 0.4, 0.03), Vector3(0, 0.02, 0.03), PlaceDetail.col(Color(0.25, 0.16, 0.1)), false)
+	BuildKit.box(shrine, Vector3(0.22, 0.04, 0.03), Vector3(0, 0.1, 0.03), PlaceDetail.col(Color(0.25, 0.16, 0.1)), false)
+	BuildKit.box(shrine, Vector3(0.03, 0.11, 0.02), Vector3(0, 0.05, 0.05), PlaceDetail.col(Color(0.78, 0.68, 0.5)), false)
+	PlaceDetail.sign(shrine, "Herr, gib ihm\ndie ewige Ruh", Vector3(0, -0.22, 0.02), Vector2(0.28, 0.1), 0.0, Color(0.8, 0.75, 0.6), Color(0.2, 0.12, 0.08), 14)
+	# Foto in der Klarsichthülle, mit Reißnägeln
+	var photo := Node3D.new()
+	photo.position = front.rotated(Vector3.UP, 0.55) * 0.47 + Vector3(0, 1.45, 0)
+	photo.rotation_degrees.y = yaw + rad_to_deg(0.55)
+	tree.add_child(photo)
+	BuildKit.box(photo, Vector3(0.17, 0.22, 0.004), Vector3.ZERO, PlaceDetail.col(Color(0.92, 0.92, 0.9), 0.15), false)
+	image(photo, CLUB_PHOTO, Vector3(0, 0.02, 0.004), Vector2(0.14, 0.12), 0.0, Rect2(0.76, 0.2, 0.16, 0.5))
+	PlaceDetail.sign(photo, "Xare – kimm hoam", Vector3(0, -0.07, 0.004), Vector2(0.15, 0.04), 0.0, Color(0.92, 0.92, 0.9), Color(0.15, 0.15, 0.4), 12)
+	# eingeritztes Herz mit Buchstaben (alt, verwachsen)
+	var carve := Label3D.new()
+	carve.text = "♥\nX + L\n2019"
+	carve.font_size = 40
+	carve.pixel_size = 0.004
+	carve.modulate = Color(0.25, 0.24, 0.22)
+	carve.outline_size = 0
+	carve.shaded = true
+	carve.position = front.rotated(Vector3.UP, -0.6) * 0.465 + Vector3(0, 1.25, 0)
+	carve.rotation_degrees.y = yaw - rad_to_deg(0.6)
+	tree.add_child(carve)
+	# Grablichter (eins brennt), gefrorene Blumen
+	var base := tree.position + front * 0.6
+	PlaceDetail.votive(root, base + Vector3(0.1, 0.02, 0.05), true)
+	PlaceDetail.votive(root, base + Vector3(-0.2, 0.02, 0.12), false, Color(0.9, 0.85, 0.75))
+	PlaceDetail.votive(root, base + Vector3(0.32, 0.02, -0.05), false)
+	var stem := PlaceDetail.col(Color(0.18, 0.22, 0.12), 1.0)
+	var bloom := PlaceDetail.col(Color(0.55, 0.12, 0.14), 0.9)
+	for k in 7:
+		var fp := base + Vector3(-0.1 + k * 0.03, 0.03, 0.25 + (k % 2) * 0.02)
+		BuildKit.cylinder(root, 0.004, 0.4, fp + Vector3(0.18, 0.01, 0), stem, false, Vector3(0, 10 * k, 84), -1.0, 4)
+		BuildKit.sphere(root, 0.032, fp + Vector3(-0.02, 0.025, 0), bloom, Vector3(1.0, 0.8, 1.0), 6)
+
+
+## Die Suche: zerrissenes Absperrband an Stamm und Pflöcken, gelbe Spurentafeln mit Nummern, orange Sprühkreise
+## um die Abdrücke, eine zerbrochene Rute aus Birkenreisig, Splitter einer Kuhglocke.
+static func _kreuzbuche_search(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var stake_mat := PlaceKit.mat("wood")
+	var posts: Array[Vector3] = []
+	for k in 6:
+		var a := k * TAU / 6.0 + 0.5
+		var p := PlaceKit.on_ground(root, cos(a) * 6.5, sin(a) * 6.5)
+		BuildKit.box(root, Vector3(0.05, 1.0, 0.05), p + Vector3(0, 0.45, 0), stake_mat, false, Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-6, 6)))
+		posts.append(p + Vector3(0, 0.85, 0))
+	for k in 6:
+		if k == 2 or k == 4:
+			continue
+		PlaceDetail.cable(root, posts[k], posts[(k + 1) % 6], 0.3, 0.012, Color(0.85, 0.12, 0.08) if k % 2 == 0 else Color(0.92, 0.9, 0.88))
+	for k in [2, 4]:
+		var p: Vector3 = posts[k]
+		BuildKit.box(root, Vector3(0.03, 0.7, 0.01), p + Vector3(0.04, -0.4, 0), PlaceDetail.col(Color(0.85, 0.12, 0.08)), false, Vector3(0, 0, 10))
+	# Spurentafeln (gelbe Klappschilder) an den Abdrücken
+	var yellow := PlaceDetail.col(Color(0.95, 0.78, 0.08), 0.6)
+	var spots := [Vector2(2.5, 1.2), Vector2(-1.0, 3.0), Vector2(-3.4, 0.8), Vector2(1.0, -2.6), Vector2(3.3, 2.6), Vector2(-2.2, -2.4)]
+	for k in spots.size():
+		var sp: Vector2 = spots[k]
+		var m := Node3D.new()
+		m.position = PlaceKit.on_ground(root, sp.x, sp.y)
+		m.rotation_degrees.y = rng.randf() * 360.0
+		root.add_child(m)
+		for sz: float in [-1.0, 1.0]:
+			BuildKit.box(m, Vector3(0.12, 0.13, 0.006), Vector3(0, 0.06, sz * 0.025), yellow, false, Vector3(sz * 20.0, 0, 0))
+		var lbl := Label3D.new()
+		lbl.text = str(k + 1)
+		lbl.font_size = 64
+		lbl.pixel_size = 0.0018
+		lbl.modulate = Color(0.05, 0.05, 0.05)
+		lbl.outline_size = 0
+		lbl.shaded = true
+		lbl.position = Vector3(0, 0.07, 0.05)
+		lbl.rotation_degrees.x = -20.0
+		m.add_child(lbl)
+		# orangener Sprühkreis drumherum
+		var ring := HandKit.arc(PlaceKit.on_ground(root, sp.x + 0.3, sp.y, 0.02), 0.35, 0, 340, 14, Vector3.RIGHT, Vector3.BACK)
+		for i in ring.size():
+			ring[i].y = PlaceKit.ground(root, ring[i].x, ring[i].z) + 0.015
+		HandKit.tube(root, ring, 0.012, PlaceDetail.col(Color(1.0, 0.42, 0.05), 0.8), 4)
+	# zerbrochene Rute aus Birkenreisig
+	var twig := PlaceDetail.col(Color(0.32, 0.22, 0.16), 1.0)
+	var rp := PlaceKit.on_ground(root, -0.6, 0.9, 0.03)
+	for k in 14:
+		var len := rng.randf_range(0.5, 0.9)
+		BuildKit.cylinder(root, 0.006, len, rp + Vector3(rng.randf_range(-0.04, 0.04), 0.01, rng.randf_range(-0.04, 0.04)), twig, false,
+				Vector3(90 + rng.randf_range(-8, 8), 35 + rng.randf_range(-12, 12), 0), 0.002, 4)
+	BuildKit.cylinder(root, 0.03, 0.08, rp + Vector3(0.05, 0.02, -0.06), PlaceDetail.col(Color(0.6, 0.2, 0.15)), false, Vector3(90, 35, 0), -1.0, 8)
+	for k in 9:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(0.6, 1.8)
+		var p := PlaceKit.on_ground(root, 1.4 + cos(a) * d, -0.8 + sin(a) * d, 0.012)
+		BuildKit.box(root, Vector3(rng.randf_range(0.03, 0.07), 0.004, rng.randf_range(0.02, 0.05)), p, PlaceDetail.col(Color(0.35, 0.3, 0.22), 0.5, 0.7), false,
+				Vector3(rng.randf_range(-20, 20), rng.randf() * 360.0, 0))

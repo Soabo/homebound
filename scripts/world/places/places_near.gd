@@ -7,99 +7,12 @@ extends RefCounted
 
 static func build(id: String, root: Node3D) -> bool:
 	match id:
-		"brunnen": _brunnen(root)
+		"brunnen": OldWell.build(root)
 		"kapelle": _kapelle(root)
 		"friedhof": _friedhof(root)
 		"imkerei": _imkerei(root)
 		_: return false
 	return true
-
-
-## Alter Brunnen hinter der Hütte: Steinring, Dach mit Kurbel, mit Brettern zugenagelt (später: Schacht).
-static func _brunnen(root: Node3D) -> void:
-	var stone := PlaceKit.mat("stone")
-	var wood := PlaceKit.mat("wood_old")
-	var y := PlaceKit.ground(root, 0, 0)
-	# Steinring
-	for i in 14:
-		var a := TAU * i / 14.0
-		BuildKit.box(root, Vector3(0.36, 0.8, 0.26), Vector3(cos(a) * 0.72, y + 0.4, sin(a) * 0.72), stone, false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
-	BuildKit.cylinder(root, 0.92, 0.82, Vector3(0, y + 0.41, 0), PlaceKit.mat("dark"), false, Vector3.ZERO, -1.0, 14).visible = false
-	var body := BuildKit.collider_box(root, Vector3(1.8, 0.85, 1.8), Vector3(0, y + 0.42, 0))
-	body.name = "WellCollider"
-	# Abdeckung aus Brettern, zugenagelt (verschwindet, wenn der Schacht geöffnet wird)
-	var boards := Node3D.new()
-	boards.name = "Boards"
-	root.add_child(boards)
-	for k in 5:
-		BuildKit.box(boards, Vector3(1.6, 0.04, 0.3), Vector3(0, y + 0.83, -0.6 + k * 0.3), wood, false, Vector3(0, randf_range(-4, 4), 0))
-	# Offen: dunkles Loch, Schachtwinde mit Seil (erscheint erst nach dem Öffnen)
-	var winch := Node3D.new()
-	winch.name = "Winch"
-	root.add_child(winch)
-	BuildKit.cylinder(winch, 0.6, 0.04, Vector3(0, y + 0.8, 0), PlaceKit.mat("dark"), false, Vector3.ZERO, -1.0, 14)
-	BuildKit.box(winch, Vector3(0.5, 0.35, 0.35), Vector3(0.0, y + 1.0, -0.62), PlaceKit.mat("metal"), false)
-	BuildKit.cylinder(winch, 0.12, 0.5, Vector3(0.0, y + 1.25, -0.62), PlaceKit.mat("rust"), false, Vector3(0, 0, 90), -1.0, 10)
-	BuildKit.cylinder(winch, 0.015, 1.1, Vector3(0.0, y + 1.35, 0.0), PlaceKit.mat("fabric"), false, Vector3.ZERO, -1.0, 6)
-	# Dach mit Kurbel
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(root, Vector3(0.1, 1.6, 0.1), Vector3(sx * 0.85, y + 1.6, 0), wood, true)
-	BuildKit.cylinder(root, 0.06, 1.8, Vector3(0, y + 1.9, 0), wood, false, Vector3(0, 0, 90), -1.0, 8)
-	BuildKit.box(root, Vector3(0.05, 0.3, 0.05), Vector3(0.98, y + 1.78, 0.0), PlaceKit.mat("rust"), false)
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(root, Vector3(1.0, 0.04, 2.0), Vector3(sx * 0.45, y + 2.55, 0), PlaceKit.mat("shingles"), false, Vector3(0, 0, -sx * 32.0))
-	var shaft := WellShaft.new()
-	shaft.name = "WellShaft"
-	shaft.position = Vector3(0, y, 0)
-	shaft.boards = boards
-	shaft.winch = winch
-	root.add_child(shaft)
-	PlaceKit.note(root, "brunnen_hinweis", Vector3(0.0, y + 0.55, 0.86), true)
-	_brunnen_details(root, y)
-
-
-## Lebendige Orte: Pflaster um den Brunnen, Moos, Eimer an der Kette, Kurbel, Seilrolle, Trog, Laub.
-static func _brunnen_details(root: Node3D, y: float) -> void:
-	var stone := PlaceKit.mat("stone")
-	var wood := PlaceKit.mat("wood_old")
-	# Pflasterring aus flachen Granitplatten
-	for i in 18:
-		var a := TAU * i / 18.0 + 0.1
-		var r := 1.25 + (i % 2) * 0.12
-		var p := PlaceKit.on_ground(root, cos(a) * r, sin(a) * r, 0.02)
-		BuildKit.box(root, Vector3(0.45, 0.06, 0.32), p, stone, false, Vector3(randf_range(-3, 3), -rad_to_deg(a) + 90.0, 0))
-	# Abdeckstein-Kranz auf dem Ring, Moosflecken
-	var moss := PlaceDetail.col(Color(0.14, 0.19, 0.08), 1.0)
-	for i in 14:
-		var a := TAU * (i + 0.5) / 14.0
-		BuildKit.box(root, Vector3(0.38, 0.08, 0.3), Vector3(cos(a) * 0.74, y + 0.84, sin(a) * 0.74), stone, false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
-		if i % 3 == 0:
-			BuildKit.box(root, Vector3(0.25, 0.02, 0.2), Vector3(cos(a) * 0.76, y + 0.885, sin(a) * 0.76), moss, false, Vector3(0, -rad_to_deg(a), 0))
-	# Kurbel mit Griff, Kette und Eimer (hängt am Querholz)
-	var iron := PlaceDetail.col(Color(0.18, 0.12, 0.08), 0.6, 0.7)
-	BuildKit.box(root, Vector3(0.04, 0.32, 0.04), Vector3(1.0, y + 1.78, 0.0), iron, false)
-	BuildKit.cylinder(root, 0.025, 0.2, Vector3(1.1, y + 1.62, 0.0), wood, false, Vector3(0, 0, 90), -1.0, 6)
-	BuildKit.cylinder(root, 0.1, 0.5, Vector3(0, y + 1.9, 0), PlaceDetail.col(Color(0.14, 0.14, 0.14), 0.6, 0.6), false, Vector3(0, 0, 90), -1.0, 10)
-	for k in 9:
-		BuildKit.cylinder(root, 0.012, 0.05, Vector3(0.1, y + 1.82 - k * 0.05, 0.0), iron, false, Vector3(0, k * 90.0, 0), -1.0, 5)
-	PlaceDetail.bucket(root, Vector3(0.1, y + 1.1, 0.0), "wood_old")
-	# Dachbretter, Firstbrett
-	BuildKit.box(root, Vector3(0.16, 0.04, 2.04), Vector3(0, y + 2.85, 0), wood, false)
-	for sz: float in [-1.0, 1.0]:
-		for sx: float in [-1.0, 1.0]:
-			BuildKit.box(root, Vector3(1.0, 0.12, 0.03), Vector3(sx * 0.45, y + 2.5, sz * 1.0), wood, false, Vector3(0, 0, -sx * 32.0))
-	# Steintrog mit Wasser, daneben ein zweiter Eimer und ein Seil
-	var tp := PlaceKit.on_ground(root, 1.9, 0.9)
-	BuildKit.box(root, Vector3(1.1, 0.45, 0.5), tp + Vector3(0, 0.22, 0), stone, true, Vector3(0, 20, 0))
-	var water := BuildKit.color_mat(Color(0.08, 0.1, 0.1), 0.05, 0.2)
-	BuildKit.box(root, Vector3(0.95, 0.02, 0.36), tp + Vector3(0, 0.4, 0), water, false, Vector3(0, 20, 0))
-	PlaceDetail.bucket(root, PlaceKit.on_ground(root, 2.6, 0.2), "metal", true)
-	for k in 3:
-		HandKit.tube(root, HandKit.arc(PlaceKit.on_ground(root, 1.3, -1.6, 0.03 + k * 0.03), 0.22 - k * 0.03, 0, 360, 14, Vector3.RIGHT, Vector3.FORWARD), 0.015, PlaceKit.mat("sackcloth"), 5)
-	PlaceDetail.litter(root, Vector3.ZERO, 3.0, 61, 30, ["leaf", "leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
-	for k in 8:
-		var a := TAU * k / 8.0
-		PlaceDetail.weeds(root, PlaceKit.on_ground(root, cos(a) * 1.05, sin(a) * 1.05), 610 + k, 6, 0.15)
 
 
 ## Waldkapelle St. Gunther (27.11. neu, so detailliert wie die Hütte): weiß gekalkte Kapelle mit Granitsockel und
@@ -211,6 +124,7 @@ static func _kapelle(root: Node3D) -> void:
 	h.add_child(bench)
 	PlaceDetail.pew(bench, Vector3.ZERO, 1.4, "wood_old")
 	_kapelle_cross(root, Vector3(3.6, 0, 5.8))
+	_kapelle_grounds(root)
 	for k in 7:
 		var p := Vector3(0.0 + sin(k * 1.3) * 0.15, 0, HZ + 1.2 + k * 0.75)
 		p.y = PlaceKit.ground(root, p.x, p.z) + 0.03
@@ -415,6 +329,112 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 
 
 ## Feldkreuz mit kleinem Dach und Herrgott, davor Grablicht und Trockenblumen.
+## Christian 14.12. („mit Liebe“): Rund um die Kapelle. Hinten ein kleiner Waldfriedhof hinter einer Feldsteinmauer:
+## schmiedeeiserne Grabkreuze mit Blechtäfelchen (Glasmacher, Holzhauer, ein Förster), Grabhügel mit Tannenzweigen,
+## ein frisches Grab ohne Namen. Granitstufen vor der Tür, Bank unter dem Vordach-Eck, Holzlege an der Seite,
+## Brunnentrog mit Weihwasser-Kelle, Laterne am Tor.
+static func _kapelle_grounds(root: Node3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4040
+	var stone := PlaceKit.mat("stone")
+	var wood := PlaceKit.mat("wood_old")
+	var iron := PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.5, 0.7)
+	# Feldsteinmauer (U-förmig hinter der Kapelle), Tor mit zwei Pfosten
+	var z0 := -5.0
+	var z1 := -11.5
+	var x0 := -4.5
+	var x1 := 4.5
+	var segs := [[Vector2(x0, z0), Vector2(x0, z1)], [Vector2(x0, z1), Vector2(x1, z1)], [Vector2(x1, z1), Vector2(x1, z0)],
+			[Vector2(x0, z0), Vector2(-0.8, z0)], [Vector2(0.8, z0), Vector2(x1, z0)]]
+	for sg: Array in segs:
+		var a: Vector2 = sg[0]
+		var b: Vector2 = sg[1]
+		var n := int(a.distance_to(b) / 0.42)
+		for i in n:
+			var q := a.lerp(b, (i + 0.5) / n)
+			var yaw := rad_to_deg(atan2(b.x - a.x, b.y - a.y))
+			for layer in 2:
+				var gp := PlaceKit.on_ground(root, q.x + rng.randf_range(-0.04, 0.04), q.y + rng.randf_range(-0.04, 0.04), 0.14 + layer * 0.26)
+				BuildKit.box(root, Vector3(0.36, 0.26, rng.randf_range(0.38, 0.48)), gp, stone if rng.randf() < 0.7 else PlaceKit.mat("stone_dark"), layer == 0,
+						Vector3(rng.randf_range(-4, 4), yaw + 90.0 + rng.randf_range(-6, 6), rng.randf_range(-3, 3)))
+	for sx: float in [-1.0, 1.0]:
+		var pp := PlaceKit.on_ground(root, sx * 0.95, z0)
+		BuildKit.box(root, Vector3(0.4, 1.3, 0.4), pp + Vector3(0, 0.65, 0), stone, true)
+		BuildKit.box(root, Vector3(0.48, 0.08, 0.48), pp + Vector3(0, 1.34, 0), stone, false)
+	PlaceDetail.lamp(root, PlaceKit.on_ground(root, 0.95, z0, 1.38), "cage", false)
+	# offenes Eisentor (ein Flügel)
+	var gate := Node3D.new()
+	gate.position = PlaceKit.on_ground(root, -0.72, z0)
+	gate.rotation_degrees.y = -70.0
+	root.add_child(gate)
+	for k in 7:
+		BuildKit.box(gate, Vector3(0.018, 1.0, 0.018), Vector3(0.1 + k * 0.11, 0.55, 0), iron, false)
+		BuildKit.sphere(gate, 0.022, Vector3(0.1 + k * 0.11, 1.07, 0), iron, Vector3(1, 1.6, 1), 5)
+	for ly: float in [0.15, 0.9]:
+		BuildKit.box(gate, Vector3(0.78, 0.03, 0.02), Vector3(0.43, ly, 0), iron, false)
+	# Gräber: Hügel, schmiedeeiserne Kreuze mit Blechtafel
+	const GRAVES := ["Joh. Pankraz Hilz\nGlasmacher\n1844 – 1897", "Theres Hilz\n1851 – 1902", "Alois Weinzierl\nHolzhauer\n† 1923 im Stollen",
+			"Kind\nder Familie Ertl\n1931", "Ludwig Wendt\nRevierförster\n1902 – 1971", ""]
+	for i in GRAVES.size():
+		var gx := -3.0 + (i % 3) * 3.0
+		var gz := -7.0 - (i / 3) * 2.8
+		var g := Node3D.new()
+		g.position = PlaceKit.on_ground(root, gx, gz)
+		g.rotation_degrees.y = rng.randf_range(-4, 4)
+		root.add_child(g)
+		var fresh := String(GRAVES[i]) == ""
+		BuildKit.sphere(g, 0.6, Vector3(0, -0.02, -0.9), PlaceDetail.col(Color(0.24, 0.19, 0.13) if fresh else Color(0.2, 0.24, 0.13), 1.0), Vector3(0.75, 0.22, 1.6), 10)
+		if fresh:
+			# frisches Grab: Holzkreuz ohne Namen, Erde dunkel, eine Schaufel steckt daneben
+			BuildKit.box(g, Vector3(0.06, 1.0, 0.05), Vector3(0, 0.5, 0), wood, false)
+			BuildKit.box(g, Vector3(0.45, 0.06, 0.05), Vector3(0, 0.75, 0), wood, false)
+			BuildKit.box(g, Vector3(0.04, 0.9, 0.04), Vector3(0.7, 0.4, -1.2), wood, false, Vector3(10, 0, -12))
+			BuildKit.box(g, Vector3(0.2, 0.28, 0.02), Vector3(0.62, 0.0, -1.22), PlaceKit.mat("metal"), false, Vector3(10, 0, -12))
+			PlaceKit.inspect(root, "FreshGrave", "[E] Grab ansehen",
+					"Ein frisches Grab. Kein Name, kein Datum. Die Erde ist nicht gefroren – obwohl ringsum alles hart ist.",
+					g.position + Vector3(0, 0.4, -0.6), Vector3(1.0, 0.8, 2.0))
+			continue
+		BuildKit.box(g, Vector3(0.035, 1.15, 0.035), Vector3(0, 0.57, 0), iron, false, Vector3(0, 0, rng.randf_range(-5, 5)))
+		BuildKit.box(g, Vector3(0.6, 0.035, 0.035), Vector3(0, 0.88, 0), iron, false)
+		for sx: float in [-1.0, 1.0]:
+			HandKit.tube(g, HandKit.arc(Vector3(sx * 0.18, 0.88, 0.0), 0.08, 0, 300, 8, Vector3.RIGHT * sx, Vector3.UP), 0.008, iron, 4)
+		HandKit.tube(g, HandKit.arc(Vector3(0, 0.88, 0), 0.14, 0, 360, 14, Vector3.RIGHT, Vector3.UP), 0.008, iron, 4)
+		PlaceDetail.sign(g, String(GRAVES[i]), Vector3(0, 0.62, 0.025), Vector2(0.26, 0.2), 0.0, Color(0.85, 0.82, 0.72), Color(0.1, 0.08, 0.06), 12)
+		BuildKit.box(g, Vector3(0.06, 0.06, 0.04), Vector3(0, 1.2, 0), iron, false)
+		# Tannenzweige und Grablicht
+		for k in 4:
+			BuildKit.box(g, Vector3(0.35, 0.03, 0.12), Vector3(rng.randf_range(-0.2, 0.2), 0.11, -0.6 - k * 0.25), PlaceDetail.col(Color(0.1, 0.2, 0.1), 1.0), false,
+					Vector3(0, rng.randf() * 180.0, 0))
+		if i % 2 == 0:
+			PlaceDetail.votive(g, Vector3(0.15, 0.0, -0.15), i == 4)
+	# Granitstufen vor der Tür (Vorderseite +z)
+	for k in 3:
+		var sp := PlaceKit.on_ground(root, 0.0, 4.4 + k * 0.45, -0.05 - k * 0.06)
+		BuildKit.box(root, Vector3(1.6 - k * 0.1, 0.2, 0.45), sp, stone, true)
+	# Bank an der Seite, Holzlege unter Schleppdach
+	var bench := Node3D.new()
+	bench.position = PlaceKit.on_ground(root, -3.2, 2.2)
+	bench.rotation_degrees.y = 90.0
+	root.add_child(bench)
+	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old")
+	var lp := PlaceKit.on_ground(root, 3.3, -2.0)
+	var lean := Node3D.new()
+	lean.position = lp
+	root.add_child(lean)
+	for sz: float in [-1.0, 1.0]:
+		BuildKit.box(lean, Vector3(0.1, 1.6, 0.1), Vector3(0.7, 0.8, sz * 1.0), wood, false)
+	BuildKit.box(lean, Vector3(1.2, 0.04, 2.4), Vector3(0.3, 1.75, 0), PlaceKit.mat("shingles"), false, Vector3(0, 0, -14))
+	for row in 5:
+		for k in 8:
+			PropMeshes.firewood(lean, Vector3(0.25, 0.1 + row * 0.19, -0.85 + k * 0.24 + (row % 2) * 0.1), 0.42, 0.085, randf() * 180.0, 90.0)
+	# Weihwassertrog am Tor
+	var tp := PlaceKit.on_ground(root, 1.7, z0 + 0.6)
+	BuildKit.box(root, Vector3(0.5, 0.55, 0.35), tp + Vector3(0, 0.28, 0), stone, true)
+	BuildKit.box(root, Vector3(0.38, 0.02, 0.24), tp + Vector3(0, 0.56, 0), PlaceDetail.col(Color(0.55, 0.65, 0.7), 0.08), false)
+	BuildKit.cylinder(root, 0.008, 0.3, tp + Vector3(0.1, 0.62, 0), iron, false, Vector3(0, 0, 60), -1.0, 5)
+	PlaceDetail.litter(root, Vector3(0, 0, -8.0), 5.0, 4041, 40, ["leaf", "leaf", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
+
+
 static func _kapelle_cross(root: Node3D, at: Vector3) -> void:
 	var g := PlaceKit.ground(root, at.x, at.z)
 	var c := Node3D.new()
@@ -514,6 +534,20 @@ static func _friedhof_stand_model(root: Node3D, stand: Node3D, i: int, fallen: b
 
 ## Lebendige Orte: Sitzbretter, Schießscharten, Strichlisten in den Pfosten, herumliegende Sprossen und Bretter,
 ## verkohlte Scheite in der Mitte, Geweih, Blechdose als Laterne, Zettelpfosten mit Schutzdach, Laub.
+static func _crow(parent: Node3D, pos: Vector3, yaw: float) -> void:
+	var b := Node3D.new()
+	b.position = pos
+	b.rotation_degrees.y = yaw
+	parent.add_child(b)
+	var black := PlaceDetail.col(Color(0.03, 0.03, 0.035), 0.4)
+	BuildKit.sphere(b, 0.11, Vector3(0, 0.11, 0), black, Vector3(0.8, 0.8, 1.5), 8)
+	BuildKit.sphere(b, 0.065, Vector3(0, 0.2, -0.14), black, Vector3.ONE, 8)
+	BuildKit.cylinder(b, 0.022, 0.08, Vector3(0, 0.19, -0.22), PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.3), false, Vector3(90, 0, 0), 0.004, 6)
+	BuildKit.box(b, Vector3(0.1, 0.02, 0.18), Vector3(0, 0.12, 0.2), black, false, Vector3(-20, 0, 0))
+	for sx: float in [-0.03, 0.03]:
+		BuildKit.cylinder(b, 0.005, 0.06, Vector3(sx, 0.03, 0), black, false, Vector3.ZERO, -1.0, 4)
+
+
 static func _friedhof_details(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var wood := PlaceKit.mat("wood_old")
 	for i in 12:
@@ -550,6 +584,117 @@ static func _friedhof_details(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for k in 3:
 		BuildKit.box(root, Vector3(0.002, 0.003, 0.05), post + Vector3(-0.03 + k * 0.03, 1.32, 0.055), PlaceKit.mat("metal"), false)
 	PlaceDetail.litter(root, Vector3.ZERO, 15.0, 1213, 110, ["leaf", "leaf", "leaf", "twig", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
+	_friedhof_story(root, rng)
+
+
+## Christian 14.12. („mit Liebe“): Jemand hat die Hochsitze aus dem ganzen Revier hierher geschleift. Schleifspuren
+## führen von außen heran, herausgerissene Ankerpfosten mit Betonfuß liegen daneben, jeder Hochsitz trägt noch sein
+## Revier-Täfelchen (von überall her). In der Mitte ein geschnitzter Stumpf mit dem Zeichen, ringsum Geweihe mit den
+## Spitzen nach außen. An einem Hochsitz hängt eine zerrissene Lodenjacke mit Hut, Krähen sitzen auf den Dächern,
+## eine kaputte Wildkamera am Pfahl zeigt auf den Kreis.
+static func _friedhof_story(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var mud := PlaceDetail.col(Color(0.17, 0.13, 0.1), 1.0)
+	var wood := PlaceKit.mat("wood_old")
+	var concrete := PlaceKit.mat("concrete")
+	const REVIERE := ["Revier 3 · Finsterau", "Revier 7 · Mauth", "Revier 1 · Bischofsreut", "Revier 4 · Wendt",
+			"Revier 9 · Hohenau", "Revier 2 · Waldhäuser", "Revier 11 · Mitterfirmiansreut", "Revier 5 · Annathal",
+			"Revier 8 · Leopoldsreut", "Revier 6 · Kreuzberg", "Revier 12 · Philippsreut", "Revier 10 · Schönbrunn"]
+	for i in 12:
+		var stand := root.get_node_or_null("Stand_%d" % i) as Node3D
+		if stand == null:
+			continue
+		var p := Vector2(stand.position.x, stand.position.z)
+		var out := p.normalized()
+		# Schleifspur: zwei tiefe Furchen von außen her (die Kufen der Pfosten), aufgewühlte Erde
+		var a := Vector2(out.y, -out.x).rotated(rng.randf_range(-0.6, 0.6))
+		var from := p + (out.rotated(rng.randf_range(-0.5, 0.5))) * rng.randf_range(14.0, 22.0)
+		for side: float in [-0.55, 0.55]:
+			var o := Vector2(-out.y, out.x) * side
+			DerWal.strip(root, from + o, p + o + out * 1.2, 0.22, 0.3, mud, 0.03)
+		# herausgerissener Ankerpfosten mit Betonklumpen, liegt in der Spur
+		var ap := p + out * rng.randf_range(2.5, 4.5) + a * 0.3
+		var anc := Node3D.new()
+		anc.position = PlaceKit.on_ground(root, ap.x, ap.y, 0.12)
+		anc.rotation = Vector3(0, rng.randf() * TAU, PI * 0.5 + rng.randf_range(-0.15, 0.15))
+		root.add_child(anc)
+		BuildKit.cylinder(anc, 0.07, 1.1, Vector3(0, 0.3, 0), wood, false, Vector3.ZERO, 0.06, 7)
+		BuildKit.sphere(anc, 0.22, Vector3(0, -0.3, 0), concrete, Vector3(1.0, 1.2, 0.9), 7)
+		# Revier-Täfelchen an der Leiter (blechernes Schild mit Nummer und Ort)
+		var plate := Node3D.new()
+		plate.position = Vector3(0.0, 1.5, 0.98) if i % 3 == 0 else Vector3(0.35, 1.0, 0.6)
+		stand.add_child(plate)
+		PlaceDetail.sign(plate, String(REVIERE[i]), Vector3.ZERO, Vector2(0.36, 0.1), 0.0, Color(0.15, 0.32, 0.18), Color(0.92, 0.9, 0.82), 15)
+		# Krähen auf den stehenden Hochsitzen
+		if i % 3 == 0 and i != 6:
+			for c in 1 + (i % 2):
+				_crow(stand, Vector3(-0.4 + c * 0.7, VehicleModel.size("hochsitz").y + 0.05, 0.1 * c), rng.randf() * 360.0)
+	# geschnitzter Stumpf in der Mitte, das Zeichen eingebrannt
+	var stump := Node3D.new()
+	stump.name = "CarvedStump"
+	stump.position = PlaceKit.on_ground(root, 0.0, 0.0, -0.05)
+	root.add_child(stump)
+	var bark := PlaceKit.mat("bark")
+	BuildKit.cylinder(stump, 0.42, 0.75, Vector3(0, 0.37, 0), bark, true, Vector3.ZERO, 0.46, 12)
+	BuildKit.cylinder(stump, 0.4, 0.02, Vector3(0, 0.755, 0), BuildKit.log_end_mat(), false, Vector3.ZERO, -1.0, 16)
+	var burnt := PlaceDetail.col(Color(0.05, 0.04, 0.035), 1.0)
+	HandKit.tube(stump, HandKit.arc(Vector3(0, 0.768, 0), 0.25, 0, 300, 18, Vector3.RIGHT, Vector3.BACK, 0.25), 0.018, burnt, 5)
+	HandKit.tube(stump, HandKit.arc(Vector3(0, 0.768, 0), 0.13, 40, 340, 12, Vector3.RIGHT, Vector3.BACK), 0.016, burnt, 5)
+	for k in 3:
+		var aa := TAU * k / 3.0
+		HandKit.tube(stump, PackedVector3Array([Vector3(cos(aa) * 0.05, 0.768, sin(aa) * 0.05), Vector3(cos(aa) * 0.33, 0.768, sin(aa) * 0.33)]), 0.012, burnt, 4)
+	for k in 5:
+		var aa := TAU * k / 5.0
+		HandKit.loft(stump, PackedVector3Array([Vector3(cos(aa) * 0.4, 0.1, sin(aa) * 0.4), Vector3(cos(aa) * 0.62, 0.0, sin(aa) * 0.62),
+				Vector3(cos(aa) * 0.85, -0.08, sin(aa) * 0.85)]), PackedVector2Array([Vector2(0.12, 0.09), Vector2(0.06, 0.05), Vector2(0.02, 0.02)]), bark, 6)
+	PlaceKit.inspect(root, "StumpLook", "[E] Stumpf ansehen",
+			"Jemand hat ein Zeichen in den Stumpf gebrannt. Kreise, Linien nach außen – wie auf den Pflöcken der Firma. Das Holz ist noch warm.",
+			stump.position + Vector3(0, 0.6, 0), Vector3(1.0, 1.0, 1.0))
+	# Geweihe im Kreis um die Feuerstelle, Spitzen nach außen
+	for k in 7:
+		var aa := TAU * k / 7.0 + 0.2
+		var g := Node3D.new()
+		g.position = PlaceKit.on_ground(root, cos(aa) * 3.1, sin(aa) * 3.1)
+		g.rotation.y = -aa + PI * 0.5
+		root.add_child(g)
+		VehicleModel.build(g, "antler")
+	# zerrissene Lodenjacke und Hut am Pfosten eines umgekippten Hochsitzes
+	var loden := PlaceDetail.col(Color(0.2, 0.26, 0.16), 1.0)
+	var jp := PlaceKit.on_ground(root, -6.2, 8.8)
+	BuildKit.box(root, Vector3(0.09, 1.6, 0.09), jp + Vector3(0, 0.8, 0), wood, true, Vector3(0, 0, 6))
+	var jacket := Node3D.new()
+	jacket.position = jp + Vector3(0.12, 1.05, 0.08)
+	jacket.rotation_degrees = Vector3(0, 30, 4)
+	root.add_child(jacket)
+	BuildKit.box(jacket, Vector3(0.48, 0.66, 0.08), Vector3.ZERO, loden, false)
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(jacket, Vector3(0.11, 0.5, 0.09), Vector3(sx * 0.27, -0.1, 0.0), loden, false, Vector3(0, 0, sx * 8.0))
+	BuildKit.box(jacket, Vector3(0.12, 0.3, 0.1), Vector3(0.12, -0.18, 0.02), PlaceDetail.col(Color(0.08, 0.07, 0.06), 1.0), false, Vector3(0, 0, 12))
+	for k in 3:
+		BuildKit.box(jacket, Vector3(0.02, 0.18, 0.1), Vector3(-0.1 + k * 0.05, -0.3, 0.01), loden, false, Vector3(0, 0, -15 + k * 14))
+	var hat := Node3D.new()
+	hat.position = jp + Vector3(0.02, 1.66, 0.0)
+	hat.rotation_degrees = Vector3(0, 0, 8)
+	root.add_child(hat)
+	BuildKit.cylinder(hat, 0.17, 0.015, Vector3.ZERO, loden, false, Vector3.ZERO, -1.0, 14)
+	BuildKit.cylinder(hat, 0.1, 0.12, Vector3(0, 0.065, 0), loden, false, Vector3.ZERO, 0.08, 12)
+	BuildKit.cylinder(hat, 0.102, 0.025, Vector3(0, 0.02, 0), PlaceDetail.col(Color(0.3, 0.2, 0.12)), false, Vector3.ZERO, -1.0, 12)
+	BuildKit.cylinder(hat, 0.01, 0.16, Vector3(-0.08, 0.12, -0.03), PlaceDetail.col(Color(0.15, 0.12, 0.1)), false, Vector3(0, 0, 25), 0.03, 5)
+	# kaputte Wildkamera an einem Pfahl, Linse auf den Kreis, Gehäuse offen, Karte fehlt
+	var cp := PlaceKit.on_ground(root, 9.5, -9.5)
+	BuildKit.cylinder(root, 0.06, 1.5, cp + Vector3(0, 0.75, 0), bark, true, Vector3.ZERO, -1.0, 8)
+	var cam := Node3D.new()
+	cam.position = cp + Vector3(0, 1.15, 0)
+	root.add_child(cam)
+	cam.look_at(root.global_position + Vector3(0, PlaceKit.ground(root, 0, 0) + 0.5, 0), Vector3.UP)
+	var camo := PlaceDetail.col(Color(0.28, 0.26, 0.18), 0.8)
+	BuildKit.box(cam, Vector3(0.11, 0.16, 0.08), Vector3(0, 0, -0.08), camo, false)
+	BuildKit.cylinder(cam, 0.022, 0.02, Vector3(0, 0.02, -0.125), PlaceDetail.col(Color(0.05, 0.05, 0.06), 0.2), false, Vector3(90, 0, 0), -1.0, 10)
+	BuildKit.box(cam, Vector3(0.1, 0.15, 0.015), Vector3(0.09, 0, -0.02), camo, false, Vector3(0, 70, 0))
+	BuildKit.box(cam, Vector3(0.012, 0.2, 0.012), Vector3(0, 0, -0.04), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
+	PlaceKit.inspect(root, "TrailCamLook", "[E] Wildkamera ansehen",
+			"Eine Wildkamera, aufgebrochen. Das Fach für die Speicherkarte ist leer. Auf dem Gehäuse steht mit Edding: „G. W. – Friedhof“.",
+			cp + Vector3(0, 1.1, 0), Vector3(0.6, 0.8, 0.6))
+
 
 
 ## Imkerei Brandl: Bienenhaus, Bienenkästen in zwei Reihen. In manchen wächst graues Geflecht.
@@ -576,9 +721,8 @@ static func _imkerei(root: Node3D) -> void:
 	sign.position = Vector3(-1.4, 2.0, 2.09)
 	h.add_child(sign)
 	BuildKit.box(h, Vector3(1.6, 0.55, 0.03), Vector3(-1.4, 2.0, 2.07), PlaceKit.mat("wood_h"), false)
-	# Bienenkästen
-	var white := BuildKit.color_mat(Color(0.85, 0.82, 0.7), 0.8)
-	var yellow := BuildKit.color_mat(Color(0.85, 0.68, 0.2), 0.8)
+	# Bienenkästen (Magazinbeuten auf Böcken), zwei Reihen, pastellfarben – zwei stehen offen, graues Geflecht quillt heraus
+	const HIVE_COLS := [Color(0.86, 0.82, 0.68), Color(0.85, 0.68, 0.25), Color(0.45, 0.62, 0.72), Color(0.62, 0.72, 0.5)]
 	for row in 2:
 		for k in 4:
 			var p := Vector3(-4.5 + k * 3.0, 0, 2.0 + row * 3.2)
@@ -586,17 +730,10 @@ static func _imkerei(root: Node3D) -> void:
 			var hive := Node3D.new()
 			hive.name = "Hive_%d_%d" % [row, k]
 			hive.position = p
+			hive.rotation_degrees.y = randf_range(-4, 4)
 			root.add_child(hive)
-			BuildKit.box(hive, Vector3(0.7, 0.4, 0.6), Vector3(0, 0.2, 0), PlaceKit.mat("wood_old"), true)
-			BuildKit.box(hive, Vector3(0.55, 0.65, 0.5), Vector3(0, 0.72, 0), white if (row + k) % 2 == 0 else yellow, true)
 			var open := (row == 1 and k == 2) or (row == 0 and k == 0)
-			if open:
-				BuildKit.box(hive, Vector3(0.6, 0.05, 0.55), Vector3(0.45, 0.4, 0.1), PlaceKit.mat("wood"), false, Vector3(0, 30, 60))
-				for f in 7:
-					BuildKit.cylinder(hive, 0.015, 0.6, Vector3(randf_range(-0.2, 0.2), 1.2, randf_range(-0.18, 0.18)), PlaceKit.mat("alien"), false,
-							Vector3(randf_range(-40, 40), 0, randf_range(-40, 40)), 0.003, 5)
-			else:
-				BuildKit.box(hive, Vector3(0.62, 0.05, 0.56), Vector3(0, 1.07, 0), PlaceKit.mat("tin"), false)
+			_magazine_hive(hive, HIVE_COLS[(row * 3 + k) % 4], open, row * 4 + k)
 	PlaceKit.loot(root, "Comb", "alien_comb", 1, PlaceKit.on_ground(root, 1.5, 5.2, 1.06), "alien")
 	PlaceKit.loot(root, "Comb2", "alien_comb", 1, PlaceKit.on_ground(root, -4.5, 2.0, 1.06), "alien")
 	_imkerei_details(root, h)
@@ -604,6 +741,176 @@ static func _imkerei(root: Node3D) -> void:
 
 ## Lebendige Orte: Honigschleuder, Rähmchen, Smoker, Imkerhut am Haken, Gläser im Regal, Wachsblöcke, Kalender;
 ## draußen Fluglöcher, Steine auf den Deckeln, Schubkarre, Bank, Schild „Honig ab Hof“, verblühtes Beet, Laub.
+## Magazinbeute: Bock mit Beinen, Boden mit Flugbrett und Flugloch, zwei Zargen mit Griffmulden, Blechdeckel, Stein.
+## Offen: Deckel liegt daneben, die Rähmchen ragen heraus, graues Geflecht quillt über den Rand, tote Bienen davor.
+static func _magazine_hive(hive: Node3D, c: Color, open: bool, idx: int) -> void:
+	var wood := PlaceKit.mat("wood_old")
+	var paint := PlaceDetail.col(c, 0.75)
+	var paint2 := PlaceDetail.col(c.darkened(0.12), 0.75)
+	var dark := PlaceDetail.col(Color(0.05, 0.04, 0.03), 1.0)
+	# Bock
+	for sx: float in [-0.25, 0.25]:
+		for sz: float in [-0.22, 0.22]:
+			BuildKit.box(hive, Vector3(0.06, 0.4, 0.06), Vector3(sx, 0.2, sz), wood, false, Vector3(sz * 12.0, 0, -sx * 12.0))
+	BuildKit.box(hive, Vector3(0.62, 0.05, 0.56), Vector3(0, 0.41, 0), wood, true)
+	# Boden mit Flugbrett vorn (+z)
+	BuildKit.box(hive, Vector3(0.52, 0.07, 0.48), Vector3(0, 0.47, 0), paint2, true)
+	BuildKit.box(hive, Vector3(0.44, 0.02, 0.14), Vector3(0, 0.45, 0.3), wood, false, Vector3(-12, 0, 0))
+	BuildKit.box(hive, Vector3(0.3, 0.02, 0.01), Vector3(0, 0.495, 0.242), dark, false)
+	# Zargen
+	var top := 0.5
+	var floors := 2 if open else 2 + (idx % 2)
+	for z in floors:
+		var yy := top + 0.135
+		BuildKit.box(hive, Vector3(0.5, 0.25, 0.46), Vector3(0, yy, 0), paint if z % 2 == 0 else paint2, true)
+		for sx: float in [-1.0, 1.0]:
+			BuildKit.box(hive, Vector3(0.012, 0.035, 0.16), Vector3(sx * 0.252, yy + 0.04, 0), dark, false)
+		BuildKit.box(hive, Vector3(0.505, 0.008, 0.465), Vector3(0, top + 0.27, 0), PlaceDetail.col(Color(0.3, 0.24, 0.16)), false)
+		top += 0.27
+	if open:
+		# Rähmchen gezogen, schräg herausstehend, Geflecht
+		for f in 6:
+			var fr := Node3D.new()
+			fr.position = Vector3(-0.2 + f * 0.08, top + 0.08, 0)
+			fr.rotation_degrees = Vector3(0, 0, randf_range(-14, 14))
+			hive.add_child(fr)
+			BuildKit.box(fr, Vector3(0.02, 0.26, 0.42), Vector3.ZERO, PlaceDetail.col(Color(0.62, 0.48, 0.22), 0.6), false)
+		var alien := PlaceKit.mat("alien")
+		for f in 9:
+			BuildKit.cylinder(hive, 0.015, randf_range(0.4, 0.75), Vector3(randf_range(-0.2, 0.2), top + 0.3, randf_range(-0.18, 0.18)), alien, false,
+					Vector3(randf_range(-45, 45), 0, randf_range(-45, 45)), 0.003, 5)
+		for f in 4:
+			BuildKit.sphere(hive, randf_range(0.05, 0.09), Vector3(randf_range(-0.2, 0.2), top + 0.03, randf_range(-0.2, 0.2)), alien, Vector3(1.2, 0.6, 1.0), 7)
+		# Deckel liegt schräg am Bock
+		BuildKit.box(hive, Vector3(0.58, 0.05, 0.54), Vector3(0.48, 0.28, 0.05), PlaceKit.mat("tin"), false, Vector3(0, 25, 62))
+		# tote Bienen vor dem Flugloch
+		var bee := PlaceDetail.col(Color(0.12, 0.09, 0.03), 0.8)
+		for b in 14:
+			BuildKit.sphere(hive, 0.007, Vector3(randf_range(-0.35, 0.35), 0.012 - hive.position.y + PlaceKit.ground(hive.get_parent() as Node3D, hive.position.x, hive.position.z), randf_range(0.35, 0.8)),
+					bee, Vector3(0.7, 0.6, 1.4), 4)
+	else:
+		# Blechdeckel mit Überstand, Stein darauf
+		BuildKit.box(hive, Vector3(0.56, 0.06, 0.52), Vector3(0, top + 0.03, 0), PlaceKit.mat("tin"), true)
+		BuildKit.box(hive, Vector3(0.58, 0.012, 0.54), Vector3(0, top + 0.066, 0), PlaceKit.mat("tin"), false)
+		BuildKit.sphere(hive, 0.1, Vector3(0.05, top + 0.12, -0.05), PlaceKit.mat("stone"), Vector3(1.3, 0.7, 1.0), 7)
+
+
+## Christian 14.12.: das typisch bayerische Bienenhaus – offener Stand mit Pultdach, vorn bunt bemalte Flugbretter
+## in zwei Reihen (Herz, Sonne, Kreuz, Raute …), darunter die Fluglöcher. Hinter einem Brett quillt das Geflecht hervor.
+## Daneben Strohkörbe auf einem Brett, Bienentränke, Wildbienen-Hotel, Staketenzaun mit Tor, Schild „Achtung Bienen“.
+static func _imkerei_stand(root: Node3D) -> void:
+	var wood := PlaceKit.mat("wood_old")
+	var st := Node3D.new()
+	st.name = "BeeStand"
+	st.position = PlaceKit.on_ground(root, 6.8, 1.5)
+	st.rotation_degrees.y = -90.0   # Front nach Westen, zu den Kästen
+	root.add_child(st)
+	var w := 3.6
+	var d := 1.3
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(st, Vector3(0.12, 2.1, 0.12), Vector3(sx * w * 0.5, 1.05, -d * 0.5), wood, true)
+		BuildKit.box(st, Vector3(0.12, 2.35, 0.12), Vector3(sx * w * 0.5, 1.17, d * 0.5), wood, true)
+	BuildKit.box(st, Vector3(w + 0.12, 1.9, 0.04), Vector3(0, 1.05, -d * 0.5 - 0.04), PlaceKit.mat("wood"), true)
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.box(st, Vector3(0.04, 2.0, d), Vector3(sx * (w * 0.5 + 0.06), 1.1, 0), PlaceKit.mat("wood"), true)
+	BuildKit.box(st, Vector3(w + 0.8, 0.06, d + 0.8), Vector3(0, 2.38, 0.15), PlaceKit.mat("shingles"), true, Vector3(-8, 0, 0))
+	BuildKit.box(st, Vector3(w + 0.1, 0.06, d), Vector3(0, 0.45, 0), wood, true)
+	BuildKit.box(st, Vector3(w + 0.1, 0.06, d), Vector3(0, 1.3, 0), wood, true)
+	# Flugbretter: zwei Reihen à fünf, bunt bemalt mit Zeichen, Flugloch und Anflugbrett
+	const COLS := [Color(0.2, 0.35, 0.65), Color(0.7, 0.15, 0.12), Color(0.85, 0.7, 0.15), Color(0.2, 0.5, 0.3), Color(0.85, 0.85, 0.78)]
+	const SIGNS := ["♥", "☼", "✝", "◆", "✿", "★", "☽", "♥", "✝", "☼"]
+	var dark := PlaceDetail.col(Color(0.04, 0.03, 0.02), 1.0)
+	for row in 2:
+		for i in 5:
+			var idx := row * 5 + i
+			var x := -w * 0.5 + 0.36 + i * 0.72
+			var y := 0.48 + row * 0.85
+			var c: Color = COLS[(idx + row) % 5]
+			BuildKit.box(st, Vector3(0.66, 0.75, 0.03), Vector3(x, y + 0.38, d * 0.5), PlaceDetail.col(c.lerp(Color(0.6, 0.6, 0.58), 0.3), 0.85), true)
+			var lbl := Label3D.new()
+			lbl.text = SIGNS[idx]
+			lbl.font_size = 96
+			lbl.pixel_size = 0.0028
+			lbl.modulate = Color(0.95, 0.92, 0.82) if c.get_luminance() < 0.5 else Color(0.25, 0.12, 0.08)
+			lbl.outline_size = 0
+			lbl.shaded = true
+			lbl.position = Vector3(x, y + 0.48, d * 0.5 + 0.018)
+			st.add_child(lbl)
+			BuildKit.box(st, Vector3(0.18, 0.02, 0.01), Vector3(x, y + 0.12, d * 0.5 + 0.017), dark, false)
+			BuildKit.box(st, Vector3(0.3, 0.015, 0.1), Vector3(x, y + 0.1, d * 0.5 + 0.06), wood, false, Vector3(-10, 0, 0))
+	# hinter einem Brett quillt das Geflecht hervor (oben, zweites von links)
+	var alien := PlaceKit.mat("alien")
+	var gx := -w * 0.5 + 0.36 + 0.72
+	for f in 10:
+		BuildKit.cylinder(st, 0.012, randf_range(0.3, 0.7), Vector3(gx + randf_range(-0.25, 0.25), 1.6 + randf_range(-0.2, 0.3), d * 0.5 + 0.05), alien, false,
+				Vector3(randf_range(40, 100), 0, randf_range(-50, 50)), 0.002, 5)
+	BuildKit.box(st, Vector3(0.66, 0.4, 0.03), Vector3(gx + 0.05, 1.05, d * 0.5 + 0.2), PlaceDetail.col(Color(0.5, 0.15, 0.12).lerp(Color(0.6, 0.6, 0.58), 0.3)), false,
+			Vector3(-70, 8, 0))
+	# Strohkörbe (alte Bienenkörbe) auf dem Brett der Hütte, Bienentränke, Wildbienen-Hotel
+	var straw := PlaceDetail.col(Color(0.72, 0.6, 0.35), 1.0)
+	var band := PlaceDetail.col(Color(0.45, 0.35, 0.2), 1.0)
+	var sp := PlaceKit.on_ground(root, -3.6, -3.2)
+	BuildKit.box(root, Vector3(1.6, 0.05, 0.45), sp + Vector3(0, 0.6, 0), wood, true)
+	for sx: float in [-0.5, 0.5]:
+		BuildKit.box(root, Vector3(0.08, 0.6, 0.08), sp + Vector3(sx * 1.4, 0.3, 0), wood, false)
+	for k in 3:
+		var kp := sp + Vector3(-0.5 + k * 0.5, 0.625, 0)
+		var skep := BuildKit.lathe(root, PackedVector2Array([Vector2(0, 0), Vector2(0.2, 0), Vector2(0.21, 0.1), Vector2(0.19, 0.22), Vector2(0.14, 0.31),
+				Vector2(0.06, 0.36), Vector2(0, 0.37)]), kp, straw, 14)
+		skep.rotation_degrees.y = k * 25.0
+		for r in 5:
+			var ry := 0.04 + r * 0.065
+			var rr: float = [0.205, 0.21, 0.2, 0.17, 0.12][r]
+			BuildKit.cylinder(root, rr + 0.006, 0.012, kp + Vector3(0, ry, 0), band, false, Vector3.ZERO, -1.0, 14)
+		BuildKit.box(root, Vector3(0.06, 0.03, 0.01), kp + Vector3(0, 0.03, 0.2), PlaceDetail.col(Color(0.04, 0.03, 0.02)), false)
+	var tp := PlaceKit.on_ground(root, 1.5, 9.0)
+	PlaceDetail.barrel(root, tp, "wood")
+	for k in 6:
+		BuildKit.cylinder(root, 0.03, 0.02, tp + Vector3(randf_range(-0.2, 0.2), 0.86, randf_range(-0.2, 0.2)), PlaceDetail.col(Color(0.7, 0.55, 0.35)), false, Vector3.ZERO, -1.0, 8)
+	var hp := PlaceKit.on_ground(root, -7.0, 0.5)
+	BuildKit.box(root, Vector3(0.08, 1.2, 0.08), hp + Vector3(0, 0.6, 0), wood, true)
+	var hotel := Node3D.new()
+	hotel.position = hp + Vector3(0, 1.35, 0)
+	hotel.rotation_degrees.y = 80.0
+	root.add_child(hotel)
+	BuildKit.box(hotel, Vector3(0.5, 0.4, 0.2), Vector3(0, 0, -0.02), wood, false)
+	BuildKit.box(hotel, Vector3(0.62, 0.04, 0.3), Vector3(0, 0.24, 0), PlaceKit.mat("shingles"), false, Vector3(-10, 0, 0))
+	var logs := PlaceKit.mat("logs")
+	for k in 10:
+		var lx := -0.18 + (k % 5) * 0.09
+		var ly := -0.09 + (k / 5) * 0.18
+		BuildKit.cylinder(hotel, 0.042, 0.16, Vector3(lx, ly, 0.0), logs, false, Vector3(90, 0, 0), -1.0, 8)
+		for h in 3:
+			BuildKit.cylinder(hotel, 0.006, 0.01, Vector3(lx + (h - 1) * 0.018, ly + (h % 2) * 0.012, 0.081), PlaceDetail.col(Color(0.05, 0.04, 0.03)), false,
+					Vector3(90, 0, 0), -1.0, 5)
+	# Staketenzaun mit Tor an der Wegseite, Schild „Achtung Bienen“
+	var stake := PlaceKit.mat("wood_old")
+	for k in 28:
+		var t := float(k) / 27.0
+		var fx := lerpf(-8.5, 8.5, t)
+		if absf(fx - 0.5) < 0.6:
+			continue
+		var fp := PlaceKit.on_ground(root, fx, 11.0)
+		BuildKit.box(root, Vector3(0.05, 1.0, 0.025), fp + Vector3(0, 0.5, 0), stake, false, Vector3(0, 0, randf_range(-3, 3)))
+	for ly: float in [0.35, 0.8]:
+		for seg in 2:
+			var x0 := -8.5 if seg == 0 else 1.1
+			var x1 := -0.1 if seg == 0 else 8.5
+			var a := PlaceKit.on_ground(root, x0, 10.95, ly)
+			var b := PlaceKit.on_ground(root, x1, 10.95, ly)
+			BuildKit.beam_between(root, a, b, 0.045, stake)
+	var gate := Node3D.new()
+	gate.position = PlaceKit.on_ground(root, -0.1, 10.98)
+	gate.rotation_degrees.y = -55.0
+	root.add_child(gate)
+	for k in 6:
+		BuildKit.box(gate, Vector3(0.05, 0.95, 0.025), Vector3(0.1 + k * 0.2, 0.5, 0), stake, false)
+	for ly: float in [0.3, 0.75]:
+		BuildKit.box(gate, Vector3(1.15, 0.05, 0.03), Vector3(0.6, ly, -0.03), stake, false)
+	PlaceDetail.sign(root, "Achtung Bienen!\nBitte Abstand halten", PlaceKit.on_ground(root, 2.0, 11.03, 1.0), Vector2(0.5, 0.25), 0.0,
+			Color(0.95, 0.85, 0.2), Color(0.1, 0.08, 0.05), 22)
+
+
 static func _imkerei_details(root: Node3D, h: Node3D) -> void:
 	var metal := PlaceKit.mat("metal")
 	# Honigschleuder (Edelstahltrommel mit Kurbel) auf der Werkbank-Seite
@@ -648,16 +955,7 @@ static func _imkerei_details(root: Node3D, h: Node3D) -> void:
 	PlaceDetail.sign(h, "Schleudern:\nSa 14.11.\n— 38 Gläser —\nKasten 3 + 6:\nSIEHE NOTIZ", Vector3(-2.95, 1.5, 0.5), Vector2(0.35, 0.45), 90.0, Color(0.95, 0.93, 0.85), Color(0.2, 0.15, 0.1), 22)
 	PlaceDetail.lamp(h, Vector3(0, 2.4, 0), "hanging", false)
 	PlaceDetail.cobweb(h, Vector3(-2.9, 2.4, -1.9), Vector3(1, 0, 0), Vector3(0, 0, 1), 0.4)
-	# draußen: Fluglöcher und Steine auf den Kastendeckeln, Kastenständer
-	for row in 2:
-		for k in 4:
-			var hive := root.get_node_or_null("Hive_%d_%d" % [row, k]) as Node3D
-			if hive == null:
-				continue
-			BuildKit.box(hive, Vector3(0.3, 0.025, 0.01), Vector3(0, 0.45, 0.255), PlaceDetail.col(Color(0.05, 0.04, 0.03)), false)
-			BuildKit.box(hive, Vector3(0.36, 0.015, 0.08), Vector3(0, 0.43, 0.29), PlaceKit.mat("wood_old"), false)
-			if not ((row == 1 and k == 2) or (row == 0 and k == 0)):
-				BuildKit.sphere(hive, 0.1, Vector3(0.05, 1.15, -0.05), PlaceKit.mat("stone"), Vector3(1.3, 0.7, 1.0), 7)
+	_imkerei_stand(root)
 	# Schubkarre, Bank, Schild am Weg, verblühtes Beet
 	var wb := Node3D.new()
 	wb.position = PlaceKit.on_ground(root, 4.2, -2.5)

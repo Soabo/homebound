@@ -73,6 +73,7 @@ func _ready() -> void:
 	radio.hide_paper = true
 	add_child(radio)
 	_details(cx, rng)
+	_entrance()
 	# Boden darunter (falls das Gelände tiefer liegt)
 	BuildKit.collider_box(self, Vector3(CHAMBER_END + 3.0, 2.7, 9.6), Vector3(CHAMBER_END * 0.5, -1.65, 0))
 
@@ -208,6 +209,7 @@ func _build_rock(rock: Material, rock_out: Material, rng: RandomNumberGenerator)
 			var pd := outer_point(xo[i + 1], tb)
 			var mid := (pa + pd) * 0.5
 			_quad(so, faces, pa, pb, pc, pd, Vector3(0, mid.y, mid.z) - Vector3(0, -1.0, 0))
+	so.set_smooth_group(1)   # Felsstirn eigene Normalen (sonst Streifen in der dreiseitigen Textur)
 	for j in nth:
 		var a := inner_point(X0, PI * j / nth)
 		var b := outer_point(X0, lerpf(lo, hi, float(j) / nth))
@@ -321,3 +323,69 @@ func _details(cx: float, rng: RandomNumberGenerator) -> void:
 	BuildKit.cylinder(self, 0.18, 1.6, Vector3(fire.x, log_y + 0.14, fire.z + 1.0), PlaceKit.mat("bark"), true, Vector3(0, 0, 90), 0.16, 9)
 	PlaceDetail.litter(self, Vector3(-3.0, 0.0, 0.0), 3.5, 46, 30, ["leaf", "twig", "stone"], func(x: float, z: float) -> float:
 		return Terrain.height_at(SITE.x + x, SITE.z + z) - position.y + 0.01)
+
+
+
+## Christian 14.12. („mit Liebe“): der Eingang. Eiszapfen hängen von der Felsstirn, Wurzeln und Moosbärte vom Rand,
+## ein umgestürzter Stamm liegt quer am Hang darüber, Farnreste und Steine zu beiden Seiten, Tropfwasser.
+func _entrance() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 67
+	var ice := PlaceDetail.col(Color(0.7, 0.8, 0.86), 0.06, 0.0)
+	var root_mat := PlaceDetail.col(Color(0.24, 0.18, 0.13), 1.0)
+	var moss := PlaceDetail.col(Color(0.16, 0.22, 0.1), 1.0)
+	for j in 15:
+		var th := lerpf(0.35, PI - 0.35, j / 14.0)
+		var p := inner_point(X0 + 0.05, th)
+		if p.y < 0.6:
+			continue
+		var len := rng.randf_range(0.12, 0.55)
+		BuildKit.cylinder(self, rng.randf_range(0.015, 0.035), len, p + Vector3(-0.05, -len * 0.5, 0), ice, false, Vector3.ZERO, 0.002, 6)
+		# Wurzeln und Moosbärte
+		if j % 2 == 0:
+			var q := outer_point(X0 + 0.1, lerpf(-0.2, PI + 0.2, j / 14.0))
+			var dl := rng.randf_range(0.5, 1.2)
+			HandKit.tube(self, PackedVector3Array([q, q + Vector3(-0.15, -dl * 0.5, rng.randf_range(-0.1, 0.1)), q + Vector3(-0.1, -dl, rng.randf_range(-0.2, 0.2))]),
+					0.012, root_mat, 4)
+		else:
+			var q := inner_point(X0 + 0.2, th)
+			for f in 3:
+				var dl := rng.randf_range(0.15, 0.4)
+				var o := Vector3(-0.15, 0, (f - 1) * 0.04)
+				HandKit.tube(self, PackedVector3Array([q + o, q + o + Vector3(-0.02, -dl, 0.01)]), 0.006, moss, 3)
+	# Stamm quer über der Felsstirn
+	var top := outer_point(1.2, PI * 0.5)
+	BuildKit.cylinder(self, 0.24, 7.0, top + Vector3(0.2, 0.25, 0), PlaceKit.mat("bark"), true, Vector3(90, 0, 8), 0.2, 10)
+	# Steine und vertrocknete Farne beidseits des Eingangs
+	var fern := PlaceDetail.col(Color(0.42, 0.28, 0.14), 1.0)
+	for k in 14:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var x := rng.randf_range(-2.5, 0.2)
+		var z := side * rng.randf_range(2.0, 3.6)
+		var g := _ground(x, z)
+		if k % 3 == 0:
+			BuildKit.sphere(self, rng.randf_range(0.15, 0.4), Vector3(x, g + 0.08, z), PlaceKit.mat("rock"), Vector3(1.2, 0.7, 1.0), 7)
+		else:
+			for f in 5:
+				var a := f * TAU / 5.0 + rng.randf()
+				BuildKit.box(self, Vector3(0.04, 0.01, 0.45), Vector3(x + cos(a) * 0.18, g + 0.2, z + sin(a) * 0.18), fern, false,
+						Vector3(-35, -rad_to_deg(a) + 90.0, 0))
+	# Tropfwasser am Eingang
+	var drip := ParticlesKit.smoke()
+	drip.name = "Drip"
+	drip.amount = 4
+	drip.lifetime = 0.9
+	drip.preprocess = 1.0
+	drip.initial_velocity_min = 0.0
+	drip.initial_velocity_max = 0.02
+	drip.gravity = Vector3(0, -9.0, 0)
+	drip.scale_amount_min = 0.02
+	drip.scale_amount_max = 0.03
+	var dr := Gradient.new()
+	dr.set_color(0, Color(0.8, 0.9, 1.0, 0.8))
+	dr.set_color(dr.get_point_count() - 1, Color(0.8, 0.9, 1.0, 0.0))
+	drip.color_ramp = dr
+	drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	drip.emission_box_extents = Vector3(0.1, 0.02, 0.8)
+	drip.position = inner_point(X0 + 0.1, PI * 0.5) + Vector3(0, -0.1, 0)
+	add_child(drip)

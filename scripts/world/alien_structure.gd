@@ -88,6 +88,7 @@ func _ready() -> void:
 	WorldState.changed.connect(_on_world_changed)
 	_on_world_changed()
 	_details()
+	_details_love()
 
 
 func _beam(a: Vector3, b: Vector3, r: float, mat: Material) -> void:
@@ -232,3 +233,126 @@ func _details() -> void:
 		var x := cos(a) * 10.0
 		var z := sin(a) * 10.0
 		BuildKit.box(self, Vector3(0.05, 0.8, 0.05), Vector3(x, float(gnd.call(x, z)) + 0.4, z), PlaceDetail.col(Color(0.95, 0.45, 0.05), 0.6), false)
+
+
+
+## Christian 14.12. („mit Liebe“): Die Beine tragen Segmentringe und krallen sich mit wurzelartigen Zehen in den
+## Boden; leuchtende Leitungen laufen am Boden von der Mitte zu den drei Säulen. Unter dem Kristall ist der Boden zu
+## dunklem, gesprungenem Glas geschmolzen. Fremde Pflanzen wachsen im Kreis, Lichtpünktchen schweben um den Kristall.
+## Am Waldrand ein Tarnnetz-Unterstand der Firma (Klappstuhl, Thermoskanne, Beobachtungsbuch).
+func _details_love() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7841
+	var gnd := func(x: float, z: float) -> float:
+		return Terrain.height_at(SITE.x + x, SITE.z + z) - position.y
+	var hull := CrashSite.hull_material()
+	var dark := PlaceDetail.col(Color(0.1, 0.1, 0.12), 0.3, 0.7)
+	for k in 3:
+		var a := TAU * k / 3.0
+		var foot := Vector3(cos(a) * 3.2, 0.0, sin(a) * 3.2)
+		var knee := Vector3(cos(a) * 2.6, 4.5, sin(a) * 2.6)
+		var top := Vector3(cos(a) * 0.6, 8.2, sin(a) * 0.6)
+		for i in 5:
+			var t := (i + 1) / 6.0
+			var p := foot.lerp(knee, t)
+			var ring := BuildKit.lathe(self, PackedVector2Array([Vector2(0.23, -0.05), Vector2(0.27, 0.0), Vector2(0.23, 0.05)]), Vector3.ZERO, dark, 12)
+			ring.basis = _axis_basis((knee - foot).normalized())
+			ring.position = p
+		for i in 4:
+			var t := (i + 1) / 5.0
+			var ring := BuildKit.lathe(self, PackedVector2Array([Vector2(0.17, -0.04), Vector2(0.2, 0.0), Vector2(0.17, 0.04)]), Vector3.ZERO, dark, 12)
+			ring.basis = _axis_basis((top - knee).normalized())
+			ring.position = knee.lerp(top, t)
+		# Zehen: vier gebogene Krallen in den Boden
+		for z in 4:
+			var za := a + (z - 1.5) * 0.55
+			var d := Vector3(cos(za), 0, sin(za))
+			var e := foot + d * rng.randf_range(0.9, 1.4)
+			e.y = float(gnd.call(e.x, e.z)) - 0.12
+			var m := foot + d * 0.5 + Vector3(0, 0.45, 0)
+			HandKit.loft(self, PackedVector3Array([foot + Vector3(0, 0.25, 0), m, e]), PackedVector2Array([Vector2(0.11, 0.11), Vector2(0.07, 0.07), Vector2(0.02, 0.02)]),
+					hull, 7)
+	# Geschmolzener Boden: dunkles Glas mit Sprüngen
+	var glass := PlaceDetail.col(Color(0.05, 0.08, 0.09), 0.05, 0.3)
+	BuildKit.cylinder(self, 2.95, 0.015, Vector3(0, 0.025, 0), glass, false, Vector3.ZERO, -1.0, 32)
+	var crack := BuildKit.emissive_mat(Color(0.35, 0.95, 1.0), 0.9)
+	for k in 14:
+		var a := rng.randf() * TAU
+		var p0 := Vector3(cos(a) * rng.randf_range(0.2, 0.9), 0.035, sin(a) * rng.randf_range(0.2, 0.9))
+		var p1 := p0 + Vector3(cos(a + rng.randf_range(-0.4, 0.4)), 0, sin(a + rng.randf_range(-0.4, 0.4))) * rng.randf_range(0.8, 1.8)
+		p1 = p1.limit_length(2.85)
+		p1.y = 0.035
+		HandKit.tube(self, PackedVector3Array([p0, p1]), 0.008, crack, 4)
+	# Leitungen zu den Säulen
+	var cable := BuildKit.emissive_mat(Color(0.35, 0.9, 1.0), 0.7)
+	for i in 3:
+		var a := TAU * i / 3.0 + PI / 3.0
+		var pts := PackedVector3Array()
+		for s in 13:
+			var t := s / 12.0
+			var r := lerpf(3.3, PYLON_RADIUS - 0.35, t)
+			var aa := a + sin(t * PI * 2.0) * 0.06
+			var x := cos(aa) * r
+			var z := sin(aa) * r
+			pts.append(Vector3(x, float(gnd.call(x, z)) + 0.04, z))
+		HandKit.tube(self, pts, 0.05, hull, 6)
+		HandKit.tube(self, pts, 0.02, cable, 4).position.y = 0.04
+	# fremde Pflanzen im Kreis
+	for k in 9:
+		var a := TAU * k / 9.0 + rng.randf_range(-0.2, 0.2)
+		var r := rng.randf_range(4.5, 9.5)
+		var pl := Node3D.new()
+		pl.position = Vector3(cos(a) * r, float(gnd.call(cos(a) * r, sin(a) * r)), sin(a) * r)
+		pl.rotation.y = rng.randf() * TAU
+		pl.scale = Vector3.ONE * rng.randf_range(0.6, 1.3)
+		add_child(pl)
+		VehicleModel.build(pl, "alien_plant", false)
+	# schwebende Lichtpünktchen
+	var motes := CPUParticles3D.new()
+	motes.name = "Motes"
+	motes.amount = 40
+	motes.lifetime = 6.0
+	motes.preprocess = 6.0
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = 3.0
+	motes.gravity = Vector3(0, 0.08, 0)
+	motes.initial_velocity_min = 0.02
+	motes.initial_velocity_max = 0.1
+	motes.spread = 180.0
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.04, 0.04)
+	var mm := BuildKit.emissive_mat(Color(0.6, 1.0, 1.0), 3.0)
+	mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.material = mm
+	motes.mesh = qm
+	motes.position = Vector3(0, 3.5, 0)
+	add_child(motes)
+	# Tarnnetz-Unterstand der Firma beim Stativ
+	var hide := Node3D.new()
+	hide.name = "ObserverHide"
+	var hx := 14.2
+	var hz := -6.0
+	hide.position = Vector3(hx, float(gnd.call(hx, hz)), hz)
+	add_child(hide)
+	hide.look_at(global_position, Vector3.UP)
+	var pole := PlaceDetail.col(Color(0.25, 0.25, 0.22), 0.6, 0.5)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			BuildKit.cylinder(hide, 0.02, 1.7 if sz < 0 else 1.4, Vector3(sx * 1.0, 0.8 if sz < 0 else 0.7, sz * 0.9), pole, false, Vector3.ZERO, -1.0, 6)
+	var net := PlaceDetail.col(Color(0.22, 0.26, 0.16), 1.0)
+	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	BuildKit.box(hide, Vector3(2.4, 0.02, 2.2), Vector3(0, 1.58, 0), net, false, Vector3(-9, 0, 0))
+	for k in 18:
+		BuildKit.box(hide, Vector3(rng.randf_range(0.2, 0.4), 0.015, rng.randf_range(0.1, 0.25)), Vector3(rng.randf_range(-1.1, 1.1), 1.62, rng.randf_range(-1.0, 1.0)),
+				PlaceDetail.col(Color(0.3, 0.28, 0.15) if k % 2 else Color(0.15, 0.2, 0.1)), false, Vector3(-9 + rng.randf_range(-10, 10), rng.randf() * 180.0, 0))
+	PlaceDetail.chair(hide, Vector3(0.2, 0, 0.0), 180.0, "furn", false)
+	BuildKit.cylinder(hide, 0.04, 0.26, Vector3(-0.4, 0.13, 0.2), PlaceDetail.col(Color(0.15, 0.35, 0.2), 0.4, 0.6), false, Vector3.ZERO, -1.0, 10)
+	BuildKit.box(hide, Vector3(0.2, 0.025, 0.28), Vector3(0.2, 0.47, 0.05), PlaceDetail.col(Color(0.1, 0.12, 0.2)), false, Vector3(0, 10, 0))
+	PlaceKit.inspect(self, "ObserverLog", "[E] Beobachtungsbuch ansehen",
+			"Ein Notizbuch der Firma, feucht geworden. Spalten: Uhrzeit, Leuchtfolge, „Takt“. Die letzte Zeile: „Säulen 3 – 1 – 2, immer gleich. Ablösung kommt nicht.“",
+			hide.position + Vector3(0, 0.5, 0), Vector3(1.6, 1.2, 1.6))
+
+
+static func _axis_basis(y: Vector3) -> Basis:
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	return Basis(x, y, x.cross(y))

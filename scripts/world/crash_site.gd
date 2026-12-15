@@ -67,6 +67,7 @@ func _ready() -> void:
 	_build_finds()
 	_build_smoke()
 	_build_details()
+	_build_impact()
 
 
 func _p(x: float, z: float, lift: float = 0.0) -> Vector3:
@@ -376,3 +377,136 @@ func _build_details() -> void:
 	for k in 8:
 		var t := float(k)
 		BuildKit.box(self, Vector3(0.11, 0.004, 0.29), _p(-10.5 + t * 0.9, -6.0 + t * 0.55 + (0.12 if k % 2 == 0 else -0.12), 0.05), print_mat, false, Vector3(0, -58, 0))
+
+
+
+## Christian 14.12. („mit Liebe“): Der Einschlag. Ein aufgeworfener Erdwall rund um den Krater, vom Druck
+## umgelegte Bäume mit den Wurzeltellern zum Krater (Spitzen nach außen), im Rumpf freiliegende Rippen und
+## herabhängende, leuchtende Stränge, aus denen es tropft. Drei Glutnester rauchen noch dünn.
+## Die Firma hat ein Probenlager aufgebaut: offener Koffer mit Schaumstoff, Probenfähnchen, Plane über einem Haufen.
+func _build_impact() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1949
+	# Erdwall: Ring, der dem Gelände folgt (innen 3,6 m, Kamm 4,8 m, außen 7 m)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 48
+	var prof := [[3.4, -0.02], [4.1, 0.35], [4.8, 0.62], [5.6, 0.4], [6.4, 0.12], [7.2, -0.03]]
+	var rows: Array = []
+	for i in segs + 1:
+		var a := TAU * i / segs
+		var wob := 1.0 + 0.08 * sin(a * 3.0) + 0.05 * sin(a * 7.0 + 1.0)
+		var row: Array = []
+		for pr: Array in prof:
+			var r: float = pr[0] * wob
+			var x := cos(a) * r
+			var z := sin(a) * r
+			row.append(Vector3(x, ground(x, z) + float(pr[1]) * wob * (1.0 if sin(a + 0.6) > -0.7 else 0.55), z))
+		rows.append(row)
+	for i in segs:
+		for j in prof.size() - 1:
+			var a: Vector3 = rows[i][j]
+			var b: Vector3 = rows[i + 1][j]
+			var c: Vector3 = rows[i][j + 1]
+			var d: Vector3 = rows[i + 1][j + 1]
+			for v: Vector3 in [a, c, b, b, c, d]:
+				st.set_uv(Vector2(v.x, v.z) * 0.4)
+				st.add_vertex(v)
+	st.generate_normals()
+	var wall := MeshInstance3D.new()
+	wall.name = "CraterRim"
+	wall.mesh = st.commit()
+	var dirt := StandardMaterial3D.new()
+	dirt.albedo_color = Color(0.2, 0.16, 0.12)
+	dirt.albedo_texture = TextureFactory.get_texture("grass_ground")
+	dirt.texture_filter = Look.tex_filter()
+	dirt.roughness = 1.0
+	dirt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	wall.material_override = dirt
+	add_child(wall)
+	# Erdbrocken und Steine auf dem Wall
+	for k in 26:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(4.0, 6.5)
+		BuildKit.sphere(self, rng.randf_range(0.08, 0.25), _p(cos(a) * r, sin(a) * r, 0.25), PlaceDetail.col(Color(0.18, 0.14, 0.1)) if k % 3 else PlaceKit.mat("stone"),
+				Vector3(1.2, 0.7, 1.0), 6)
+	# umgelegte Bäume: Wurzelteller zum Krater, Stamm nach außen
+	var body := StaticBody3D.new()
+	body.name = "BlownTrees"
+	add_child(body)
+	var log_mat := BuildKit.tex_mat("bark", 0.8, Color(0.35, 0.3, 0.27))
+	var moss := PlaceDetail.col(Color(0.15, 0.18, 0.1))
+	for k in 5:
+		var a := TAU * k / 5.0 + 0.5 + rng.randf_range(-0.2, 0.2)
+		var r := rng.randf_range(10.0, 12.5)
+		var pos := _p(cos(a) * r, sin(a) * r)
+		FallenTree.lying(self, body, pos, -rad_to_deg(a) + 90.0, 0.25, 8.0, log_mat, moss, rng)
+	# freiliegende Rippen und Stränge im aufgerissenen Teil des Rumpfs
+	var wreck := get_node("Wreck") as Node3D
+	var rib := PlaceDetail.col(Color(0.2, 0.21, 0.24), 0.35, 0.8)
+	for k in 5:
+		var ang := deg_to_rad(-40.0 + k * 18.0)
+		var c := Vector3(cos(ang) * 1.6, 0.2, sin(ang) * 1.6)
+		HandKit.tube(wreck, HandKit.arc(c, 0.45, 0, 180, 10, Vector3(cos(ang), 0, sin(ang)), Vector3.UP), 0.035, rib, 6)
+	var strand := BuildKit.emissive_mat(Color(0.3, 0.9, 0.95), 1.4)
+	for k in 7:
+		var ang := deg_to_rad(-50.0 + k * 14.0)
+		var top := Vector3(cos(ang) * 2.0, 0.35, sin(ang) * 2.0)
+		var low := top + Vector3(cos(ang) * 0.3, -rng.randf_range(0.5, 1.1), sin(ang) * 0.3)
+		HandKit.tube(wreck, PackedVector3Array([top, top.lerp(low, 0.5) + Vector3(cos(ang) * 0.12, 0, sin(ang) * 0.12), low]), 0.012, strand, 4)
+		BuildKit.sphere(wreck, 0.025, low, strand, Vector3(1, 1.6, 1), 5)
+	var drip := ParticlesKit.smoke()
+	drip.name = "Drip"
+	drip.amount = 6
+	drip.lifetime = 1.2
+	drip.preprocess = 1.0
+	drip.initial_velocity_min = 0.0
+	drip.initial_velocity_max = 0.05
+	drip.gravity = Vector3(0, -6.0, 0)
+	drip.scale_amount_min = 0.03
+	drip.scale_amount_max = 0.05
+	var dramp := Gradient.new()
+	dramp.set_color(0, Color(0.4, 1.0, 1.0, 0.9))
+	dramp.set_color(dramp.get_point_count() - 1, Color(0.4, 1.0, 1.0, 0.0))
+	drip.color_ramp = dramp
+	drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	drip.emission_box_extents = Vector3(0.4, 0.05, 0.4)
+	drip.position = Vector3(1.8, -0.4, -0.3)
+	wreck.add_child(drip)
+	# dünner Rauch aus drei Glutnestern
+	for k in 3:
+		var a := 0.8 + k * 2.1
+		var sm := ParticlesKit.smoke()
+		sm.amount = 10
+		sm.scale_amount_min = 0.4
+		sm.scale_amount_max = 0.7
+		sm.initial_velocity_min = 0.3
+		sm.initial_velocity_max = 0.5
+		sm.position = _p(cos(a) * 3.0, sin(a) * 3.0, 0.1)
+		add_child(sm)
+	# Probenlager der Firma
+	var camp := _p(-7.5, 6.5)
+	var case := Node3D.new()
+	case.position = camp
+	case.rotation_degrees.y = 35.0
+	add_child(case)
+	var black := PlaceDetail.col(Color(0.06, 0.06, 0.07), 0.5)
+	BuildKit.box(case, Vector3(0.6, 0.18, 0.42), Vector3(0, 0.09, 0), black, true)
+	BuildKit.box(case, Vector3(0.6, 0.05, 0.42), Vector3(0, 0.3, -0.24), black, false, Vector3(-80, 0, 0))
+	BuildKit.box(case, Vector3(0.56, 0.03, 0.38), Vector3(0, 0.18, 0), PlaceDetail.col(Color(0.2, 0.2, 0.22), 1.0), false)
+	for k in 4:
+		BuildKit.cylinder(case, 0.035, 0.01, Vector3(-0.2 + k * 0.13, 0.196, 0.05), PlaceDetail.col(Color(0.02, 0.02, 0.02)), false, Vector3.ZERO, -1.0, 10)
+	BuildKit.cylinder(case, 0.03, 0.14, Vector3(-0.2, 0.22, -0.08), BuildKit.emissive_mat(Color(0.3, 0.9, 0.95), 0.8), false, Vector3.ZERO, -1.0, 8)
+	PlaceDetail.sign(case, "ReZort · PROBEN\nKAT. W", Vector3(0, 0.12, 0.215), Vector2(0.24, 0.08), 0.0, Color(0.95, 0.75, 0.1), Color(0.05, 0.05, 0.05), 12)
+	var tarp := PlaceDetail.col(Color(0.15, 0.25, 0.4), 0.7)
+	var tp := _p(-9.0, 4.2, 0.0)
+	BuildKit.sphere(self, 0.9, tp + Vector3(0, 0.05, 0), tarp, Vector3(1.4, 0.45, 1.0), 10)
+	for k in 4:
+		BuildKit.sphere(self, 0.12, tp + Vector3(cos(k * 1.6) * 1.1, 0.1, sin(k * 1.6) * 0.75), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
+	var flag := PlaceDetail.col(Color(1.0, 0.4, 0.05), 0.7)
+	for k in 12:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(2.0, 7.5)
+		var fp := _p(cos(a) * r, sin(a) * r)
+		BuildKit.cylinder(self, 0.004, 0.45, fp + Vector3(0, 0.22, 0), PlaceDetail.col(Color(0.7, 0.7, 0.7), 0.4, 0.6), false, Vector3.ZERO, -1.0, 4)
+		BuildKit.box(self, Vector3(0.09, 0.06, 0.003), fp + Vector3(0.045, 0.41, 0), flag, false, Vector3(0, rng.randf() * 360.0, 0))
