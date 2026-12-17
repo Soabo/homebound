@@ -38,4 +38,5 @@ func _make(s: Dictionary) -> Node3D:
 	spot.position = p
 	spot.rotation.y = float(s.get("yaw", 0.0))
 	add_child(spot)
+	PlaceKit.limit_visibility(spot, 260.0, 900.0, 0.6)   # Bildrate 17.12.: Kleinteile nur aus der Nähe
 	return spot

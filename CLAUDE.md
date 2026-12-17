@@ -1765,5 +1765,18 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Tal = Hunderte Einzelobjekte mit Schatten (`Forest` 1033 Einzelobjekte), Orts-Details ohne Sichtweite (Hochsitz 468 Teile, Hütte 851,
   Brunnen 355, Absturzstelle 308, Höhle 306, Struktur 283, Schuppen 209), `PlaceKit.limit_visibility` klein = 260–320 m (viel zu weit),
   umgestürzte Bäume (fallen_tree*.glb) je 40 000 Dreiecke. Keine Sichtverdeckung (Occlusion Culling): durch Hüttenwände wird alles gezeichnet.
-- Noch NICHT umgesetzt – Vorschläge liegen bei Christian (Sichtverdeckung Hütte/Schuppen, Sichtweiten nach Größe, Schatten nur für
-  größere Teile, Kleinteile zusammenfassen, Detailstufen früher umschalten, schwere Modelle verkleinern).
+- Umgesetzt 17.12. (Christian: „Setze 2, 3 und 5 um“ = Sichtweiten, Schatten, Detailstufen):
+  - `PlaceKit.limit_visibility(n, near, far, shadow_from)` staffelt nach Größe (`PlaceKit.part_size` = Raumdiagonale): < 0,5 m bis
+    `VIEW_TINY` 55 m, < 1,5 m bis `VIEW_SMALL` 120 m, < 4 m bis `VIEW_MID` 220 m, < 8 m bis near, größer bis far. Leuchtendes
+    (`_glows`: Emission/unbeleuchtet) bleibt bis far, Partikel unberührt, gesetzte Sichtweiten bleiben. Schatten nur ab shadow_from.
+    `PlaceKit.limit_small` (Hütte, Schuppen, Garten, Maisfeld): nur Kleinkram < 1,5 m bekommt 60/140 m, Schatten ab 0,35 m.
+    Aufruf `Main._limit_views()` (Orte im Tal: CrashSite, AlienStructure, RangerTower, StreamCave, CarWreck, SupplyProps, ScrapField,
+    WorldTrails mit 260/900/0,6), neue Schrottstellen in `ScrapField._make`. Neue Orte/Bauten außerhalb von Places dort eintragen.
+  - Kabeltrasse/Pfosten/Kappen (`StoryProps._multimesh`): Felder von `CELL` 40 m, Kabel bis 80 m, Pfosten 150 m; Knoten „Cables“ ist
+    jetzt eine Gruppe mit `Cables_x_z`. Äste im Tal und Pilze (`Forest._shrooms`: ShroomStems/ShroomCapsWhite/ShroomCapsRed) über
+    `_add_multimesh` in Feldern, ohne Schatten, bis PLANT_RANGE.
+  - Detailstufen: quality_levels `lod_pixels` (high 2, medium 3, low 4) → `root.mesh_lod_threshold` in `Settings.apply`.
+  - Ergebnis Hof: 8 400 → 6 600 Objekte, Schattenwerfer 6 700 → 3 750. Ohne Grafik kennt die Engine Plätze/Maße von Sammel-Netzen
+    nicht – Felder merken sich ihre Mitte als Meta „mid“ (fürs Zählwerk). Fernglas: Kleinteile tauchen damit etwas später auf.
+  - Prüfung `RegressTest._t_fps_1712`. Achtung: `--only=` mit einem Namen, den es nicht gibt, hängt den Lauf auf.
+- OFFEN (Vorschläge bei Christian): 1 Sichtverdeckung Hütte/Schuppen, 4 Kleinteile zusammenfassen, 6 schwere Modelle verkleinern.

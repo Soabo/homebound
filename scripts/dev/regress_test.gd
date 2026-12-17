@@ -427,6 +427,7 @@ func _t_more() -> void:
 	await _t_crash_finds_1712()
 	await _t_batch_1712()
 	await _t_models_1712()
+	_t_fps_1712()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5777,6 +5778,59 @@ func _t_crash_finds_1712() -> void:
 			_ok("Absturzstelle: %s liegt auf dem Boden, nicht im Erdwall" % p.name, at.y >= surface - 0.05, "%.2f / %.2f" % [at.y, surface])
 
 
+## Bildrate 17.12.: Sichtweiten nach Größe, Schatten nur für Größeres, Detailstufen früher.
+func _t_fps_1712() -> void:
+	var sc := _scene()
+	var forest := sc.find_child("Forest", true, false)
+	var br := forest.get_node_or_null("Branches")
+	var br_ok := br != null and br.get_child_count() > 4
+	if br_ok:
+		for c in br.get_children():
+			var m := c as MultiMeshInstance3D
+			br_ok = br_ok and m != null and m.visibility_range_end > 0.0 and m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ok("Äste im Tal in Feldern mit Sichtweite, ohne Schatten", br_ok)
+	_ok("Pilze als Sammel-Netze", forest.get_node_or_null("ShroomStems") != null and forest.get_node_or_null("ShroomCapsWhite") != null)
+	var singles := 0
+	for c in forest.get_children():
+		if c is MeshInstance3D and PlaceKit.part_size(c) < 0.3:
+			singles += 1
+	_ok("Tal: keine winzigen Einzelobjekte mehr (%d)" % singles, singles == 0)
+	var cab_ok := false
+	var cab_all := true
+	for c in sc.find_children("Cables_*", "MultiMeshInstance3D", true, false):
+		cab_ok = true
+		var m := c as MultiMeshInstance3D
+		cab_all = cab_all and m.visibility_range_end > 0.0 and m.visibility_range_end <= 100.0
+	_ok("Kabeltrasse in Feldern, nur aus der Nähe", cab_ok and cab_all)
+	var cabin := sc.get_node("Cabin")
+	var tiny := 0
+	var tiny_bad := 0
+	var big_bad := 0
+	for gi in cabin.find_children("*", "MeshInstance3D", true, false):
+		var g := gi as MeshInstance3D
+		var size := PlaceKit.part_size(g)
+		if size < 0.3 and not PlaceKit._glows(g):
+			tiny += 1
+			if g.visibility_range_end <= 0.0 or g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				tiny_bad += 1
+		elif size > 3.0 and g.visibility_range_end > 0.0 and g.visibility_range_end < 800.0:
+			big_bad += 1
+	_ok("Hütte: Kleinkram (%d) nur nah und ohne Schatten" % tiny, tiny > 50 and tiny_bad == 0)
+	_ok("Hütte: große Teile bleiben immer sichtbar", big_bad == 0)
+	var tower := sc.get_node("RangerTower")
+	var near_ok := 0
+	for gi in tower.find_children("*", "MeshInstance3D", true, false):
+		var g := gi as MeshInstance3D
+		if PlaceKit.part_size(g) < 0.5 and not PlaceKit._glows(g) and g.visibility_range_end <= PlaceKit.VIEW_TINY and g.visibility_range_end > 0.0:
+			near_ok += 1
+	_ok("Hochsitz: Kleinteile nur aus der Nähe (%d)" % near_ok, near_ok > 20)
+	var parts_ok := true
+	for gi in sc.get_node("Places").find_children("*", "CPUParticles3D", true, false):
+		parts_ok = parts_ok and (gi as CPUParticles3D).visibility_range_end <= 0.0
+	_ok("Orte: Rauch und Dampf bleiben weit sichtbar", parts_ok)
+	_ok("Detailstufen schalten früher um", get_tree().root.mesh_lod_threshold >= 2.0)
+
+
 ## Christians Modelle + Rinden 17.12.
 func _t_models_1712() -> void:
 	var sc := _scene()
@@ -5796,7 +5850,7 @@ func _t_models_1712() -> void:
 		break
 	_ok("Wanderbank = Parkbank-Modell", bench != null and bench.get_node_or_null("Model") != null)
 	var cab := false
-	for c in sc.find_children("Cables", "MultiMeshInstance3D", true, false):
+	for c in sc.find_children("Cables_*", "MultiMeshInstance3D", true, false):
 		cab = true
 	_ok("ReZort-Kabel liegen an der Trasse", cab)
 	var sk := sc.find_child("Skidder", true, false)

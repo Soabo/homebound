@@ -449,14 +449,83 @@ static func chainlink_mat() -> StandardMaterial3D:
 	return mesh
 
 
-## Fernwirkung: Sichtweite für alle Teile eines Ortes begrenzen (große Teile weiter sichtbar).
-static func limit_visibility(n: Node, near: float = 320.0, far: float = 900.0) -> void:
+## Fernwirkung: Sichtweite für alle Teile eines Ortes begrenzen – gestaffelt nach Größe (Bildrate 17.12.): Kleinkram sieht man
+## im Wald und Nebel ohnehin nicht weit. Größen = Raumdiagonale: < 0,5 m bis VIEW_TINY, < 1,5 m bis VIEW_SMALL, < 4 m bis VIEW_MID,
+## < 8 m bis `near`, größer bis `far`. Leuchtendes (Fensterlicht, Blinklichter, Glut) bleibt weit sichtbar, Rauch/Partikel
+## bleiben unberührt, schon gesetzte Sichtweiten (Schilder) bleiben. Schatten wirft nur, was größer als `shadow_from` ist.
+const VIEW_TINY := 55.0
+const VIEW_SMALL := 120.0
+const VIEW_MID := 220.0
+
+static func limit_visibility(n: Node, near: float = 320.0, far: float = 900.0, shadow_from: float = 1.5) -> void:
 	for gi in n.find_children("*", "GeometryInstance3D", true, false):
 		var g := gi as GeometryInstance3D
-		var aabb := g.get_aabb()
-		var big := aabb.size.length() > 8.0
-		g.visibility_range_end = far if big else near
-		g.visibility_range_end_margin = 20.0
+		if g is CPUParticles3D or g is GPUParticles3D:
+			continue
+		var size := part_size(g)
+		if size < shadow_from:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if g.visibility_range_end > 0.0:
+			continue
+		var end := far
+		if size <= 8.0 and not _glows(g):
+			end = near
+			if size < 0.5:
+				end = minf(near, VIEW_TINY)
+			elif size < 1.5:
+				end = minf(near, VIEW_SMALL)
+			elif size < 4.0:
+				end = minf(near, VIEW_MID)
+		g.visibility_range_end = end
+		g.visibility_range_end_margin = minf(20.0, end * 0.15)
 		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		if not big:
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if aabb.size.length() > 1.5 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Wie limit_visibility, aber für Hütte, Schuppen, Garten: Dort bleibt alles Größere immer sichtbar (man sieht das Haus
+## von überall, auch durchs Fernglas) – nur Kleinkram (Geschirr, Dosen, Werkzeug, Bücher …) verschwindet aus der Ferne.
+static func limit_small(n: Node, shadow_from: float = 0.35, tiny: float = 60.0, small: float = 140.0) -> void:
+	for gi in n.find_children("*", "GeometryInstance3D", true, false):
+		var g := gi as GeometryInstance3D
+		if g is CPUParticles3D or g is GPUParticles3D:
+			continue
+		var size := part_size(g)
+		if size < shadow_from:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if g.visibility_range_end > 0.0 or size >= 1.5 or _glows(g):
+			continue
+		g.visibility_range_end = tiny if size < 0.5 else small
+		g.visibility_range_end_margin = 8.0
+
+
+## Raumdiagonale eines Teils in Metern (mit seiner Vergrößerung).
+static func part_size(g: GeometryInstance3D) -> float:
+	var s := g.get_aabb().size.length()
+	# Sammel-Netze selbst ausmessen (ohne Grafik liefert die Engine dafür keine Maße)
+	var mmi := g as MultiMeshInstance3D
+	if mmi and mmi.multimesh and mmi.multimesh.instance_count > 0:
+		var mm := mmi.multimesh
+		var box := AABB(mm.get_instance_transform(0).origin, Vector3.ZERO)
+		var grow := 0.0
+		for i in mm.instance_count:
+			var t := mm.get_instance_transform(i)
+			box = box.expand(t.origin)
+			grow = maxf(grow, t.basis.get_scale().x)
+		s = box.size.length() + (mm.mesh.get_aabb().size.length() * grow if mm.mesh else 0.0)
+	if g.is_inside_tree():
+		var sc := g.global_basis.get_scale()
+		s *= maxf(sc.x, maxf(sc.y, sc.z))
+	return s
+
+
+## Leuchtet das Teil selbst (Fensterlicht, Lampe, Glut, Anzeige)? Solche Teile sieht man nachts von Weitem.
+static func _glows(g: GeometryInstance3D) -> bool:
+	var mats: Array = [g.material_override]
+	if g is MeshInstance3D and (g as MeshInstance3D).mesh:
+		var mesh := (g as MeshInstance3D).mesh
+		for i in mesh.get_surface_count():
+			mats.append((g as MeshInstance3D).get_active_material(i))
+	for m in mats:
+		var sm := m as BaseMaterial3D
+		if sm and (sm.emission_enabled or sm.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+			return true
+	return false

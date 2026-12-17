@@ -36,12 +36,16 @@ static func run(host: Node) -> int:
 		var g := gi as GeometryInstance3D
 		if not g.is_visible_in_tree():
 			continue
-		var d := g.global_position.distance_to(at)
 		var aabb := g.get_aabb()
+		var mid := aabb.get_center()
+		# ohne Grafik kennt die Engine Maße und Plätze von Sammel-Netzen nicht – die Felder merken sich ihre Mitte selbst
+		if g.has_meta("mid"):
+			mid = g.get_meta("mid")
+		var d := (g.global_transform * mid).distance_to(at)   # Sichtweiten zählen ab der Mitte des Teils
 		var reach := aabb.size.length() * 0.5 * g.global_basis.get_scale().x
 		if d - reach > radius:
 			continue
-		if g.visibility_range_end > 0.0 and d - reach > g.visibility_range_end + g.visibility_range_end_margin:
+		if g.visibility_range_end > 0.0 and d > g.visibility_range_end + g.visibility_range_end_margin:
 			continue
 		var tris := 0
 		var inst := 1

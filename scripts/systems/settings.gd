@@ -105,6 +105,9 @@ func apply() -> void:
 			DisplayServer.window_set_mode(want)
 	var q := quality_values()
 	RenderingServer.directional_shadow_atlas_set_size(int(q.get("shadow_size", 4096)), true)
+	# Detailstufen der Modelle etwas früher umschalten (Bildrate 17.12.; Godot-Vorgabe 1 Pixel ist sehr vorsichtig)
+	if is_inside_tree():
+		get_tree().root.mesh_lod_threshold = float(q.get("lod_pixels", 2.0))
 	var rf := get_tree().get_first_node_in_group("retro_filter") if is_inside_tree() else null
 	if rf:
 		rf.call("set_look", look)

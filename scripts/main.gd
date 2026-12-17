@@ -30,6 +30,7 @@ func _ready() -> void:
 	add_child(SupplyProps.new())
 	add_child(Places.new())
 	add_child(StoryProps.new())
+	_limit_views()
 	_build_world_limits()
 	_build_cameras()
 	Builder.spawn_all(self)
@@ -71,6 +72,19 @@ func _ready() -> void:
 			add_child(WalkTest.new())
 		if arg.begins_with("--night-test"):
 			add_child(NightTest.new())
+
+
+## Bildrate 17.12.: Kleinkram nur aus der Nähe zeichnen und keine Schatten werfen lassen (Größen-Staffel in PlaceKit).
+## Hütte/Schuppen/Garten: nur wirklich Kleines; Orte im Tal: wie die übrigen Orte.
+func _limit_views() -> void:
+	for n: String in ["Cabin", "Shed", "Garden", "CornField"]:
+		var home := get_node_or_null(n)
+		if home:
+			PlaceKit.limit_small(home)
+	for n: String in ["CrashSite", "AlienStructure", "RangerTower", "StreamCave", "CarWreck", "SupplyProps", "ScrapField", "WorldTrails"]:
+		var near := get_node_or_null(n)
+		if near:
+			PlaceKit.limit_visibility(near, 260.0, 900.0, 0.6)
 
 
 ## Drei Überwachungskameras (GDD 18.2), jeweils fest an einer Wand montiert:

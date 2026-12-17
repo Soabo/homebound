@@ -104,9 +104,9 @@ func _cable(c: Dictionary) -> void:
 			dist += 2.0
 	_multimesh(root, "Pipes", _pipe_mesh(), pipes, _orange)
 	if not cables.is_empty():
-		_multimesh(root, "Cables", cable_model[0], cables, null)
-	_multimesh(root, "Posts", _box_mesh(Vector3(0.14, 1.3, 0.14)), posts, _concrete)
-	_multimesh(root, "Caps", _box_mesh(Vector3(0.16, 0.12, 0.16)), caps, _orange)
+		_multimesh(root, "Cables", cable_model[0], cables, null, 80.0)
+	_multimesh(root, "Posts", _box_mesh(Vector3(0.14, 1.3, 0.14)), posts, _concrete, 150.0, true)
+	_multimesh(root, "Caps", _box_mesh(Vector3(0.16, 0.12, 0.16)), caps, _orange, 150.0)
 	# Kabelschacht am Anfang (z. B. hinter dem Gartenzaun am alten Brunnen)
 	var start := Vector2(float(pts[0][0]), float(pts[0][1]))
 	if _ok(start):
@@ -169,20 +169,42 @@ static func _box_mesh(size: Vector3) -> Mesh:
 	return m
 
 
-func _multimesh(root: Node3D, n: String, mesh: Mesh, xf: Array[Transform3D], mat: Material) -> void:
+## Sammel-Netz entlang einer Trasse. Bildrate 17.12.: in Feldern von CELL m und nur bis `view` m sichtbar – eine Trasse als
+## ein einziger Block wurde im ganzen Tal immer komplett gezeichnet (Kabel allein 870 000 Dreiecke).
+const CELL := 40.0
+
+func _multimesh(root: Node3D, n: String, mesh: Mesh, xf: Array[Transform3D], mat: Material, view: float = 110.0, shadows: bool = false) -> void:
 	if xf.is_empty():
 		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = n
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	root.add_child(mmi)
+	var cells := {}
+	for t in xf:
+		var key := Vector2i(floori(t.origin.x / CELL), floori(t.origin.z / CELL))
+		if not cells.has(key):
+			cells[key] = [] as Array[Transform3D]
+		(cells[key] as Array[Transform3D]).append(t)
+	var group := Node3D.new()
+	group.name = n
+	root.add_child(group)
+	for key: Vector2i in cells:
+		var list: Array[Transform3D] = cells[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = list.size()
+		var mid := Vector3.ZERO
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+			mid += list[i].origin
+		var mmi := MultiMeshInstance3D.new()
+		mmi.set_meta("mid", mid / float(list.size()))   # fürs Zählwerk (--night-test=scene)
+		mmi.name = "%s_%d_%d" % [n, key.x, key.y]
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = view
+		mmi.visibility_range_end_margin = 10.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		group.add_child(mmi)
 
 
 # --- Wendts Meldekästen ------------------------------------------------------------

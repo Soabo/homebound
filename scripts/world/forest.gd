@@ -45,17 +45,11 @@ func _build_branches() -> void:
 		var g := Terrain.height_at(x, z)
 		var s := rng.randf_range(0.8, 1.7)
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, g - 0.04, z)) * (bm[1] as Transform3D))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = bm[0]
-	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "Branches"
-	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
+	# Bildrate 17.12.: in Feldern und nur bis PLANT_RANGE (ein Block fürs ganze Tal wurde immer komplett gezeichnet)
+	var cols: Array[Color] = []
+	cols.resize(xf.size())
+	cols.fill(Color.WHITE)
+	_add_multimesh("Branches", bm[0], xf, cols, null, false)
 
 
 static func _tree_allowed(x: float, z: float) -> bool:
@@ -316,6 +310,9 @@ func _build_forest_details() -> void:
 	var cap_red := BuildKit.color_mat(Color(0.7, 0.15, 0.1), 0.6)
 	var stem := BuildKit.color_mat(Color(0.88, 0.85, 0.78), 0.9)
 
+	var shroom_stems: Array[Transform3D] = []
+	var shroom_white: Array[Transform3D] = []
+	var shroom_red: Array[Transform3D] = []
 	var spots: Array[Vector3] = []
 	var tries := 0
 	while spots.size() < 120 and tries < 5000:
@@ -392,8 +389,17 @@ func _build_forest_details() -> void:
 			var q := p + Vector3(_rng.randf_range(-0.7, 0.7), 0, _rng.randf_range(-0.7, 0.7))
 			q.y = Terrain.height_at(q.x, q.z)
 			var s := _rng.randf_range(0.6, 1.4)
-			BuildKit.cylinder(self, 0.012 * s, 0.07 * s, q + Vector3(0, 0.035 * s, 0), stem, false, Vector3.ZERO, -1.0, 5)
-			BuildKit.cylinder(self, 0.045 * s, 0.03 * s, q + Vector3(0, 0.075 * s, 0), cap_red if _rng.randf() < 0.3 else cap_white, false, Vector3.ZERO, 0.01, 7)
+			# Bildrate 17.12.: Pilze als Sammel-Netze (vorher zwei Einzelobjekte mit Schatten je Pilz)
+			var sb := Basis.from_scale(Vector3(s, s, s))
+			shroom_stems.append(Transform3D(sb, q + Vector3(0, 0.035 * s, 0)))
+			if _rng.randf() < 0.3:
+				shroom_red.append(Transform3D(sb, q + Vector3(0, 0.075 * s, 0)))
+			else:
+				shroom_white.append(Transform3D(sb, q + Vector3(0, 0.075 * s, 0)))
+
+	_shrooms("ShroomStems", 0.012, 0.012, 0.07, 5, shroom_stems, stem)
+	_shrooms("ShroomCapsWhite", 0.045, 0.01, 0.03, 7, shroom_white, cap_white)
+	_shrooms("ShroomCapsRed", 0.045, 0.01, 0.03, 7, shroom_red, cap_red)
 
 	# Junge Tannen am Waldrand
 	var saplings: Array[Transform3D] = []
@@ -764,6 +770,22 @@ func _textured(kind: String, repeat_m: float) -> StandardMaterial3D:
 	return m
 
 
+## Pilz-Teile als Sammel-Netz in Feldern (ohne Schatten, nur bis PLANT_RANGE).
+func _shrooms(node_name: String, bottom: float, top: float, height: float, sides: int, xf: Array[Transform3D], mat: Material) -> void:
+	if xf.is_empty():
+		return
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = bottom
+	cm.top_radius = top
+	cm.height = height
+	cm.radial_segments = Look.segments(sides)
+	cm.rings = 1
+	var cols: Array[Color] = []
+	cols.resize(xf.size())
+	cols.fill(Color.WHITE)
+	_add_multimesh(node_name, cm, xf, cols, mat, false)
+
+
 func _add_multimesh(node_name: String, mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color],
 		mat: Material, shadows: bool) -> void:
 	# Nichts im Grundriss der Anbauten (Kinderzimmer, Büro) – sonst wächst Gras durch den Boden (Christian 14.11.).
@@ -793,10 +815,13 @@ func _add_multimesh(node_name: String, mesh: Mesh, transforms: Array[Transform3D
 		cmm.use_colors = true
 		cmm.mesh = mesh
 		cmm.instance_count = idx.size()
+		var mid := Vector3.ZERO
 		for k in idx.size():
 			cmm.set_instance_transform(k, transforms[idx[k]])
 			cmm.set_instance_color(k, colors[idx[k]])
+			mid += transforms[idx[k]].origin
 		var mmi := MultiMeshInstance3D.new()
+		mmi.set_meta("mid", mid / float(idx.size()))   # fürs Zählwerk (--night-test=scene)
 		mmi.name = "%s_%d_%d" % [node_name, key.x, key.y]
 		mmi.multimesh = cmm
 		mmi.material_override = mat
