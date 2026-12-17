@@ -294,9 +294,11 @@ func _fill_inventory() -> void:
 			l.mouse_filter = Control.MOUSE_FILTER_STOP
 			l.mouse_default_cursor_shape = Control.CURSOR_DRAG
 			l.tooltip_text = "Auf einen Platz 1–9 ziehen"
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.custom_minimum_size.x = 420   # Christian 17.12.: feste Breite wie die anderen Menüs, Knöpfe direkt daneben
 		row.add_child(l)
-		row.add_child(_text("%s · %.1f kg" % [def.get("category", ""), Inventory.weight_of(id) * Inventory.count(id)], 16, Color(0.6, 0.58, 0.5)))
+		var wl := _text("%s · %.1f kg" % [def.get("category", ""), Inventory.weight_of(id) * Inventory.count(id)], 16, Color(0.6, 0.58, 0.5))
+		wl.custom_minimum_size.x = 170
+		row.add_child(wl)
 		if def.has("use"):
 			var b := _button("Essen" if def["use"].has("hunger") else ("Trinken" if def["use"].has("thirst") else "Benutzen"))
 			b.pressed.connect(_on_use.bind(id))

@@ -621,9 +621,19 @@ static func _friedhof_story(root: Node3D, rng: RandomNumberGenerator) -> void:
 		BuildKit.cylinder(anc, 0.07, 1.1, Vector3(0, 0.3, 0), wood, false, Vector3.ZERO, 0.06, 7)
 		BuildKit.sphere(anc, 0.22, Vector3(0, -0.3, 0), concrete, Vector3(1.0, 1.2, 0.9), 7)
 		# Revier-Täfelchen an der Leiter (blechernes Schild mit Nummer und Ort)
+		# Christian 17.12.: schwebten an umgekippten Hochsitzen – jetzt jedes auf einem eigenen Pflock vor dem Hochsitz
+		var side_v := Vector2(-out.y, out.x)
+		var sp := p + out * rng.randf_range(2.0, 2.6) + side_v * rng.randf_range(-0.8, 0.8)
+		var post := Node3D.new()
+		post.name = "RevierPost_%d" % i
+		post.position = PlaceKit.on_ground(root, sp.x, sp.y, -0.15)
+		post.rotation = Vector3(rng.randf_range(-0.06, 0.06), atan2(out.x, out.y), rng.randf_range(-0.08, 0.08))
+		root.add_child(post)
+		BuildKit.cylinder(post, 0.045, 1.25, Vector3(0, 0.62, 0), wood, true, Vector3.ZERO, 0.04, 7)
+		BuildKit.cylinder(post, 0.048, 0.02, Vector3(0, 1.245, 0), BuildKit.log_end_mat(), false, Vector3.ZERO, -1.0, 7)
 		var plate := Node3D.new()
-		plate.position = Vector3(0.0, 1.5, 0.98) if i % 3 == 0 else Vector3(0.35, 1.0, 0.6)
-		stand.add_child(plate)
+		plate.position = Vector3(0, 1.05, 0.05)
+		post.add_child(plate)
 		PlaceDetail.sign(plate, String(REVIERE[i]), Vector3.ZERO, Vector2(0.36, 0.1), 0.0, Color(0.15, 0.32, 0.18), Color(0.92, 0.9, 0.82), 15)
 		# Krähen auf den stehenden Hochsitzen
 		if i % 3 == 0 and i != 6:

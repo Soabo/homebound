@@ -152,7 +152,8 @@ func _build_rocks() -> void:
 		rocks.append(Transform3D(Basis.from_euler(Vector3(_rng.randf() * 0.4, _rng.randf() * TAU, _rng.randf() * 0.4)).scaled(scale),
 				Vector3(x, g + scale.y * 0.25, z)))
 		var mossy := _rng.randf() < 0.6
-		if on_trail(x, z, s * 1.6):
+		# Christian 17.12.: nicht unter dem Hochsitz (dort steht Wendts Holzunterstand)
+		if on_trail(x, z, s * 1.6) or RangerTower.is_near(x, z, 6.5 + s):
 			rocks.pop_back()
 			_rng.randf()
 			placed += 1   # zählt mit, damit der Zufall danach gleich bleibt

@@ -171,12 +171,23 @@ func _update_tier() -> void:
 		acs.position = Vector3(0, 0.075, 0)
 		ab.add_child(acs)
 		_analyzer.add_child(ab)
+		# Christian 17.12.: blaue Funken, solange das Analysegerät arbeitet (nur Stufe 1 sichtbar; Stufe 2 hat eigene)
+		var sparks := ResearchSparks.new()
+		sparks.name = "AnalyzerSparks"
+		sparks.station = "device"
+		sparks.position = a + ANALYZER_POS + Vector3(0, 0.16, 0)
+		_tier1.add_child(sparks)
 		PlaceKit.limit_small(_tier1)   # Bildrate: Kleinkram nur aus der Nähe (wie die übrige Hütte)
 	if Research.tier >= 2 and _tier2 == null:
 		_tier2 = Node3D.new()
 		add_child(_tier2)
 		CrashSite.build_analyzer_model(_tier2, anchor + Vector3(-0.1, 0.0, 0.93), 0.7)   # Christian 26.11.: weg von der Wand
 		_alien_glow = CrashSite.glow_material()
+		var sparks2 := ResearchSparks.new()
+		sparks2.name = "AnalyzerSparks2"
+		sparks2.station = "device"
+		sparks2.position = anchor + Vector3(-0.1, 0.25, 0.93)
+		_tier2.add_child(sparks2)
 		PlaceKit.limit_small(_tier2)
 
 

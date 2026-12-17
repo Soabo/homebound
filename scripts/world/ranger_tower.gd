@@ -326,37 +326,58 @@ func _wendt_corner() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8121
 	var wood := PlaceKit.mat("wood_old")
-	# Holzstapel unter Plane
-	var wp := Vector3(-2.4, _gy(-2.4, -0.8), -0.8)
-	for row in 4:
-		for k in 6:
-			PropMeshes.firewood(self, wp + Vector3(-0.6 + k * 0.24 + (row % 2) * 0.1, 0.1 + row * 0.19, 0), 0.4, 0.085, rng.randf() * 180.0, 0.0)
+	# Christian 17.12.: Holzunterstand (Pultdach aus Brettern mit Plane, vier Rundholzpfosten) statt Plane auf dem Holz
+	var wp := Vector3(-2.6, _gy(-2.6, -0.9), -0.9)
+	var shelter := Node3D.new()
+	shelter.name = "WoodShelter"
+	shelter.position = wp
+	add_child(shelter)
+	var post_m := PlaceKit.mat("bark")
+	var roof_lo := 1.25
+	var roof_hi := 1.6
+	for c: Vector2 in [Vector2(-0.95, -0.5), Vector2(0.95, -0.5), Vector2(-0.95, 0.5), Vector2(0.95, 0.5)]:
+		var h := (roof_hi if c.y < 0.0 else roof_lo) + 0.15 - (_gy(wp.x + c.x, wp.z + c.y) - wp.y)
+		var gy := _gy(wp.x + c.x, wp.z + c.y) - wp.y
+		BuildKit.cylinder(shelter, 0.05, h, Vector3(c.x, gy + h * 0.5 - 0.15, c.y), post_m, true, Vector3.ZERO, 0.045, 7)
+	# Pfetten und Pultdach (hinten hoch, vorn niedrig)
+	for zz: float in [-0.5, 0.5]:
+		BuildKit.box(shelter, Vector3(2.15, 0.08, 0.08), Vector3(0, (roof_hi if zz < 0.0 else roof_lo), zz), wood, false)
+	var slope := rad_to_deg(atan2(roof_hi - roof_lo, 1.0))
+	for k in 9:
+		BuildKit.box(shelter, Vector3(0.24, 0.025, 1.35), Vector3(-1.0 + k * 0.25, (roof_hi + roof_lo) * 0.5 + 0.06, 0.0), wood, false, Vector3(slope, 0, 0))
 	var tarp := PlaceDetail.col(Color(0.16, 0.24, 0.16), 0.8)
 	tarp.cull_mode = BaseMaterial3D.CULL_DISABLED
-	BuildKit.box(self, Vector3(1.7, 0.02, 0.8), wp + Vector3(0, 0.88, 0), tarp, false, Vector3(0, 0, 4))
-	BuildKit.box(self, Vector3(1.7, 0.5, 0.02), wp + Vector3(0, 0.62, -0.4), tarp, false, Vector3(-12, 0, 0))
-	for sx: float in [-0.8, 0.8]:
-		BuildKit.sphere(self, 0.08, wp + Vector3(sx, 0.95, 0.1), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
+	BuildKit.box(shelter, Vector3(1.7, 0.01, 1.2), Vector3(0.1, (roof_hi + roof_lo) * 0.5 + 0.085, 0.0), tarp, false, Vector3(slope, 0, 3))
+	for sx: float in [-0.7, 0.75]:
+		BuildKit.sphere(shelter, 0.07, Vector3(sx, (roof_hi + roof_lo) * 0.5 + 0.13, 0.15), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
+	# Rückwand aus Schwartlingen, Unterlage aus zwei Balken, darauf das Holz
+	for k in 5:
+		BuildKit.box(shelter, Vector3(1.95, 0.2, 0.025), Vector3(0, 0.15 + k * 0.24, -0.53), wood, false, Vector3(0, 0, (k % 2) * 1.5 - 0.7))
+	for zz: float in [-0.25, 0.2]:
+		BuildKit.box(shelter, Vector3(1.9, 0.08, 0.08), Vector3(0, 0.04, zz), wood, false)
+	for row in 4:
+		for k in 7:
+			PropMeshes.firewood(shelter, Vector3(-0.78 + k * 0.25 + (row % 2) * 0.1, 0.16 + row * 0.17, -0.05), 0.34, 0.08, rng.randf() * 180.0, 90.0)
+	var sb := StaticBody3D.new()
+	sb.name = "WoodShelterBody"
+	shelter.add_child(sb)
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(2.0, 0.85, 0.9)
+	cs.shape = bx
+	cs.position = Vector3(0, 0.42, -0.05)
+	sb.add_child(cs)
 	# Benzinkanister
 	var kp := Vector3(-1.5, _gy(-1.5, 0.5), 0.5)
 	BuildKit.box(self, Vector3(0.18, 0.34, 0.3), kp + Vector3(0, 0.17, 0), PlaceDetail.col(Color(0.18, 0.3, 0.16), 0.5, 0.3), true, Vector3(0, 25, 0))
 	BuildKit.cylinder(self, 0.025, 0.05, kp + Vector3(0.0, 0.37, 0.08), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false, Vector3(0, 0, 0), -1.0, 8)
-	# Fahrrad an den Pfosten gelehnt
+	# Fahrrad (Christians Modell 17.12.) unter dem Hochsitz an den Pfosten gelehnt
 	var bike := Node3D.new()
+	bike.name = "WendtBike"
 	bike.position = Vector3(1.75, _gy(1.75, 0.0), 0.0)
-	bike.rotation_degrees = Vector3(0, 90, -14)
+	bike.rotation_degrees = Vector3(11, 90, 0)
 	add_child(bike)
-	var frame := PlaceDetail.col(Color(0.12, 0.2, 0.14), 0.5, 0.5)
-	var tire := PlaceDetail.col(Color(0.05, 0.05, 0.05), 0.9)
-	for sx: float in [-0.52, 0.52]:
-		HandKit.tube(bike, HandKit.arc(Vector3(sx, 0.34, 0), 0.32, 0, 360, 20, Vector3.RIGHT, Vector3.UP), 0.02, tire, 5)
-		BuildKit.cylinder(bike, 0.025, 0.04, Vector3(sx, 0.34, 0), frame, false, Vector3(90, 0, 0), -1.0, 8)
-	for pair: Array in [[Vector3(-0.52, 0.34, 0), Vector3(-0.05, 0.38, 0)], [Vector3(-0.05, 0.38, 0), Vector3(0.38, 0.78, 0)], [Vector3(-0.15, 0.78, 0), Vector3(0.38, 0.78, 0)],
-			[Vector3(-0.05, 0.38, 0), Vector3(-0.15, 0.8, 0)], [Vector3(-0.15, 0.78, 0), Vector3(-0.52, 0.34, 0)], [Vector3(0.38, 0.78, 0), Vector3(0.52, 0.34, 0)]]:
-		HandKit.tube(bike, PackedVector3Array([pair[0], pair[1]]), 0.016, frame, 5)
-	BuildKit.box(bike, Vector3(0.22, 0.04, 0.1), Vector3(-0.16, 0.86, 0), tire, false)
-	BuildKit.cylinder(bike, 0.012, 0.42, Vector3(0.4, 0.92, 0), frame, false, Vector3(90, 0, 0), -1.0, 6)
-	BuildKit.box(bike, Vector3(0.36, 0.02, 0.14), Vector3(-0.4, 0.66, 0), frame, false)
+	VehicleModel.build(bike, "bicycle")
 	# Sitzkissen auf der dritten Sprosse vergessen
 	BuildKit.box(self, Vector3(0.34, 0.05, 0.3), Vector3(0.05, 1.07, 1.7), PlaceDetail.col(Color(0.5, 0.18, 0.12), 0.9), false, Vector3(6, 10, 0))
 	# Wildkamera an einem Baumstamm gegenüber, Deckel offen
@@ -375,9 +396,12 @@ func _wendt_corner() -> void:
 			"Wendts Wildkamera. Jemand hat sie aufgebrochen, die Speicherkarte fehlt. Die Linse ist von innen beschlagen, als hätte etwas ganz nah davor geatmet.",
 			cam.position, Vector3(0.6, 0.6, 0.6))
 	# Schussschneise: rot-weiße Stäbe in einer Linie zur Lichtung
+	# Christian 17.12.: standen quer über dem Weg zum Hochsitz – jetzt seitlich nach Osten, nie auf einem Weg
 	for k in 5:
-		var z := 4.5 + k * 3.2
-		var x := 0.6 + k * 0.4
+		var z := 2.5 + k * 2.6
+		var x := 6.5 + k * 1.9
+		if Forest.on_trail(global_position.x + x, global_position.z + z, 1.2):
+			continue
 		var y := _gy(x, z)
 		for h in 4:
 			BuildKit.cylinder(self, 0.018, 0.25, Vector3(x, y + 0.125 + h * 0.25, z), PlaceDetail.col(Color(0.85, 0.1, 0.08) if h % 2 == 0 else Color(0.92, 0.9, 0.86)),

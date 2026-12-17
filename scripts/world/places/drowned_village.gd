@@ -56,7 +56,12 @@ static func rubble(parent: Node3D, center: Vector3, n: int, spread: float, mat: 
 	for k in n:
 		var s := rng.randf_range(0.18, 0.5)
 		var p := center + Vector3(rng.randf_range(-spread, spread), s * 0.35, rng.randf_range(-spread, spread))
-		BuildKit.box(parent, Vector3(s * 1.3, s * 0.7, s), p, mat, false, Vector3(rng.randf_range(-20, 20), rng.randf() * 180.0, rng.randf_range(-20, 20)))
+		var rot := Vector3(rng.randf_range(-20, 20), rng.randf() * 180.0, rng.randf_range(-20, 20))
+		# Christian 17.12.: größere Brocken = behauene Granitblöcke (Modell), kleine bleiben einfache Steine
+		if s > 0.3:
+			PlaceDetail.granite(parent, Vector3(s * 1.3, s * 0.7, s), p, rot)
+		else:
+			BuildKit.box(parent, Vector3(s * 1.3, s * 0.7, s), p, mat, false, rot)
 
 
 ## Ein Balken, schräg von a nach b (eingestürztes Dach).

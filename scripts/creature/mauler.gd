@@ -286,7 +286,8 @@ func _process(delta: float) -> void:
 			else:
 				_cues(delta, dist)
 				_move_toward(_player.global_position, cfg.stalk_speed, delta)
-				if dist < cfg.charge_distance and _clear_line() and awareness.alert():
+				# die Meute braucht keine freie Sicht (Christian 17.12.: im Zelt war man sicher, weil die Plane die Sicht nahm)
+				if dist < cfg.charge_distance and (relentless or _clear_line()) and awareness.alert():
 					_enter(State.WARN)
 					EventBus.fear_spike.emit(0.9)
 		State.WARN:
@@ -314,6 +315,12 @@ func _process(delta: float) -> void:
 				SoundBank.play_rec(get_parent(), "mauler_swipe", global_position + Vector3(0, 1.3, 0), 0.0, 35.0)
 				if dist <= cfg.strike_range + 0.5 and reachable:
 					hits += 1
+					if relentless:
+						# im Zelt: die Meute reißt die Plane auf
+						for t in get_tree().get_nodes_in_group("tent_camp"):
+							var tc := t as TentCamp
+							if tc and tc.occupied() and not tc.torn:
+								tc.tear(0.0)
 					_player.take_damage(cfg.hit_damage, global_position, "siege_pack" if relentless else "mauler")
 					Bestiary.note("mauler_hit")
 					EventBus.screen_shake.emit(0.35)

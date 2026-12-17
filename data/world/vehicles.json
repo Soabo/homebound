@@ -231,6 +231,35 @@
   "file": "res://assets/models/props/analyzer_alien.glb",
   "snow": false
  },
+ "bicycle": {
+  "file": "res://assets/models/props/bicycle.glb",
+  "height": 1.0,
+  "snow": true,
+  "_info": "Christian 17.12.: Wendts Fahrrad am Hochsitz (Länge entlang x)"
+ },
+ "scarecrow": {
+  "file": "res://assets/models/props/scarecrow.glb",
+  "height": 2.0,
+  "snow": true
+ },
+ "scarecrow_scary": {
+  "file": "res://assets/models/props/scarecrow_scary.glb",
+  "height": 2.1,
+  "snow": true,
+  "_info": "Christian 17.12.: für einen Tag nach einer Nacht mit Besuch (NightChanges scarecrow)"
+ },
+ "granite_block": {
+  "file": "res://assets/models/props/granite_block.glb",
+  "height": 0.6,
+  "snow": true,
+  "_info": "behauener Granitblock (Länge entlang x), Granitbruch + Altenreuth; Größe je Stelle per scale"
+ },
+ "mine_cart": {
+  "file": "res://assets/models/props/mine_cart.glb",
+  "length": 1.45,
+  "snow": true,
+  "_info": "alte Lore (Hunt) im Stollen des Granitbruchs, Länge entlang z"
+ },
  "rezort_cable": {
   "file": "res://assets/models/props/rezort_cable.glb",
   "height": 0.3,

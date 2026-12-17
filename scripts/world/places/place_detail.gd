@@ -667,3 +667,16 @@ static func ground_text(root: Node3D, text: String, at: Vector2, yaw: float, pix
 	lab.rotation_degrees = Vector3(-90, yaw, 0)
 	root.add_child(lab)
 	return lab
+
+
+## Christian 17.12.: behauener Granitblock (Modell granite_block, gestreckt auf `size`), Mitte `pos`. Ohne Kollision.
+static func granite(parent: Node3D, size: Vector3, pos: Vector3, rot_deg := Vector3.ZERO) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos - Vector3(0, size.y * 0.5, 0)
+	n.rotation_degrees = rot_deg
+	parent.add_child(n)
+	var m := VehicleModel.build(n, "granite_block")
+	var base := VehicleModel.size("granite_block")
+	n.scale = Vector3(size.x / maxf(base.x, 0.01), size.y / maxf(base.y, 0.01), size.z / maxf(base.z, 0.01))
+	m.name = "Granite"
+	return n

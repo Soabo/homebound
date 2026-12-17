@@ -435,7 +435,7 @@ func _build_porch() -> void:
 		for i in n:
 			BuildKit.box(self, Vector3(0.05, 0.85, 0.05), Vector3(span.x + 0.2 + i * (len - 0.4) / maxf(n - 1, 1), FLOOR_Y + 0.45, 6.4), m_wood, false)
 	var roof_angle := rad_to_deg(atan(0.5 / 2.4))
-	BuildKit.box(self, Vector3(7.2, 0.12, 2.6), Vector3(-2.2, WALL_TOP - 0.52, 5.85), BuildKit.tex_mat("shingles", 1.3), false, Vector3(roof_angle, 0, 0), "PorchRoof")
+	BuildKit.box(self, Vector3(7.2, 0.12, 2.6), Vector3(-2.2, WALL_TOP - 0.52, 5.85), BuildKit.tex_mat("shingles", 1.3), true, Vector3(roof_angle, 0, 0), "PorchRoof")   # Christian 17.12.: fest (man sprang hinein)
 	BuildKit.box(self, Vector3(7.0, 0.16, 0.16), Vector3(-2.2, post_top + 0.02, 6.4), m_beam, false)
 	# Sitzbank an der Hauswand
 	_porch_bench()

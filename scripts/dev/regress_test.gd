@@ -431,6 +431,7 @@ func _t_more() -> void:
 	await _t_radio_bark_1712()
 	await _t_batch_1712b()
 	await _t_batch_1712c()
+	await _t_batch_1712d()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5843,6 +5844,52 @@ func _t_batch_1712b() -> void:
 	fog._process(0.1)
 	await _frames(2)
 	_ok("Beschlag ist bei Tag weg", not is_instance_valid(fog) or fog.is_queued_for_deletion())
+
+
+## Christian 17.12. später: Schilder auf Pflöcken, Holzunterstand, Vordach fest, Meute im Zelt, Funken, Modelle.
+func _t_batch_1712d() -> void:
+	var sc := _scene()
+	var fh := sc.get_node_or_null("Places/friedhof") as Node3D
+	if fh:
+		var posts := fh.find_children("RevierPost_*", "", false, false)
+		var ok := posts.size() >= 10
+		for pn in posts:
+			var p3 := (pn as Node3D).global_position
+			ok = ok and absf(p3.y - Terrain.height_at(p3.x, p3.z)) < 0.4
+		_ok("Friedhof: Revier-Schilder auf Pflöcken am Boden (%d)" % posts.size(), ok)
+	var rt: Node3D = null
+	for c in sc.get_children():
+		if c is RangerTower:
+			rt = c
+	if rt:
+		_ok("Hochsitz: Holzunterstand + Wendts Fahrrad (Modell)", rt.get_node_or_null("WoodShelter") != null and rt.get_node_or_null("WendtBike/Model") != null)
+	# Vordach: ein Strahl von oben trifft das Dach
+	var space: PhysicsDirectSpaceState3D = (sc as Node3D).get_world_3d().direct_space_state
+	var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-2.2, 6.0, 5.85), Vector3(-2.2, Cabin.FLOOR_Y + 1.5, 5.85)))
+	_ok("Vordach hat Kollision", not hit.is_empty() and float(hit["position"].y) > Cabin.FLOOR_Y + 2.0)
+	# Funken am Analysegerät nur, wenn es arbeitet
+	var sp := sc.find_child("AnalyzerSparks", true, false) as ResearchSparks
+	_ok("Analysegerät/Labor haben Funken-Knoten (Stufe %d)" % Research.tier, (sp != null or Research.tier < 1) and sc.find_child("Sparks_bench", true, false) != null)
+	# arbeitet = Projekt drin, nicht fertig, nicht blockiert
+	_ok("Funken nur bei laufender Arbeit", not ResearchSparks.station_working("microscope") or String(Research.stations.get("microscope", "")) != "")
+	# Vogelscheuche: normale + furchteinflößende, NightChanges tauscht für einen Tag
+	var scare := sc.get_node_or_null("CornField/Scarecrow") as Node3D
+	if scare:
+		var nrm := scare.get_node_or_null("Normal") as Node3D
+		var scy := scare.get_node_or_null("Scary") as Node3D
+		var okc := nrm != null and scy != null and nrm.visible and not scy.visible
+		if okc:
+			NightChanges._scarecrow_scary(scare, true)
+			okc = not nrm.visible and scy.visible
+			NightChanges._scarecrow_scary(scare, false)
+		_ok("Vogelscheuche: normal / furchteinflößend tauschbar", okc)
+	_ok("Baum steht nicht im Maisfeld", not CornField.is_inside(11.2, 16.0))
+	var sb := sc.get_node_or_null("Places/steinbruch") as Node3D
+	if sb:
+		_ok("Granitbruch: Granitblock-Modell + Lore", sb.find_child("Block_0", true, false) != null and (sb.find_child("Block_0", true, false) as Node).find_child("Granite", true, false) != null
+				and sb.find_child("Hunt", true, false) != null and (sb.find_child("Hunt", true, false) as Node).find_child("Model", true, false) != null)
+	# Meute: im Zelt ohne freie Sicht trotzdem Angriff (Code-Pfad)
+	_ok("Meute braucht keine freie Sicht", FileAccess.get_file_as_string("res://scripts/creature/mauler.gd").contains("(relentless or _clear_line())"))
 
 
 ## Christian 17.12. nachmittags: Blechschere zerlegt in Stücke, Türspion nur von innen, Beschlag/Handabdruck als Bilder.

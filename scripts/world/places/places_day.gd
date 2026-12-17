@@ -882,11 +882,18 @@ static func _stollen(root: Node3D) -> void:
 	cart.name = "Hunt"
 	cart.position = Vector3(9.0, 0.14, 0)
 	s.add_child(cart)
-	BuildKit.box(cart, Vector3(1.3, 0.7, 0.9), Vector3(0, 0.55, 0), PlaceKit.mat("rust"), true)
-	for wx: float in [-0.4, 0.4]:
-		for wz: float in [-0.38, 0.38]:
-			BuildKit.cylinder(cart, 0.14, 0.06, Vector3(wx, 0.14, wz), PlaceKit.mat("steel_dark"), false, Vector3(90, 0, 0), -1.0, 10)
-	PlaceKit.loot(cart, "Scrap", "scrap", 4, Vector3(0, 0.92, 0), "parts", 2)
+	# Christian 17.12.: alte Lore als Modell (Länge in der Datei entlang z → quer zu den Schienen gedreht)
+	var cm := VehicleModel.build(cart, "mine_cart")
+	cm.rotation_degrees.y = 90.0
+	var cbody := StaticBody3D.new()
+	cart.add_child(cbody)
+	var ccs := CollisionShape3D.new()
+	var cbox := BoxShape3D.new()
+	cbox.size = Vector3(1.45, 0.9, 0.95)
+	ccs.shape = cbox
+	ccs.position = Vector3(0, 0.45, 0)
+	cbody.add_child(ccs)
+	PlaceKit.loot(cart, "Scrap", "scrap", 4, Vector3(0, 0.82, 0), "parts", 2)
 	PlaceKit.note(s, "stollen_tafel", Vector3(1.0, 0.05, -0.9))
 	# Grubenlampe, fast leer
 	var lamp := OmniLight3D.new()
@@ -1263,12 +1270,15 @@ static func _steinbruch_details(root: Node3D, dig: Node3D, office: Node3D) -> vo
 	for k in 9:
 		var p := PlaceKit.on_ground(root, -10.0 + (k % 3) * 2.4, 6.0 + (k / 3) * 1.8)
 		var sz := Vector3(rng.randf_range(1.6, 2.2), rng.randf_range(0.9, 1.3), rng.randf_range(1.0, 1.4))
-		var b := BuildKit.box(root, sz, p + Vector3(0, sz.y * 0.5, 0), granite, true, Vector3(0, rng.randf_range(-8, 8), 0))
-		for d in 5:
-			BuildKit.cylinder(b, 0.025, sz.y + 0.01, Vector3(-sz.x * 0.4 + d * sz.x * 0.2, 0, sz.z * 0.5 - 0.02), PlaceDetail.col(Color(0.25, 0.25, 0.25)), false, Vector3.ZERO, -1.0, 6)
+		# Christian 17.12.: Christians Granitblock-Modell statt Kiste (Kollision bleibt eine Kiste)
+		var yaw := rng.randf_range(-8, 8)
+		PlaceDetail.granite(root, sz, p + Vector3(0, sz.y * 0.5, 0), Vector3(0, yaw, 0))
+		BuildKit.collider_box(root, sz, p + Vector3(0, sz.y * 0.5, 0), Vector3(0, yaw, 0))
 		if k % 3 == 0:
-			var top := BuildKit.box(root, sz * 0.8, p + Vector3(0, sz.y + sz.y * 0.4, 0), granite, true, Vector3(0, rng.randf_range(-15, 15), 0))
+			var tyaw := rng.randf_range(-15, 15)
+			var top := PlaceDetail.granite(root, sz * 0.8, p + Vector3(0, sz.y + sz.y * 0.4, 0), Vector3(0, tyaw, 0))
 			top.name = "Block_%d" % k
+			BuildKit.collider_box(root, sz * 0.8, p + Vector3(0, sz.y + sz.y * 0.4, 0), Vector3(0, tyaw, 0))
 	for k in 3:
 		var cp := PlaceKit.on_ground(root, 14.0 + k * 5.0, -8.0 - k * 3.0)
 		BuildKit.lathe(root, PackedVector2Array([Vector2(0, 0), Vector2(3.2 - k * 0.6, 0), Vector2(0.3, 2.0 - k * 0.3), Vector2(0, 2.05 - k * 0.3)]), cp, PlaceKit.mat("gravel"), 14)

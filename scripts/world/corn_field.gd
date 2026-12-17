@@ -13,7 +13,7 @@ const AREAS := [
 const ROW_SPACING := 0.75
 const PLANT_SPACING := 0.32
 ## Freie Stelle um den alten Laubbaum
-const TREE_SPOT := Vector2(17.5, 14.0)
+const TREE_SPOT := Vector2(11.2, 16.0)
 const SCARECROW_SPOT := Vector3(15.6, 0.0, 13.2)
 
 var _rng := RandomNumberGenerator.new()
@@ -256,6 +256,28 @@ func _build_scarecrow() -> void:
 	root.position = SCARECROW_SPOT + Vector3(0, Terrain.height_at(SCARECROW_SPOT.x, SCARECROW_SPOT.z), 0)
 	root.rotation_degrees = Vector3(0, -35.0, 3.0)
 	add_child(root)
+	# Christian 17.12.: seine Modelle – die normale Vogelscheuche und (für NightChanges „scarecrow“) die furchteinflößende
+	var cfg := VehicleModel.cfg("scarecrow")
+	if cfg.has("file") and ResourceLoader.exists(String(cfg["file"])):
+		var normal := Node3D.new()
+		normal.name = "Normal"
+		root.add_child(normal)
+		VehicleModel.build(normal, "scarecrow")
+		var scary := Node3D.new()
+		scary.name = "Scary"
+		scary.visible = false
+		root.add_child(scary)
+		VehicleModel.build(scary, "scarecrow_scary")
+		var body := StaticBody3D.new()
+		root.add_child(body)
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.12
+		cyl.height = 2.0
+		cs.shape = cyl
+		cs.position = Vector3(0, 1.0, 0)
+		body.add_child(cs)
+		return
 	var wood := BuildKit.tex_mat("planks_v", 0.5, Color(0.8, 0.75, 0.7))
 	var sack := BuildKit.tex_mat("fabric", 0.25, Color(1.5, 1.3, 0.95))
 	var coat := BuildKit.tex_mat("fabric", 0.3, Color(0.75, 0.8, 0.7))

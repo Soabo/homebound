@@ -70,6 +70,8 @@ func _has(kind: String) -> bool:
 ## Neue Veränderung mit zufälligen Werten (Positionen etc. werden mitgespeichert).
 func _make(kind: String, days: Vector2i) -> Dictionary:
 	var c := {"kind": kind, "until": TimeManager.day + _rng.randi_range(days.x, days.y)}
+	if kind == "scarecrow":
+		c["until"] = TimeManager.day + 1   # Christian 17.12.: die furchteinflößende Vogelscheuche nur für einen Tag
 	match kind:
 		"towels_gone":
 			var idx := [0, 1, 2]
@@ -187,6 +189,8 @@ func _apply(c: Dictionary) -> void:
 				c["old_yaw"] = sc.rotation.y
 				var to := -sc.global_position
 				sc.rotation.y = atan2(to.x, to.z)
+				# Christian 17.12.: für einen Tag die furchteinflößende Vogelscheuche
+				_scarecrow_scary(sc, true)
 		"shed_door":
 			var door := scene.get_node_or_null("Shed/ShedDoor") as Door
 			if door and not door.is_open:
@@ -267,6 +271,8 @@ func _revert(c: Dictionary) -> void:
 			var sc := scene.get_node_or_null("CornField/Scarecrow") as Node3D
 			if sc and c.has("old_yaw"):
 				sc.rotation.y = float(c["old_yaw"])
+			if sc:
+				_scarecrow_scary(sc, false)
 	var kind := String(c["kind"])
 	if _visuals.has(kind) and is_instance_valid(_visuals[kind]):
 		(_visuals[kind] as Node).queue_free()
@@ -309,3 +315,11 @@ func set_state(s: Dictionary) -> void:
 func _reapply() -> void:
 	for c: Dictionary in active:
 		_apply(c)
+
+
+static func _scarecrow_scary(sc: Node3D, on: bool) -> void:
+	var n := sc.get_node_or_null("Normal") as Node3D
+	var f := sc.get_node_or_null("Scary") as Node3D
+	if n and f:
+		n.visible = not on
+		f.visible = on

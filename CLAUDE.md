@@ -1828,3 +1828,19 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Gabel am Ende 45 %). Prüfung in `_t_batch_1712c`.
 - Weiße Baumstämme bei Schnee (Christian 17.12.): `shaders/snow_overlay.gdshader` nahm `MODEL_NORMAL_MATRIX` – im MultiMesh ohne Streckung
   des Stamms, die Seiten galten als „oben“. Jetzt Normale aus `transpose(inverse(mat3(MODEL_MATRIX)))`. Vorschau model_preview `--trees=1 --bark=1 --mm=1 --snow=1`.
+
+## Christians Liste 17.12. abends
+- Hochstand-Friedhof: Revier-Täfelchen schwebten an umgekippten Hochsitzen → je ein Pflock `RevierPost_N` vor dem Hochsitz.
+- Hochsitz: Holzunterstand `WoodShelter` (vier Rundholzpfosten, Pultdach aus Brettern + Plane, Rückwand, Holz darunter), Talfelsen
+  meiden den Hochsitz (`Forest._build_rocks`: `RangerTower.is_near(…, 6,5 + s)`, Zufall bleibt gleich). Schussschneise-Stäbe stehen
+  seitlich nach Osten, nie auf einem Weg. Wendts Fahrrad = Christians Modell `bicycle` (`WendtBike`).
+- Vordach (`Cabin/PorchRoof`) hat Kollision. Meldung „Kamera angebracht“ entfällt.
+- Belagerung weit weg: Die Meute (`Mauler.relentless`) braucht keine freie Sicht (die Zeltplane nahm sie) und reißt das Zelt beim Schlag auf.
+- `ResearchSparks` (scripts/interaction/research_sparks.gd): blaue Funken + flackerndes Licht, solange ein Forschungsplatz arbeitet
+  (`station_working`: Projekt drin, nicht fertig, nicht blockiert) – Analysegerät (Radio, Stufe 1/2) und alle Laborplätze außer Ladeschale.
+- Gartenbaum aus dem Maisfeld nach (11,2 | 16,0). Rucksack (I): Textspalte 420 / Gewicht 170 fest, Knöpfe daneben.
+- Gartenzaun: Pfosten Foto „bark_dead“, Stangen Foto „logs“ (`Garden`, nur klarer Stil).
+- Christians Modelle (vehicles.json, decimate_static): `scarecrow` (CornField/Scarecrow/Normal) und `scarecrow_scary` (…/Scary) –
+  NightChanges „scarecrow“ dreht sie zum Haus UND zeigt für genau einen Tag die furchteinflößende (`NightChanges._scarecrow_scary`).
+  `granite_block` über `PlaceDetail.granite(parent, size, mitte, rot)`: Granitbruch-Blöcke (Kollision als Kiste) und Altenreuth-Schutt
+  ab Brockengröße 0,3. `mine_cart` = Lore „Hunt“ im Stollen. Prüfung `RegressTest._t_batch_1712d`.

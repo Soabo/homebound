@@ -20,6 +20,9 @@ func _ready() -> void:
 	_rng.seed = 99
 	m_post = BuildKit.tex_mat("logs", 0.8, Color(0.85, 0.85, 0.8))
 	m_rail = BuildKit.tex_mat("logs", 0.9, Color(1.0, 0.95, 0.88))
+	# Christian 17.12.: schönere Textur – Pfosten mit grauer Fichtenrinde, Stangen geschältes, verwittertes Rundholz
+	m_post = SnowCover.register(Look.photo_mat(m_post, "bark_dead", 0.55, Color(0.95, 0.93, 0.9)))
+	m_rail = SnowCover.register(Look.photo_mat(m_rail, "logs", 1.1, Color(0.92, 0.88, 0.82)))
 	m_wood = BuildKit.tex_mat("planks_h", 0.8)
 	_build_fence()
 	_build_props()
@@ -177,7 +180,7 @@ func _build_props() -> void:
 	_build_planting()
 	# Zwei alte Laubbäume auf dem Grundstück
 	_garden_tree(Vector3(-16.0, 0, -12.0), 1.0)
-	_garden_tree(Vector3(17.5, 0, 14.0), 0.85)
+	_garden_tree(Vector3(11.2, 0, 16.0), 0.85)   # Christian 17.12.: neben dem Maisfeld, nicht darin
 
 
 ## Regentonne aus Holzdauben mit Eisenreifen, Zapfhahn, Wasser mit Laub,

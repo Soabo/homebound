@@ -128,7 +128,7 @@ func _camera_place() -> void:
 	Supplies.install_camera(idx, _cam_pos, _cam_normal, _cam_yaw)
 	SoundBank.hammer_series(get_tree().current_scene, _cam_pos, 3)
 	_hammer_taps(3)
-	EventBus.notify("%s angebracht. Das Bild siehst du am Monitor im Wohnzimmer." % Inventory.display_name(type), 3.0)
+	# Christian 17.12.: keine Meldung „Kamera angebracht“ mehr (unnötig)
 	_cam_yaw = 0.0
 	if Inventory.count(type) <= 0:
 		stop()

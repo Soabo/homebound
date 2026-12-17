@@ -36,6 +36,13 @@ func _ready() -> void:
 	_build_counter()
 	for st: String in SPOTS:
 		_build_station(st)
+		# Christian 17.12.: blaue Funken, solange der Platz arbeitet (nicht an der Ladeschale)
+		if st != "charger":
+			var sp := ResearchSparks.new()
+			sp.name = "Sparks_" + st
+			sp.station = st
+			sp.position = SPOTS[st] + Vector3(0, 0.12, 0)
+			add_child(sp)
 	_build_bloom()
 	Research.changed.connect(_refresh)
 	_refresh()
