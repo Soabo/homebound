@@ -19,6 +19,15 @@ const BULK_ITEMS := ["nails"]
 
 var visuals: Array[Node3D] = []
 
+## Sperre (Christian 17.12.): solange diese Bedingung (wie tasks.json, z. B. "link:link_w17") nicht gilt, lässt sich
+## der Fund nicht nehmen – man sieht nur locked_text als Hinweis und beim Versuch als Gedanken.
+var locked_until: String = ""
+var locked_text: String = ""
+
+
+func is_locked() -> bool:
+	return locked_until != "" and not Story.condition(locked_until)
+
 
 func _ready() -> void:
 	add_to_group("persistent")
@@ -45,6 +54,8 @@ func get_prompt(_player: Node) -> String:
 	if amount <= 0:
 		return ""
 	var name_text := label if label != "" else Inventory.display_name(item_id)
+	if is_locked():
+		return "%s – sitzt fest  [E] ansehen" % name_text
 	if amount > 1:
 		return "[E] %s nehmen  (%d übrig)" % [name_text, amount]
 	return "[E] %s nehmen" % name_text
@@ -67,6 +78,9 @@ func secondary_interact(_player: Node) -> void:
 
 func interact(_player: Node) -> void:
 	if amount <= 0:
+		return
+	if is_locked():
+		EventBus.notify(locked_text, 6.0)
 		return
 	# Christian 17.12.: immer nur eins pro Griff (Nägel zählen einzeln – die gibt es weiter als Handvoll)
 	var took := Inventory.add(item_id, mini(per_take if item_id in BULK_ITEMS else 1, amount))

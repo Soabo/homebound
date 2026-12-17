@@ -285,6 +285,11 @@ func multi_trip_target() -> String:
 func packing_status() -> Array:
 	var out: Array = []
 	for it: Dictionary in packing_def().get("items", []):
+		# nur für ein bestimmtes Ziel ("for") bzw. solange eine Bedingung noch nicht gilt ("until")
+		if it.has("for") and String(it["for"]) != multi_trip_target():
+			continue
+		if it.has("until") and condition(String(it["until"])):
+			continue
 		var have := 0
 		var need := 1
 		if it.has("need"):

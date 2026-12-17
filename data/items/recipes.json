@@ -298,19 +298,6 @@
       }
     },
     {
-      "id": "dir_antenna",
-      "name": "Richtantenne (Bauplan Funkmast)",
-      "blueprint": "bp_antenna",
-      "needs": {
-        "radio_parts": 1,
-        "electronics": 3,
-        "scrap": 4
-      },
-      "gives": {
-        "dir_antenna": 1
-      }
-    },
-    {
       "id": "blast_charge",
       "name": "Sprengladung (Bauplan Granitbruch)",
       "blueprint": "bp_charge",

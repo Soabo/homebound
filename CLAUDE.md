@@ -967,7 +967,7 @@
   `min_seconds`), „!“ drängelt vor. Anfänge in `quiet` (Neue Aufgabe, Neuer Fund, Gespeichert, Getrunken, Es wird dunkel …) erscheinen nur
   still auf der Uhr unter ZULETZT (`Hud.log_entries`, `unread`). Tests: `current_notification()` = letzte Meldung, `visible_thought()`.
   Nach dem Aufwachen Tageskarte (`Hud.show_day_card`). F1 = Tastenbild `KeyCard` (data/ui/controls.json), auch Pause/Hauptmenü „Steuerung“.
-- Geführter erster Tag: `Tutorial` (scripts/systems/tutorial.gd, Knoten in main), Inhalte data/tutorial/tutorial.json (9 Schritte:
+- Geführter erster Tag: `Tutorial` (scripts/systems/tutorial.gd, Knoten in main), Inhalte data/tutorial/tutorial.json (seit 17.12. 10 Schritte mit Strom; ursprünglich 9:
   Ankommen, Ofen, Trinken, Essen, Tablet, Uhr, Zaun, Schleichen, Schlafen), Karte `TutorialCard` oben links. Fortschritt = Tasks-Merker
   `tutorial_on`, `tut_<id>`, `tutorial_done`. Start in `GameState.new_game` (Tag 1 + `Settings.tutorial`): Ofen aus, Durst/Hunger/Wärme
   gesenkt (`start_needs`). Schritt-`tempo` setzt `TimeManager.tempo` (0 = Uhr steht bis zum Zaun). Neue Merker: `fire_lit` (Fireplace),
@@ -1844,3 +1844,17 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   NightChanges „scarecrow“ dreht sie zum Haus UND zeigt für genau einen Tag die furchteinflößende (`NightChanges._scarecrow_scary`).
   `granite_block` über `PlaceDetail.granite(parent, size, mitte, rot)`: Granitbruch-Blöcke (Kollision als Kiste) und Altenreuth-Schutt
   ab Brockengröße 0,3. `mine_cart` = Lore „Hunt“ im Stollen. Prüfung `RegressTest._t_batch_1712d`.
+
+## Durchgang „weiß der Spieler immer, was zu tun ist?“ (Christian 17.12. abends, 8 Punkte umgesetzt)
+- Fremdes Analysegerät an der Absturzstelle ist gesperrt, bis „Dieselbe Handschrift“ (`link_w17`) verknüpft ist: `ItemPickup.locked_until`
+  (Bedingung wie tasks.json) + `locked_text` (Hinweis „sitzt fest [E] ansehen“). Vorher konnte man es an Tag 2 mitnehmen und das
+  selbst gebaute Gerät überspringen. Tests entsperren es selbst (`night_test` research).
+- Schlüsselkarte/Winde: story.json `finish` von p2_messstelle („Karte nehme ich mit“) und p3_schacht („Winde nehme ich mit – MP4 – B“),
+  Text von p3_aussenstelle nennt die Karte; Packliste: Einträge mit `for` (nur für dieses Ziel) und `until` (bis Bedingung gilt).
+- Aufgabe „Analysegerät“ nennt Autowrack (Autoradio, Batterie) und Blechschere. Einführung: neuer Schritt `power` vor dem Zaun
+  (Generator im Schuppen starten, `flag:generator_started`) – jetzt 10 Schritte.
+- Texte: Verbarrikadieren = Bretter in die Hand + Linksklick (Aufgabe secure, Bauplan bp_secure, Einführung).
+- Forschungsmenü: Anleitung `ResearchMenu.HOW_TO` oben, bis die erste Verknüpfung gelungen ist.
+- Richtantenne (Bauplan am Funkmast + Rezept) entfernt – hatte keinen Zweck; Item bleibt nur für alte Spielstände.
+- Offen (Kleinigkeiten, nicht beauftragt): Fernglas-Text „an ihren Hochsitzen“ (liegt am Hochstand-Friedhof), Axt/Hackklotz nie erwähnt,
+  Flucht mit dem Opel ohne Spur. Prüfung `RegressTest._t_walkthrough_1712`.

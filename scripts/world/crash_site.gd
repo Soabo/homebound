@@ -251,6 +251,9 @@ func _build_finds() -> void:
 	# Das fremde Analysegerät
 	var dev_at := _p(3.4, -1.6, 0.0)
 	var dev := _pickup("AlienAnalyzer", "alien_analyzer", 1, dev_at, Vector3(0.6, 0.4, 0.6))
+	# Christian 17.12.: erst das selbst gebaute Analysegerät – das fremde löst sich erst nach „Dieselbe Handschrift“
+	dev.locked_until = "link:link_w17"
+	dev.locked_text = "Ein Gerät, halb im Rumpf verwachsen. Es lässt sich nicht lösen – Fäden aus dem Metall halten es fest. Solange ich nicht verstehe, wie ihre Technik zusammengehört, bekomme ich es nicht frei."
 	var dv := Node3D.new()
 	dev.add_child(dv)
 	build_analyzer_model(dv, dev_at + Vector3(0, 0.02, 0))

@@ -159,6 +159,16 @@ static func fmt_hours(h: float) -> String:
 	return "ca. %s Std." % ("%.1f" % h).replace(".", ",")
 
 
+## So geht Forschen – steht oben im Menü, bis die erste Verknüpfung geschafft ist.
+const HOW_TO := [
+	"SO GEHT'S",
+	"1.  Einen Fund einlegen. Die Untersuchung läuft von selbst weiter, auch während du schläfst oder unterwegs bist.",
+	"2.  Bei 100 %: Experimente durchführen (manche sind laut oder locken etwas an), dann „Ergebnisse ans Tablet senden“.",
+	"3.  Nachlesen kannst du alles am Tablet im Archiv.",
+	"4.  Zwei gesendete Ergebnisse, die zusammengehören, lassen sich hier unten verknüpfen – das bringt neue Baupläne und Erkenntnisse.",
+]
+
+
 func _fill_station() -> void:
 	var st := _station
 	_title.text = Research.station_name(st)
@@ -175,6 +185,11 @@ func _fill_station() -> void:
 	if st == "shield":
 		info += "   Was hier läuft, strahlt nachts nicht nach außen."
 	_info.text = info
+	# Christian 17.12.: kurze Anleitung, bis die erste Verknüpfung gelungen ist
+	if Research.links_done.is_empty():
+		for line: String in HOW_TO:
+			_list.add_child(_text(line, 16, Color(0.72, 0.8, 0.78)))
+		_list.add_child(_text(" ", 6, Color(0, 0, 0, 0)))
 	var id := String(Research.stations.get(st, ""))
 	if id != "":
 		var a := Research.analysis(id)

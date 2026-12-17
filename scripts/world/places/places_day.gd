@@ -475,7 +475,6 @@ static func _funkmast(root: Node3D) -> void:
 		BuildKit.box(hut, Vector3(0.5, 0.02, 0.02), Vector3(0.9, 0.4 + k * 0.3, -0.64), BuildKit.emissive_mat(Color(0.2, 0.8, 0.3), 0.0), false)
 	PlaceKit.loot(hut, "RadioParts", "radio_parts", 2, Vector3(-1.0, 1.02, -0.8), "case")
 	PlaceKit.loot(hut, "Electronics", "electronics", 2, Vector3(0.2, 0.06, 0.6), "box")
-	PlaceKit.blueprint(hut, "bp_antenna", "Richtantenne", Vector3(-0.6, 1.02, -0.7))
 	PlaceKit.note(hut, "funkmast_zettel", Vector3(0.3, 1.5, -1.22), true)
 	BuildKit.box(hut, Vector3(0.22, 0.3, 0.01), Vector3(0.3, 1.5, -1.24), PlaceKit.mat("paper"), false)
 	var fix := PlaceKit.inspect(hut, "MastRepair", "[E] Notstrom und Sender reparieren", "Das Notstromaggregat ist leer und der Sender ausgeschlachtet. Ich brauche Funkteile und eine Batterie.",

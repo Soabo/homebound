@@ -332,6 +332,7 @@ func _research_test() -> void:
 	var site := scene.get_node("CrashSite")
 	for n: String in ["Fragment_0", "Fragment_1", "EnergyCell", "GlyphPlate", "AlienAnalyzer", "GlowFungus_0", "GlowFungus_1"]:
 		var p := site.get_node(n) as ItemPickup
+		p.locked_until = ""   # der Test holt das fremde Gerät sofort (im Spiel erst nach „Dieselbe Handschrift“)
 		while p.amount > 0:
 			Inventory.remove("alien_analyzer", 0)
 			p.interact(player)

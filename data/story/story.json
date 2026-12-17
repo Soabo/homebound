@@ -104,7 +104,16 @@
      "work_map"
     ],
     "optional": true
-   }
+   },
+{
+"label": "Schlüsselkarte MP4 (Messstelle, Tisch im Container)",
+"need": {
+"keycard_m4": 1
+},
+"for": "aussenstelle",
+"until": "flag:shaft_b_open",
+"optional": true
+}
   ]
  },
  "steps": [
@@ -216,7 +225,7 @@
    ],
    "target": "messstelle",
    "thought": "Nord. Die Messstelle. Vom alten Brunnen laufen die Kabel genau dorthin – ich muss ihnen nur folgen.",
-   "finish": "Meine Personalnummer. Und W-17 war ein Ersatzteil für genau diese Anlage.",
+   "finish": "Meine Personalnummer. Und W-17 war ein Ersatzteil für genau diese Anlage. Die Schlüsselkarte auf dem Tisch nehme ich mit – »MP4«. Wer weiß, welche Tür sie noch öffnet.",
    "hint_days": 3,
    "hint": "Die Kabeltrasse beginnt hinter dem Gartenzaun am alten Brunnen und läuft neben dem Nordweg nach Norden. Etwa ein halber Kilometer. Im Container hängt ein Wartungsprotokoll an der Wand über dem Tisch – das muss ich lesen.",
    "hint_ilse": "De Kabltrass fangt hinterm Gartnzaun am oidn Brunnen o und geht nebam Nordweg nach Norden. A hoiber Kilometer, ungefähr. Im Container hängt a Wartungsprotokoll an da Wand überm Tisch – des muaßt lesn."
@@ -372,7 +381,7 @@
    "phase": 3,
    "main": true,
    "title": "Außenstelle Messpunkt 4",
-   "text": "Von der Messstelle laufen die Kabel weiter nach Nordwesten, zur Außenstelle. Zwei Tagesmärsche. Ilse: »Bleib bei da Nacht ned ohne Feia. Und moch koa Liacht nach obn.«",
+   "text": "Von der Messstelle laufen die Kabel weiter nach Nordwesten, zur Außenstelle. Zwei Tagesmärsche. Die Schlüsselkarte aus der Messstelle (liegt dort auf dem Tisch im Container) sollte ich dabeihaben. Ilse: »Bleib bei da Nacht ned ohne Feia. Und moch koa Liacht nach obn.«",
    "start": [
     "step:p3_zelt"
    ],
@@ -399,7 +408,7 @@
     "flag:shaft_b_open"
    ],
    "target": "aussenstelle",
-   "finish": "Eine Seilwinde. Und die erste Hälfte einer Notabschaltung.",
+   "finish": "Eine Schachtwinde. Schwer, aber die nehme ich mit – am alten Brunnen daheim ist dasselbe Zeichen eingeritzt: »MP4 – B«. Und hier liegt die erste Hälfte einer Notabschaltung.",
    "hint_days": 3,
    "hint": "Die Schlüsselkarte liegt in der Messstelle 4-Nord auf dem Tisch im Container.",
    "hint_ilse": "De Schlüsslkartn liegt in da Messstell 4-Nord, auf'm Tisch im Container."

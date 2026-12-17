@@ -139,7 +139,7 @@
     {
       "id": "analyzer",
       "title": "Ein Analysegerät bauen",
-      "text": "Die Funde sind seltsam. Mit dem alten Funkgerät in der Werkstatt ließe sich ein Messgerät basteln (Werkbank) – aber dafür bräuchte ich ein Teil, das fremde Signale versteht. In meinem alten Umzugskarton unter dem Funktisch liegt noch Kram aus der Firma. Ohne dieses Teil (W-17) kann das Gerät nichts lesen.",
+      "text": "Die Funde sind seltsam. Mit dem alten Funkgerät in der Werkstatt ließe sich ein Messgerät basteln (Werkbank) – aber dafür bräuchte ich ein Teil, das fremde Signale versteht. In meinem alten Umzugskarton unter dem Funktisch liegt noch Kram aus der Firma. Ohne dieses Teil (W-17) kann das Gerät nichts lesen. Dazu brauche ich Elektronik, eine Batterie und etwas Schrott: Das alte Autowrack an der Zufahrt südlich vom Gartentor hat ein Autoradio und eine Batterie. Für den Schrott brauche ich die Blechschere von der Werkzeugwand in der Werkstatt.",
       "unlock": [
         "got:metal_fragment"
       ],
@@ -161,7 +161,7 @@
     {
       "id": "secure",
       "title": "Das Haus sichern",
-      "text": "Verbarrikadiere Fenster und Türen mit Brettern (R) und baue Hindernisse und Fallen rund ums Haus.",
+      "text": "Verbarrikadiere Fenster und Türen: Bretter auf die Schnellleiste, anwählen und am Fenster oder an der Tür Linksklick (kostet Bretter und Nägel). Dazu und baue Hindernisse und Fallen rund ums Haus.",
       "unlock": [
         "flag:unrest_night"
       ],

@@ -432,6 +432,7 @@ func _t_more() -> void:
 	await _t_batch_1712b()
 	await _t_batch_1712c()
 	await _t_batch_1712d()
+	await _t_walkthrough_1712()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5844,6 +5845,35 @@ func _t_batch_1712b() -> void:
 	fog._process(0.1)
 	await _frames(2)
 	_ok("Beschlag ist bei Tag weg", not is_instance_valid(fog) or fog.is_queued_for_deletion())
+
+
+## Christian 17.12. abends: Ergebnisse des Durchgangs (fremdes Gerät gesperrt, Hinweise, Einführung Strom, Forschungs-Anleitung).
+func _t_walkthrough_1712() -> void:
+	var sc := _scene()
+	var p := _player()
+	var dev: ItemPickup = null
+	for n in sc.find_children("AlienAnalyzer", "ItemPickup", true, false):
+		dev = n
+	if dev and dev.amount > 0:
+		var keep_links := Research.links_done.duplicate()
+		Research.links_done.erase("link_w17")
+		var before := Inventory.count("alien_analyzer")
+		dev.interact(p)
+		var locked_ok := dev.is_locked() and Inventory.count("alien_analyzer") == before and dev.get_prompt(p).contains("sitzt fest")
+		Research.links_done.append("link_w17")
+		locked_ok = locked_ok and not dev.is_locked() and dev.get_prompt(p).contains("nehmen")
+		Research.links_done = keep_links
+		_ok("Fremdes Analysegerät erst nach „Dieselbe Handschrift“", locked_ok)
+	var tut := sc.get_node_or_null("Tutorial") as Tutorial
+	if tut:
+		var ids: Array = tut.steps.map(func(s: Dictionary) -> String: return String(s["id"]))
+		_ok("Einführung: Schritt Strom vor dem Zaun", ids.find("power") >= 0 and ids.find("power") == ids.find("fence") - 1 and ids.find("tablet") == 4)
+	var steps: Array = Story.data().get("steps", [])
+	var texts := JSON.stringify(steps)
+	_ok("Spur nennt Schlüsselkarte und Winde rechtzeitig", texts.contains("Die Schlüsselkarte auf dem Tisch nehme ich mit") and texts.contains("Schwer, aber die nehme ich mit"))
+	_ok("Richtantenne entfernt", not FileAccess.get_file_as_string("res://data/items/recipes.json").contains("dir_antenna"))
+	_ok("Forschungsmenü hat Anleitung", ResearchMenu.HOW_TO.size() >= 4)
+	_ok("Texte: Verbarrikadieren ohne (R)", not FileAccess.get_file_as_string("res://data/tasks/tasks.json").contains("mit Brettern (R)"))
 
 
 ## Christian 17.12. später: Schilder auf Pflöcken, Holzunterstand, Vordach fest, Meute im Zelt, Funken, Modelle.

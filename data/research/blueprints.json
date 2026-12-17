@@ -23,7 +23,7 @@
   "bp_secure": {
     "on": {"flag": "unrest_night"},
     "hint": "Noch fühlt sich die Hütte sicher an.",
-    "text": "Nach dieser Nacht: Die Hütte muss sicherer werden. Neu: Haustür verstärken (Werkbank) und Fenster verbarrikadieren (am Fenster R)."
+    "text": "Nach dieser Nacht: Die Hütte muss sicherer werden. Neu: Haustür verstärken (Werkbank) und Fenster verbarrikadieren (Bretter in die Hand, am Fenster Linksklick)."
   },
   "bp_spikes": {
     "on": {"flag": "creature_visited"},
