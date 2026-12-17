@@ -153,7 +153,8 @@ func _process(delta: float) -> void:
 		_lure_pose_t -= delta
 		if _lure_pose_t <= 0.0:
 			_pose(cfg.clip_idle)
-	if _t > _lifetime:
+	# Christian 17.12.: stand um halb neun noch am Waldrand – bei Tag ist er weg (auch wenn er gerade angesehen wird)
+	if _t > _lifetime or (not TimeManager.is_night() and _t > 2.0):
 		_vanish(false)
 		return
 	_update_visibility()

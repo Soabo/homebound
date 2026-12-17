@@ -18,7 +18,7 @@ const PER_ARM_LAYERS := 2
 
 var amount: int = 10
 var max_amount: int = 12
-var per_take: int = 2
+var per_take: int = 1
 var _planks: Array[Node3D] = []
 
 
@@ -26,7 +26,7 @@ func _ready() -> void:
 	var cfg: Dictionary = DataDB.load_json("res://data/house/house.json").get("plank_rack", {})
 	max_amount = mini(int(cfg.get("max", 12)), ARM_HEIGHTS.size() * PER_ARM_ACROSS * PER_ARM_LAYERS)
 	amount = mini(int(cfg.get("start", 10)), max_amount)
-	per_take = int(cfg.get("per_take", 2))
+	per_take = int(cfg.get("per_take", 1))
 	add_to_group("persistent")
 	GameState.restore(self)
 	amount = clampi(amount, 0, max_amount)

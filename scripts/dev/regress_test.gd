@@ -429,6 +429,7 @@ func _t_more() -> void:
 	await _t_models_1712()
 	_t_fps_1712()
 	await _t_radio_bark_1712()
+	await _t_batch_1712b()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5777,6 +5778,70 @@ func _t_crash_finds_1712() -> void:
 			var at: Vector3 = p.collider_offset - Vector3(0, p.collider_size.y * 0.5, 0)
 			var surface: float = site.ground(at.x, at.z) + CrashSite.rim_lift(at.x, at.z)
 			_ok("Absturzstelle: %s liegt auf dem Boden, nicht im Erdwall" % p.name, at.y >= surface - 0.05, "%.2f / %.2f" % [at.y, surface])
+
+
+## Christian 17.12. nachmittags: eins pro Griff, Türspion-Gesicht, Forstkarte, Manipulator bei Tag, Beschlag am Fenster.
+func _t_batch_1712b() -> void:
+	var sc := _scene()
+	var p := _player()
+	var rack := sc.get_node("Cabin/PlankPile") as PlankRack
+	if rack:
+		if rack.amount < 3:
+			rack.amount = 3
+		var a0 := rack.amount
+		var pl0 := Inventory.count("planks")
+		rack.interact(p)
+		_ok("Bretterlager: nur ein Brett pro Griff", rack.amount == a0 - 1 and Inventory.count("planks") == pl0 + 1)
+	var pick := ItemPickup.new()
+	pick.item_id = "stone"
+	pick.amount = 5
+	pick.per_take = 3
+	sc.add_child(pick)
+	var st0 := Inventory.count("stone")
+	pick.interact(p)
+	_ok("Fundstelle: nur eins pro Griff", Inventory.count("stone") == st0 + 1 and pick.amount == 4)
+	pick.queue_free()
+	var ph := sc.find_child("Peephole", true, false) as Peephole
+	if ph:
+		var keep_d := TimeManager.day
+		TimeManager.set_time(maxi(keep_d, 8), 23.0)
+		p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.05, 3.6)
+		ph.interact(p)
+		await _frames(2)
+		var who := {}
+		for i in 6:
+			ph._kind = "eye"
+			ph._parts = {}
+			if ph._scare:
+				ph._scare.queue_free()
+			ph._start_scare()
+			await _frames(2)
+			who[String(ph._parts.get("who", ""))] = true
+			var face_ok := ph._scare != null and ph._scare.global_position.distance_to(ph.global_position) < 3.0
+			if not face_ok:
+				who["fehler"] = true
+		_ok("Türspion: Schreck = Gesicht von Kreatur oder Sucher (%s)" % str(who.keys()), not who.has("fehler") and (who.has("creature") or who.has("seeker")))
+		ph.esc_close()
+		await _frames(2)
+	var tower := sc.get_node("RangerTower")
+	var wm := tower.find_child("WendtMap", true, false) as MeshInstance3D
+	_ok("Hochsitz: Wendts Forstkarte hängt", wm != null and (wm.material_override as StandardMaterial3D).albedo_texture != null)
+	TimeManager.set_time(maxi(TimeManager.day, 8), 9.0)
+	var m := Manipulator.new()
+	sc.add_child(m)
+	m._t = 3.0
+	m._process(0.1)
+	await _frames(2)
+	_ok("Manipulator verschwindet bei Tag", m._gone or not is_instance_valid(m))
+	var fog := NightOmens.FogPatch.new()
+	sc.add_child(fog)
+	await _frames(2)
+	var mat := (fog.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	_ok("Beschlag an der Scheibe leuchtet nicht und ist weich", mat.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and mat.albedo_texture != null)
+	fog._t = 6.0
+	fog._process(0.1)
+	await _frames(2)
+	_ok("Beschlag ist bei Tag weg", not is_instance_valid(fog) or fog.is_queued_for_deletion())
 
 
 ## Christian 17.12. mittags: W-17 mittig im Analysegerät, Analysegerät eigenes Ziel neben dem Funkgerät, Rinde nicht gestreckt.

@@ -9,6 +9,8 @@ extends Interactable
 @export var label: String = ""
 ## Wie viele Stück pro Benutzung genommen werden.
 @export var per_take: int = 1
+## Nur diese Kleinteile gibt es pro Griff mehrfach (per_take), alles andere einzeln (Christian 17.12.)
+const BULK_ITEMS := ["nails"]
 @export var collider_size: Vector3 = Vector3(0.4, 0.4, 0.4)
 @export var collider_offset: Vector3 = Vector3(0, 0.2, 0)
 
@@ -66,7 +68,8 @@ func secondary_interact(_player: Node) -> void:
 func interact(_player: Node) -> void:
 	if amount <= 0:
 		return
-	var took := Inventory.add(item_id, mini(per_take, amount))
+	# Christian 17.12.: immer nur eins pro Griff (Nägel zählen einzeln – die gibt es weiter als Handvoll)
+	var took := Inventory.add(item_id, mini(per_take if item_id in BULK_ITEMS else 1, amount))
 	if took <= 0:
 		EventBus.notify("Kein Platz mehr für %s." % Inventory.display_name(item_id), 2.0)
 		return

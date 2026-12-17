@@ -16,7 +16,7 @@
   "plank_rack": {
     "start": 10,
     "max": 12,
-    "per_take": 2
+    "per_take": 1
   },
   "wood_store": {
     "max": 20,

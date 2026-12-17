@@ -237,47 +237,59 @@ static func _window_fog(scene: Node, player: Player, rng: RandomNumberGenerator)
 
 
 class FogPatch extends Node3D:
+	## Christian 17.12.: Der Beschlag war ein weißes, selbst leuchtendes Rechteck mit drei Strichen. Jetzt weicher Hauch
+	## (Bild mit weichem Rand und Rauschen), beleuchtet wie das Glas; die Fingerstriche sind freigewischte Spuren darin.
 	var size := Vector2(1.0, 0.9)
 	var _mat: StandardMaterial3D
 	var _t := 0.0
+	static var _tex: ImageTexture
+
+	static func _fog_texture() -> ImageTexture:
+		if _tex:
+			return _tex
+		var n := 128
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.09
+		for y in n:
+			for x in n:
+				var u := (x - n * 0.5) / (n * 0.5)
+				var v := (y - n * 0.55) / (n * 0.5)
+				var r := sqrt(u * u * 0.9 + v * v * 1.15)
+				var a := clampf(1.0 - smoothstep(0.35, 1.0, r), 0.0, 1.0) * (0.75 + 0.25 * noise.get_noise_2d(x, y))
+				# drei schräge Fingerstriche: dort ist die Scheibe freigewischt
+				for k in 3:
+					var cx := n * (0.4 + k * 0.1) + (y - n * 0.3) * 0.22
+					var d := absf(x - cx)
+					if y > n * 0.18 and y < n * 0.72 and d < 3.2:
+						a *= smoothstep(1.0, 3.2, d)
+				img.set_pixel(x, y, Color(0.9, 0.92, 0.94, clampf(a, 0.0, 1.0)))
+		_tex = ImageTexture.create_from_image(img)
+		return _tex
 
 	func _ready() -> void:
 		_mat = StandardMaterial3D.new()
 		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mat.albedo_color = Color(0.85, 0.88, 0.9, 0.0)
-		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat.albedo_texture = _fog_texture()
+		_mat.albedo_color = Color(1, 1, 1, 0.0)
+		_mat.roughness = 0.35
+		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
 		qm.size = size * Vector2(0.55, 0.6)
 		q.mesh = qm
 		q.material_override = _mat
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		q.position = Vector3(0.05, size.y * 0.5, 0.2)   # außen vor dem Glas
 		q.rotation_degrees.y = 180.0
 		add_child(q)
-		# drei Fingerstriche (dunkler, schräg)
-		var stroke := StandardMaterial3D.new()
-		stroke.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		stroke.albedo_color = Color(0.1, 0.1, 0.12, 0.0)
-		stroke.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		for i in 3:
-			var s := MeshInstance3D.new()
-			var sm := QuadMesh.new()
-			sm.size = Vector2(0.025, size.y * 0.35)
-			s.mesh = sm
-			s.material_override = stroke
-			s.position = Vector3(-0.08 + i * 0.07, size.y * 0.48, 0.19)
-			s.rotation_degrees = Vector3(0, 180, 12)
-			add_child(s)
-		set_meta("stroke", stroke)
 		CreatureSounds.play(get_parent(), "breath", global_position + Vector3(0, 1.0, 0) + global_basis.z * 0.5, -6.0)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		var a := clampf(_t / 1.5, 0.0, 1.0) * (1.0 - clampf((_t - 25.0) / 15.0, 0.0, 1.0))
-		_mat.albedo_color.a = a * 0.55
-		var st: StandardMaterial3D = get_meta("stroke")
-		st.albedo_color.a = clampf((_t - 2.5) / 1.5, 0.0, 1.0) * a * 0.6
-		if _t > 40.0:
+		_mat.albedo_color.a = a * 0.45
+		if _t > 40.0 or (not TimeManager.is_night() and _t > 5.0):
 			queue_free()
 
 

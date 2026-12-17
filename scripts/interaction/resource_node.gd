@@ -117,7 +117,7 @@ func interact(player: Node) -> void:
 		if p.hands:
 			p.hands.working = false
 	_busy = false
-	var take := mini(per_action, amount)
+	var take := mini(1, amount)   # Christian 17.12.: immer nur eins pro Griff (per_action bleibt nur als Angabe)
 	var got := Inventory.add(item_id, take)
 	amount -= got
 	if wild_key != "":

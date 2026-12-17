@@ -3,7 +3,7 @@ extends Interactable
 ## Türspion in der Haustür (Christian 15.11.: „Lass dir was einfallen, was man da ab und zu sieht.“).
 ## E von innen = durch die Linse schauen (Fischauge), E/Esc = zurücktreten. Meist ist die Veranda leer.
 ## Nachts ab ThreatConfig.peephole_from_night manchmal (peephole_scare_chance, höchstens peephole_max_per_night):
-##   eye    – ein Auge direkt vor der Linse, das zurückweicht
+##   eye    – Schreck: plötzlich ein Gesicht ganz nah vor der Linse (Kreatur oder Sucher), nach gut einer Sekunde weg (Christian 17.12.)
 ##   figure – es steht unten an der Verandatreppe und schaut zur Tür; beim zweiten Hinsehen ist es weg … und klopft
 ##   back   – es steht ganz nah mit dem Rücken zur Tür, der Kopf dreht sich langsam herum
 ##   dark   – etwas hält die Linse zu, man hört es atmen, dann klopft es dreimal
@@ -227,22 +227,7 @@ func _start_scare() -> void:
 	var scene := get_tree().current_scene
 	match _kind:
 		"eye":
-			_scare = Node3D.new()
-			scene.add_child(_scare)
-			_scare.global_position = global_position + _out_dir() * 0.2
-			_scare.look_at(global_position, Vector3.UP)
-			var white := BuildKit.color_mat(Color(0.78, 0.74, 0.62), 0.15)
-			var iris := BuildKit.color_mat(Color(0.12, 0.2, 0.14), 0.1)
-			var pupil := BuildKit.color_mat(Color(0.0, 0.0, 0.0), 0.05)
-			BuildKit.sphere(_scare, 0.16, Vector3.ZERO, white, Vector3.ONE, 16)
-			BuildKit.sphere(_scare, 0.075, Vector3(0, 0, -0.11), iris, Vector3(1, 1, 0.5), 14)
-			_parts["pupil"] = BuildKit.sphere(_scare, 0.04, Vector3(0, 0, -0.135), pupil, Vector3(1, 1, 0.4), 12)
-			var l := OmniLight3D.new()
-			l.light_energy = 0.35
-			l.omni_range = 1.0
-			_scare.add_child(l)
-			l.position = Vector3(0, 0.2, -0.4)
-			CreatureSounds.play(scene, "breath", global_position + _out_dir() * 0.3, -2.0)
+			_start_face(scene)
 		"figure":
 			_creature_at(_ground_ahead(4.2), true)
 		"back":
@@ -257,12 +242,11 @@ func _start_scare() -> void:
 func _update_scare(_delta: float) -> void:
 	match _kind:
 		"eye":
-			if _parts.has("pupil"):
-				var s := 1.0 + sin(_t * 9.0) * 0.08 - clampf(_t - 0.6, 0.0, 0.6)
-				(_parts["pupil"] as Node3D).scale = Vector3(s, s, 0.4).max(Vector3(0.3, 0.3, 0.4))
-			if _t > 2.0 and _scare:
-				_scare.global_position += _out_dir() * 3.0 * _delta
-			if _t > 2.6 and _scare:
+			# drängt sich noch ein Stück an die Linse, dann ist es weg
+			if _scare and _t < 1.3:
+				_scare.global_position -= _out_dir() * 0.05 * _delta
+			if _t > 1.3 and _scare:
+				SoundBank.play_at(scene_or_self(), "seeker_teleport" if _parts.get("who", "") == "seeker" else "thud", global_position + _out_dir() * 0.5, -6.0)
 				_scare.queue_free()
 				_scare = null
 				_parts.clear()
@@ -276,6 +260,58 @@ func _update_scare(_delta: float) -> void:
 			if _t > 3.0 and not _parts.has("knocked"):
 				_parts["knocked"] = true
 				_knock(3)
+
+
+## Schreck am Türspion: Nahaufnahme eines Gesichts – Kreatur oder Sucher. Nur Aussehen, kein Verhalten.
+func _start_face(scene: Node) -> void:
+	var out := _out_dir()
+	var lens := global_position
+	var who := "seeker" if _rng.randf() < 0.45 else "creature"
+	_parts["who"] = who
+	_scare = Node3D.new()
+	scene.add_child(_scare)
+	var face_dist := 0.42 if who == "creature" else 0.55
+	if who == "creature":
+		CreatureModel.build(_scare)
+		_scare.global_position = lens + out * face_dist - Vector3(0, CreatureModel.eye_height(), 0)
+	else:
+		var body := Seeker.new()
+		_scare.add_child(body)
+		body.set_process(false)
+		body.set_physics_process(false)
+		for grp in body.get_groups():
+			body.remove_from_group(grp)
+		if EventBus.noise_made.is_connected(Callable(body, "_on_noise")):
+			EventBus.noise_made.disconnect(Callable(body, "_on_noise"))
+		if body.get("_eye_mat") is StandardMaterial3D:
+			(body.get("_eye_mat") as StandardMaterial3D).emission_energy_multiplier = 4.0
+		# Kopf auf Linsenhöhe: der Sucher ist 2,7 m groß und beugt sich herunter (der Rest steckt unter dem Bild)
+		var head := body.get("_head") as Node3D
+		var head_y := head.global_position.y - body.global_position.y if head else 0.0
+		if head_y < 1.0:
+			head_y = 2.5
+		_scare.global_position = lens + out * face_dist - Vector3(0, head_y, 0)
+	_scare.look_at(Vector3(lens.x, _scare.global_position.y, lens.z), Vector3.UP)
+	# kaltes Licht von der Tür her, damit man das Gesicht sieht
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.75, 0.8, 0.9)
+	l.light_energy = 0.9
+	l.omni_range = 1.6
+	l.shadow_enabled = false
+	scene.add_child(l)
+	l.global_position = lens + out * 0.15 + Vector3(0, 0.25, 0)
+	_scare.tree_exiting.connect(l.queue_free)
+	if who == "creature":
+		CreatureSounds.play(scene, "breath", lens + out * 0.4, 0.0)
+	else:
+		SoundBank.play_at(scene, "seeker_chitter", lens + out * 0.5, -2.0)
+	SoundBank.play_ui(self, "bang", -8.0)
+	EventBus.fear_spike.emit(0.45)
+	EventBus.screen_shake.emit(0.25)
+
+
+func scene_or_self() -> Node:
+	return get_tree().current_scene if is_inside_tree() else self
 
 
 func _knock(n: int) -> void:

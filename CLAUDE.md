@@ -1798,3 +1798,16 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Menüs übersichtlicher (Christian 17.12.): Analysegerät-Liste mit Bildchen des Funds (`ItemIcons.make(find, 40)`), Werkbank/Kochen mit Bildchen
   des Ergebnisses (sonst der ersten Zutat), graue Bauplan-Zeilen eingerückt. Textspalten haben feste Breite (`ResearchMenu.ROW_TEXT_W` 560,
   Werkbank 560, Truhe 250) statt bis zum rechten Rand zu wachsen – Knöpfe stehen direkt daneben. Vorschau ui_preview `--what=craft|chest|research`.
+
+## Christians Liste 17.12. nachmittags
+- Eins pro Griff: `ItemPickup.interact` nimmt immer 1 (nur `ItemPickup.BULK_ITEMS` = Nägel weiter per_take), `ResourceNode` gibt 1 pro Aktion
+  (per_action bleibt nur als Angabe), Bretterlager house.json plank_rack `per_take` 1.
+- Rauschen weg: Kauz-Rufe (sfx owl*, owl_kuwitt*, owl_boreal*) und `sting_dusk` (Klang zum Einbruch der Nacht, war fast nur Breitbandrauschen)
+  mit `tools/audio/denoise_tonal.py` (owl 2,4/180/25; sting_dusk 3,0/60/55 + Tiefpass 1800 Hz). Originale nur im Workspace /tmp/owl_orig.
+- Türspion-Schreck „eye“ (das alte Augapfel-Modell) = `Peephole._start_face`: Nahaufnahme Kreatur (CreatureModel) oder Sucher (Seeker ohne
+  Verhalten, Kopf auf Linsenhöhe), kaltes Licht, Atem/Klicken + Schlag, Angst-Spitze, nach 1,3 s weg (Sucher mit Teleporterton).
+- Wendts Forstkarte am Hochsitz = Christians Bild `assets/textures/house/wendt_map.jpg` (Knoten „WendtMap“, `RangerTower.MAP_IMAGE`).
+- Manipulator: verschwindet bei Tag (`Manipulator._process`, auch wenn angesehen) und ist in `ThreatDirector.dawn_vanish`.
+- Beschlag am Fenster (`NightOmens.FogPatch`): kein selbstleuchtendes Rechteck mehr, sondern weicher Hauch (erzeugtes Bild mit freigewischten
+  Fingerstrichen, beleuchtet wie das Glas), bei Tag nach 5 s weg.
+- Prüfung `RegressTest._t_batch_1712b` (achtet auf Reihenfolge: stellt die Uhr auf 9 Uhr).

@@ -1308,7 +1308,7 @@ func _update_menace() -> void:
 func dawn_vanish() -> void:
 	if not is_inside_tree() or TimeManager.is_night():
 		return
-	for g in ["creature", "mauler", "seeker"]:
+	for g in ["creature", "mauler", "seeker", "manipulator"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if not (n is Node3D) or n.is_queued_for_deletion():
 				continue

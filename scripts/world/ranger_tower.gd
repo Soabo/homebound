@@ -13,6 +13,9 @@ static func is_near(x: float, z: float, radius: float) -> bool:
 	return Vector2(x - SITE.x, z - SITE.z).length() < radius
 
 
+const MAP_IMAGE := "res://assets/textures/house/wendt_map.jpg"
+
+
 func _ready() -> void:
 	name = "RangerTower"
 	position = Vector3(SITE.x, Terrain.height_at(SITE.x, SITE.z), SITE.z)
@@ -90,10 +93,19 @@ func _ready() -> void:
 	diary.anchor = Vector3(-0.6, DECK + 0.06, 0.4)
 	add_child(diary)
 	# Revierkarte an der Rückwand (nach innen gewandt)
-	var map_mat := BuildKit.color_mat(Color(0.82, 0.8, 0.68), 0.9)
-	BuildKit.box(self, Vector3(0.8, 0.6, 0.01), Vector3(0, DECK + 1.3, -1.43), map_mat, false)
-	for k in 3:
-		BuildKit.box(self, Vector3(0.05, 0.05, 0.005), Vector3(-0.25 + k * 0.25, DECK + 1.25 + (k % 2) * 0.12, -1.42), BuildKit.color_mat(Color(0.7, 0.1, 0.1)), false)
+	# Christian 17.12.: Wendts Forstkarte (Bild assets/textures/house/wendt_map.jpg) mit den drei eingekreisten Orten
+	var map_mat := StandardMaterial3D.new()
+	map_mat.albedo_texture = load(MAP_IMAGE)
+	map_mat.roughness = 0.95
+	map_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var map_quad := MeshInstance3D.new()
+	map_quad.name = "WendtMap"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.84, 0.84 * 1160.0 / 1440.0)
+	map_quad.mesh = qm
+	map_quad.material_override = map_mat
+	map_quad.position = Vector3(0, DECK + 1.3, -1.423)
+	add_child(map_quad)
 	var map := ResearchNote.new()
 	map.name = "TowerMap"
 	map.note_id = "ranger_map"
