@@ -33,6 +33,11 @@ func _run() -> void:
 			await get_tree().physics_frame
 		get_tree().quit(await GpuBench.run(self))
 		return
+	if mode == "scene":
+		for i in 10:
+			await get_tree().physics_frame
+		get_tree().quit(await SceneStats.run(self))
+		return
 	if mode == "data":
 		for i in 10:
 			await get_tree().physics_frame

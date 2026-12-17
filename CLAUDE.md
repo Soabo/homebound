@@ -1755,3 +1755,15 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   „Branches“), `tractor_part` (ScrapSpot „tractor“: Rad liegt flach oder lehnt halb versunken).
 - `VehicleModel.model_mesh(id)` = [Mesh, Grund-Transform] für MultiMeshes.
 - Prüfung `RegressTest._t_models_1712`.
+
+## Bildrate: Bestandsaufnahme 17.12. (Christian: „wo kann man FPS herausholen, ohne dass man es merkt“)
+- Neues Zählwerk `--night-test=scene` (`SceneStats`, scripts/dev/scene_stats.gd, optional `--scene-at=x,z --scene-r=200`): zählt ohne
+  Grafik je Teil der Welt Zeichen-Objekte, Dreiecke (Stufe 0, ohne Detailstufen), Schattenwerfer, Objekte ohne Sichtweite, Lichter, Partikel.
+  Echte GPU-Zeit ist im Workspace nicht messbar (keine Grafikkarte; das ganze Spiel mit Software-Grafik sprengt den Speicher).
+- Stand Hof vor der Hütte, 200 m Umkreis: 8 400 Objekte, 19 Mio. Dreiecke, 6 700 Schattenwerfer, 7 500 ohne Sichtweite.
+  Auffällig: Kabeltrasse 870 000 Dreiecke (144 × 6000, im ganzen Tal sichtbar), Äste 264 000 in EINEM Block fürs ganze Tal, Pilze im
+  Tal = Hunderte Einzelobjekte mit Schatten (`Forest` 1033 Einzelobjekte), Orts-Details ohne Sichtweite (Hochsitz 468 Teile, Hütte 851,
+  Brunnen 355, Absturzstelle 308, Höhle 306, Struktur 283, Schuppen 209), `PlaceKit.limit_visibility` klein = 260–320 m (viel zu weit),
+  umgestürzte Bäume (fallen_tree*.glb) je 40 000 Dreiecke. Keine Sichtverdeckung (Occlusion Culling): durch Hüttenwände wird alles gezeichnet.
+- Noch NICHT umgesetzt – Vorschläge liegen bei Christian (Sichtverdeckung Hütte/Schuppen, Sichtweiten nach Größe, Schatten nur für
+  größere Teile, Kleinteile zusammenfassen, Detailstufen früher umschalten, schwere Modelle verkleinern).
