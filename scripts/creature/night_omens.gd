@@ -234,6 +234,7 @@ static func _window_fog(scene: Node, player: Player, rng: RandomNumberGenerator)
 	scene.add_child(fog)
 	fog.global_transform = w.global_transform
 	fog.size = Vector2(w.width, w.height)
+	fog.strokes = rng.randf() < 0.7
 
 
 class FogPatch extends Node3D:
@@ -243,6 +244,16 @@ class FogPatch extends Node3D:
 	var _mat: StandardMaterial3D
 	var _t := 0.0
 	static var _tex: ImageTexture
+
+	## Christian 17.12. nachmittags: eigene Bilder (assets/textures/tracks/fog_strokes|fog_plain, weiß auf durchsichtig).
+	## Meist mit Fingerstrichen, manchmal nur der Atem. Fehlen sie, das selbst erzeugte Bild.
+	var strokes := true
+
+	static func picture(with_strokes: bool) -> Texture2D:
+		var path := "res://assets/textures/tracks/%s.png" % ("fog_strokes" if with_strokes else "fog_plain")
+		if ResourceLoader.exists(path):
+			return load(path) as Texture2D
+		return _fog_texture()
 
 	static func _fog_texture() -> ImageTexture:
 		if _tex:
@@ -270,13 +281,15 @@ class FogPatch extends Node3D:
 	func _ready() -> void:
 		_mat = StandardMaterial3D.new()
 		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_mat.albedo_texture = _fog_texture()
-		_mat.albedo_color = Color(1, 1, 1, 0.0)
+		_mat.albedo_texture = picture(strokes)
+		_mat.albedo_color = Color(0.92, 0.94, 0.96, 0.0)
+		_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_mat.roughness = 0.35
 		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = size * Vector2(0.55, 0.6)
+		var side := minf(size.x, size.y) * 0.62
+		qm.size = Vector2(side, side)
 		q.mesh = qm
 		q.material_override = _mat
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

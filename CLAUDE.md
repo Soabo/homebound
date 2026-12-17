@@ -1811,3 +1811,12 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Beschlag am Fenster (`NightOmens.FogPatch`): kein selbstleuchtendes Rechteck mehr, sondern weicher Hauch (erzeugtes Bild mit freigewischten
   Fingerstrichen, beleuchtet wie das Glas), bei Tag nach 5 s weg.
 - Prüfung `RegressTest._t_batch_1712b` (achtet auf Reihenfolge: stellt die Uhr auf 9 Uhr).
+
+## Christian 17.12. nachmittags: Hauch, Handabdruck, Blechschere, Türspion
+- Christians Bilder (Hintergrund weiß → durchsichtig, weiß auf durchsichtig, 512 px): `assets/textures/tracks/fog_strokes|fog_plain|hand_glass.png`.
+  Atem-Beschlag `NightOmens.FogPatch` (`strokes` 70 % mit Fingerstrichen, `FogPatch.picture`), Rückfall auf das erzeugte Bild.
+  Handabdruck außen auf einer Scheibe: `Traces.hand_on_glass` (morgens nach unruhigen Nächten, wenn keine Kratzer kommen 60 %, weg mit der nächsten Nacht).
+- Blechschere: `ScrapSpot._shudder` (jeder Schnitt zuckt + sinkt zusammen), `ScrapSpot.break_apart` (Funken/Staub/Erde bzw. Staub bei Stoff,
+  Bruchstücke `Fx.debris` im Material des Teils (`Fx.materials_of`), liegen ~3 s, sinken weg).
+- Türspion nur von innen: `Peephole.inside_side` (in der Hütte UND hinter der Türebene), `interact` prüft den Hinweis.
+- Prüfung `RegressTest._t_batch_1712c`.

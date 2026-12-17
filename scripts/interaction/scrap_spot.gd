@@ -180,6 +180,32 @@ func _jacket() -> void:
 	BuildKit.box(j, Vector3(0.14, 0.18, 0.02), Vector3(0.05, -0.45, 0.09), jm, false, Vector3(0, 0, 15))   # aufgerissener Lappen
 
 
+## Bei jedem Schnitt zuckt das Teil und sinkt ein Stück zusammen (Christian 17.12.).
+func _shudder(i: int) -> void:
+	var target := Vector3(1, 1, 1) * (1.0 - 0.07 * float(i + 1))
+	var tw := create_tween()
+	tw.tween_property(self, "scale", target * 1.04, 0.06)
+	tw.tween_property(self, "scale", target, 0.12)
+
+
+## Zum Schluss zerfällt das Teil in kleine Stücke (Funken/Rost bzw. Fasern), die liegen bleiben und dann ins Laub sinken.
+## Gibt die Bruchstücke zurück (Tests).
+func break_apart() -> Array:
+	var holder := get_parent() if get_parent() else get_tree().current_scene
+	var center := global_position + Vector3(0, 0.25, 0)
+	var mats := Fx.materials_of(self)
+	visible = false
+	if is_cloth():
+		Fx.burst(holder, center, "dust", Vector3.UP, 1.2)
+		SoundBank.play_at(self, "rustle", center, -6.0, 0.8)
+		return Fx.debris(holder, center, mats, 9, 0.16, 2.6, true)
+	Fx.burst(holder, center, "metal", Vector3.UP, 1.4)
+	Fx.burst(holder, center, "dust", Vector3.UP, 1.0)
+	Fx.burst(holder, center, "dirt", Vector3.UP, 0.8)
+	SoundBank.play_at(self, "collect_metal", center, 0.0, 0.75)
+	return Fx.debris(holder, center, mats, 12, 0.13, 3.0, false)
+
+
 func _title() -> String:
 	return String(Supplies.config.scrap_kinds.get(kind, {}).get("name", "Altmetall"))
 
@@ -215,10 +241,12 @@ func interact(player: Node) -> void:
 			SoundBank.play_at(self, "collect_metal", global_position + Vector3(0, 0.4, 0), -2.0, randf_range(0.9, 1.15))
 			Fx.burst(get_parent(), global_position + Vector3(randf_range(-0.2, 0.2), 0.4, randf_range(-0.2, 0.2)), "metal", Vector3.UP)
 			EventBus.noise_made.emit(global_position, 12.0)
+		_shudder(i)
 		await get_tree().create_timer(0.3).timeout
 	if p and is_instance_valid(p):
 		p.input_locked = false
 		p.hands.working = false
+	break_apart()
 	var msg := Supplies.harvest_spot(spot_id)
 	if msg != "":
 		EventBus.notify(msg, 3.0)

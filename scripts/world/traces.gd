@@ -106,6 +106,39 @@ static func morning(scene: Node, rng: RandomNumberGenerator) -> void:
 		wall.x = signf(n.x) * Cabin.HALF_X if n.x != 0.0 else wall.x
 		wall.z = signf(n.z) * Cabin.HALF_Z if n.z != 0.0 else wall.z
 		claw_marks(scene, wall, n)
+	elif rng.randf() < 0.6:
+		hand_on_glass(scene, w as CabinWindow, rng)
+
+
+## Christian 17.12.: fettiger Abdruck einer zu langen Hand außen auf einer Fensterscheibe (Bild hand_glass).
+static func hand_on_glass(scene: Node, w: CabinWindow, rng: RandomNumberGenerator) -> Node3D:
+	var path := "res://assets/textures/tracks/hand_glass.png"
+	if w == null or w.health <= 0.0 or not ResourceLoader.exists(path):
+		return null
+	var h := _holder(scene, "GlassHand")
+	h.global_transform = w.global_transform
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(path)
+	m.albedo_color = Color(0.85, 0.86, 0.82, 0.55)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.roughness = 0.25
+	var mi := MeshInstance3D.new()
+	mi.name = "Print"
+	var qm := QuadMesh.new()
+	var s := minf(0.34, minf(w.width, w.height) * 0.5)
+	qm.size = Vector2(s, s)
+	mi.mesh = qm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	h.add_child(mi)
+	# außen vor dem Glas (wie der Atem-Beschlag), etwas schief, mal linke, mal rechte Hand
+	mi.position = Vector3(rng.randf_range(-0.25, 0.25) * w.width, w.height * rng.randf_range(0.4, 0.62), 0.19)
+	mi.rotation_degrees = Vector3(0, 180, rng.randf_range(-18, 18))
+	if rng.randf() < 0.5:
+		mi.scale.x = -1.0
+	return h
 
 
 static func clear(scene: Node) -> void:

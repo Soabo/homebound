@@ -430,6 +430,7 @@ func _t_more() -> void:
 	_t_fps_1712()
 	await _t_radio_bark_1712()
 	await _t_batch_1712b()
+	await _t_batch_1712c()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5842,6 +5843,60 @@ func _t_batch_1712b() -> void:
 	fog._process(0.1)
 	await _frames(2)
 	_ok("Beschlag ist bei Tag weg", not is_instance_valid(fog) or fog.is_queued_for_deletion())
+
+
+## Christian 17.12. nachmittags: Blechschere zerlegt in Stücke, Türspion nur von innen, Beschlag/Handabdruck als Bilder.
+func _t_batch_1712c() -> void:
+	var sc := _scene()
+	var p := _player()
+	var ph := sc.find_child("Peephole", true, false) as Peephole
+	if ph:
+		p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.05, 3.6)
+		var inside_ok := ph.get_prompt(p) != ""
+		p.global_position = Vector3(ph.global_position.x, Terrain.height_at(ph.global_position.x, Cabin.HALF_Z + 1.0), Cabin.HALF_Z + 1.0)
+		var outside_ok := ph.get_prompt(p) == ""
+		ph.interact(p)
+		await _frames(2)
+		outside_ok = outside_ok and Peephole.current == null
+		_ok("Türspion: von innen ja, von draußen nein", inside_ok and outside_ok)
+		p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.05, 3.6)
+	for n in ["fog_strokes", "fog_plain", "hand_glass"]:
+		_ok("Bild %s geladen" % n, load("res://assets/textures/tracks/%s.png" % n) is Texture2D)
+	var fog := NightOmens.FogPatch.new()
+	fog.strokes = false
+	sc.add_child(fog)
+	await _frames(1)
+	var mat := (fog.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	_ok("Beschlag nutzt Christians Bild", mat.albedo_texture != null and mat.albedo_texture.resource_path.ends_with("fog_plain.png"))
+	fog.queue_free()
+	var win := sc.get_tree().get_nodes_in_group("entry_point").filter(func(e: Node) -> bool: return e is CabinWindow and (e as CabinWindow).health > 0.0)
+	if not win.is_empty():
+		var r := RandomNumberGenerator.new()
+		r.seed = 5
+		var h := Traces.hand_on_glass(sc, win[0], r)
+		var hp_ok := h != null and h.get_node("Print") != null
+		if hp_ok:
+			hp_ok = (h.get_node("Print") as Node3D).global_position.distance_to((win[0] as Node3D).global_position) < 1.5
+		_ok("Handabdruck auf der Scheibe", hp_ok)
+		if h:
+			h.queue_free()
+	var spot := ScrapSpot.new()
+	spot.kind = "exhaust"
+	spot.spot_id = 999
+	sc.add_child(spot)
+	spot.global_position = p.global_position + Vector3(3, 0, 0)
+	await _frames(1)
+	var bits := spot.break_apart()
+	await _frames(2)
+	_ok("Blechschere: Schrott zerfällt in Stücke (%d)" % bits.size(), bits.size() >= 8 and not spot.visible and bits.all(func(b: Node) -> bool: return is_instance_valid(b)))
+	var cl := ScrapSpot.new()
+	cl.kind = "tarp"
+	cl.spot_id = 998
+	sc.add_child(cl)
+	await _frames(1)
+	_ok("Blechschere: Stoff zerfällt in Fetzen", cl.break_apart().size() >= 6)
+	spot.queue_free()
+	cl.queue_free()
 
 
 ## Christian 17.12. mittags: W-17 mittig im Analysegerät, Analysegerät eigenes Ziel neben dem Funkgerät, Rinde nicht gestreckt.

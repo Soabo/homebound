@@ -44,13 +44,22 @@ func _ready() -> void:
 
 
 func get_prompt(player: Node) -> String:
-	if door == null or door.is_open or door.is_broken() or not Cabin.is_inside((player as Node3D).global_position):
+	if door == null or door.is_open or door.is_broken() or not inside_side(player as Node3D):
 		return ""
 	return "Türspion  [E] hindurchsehen"
 
 
+## Christian 17.12.: von draußen kann man nicht durch den Spion schauen – nur, wer auf der Innenseite der Tür steht.
+func inside_side(player: Node3D) -> bool:
+	if player == null or not Cabin.is_inside(player.global_position):
+		return false
+	var d := player.global_position - global_position
+	d.y = 0.0
+	return d.dot(_out_dir()) < -0.05
+
+
 func interact(player: Node) -> void:
-	if current != null or door.is_open:
+	if current != null or get_prompt(player) == "":
 		return
 	_open(player as Player)
 

@@ -122,6 +122,67 @@ static func lumps(parent: Node, center: Vector3, mat: Material, count: int = 6, 
 				b.queue_free())
 
 
+## Bruchstücke eines zerschnittenen Gegenstands (Christian 17.12.: Schrott/Stoff mit der Blechschere zerfällt in kleine Teile).
+## Flache Stücke im Material des Gegenstands, fliegen ein Stück, bleiben liegen, sinken dann ins Laub. Nur gegen Gelände.
+static func debris(parent: Node, center: Vector3, mats: Array, count: int = 10, size: float = 0.12, life: float = 3.0, cloth: bool = false) -> Array:
+	var made: Array = []
+	if parent == null or not parent.is_inside_tree() or mats.is_empty():
+		return made
+	for k in count:
+		var b := RigidBody3D.new()
+		b.name = "Debris%d" % k
+		b.collision_layer = 0
+		b.collision_mask = 1
+		b.mass = 0.6
+		b.linear_damp = 1.2 if cloth else 0.3
+		b.angular_damp = 2.0 if cloth else 0.8
+		var dim := Vector3(size * randf_range(0.6, 1.5), size * (0.06 if cloth else randf_range(0.08, 0.3)), size * randf_range(0.4, 1.1))
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(dim.x, maxf(dim.y, 0.02), dim.z)
+		cs.shape = sh
+		b.add_child(cs)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = dim
+		mi.mesh = bm
+		mi.material_override = mats[k % mats.size()]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(mi)
+		parent.add_child(b)
+		var a := TAU * (float(k) + randf() * 0.7) / float(count)
+		b.global_position = center + Vector3(cos(a) * 0.3, randf_range(0.05, 0.4), sin(a) * 0.3)
+		b.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
+		var up := randf_range(1.0, 2.2) if cloth else randf_range(1.8, 3.6)
+		b.linear_velocity = Vector3(cos(a), 0, sin(a)) * randf_range(0.6, 1.6 if cloth else 2.6) + Vector3(0, up, 0)
+		b.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
+		var tw := b.create_tween()
+		tw.tween_interval(life * randf_range(0.8, 1.25))
+		tw.tween_property(mi, "scale", Vector3(1, 1, 1) * 0.05, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(b):
+				b.queue_free())
+		made.append(b)
+	return made
+
+
+## Alle sichtbaren Materialien unter einem Knoten (für Bruchstücke im passenden Aussehen).
+static func materials_of(n: Node, limit: int = 6) -> Array:
+	var out: Array = []
+	var stack: Array = [n]
+	while not stack.is_empty() and out.size() < limit:
+		var c: Node = stack.pop_back()
+		stack.append_array(c.get_children())
+		if c is MeshInstance3D and (c as MeshInstance3D).visible:
+			var mi := c as MeshInstance3D
+			var m: Material = mi.material_override
+			if m == null and mi.mesh and mi.mesh.get_surface_count() > 0:
+				m = mi.get_active_material(0)
+			if m and not out.has(m):
+				out.append(m)
+	return out
+
+
 ## Welche Partikel passen zu einem gesammelten Material?
 static func kind_for_item(item_id: String) -> String:
 	match item_id:
