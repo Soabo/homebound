@@ -100,6 +100,9 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	if args.has("trees"):
+		if args.has("snow"):
+			RenderingServer.global_shader_parameter_set("snow", 0.9)
+			SnowCover.update(0.9, 0.0)
 		# Wurzeln lebender Bäume (TreeKit, nah) an einer echten Stelle im Tal
 		var g0 := Terrain.height_at(30.0, -40.0)
 		floor.position = Vector3(30.0, g0 - 0.02, -40.0)

@@ -10,7 +10,9 @@ varying vec3 wn;
 varying vec3 wp;
 
 void vertex() {
-	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	// Christian 17.12.: In Sammel-Netzen (MultiMesh) fehlt die Streckung des einzelnen Stamms in MODEL_NORMAL_MATRIX –
+	// schlanke Stämme galten dann als „oben“ und waren ganz weiß. Darum die Normale aus MODEL_MATRIX selbst (wie bark.gdshader).
+	wn = normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX += NORMAL * 0.015;
 }

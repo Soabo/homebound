@@ -5913,6 +5913,8 @@ func _t_batch_1712c() -> void:
 	var t := TreeKit.make(30.0, -40.0, Terrain.height_at(30.0, -40.0), "spruce", 0.9, 0.0, 11)
 	var before := parts.trunks.size()
 	TreeKit.build(t, 2, parts, null)
+	_ok("Schnee-Durchgang rechnet die Normale mit Stammstreckung (Stämme nicht weiß)",
+			FileAccess.get_file_as_string("res://shaders/snow_overlay.gdshader").contains("transpose(inverse(mat3(MODEL_MATRIX)))"))
 	_ok("Baumwurzeln verästelt (%d Stücke)" % (parts.trunks.size() - before), parts.trunks.size() - before >= 22)
 
 

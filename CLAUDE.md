@@ -1826,3 +1826,5 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Vorschau model_preview `--dead=1`.
 - Baumwurzeln verästelt: `TreeKit._root_run` (flacher Lauf aus 3 geschwungenen Stücken, Seitenwurzeln an den Knicken 60 %/38 %, bis Tiefe 2,
   Gabel am Ende 45 %). Prüfung in `_t_batch_1712c`.
+- Weiße Baumstämme bei Schnee (Christian 17.12.): `shaders/snow_overlay.gdshader` nahm `MODEL_NORMAL_MATRIX` – im MultiMesh ohne Streckung
+  des Stamms, die Seiten galten als „oben“. Jetzt Normale aus `transpose(inverse(mat3(MODEL_MATRIX)))`. Vorschau model_preview `--trees=1 --bark=1 --mm=1 --snow=1`.
