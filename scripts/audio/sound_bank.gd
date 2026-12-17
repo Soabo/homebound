@@ -151,11 +151,12 @@ static func get_generated(id: String) -> AudioStreamWAV:
 
 ## Spielt einen Klang an einer Position in der Welt ab.
 ## Bei echten Aufnahmen wird die Tonhöhe nur leicht verändert (die Werte waren für die Ersatzklänge gedacht).
-static func play_at(parent: Node, id: String, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+## unit = Entfernung, bis zu der es voll laut ist (größer = trägt weiter, z. B. Rufe aus dem Wald).
+static func play_at(parent: Node, id: String, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0, unit: float = 4.0) -> void:
 	if has_recording(id):
-		play_stream_at(parent, get_sound(id), pos, volume_db + float(GAIN.get(id, 0.0)), clampf(pitch, 0.9, 1.1))
+		play_stream_at(parent, get_sound(id), pos, volume_db + float(GAIN.get(id, 0.0)), clampf(pitch, 0.9, 1.1), unit)
 	else:
-		play_stream_at(parent, get_sound(id), pos, volume_db, pitch)
+		play_stream_at(parent, get_sound(id), pos, volume_db, pitch, unit)
 
 
 ## Mehrere Hammerschläge hintereinander (Bretter annageln), leicht unregelmäßig.
@@ -174,13 +175,13 @@ static func hammer_series(parent: Node, pos: Vector3, hits: int = 4) -> void:
 
 
 ## Wie play_at, aber mit einer fertigen Tondatei (z. B. echte Aufnahmen).
-static func play_stream_at(parent: Node, stream: AudioStream, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+static func play_stream_at(parent: Node, stream: AudioStream, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0, unit: float = 4.0) -> void:
 	var p := AudioStreamPlayer3D.new()
 	p.stream = stream
 	p.volume_db = volume_db
 	p.pitch_scale = pitch
-	p.unit_size = 4.0
-	p.max_distance = 60.0
+	p.unit_size = unit
+	p.max_distance = 60.0 if unit <= 4.0 else 90.0
 	p.attenuation_filter_cutoff_hz = 6000.0
 	parent.add_child(p)
 	p.global_position = pos

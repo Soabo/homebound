@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 			fuel_changed.emit(fuel)
 			if fuel <= 0.0:
 				generator_running = false
-				EventBus.notify("Der Generator ist aus – kein Benzin mehr.", 4.0)
+				EventBus.notify("Der Generator ist aus.", 4.0)
 	_check()
 
 

@@ -76,6 +76,10 @@ extends Resource
 @export var siege_window_pause: Vector2 = Vector2(12.0, 25.0)
 @export var siege_light_range: float = 6.0
 @export var siege_barricade_hit: float = 15.0
+## Verhängtes Fenster (Christian 17.12.): sie sieht nicht hinein, aber die Lampe scheint auch nicht hinaus.
+## Der Druck steigt langsamer (× Faktor); bei diesem Druck reißt sie den Stoff herunter – dann hilft wieder nur Licht.
+@export var siege_cloth_factor: float = 1.6
+@export_range(0.0, 1.0) var siege_cloth_tear_at: float = 0.5
 ## Fehlschläge: Schaden beim ersten, Sekunden zum Verstecken danach, Sekunden draußen bis zum Angriff
 @export var siege_hit_damage: float = 30.0
 @export var siege_hide_seconds: float = 14.0

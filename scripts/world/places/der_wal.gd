@@ -710,9 +710,10 @@ static func _camp(root: Node3D) -> void:
 			var a := TAU * s / 3.0
 			BuildKit.beam_between(root, lp + Vector3(0, 2.4, 0), lp + Vector3(cos(a) * 0.8, 0, sin(a) * 0.8), 0.025, PlaceKit.mat("metal"))
 		var head := Node3D.new()
-		head.position = lp + Vector3(0, 2.5, 0)
+		# lokal ausrichten – look_at_from_position setzt Weltkoordinaten (die Scheinwerfer schwebten sonst im Garten der Hütte)
+		var hp := lp + Vector3(0, 2.5, 0)
+		head.transform = Transform3D(Basis.looking_at(target - hp, Vector3.UP), hp)
 		root.add_child(head)
-		head.look_at_from_position(head.position, target, Vector3.UP)
 		BuildKit.box(head, Vector3(0.55, 0.42, 0.2), Vector3.ZERO, PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.4, 0.5), false)
 		var lens := BuildKit.emissive_mat(Color(1.0, 0.95, 0.85), 2.2 if k == 0 else 0.0)
 		BuildKit.box(head, Vector3(0.46, 0.34, 0.01), Vector3(0, 0, -0.105), lens, false)

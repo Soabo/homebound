@@ -123,7 +123,7 @@ func interact(player: Node) -> void:
 	if wild_key != "":
 		Supplies.wild_store(wild_key, amount, max_amount)
 	if got > 0:
-		EventBus.notify("%s +%d  (jetzt %d)" % [Inventory.display_name(item_id), got, Inventory.count(item_id)], 2.0)
+		EventBus.notify("%s +%d" % [Inventory.display_name(item_id), got], 2.0)
 	else:
 		EventBus.notify("Mehr %s kannst du nicht tragen." % Inventory.display_name(item_id), 2.0)
 

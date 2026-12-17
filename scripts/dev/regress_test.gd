@@ -425,6 +425,7 @@ func _t_more() -> void:
 	await _t_models_1512()
 	await _t_fixes_1512()
 	await _t_crash_finds_1712()
+	await _t_batch_1712()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5773,6 +5774,89 @@ func _t_crash_finds_1712() -> void:
 			var at: Vector3 = p.collider_offset - Vector3(0, p.collider_size.y * 0.5, 0)
 			var surface: float = site.ground(at.x, at.z) + CrashSite.rim_lift(at.x, at.z)
 			_ok("Absturzstelle: %s liegt auf dem Boden, nicht im Erdwall" % p.name, at.y >= surface - 0.05, "%.2f / %.2f" % [at.y, surface])
+
+
+## Christians Liste 17.12.
+func _t_batch_1712() -> void:
+	var sc := _scene()
+	# Scheinwerfer vom Wal-Lager schwebten im Garten der Hütte
+	var yard_light := false
+	for n in sc.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		var q := l.global_position
+		var path := String(sc.get_path_to(l))
+		if q.x > -22 and q.x < 24 and q.z > -18 and q.z < 22 and path.begins_with("Places") and l.is_visible_in_tree():
+			print("  Licht im Garten: ", path, " ", q)
+			yard_light = true
+	_ok("Keine Orts-Scheinwerfer im Garten der Hütte", not yard_light)
+	# Texte
+	var tab := FileAccess.get_file_as_string("res://data/tablet/tablet.json")
+	_ok("Katrin: Foto von euch vieren, Vereinsfoto im Schnee", tab.contains("euch vieren") and not tab.contains("euch fünf") and not tab.contains("Vereinsfoto vom Sommer"))
+	# Uhr-Log ohne Belangloses
+	_ok("Uhr-Log: Belangloses fällt weg", Hud.skip_log("Uhr: LED-Lampe") and Hud.skip_log("Getrunken.") and Hud.skip_log("Haustür abgeschlossen.")
+			and Hud.skip_log("Holz +1") and not Hud.skip_log("Es ist im Haus! Versteck dich") and not Hud.skip_log("Neue Aufgabe: Holz"))
+	# Absturz-Spur erst nach der Einführung
+	var st: Dictionary = {}
+	for x: Dictionary in Story.data().get("steps", []):
+		if String(x.get("id", "")) == "p1_absturz":
+			st = x
+	_ok("Absturz-Spur wartet die Einführung ab", bool(st.get("after_tutorial", false)) and float(st.get("thought_delay", 0)) > 0.0)
+	# Maisfeld abgeerntet
+	var cf := sc.get_node_or_null("CornField")
+	_ok("Maisfeld: nur Stoppeln", cf != null and cf.get_node_or_null("Corn0") == null and cf.get_node_or_null("Stubble0") != null)
+	# Büsche mit wenigen Dreiecken
+	var tris := 0
+	for v in 3:
+		var m := PropMeshes.bush(v)
+		if m:
+			var arr := m.surface_get_arrays(0)
+			tris = maxi(tris, (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
+	_ok("Büsche: höchstens 3000 Dreiecke je Stück", tris > 0 and tris <= 3000, str(tris))
+	# Manipulator-Rufe tragen weiter
+	_ok("Manipulator: Rufe tragen weiter", ManipulatorConfig.get_default().lure_unit_size >= 10.0)
+	# Belagerung: Kulisse ohne Gruppen, verhängtes Fenster
+	var td := ThreatDirector
+	var s := SiegeNight.new()
+	s.cfg = td.config
+	s.index = 1
+	s.end_total = TimeManager.get_total_hours() + 100.0
+	sc.add_child(s)
+	s.set_process(false)
+	await get_tree().process_frame
+	var ex := s.get_node_or_null("SiegeExtras")
+	_ok("Belagerung: Wesen weit draußen als Kulisse", ex != null and ex.get_child_count() >= 3)
+	var grouped := false
+	if ex:
+		for n in ex.find_children("*", "", true, false):
+			if not n.get_groups().is_empty():
+				print("  Gruppe: ", n.name, " ", n.get_groups())
+				grouped = true
+		for c in ex.get_children():
+			if (c as Node3D).position.length() < 35.0:
+				print("  zu nah: ", c.name, " ", (c as Node3D).position)
+				grouped = true
+	_ok("Kulisse: weit weg, nicht fotografier-/aufnehmbar", not grouped)
+	var win: CabinWindow = null
+	for w in get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow:
+			win = w
+			break
+	var keep_cov := win.covered
+	win.covered = true
+	s._window = win
+	s._stalker_phase = "work"
+	s._set_p("window", 0.0)
+	for k in 200:
+		s._t += 0.1
+		s._update_window(0.1)
+		if not win.covered:
+			break
+	_ok("Verhängtes Fenster: sie reißt den Stoff herunter", not win.covered and s.pressure("window") >= td.config.siege_cloth_tear_at - 0.01)
+	win.covered = keep_cov
+	win._update_visuals()
+	s._hide_stalker(false)
+	s.queue_free()
+	await get_tree().process_frame
 
 
 func _t_fixes_1512() -> void:

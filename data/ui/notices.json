@@ -24,5 +24,34 @@
   ],
   "log_keep": 12,
   "min_seconds": 2.2,
-  "queue_max": 3
+  "queue_max": 3,
+  "_info_skip": "Christian 17.12.: Belangloses kommt gar nicht auf die Uhr (ZULETZT). log_skip = Anfänge, log_skip_end = Enden; Aufheben-Meldungen der Form „Holz +1“ ebenfalls nicht. Erscheint trotzdem kurz als Gedanke, wenn es nicht zu den quiet-Anfängen gehört.",
+  "log_skip": [
+    "Uhr: ",
+    "Retro-Filter",
+    "Getrunken",
+    "Gegessen",
+    "Gegossen",
+    "Gießkanne gefüllt",
+    "Die Gießkanne ist voll",
+    "Der Ofen brennt",
+    "Das Feuer brennt.",
+    "Holz nachgelegt",
+    "Holzgas:",
+    "Tank aufgefüllt",
+    "Abgeschlossen.",
+    "Hergestellt",
+    "Samen:",
+    "Foto gemacht",
+    "Foto gelöscht",
+    "Kamera: Akku",
+    "Kamera lädt",
+    "Feuer gelöscht"
+  ],
+  "log_skip_end": [
+    " abgeschlossen.",
+    " aufgeschlossen.",
+    " abgefüllt.",
+    " abgebaut."
+  ]
 }

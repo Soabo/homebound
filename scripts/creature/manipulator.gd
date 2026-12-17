@@ -208,31 +208,31 @@ func _lure() -> void:
 	_listen(at)
 	match kind:
 		"music_box":
-			SoundBank.play_at(scene, "music_box", at, 0.0)
+			SoundBank.play_at(scene, "music_box", at, 0.0, 1.0, cfg.lure_unit_size)
 		"knock":
-			SoundBank.play_at(scene, "knock", at, 2.0)
+			SoundBank.play_at(scene, "knock", at, 2.0, 1.0, cfg.lure_unit_size)
 		"steps":
 			# menschliche Schritte im Laub
 			for i in _rng.randi_range(3, 7):
 				get_tree().create_timer(i * 0.5).timeout.connect(func() -> void:
 					if is_instance_valid(self):
-						Footsteps.play(scene, global_position, "walk", 4.0))
+						Footsteps.play(scene, global_position, "walk", 8.0))
 		"breath":
 			# ahmt dein eigenes Atmen nach – aus dem Wald
 			var p := AudioStreamPlayer3D.new()
 			p.stream = PlayerSounds.pick("breath")
 			p.volume_db = 0.0
-			p.unit_size = 6.0
-			p.max_distance = 50.0
+			p.unit_size = cfg.lure_unit_size
+			p.max_distance = 90.0
 			scene.add_child(p)
 			p.global_position = at
 			p.play(randf() * 2.0)
 			get_tree().create_timer(3.5).timeout.connect(p.queue_free)
 		"radio":
-			SoundBank.play_at(scene, "radio", at, -2.0)
+			SoundBank.play_at(scene, "radio", at, -2.0, 1.0, cfg.lure_unit_size)
 		_:
 			# Geräusche aus deinem eigenen Haus – nur kommen sie aus dem Wald
-			SoundBank.play_at(scene, kind, at, 2.0)
+			SoundBank.play_at(scene, kind, at, 2.0, 1.0, cfg.lure_unit_size)
 
 
 ## Forschung 2.0: Diktiergerät schneidet mit, Stimmfilter verrät die falsche Stimme.

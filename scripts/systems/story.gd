@@ -99,6 +99,9 @@ func _check_steps(announce: bool) -> void:
 		if not steps_active.has(id):
 			if not Tasks.check_all(s.get("start", [])):
 				continue
+			# Christian 17.12.: erst nach der Einführung, nicht gleichzeitig mit ihr
+			if s.get("after_tutorial", false) and Tutorial.active():
+				continue
 			steps_active[id] = Tasks.task_day()
 			fresh = true
 			dirty = true
@@ -117,7 +120,11 @@ func _check_steps(announce: bool) -> void:
 			var t := String(s.get("thought", ""))
 			if t == "":
 				t = ("Neue Spur: " if s.get("main", false) else "Nebenspur: ") + String(s.get("title", id))
-			_say(t + "  (Tablet)", 0.0)
+			var wait := float(s.get("thought_delay", 0.0))
+			if wait > 0.0:
+				_say_later(t + "  (Tablet)", wait)
+			else:
+				_say(t + "  (Tablet)", 0.0)
 		# feststecken: zweiter, deutlicherer Hinweis
 		var hd := int(s.get("hint_days", 0))
 		if announce and hd > 0 and not hinted.has(id) and Tasks.task_day() - int(steps_active[id]) >= hd \
@@ -147,6 +154,12 @@ func ilse_contact() -> void:
 
 
 ## Gedanke am Bildschirmrand – lange Texte bleiben länger stehen.
+## Gedanke etwas später – damit er nicht mit anderen Meldungen (Tageskarte, Einführung) zusammenfällt.
+func _say_later(text: String, wait: float) -> void:
+	await get_tree().create_timer(wait).timeout
+	_say(text, 0.0)
+
+
 func _say(text: String, seconds: float) -> void:
 	if text.strip_edges() == "":
 		return

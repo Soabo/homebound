@@ -172,6 +172,16 @@ func secondary_interact(_player: Node) -> void:
 	toggle_cloth()
 
 
+## Von außen heruntergerissen (Belagerung): der Stoff ist weg.
+func tear_cloth() -> void:
+	if not covered:
+		return
+	covered = false
+	SoundBank.play_at(self, "rustle", global_position + Vector3(0, height * 0.5, 0), 0.0, 0.8)
+	Fx.burst(get_tree().current_scene, global_position + Vector3(0, height * 0.5, 0), "dust", -global_transform.basis.z)
+	_update_visuals()
+
+
 ## Stoff aufhängen bzw. abnehmen. true = hat geklappt.
 func toggle_cloth() -> bool:
 	var n := Supplies.config.window_cloth

@@ -105,7 +105,7 @@ func interact(_p: Node) -> void:
 		return
 	amount -= took
 	SoundBank.play_at(self, "pickup", to_global(Vector3(wall_x + 0.2, floor_y + 0.6, (z_from + z_to) * 0.5)), -6.0)
-	EventBus.notify("Bretter +%d  (jetzt %d)" % [took, Inventory.count("planks")], 2.0)
+	EventBus.notify("Bretter +%d" % took, 2.0)
 	_update_visuals()
 
 

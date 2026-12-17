@@ -1,7 +1,7 @@
 class_name CornField
 extends Node3D
 ## Maisfeld neben dem Schuppen bis fast an den Ost- und Südzaun.
-## Spätsommerlich trocken, in Reihen gepflanzt, mit gepflügten Furchen und einer Vogelscheuche.
+## Abgeerntet (Spätherbst): nur Stoppeln in den Reihen, Furchen und eine Vogelscheuche.
 ## Die Pflanzen haben keine Kollision: man (und die Kreatur) kann sich hindurchbewegen –
 ## aber sie verdecken die Sicht.
 
@@ -48,9 +48,21 @@ func _build_soil() -> void:
 
 
 func _build_plants() -> void:
-	var variants: Array[ArrayMesh] = []
+	# Christian 17.12.: Spätherbst – der Mais ist längst geerntet, nur noch Stoppeln in den Reihen
+	var variants: Array[Mesh] = []
+	var straw := StandardMaterial3D.new()
+	straw.vertex_color_use_as_albedo = true
+	straw.albedo_color = Color(0.72, 0.62, 0.45)
+	straw.roughness = 0.95
 	for v in 3:
-		variants.append(_corn_mesh(1000 + v * 17))
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.011 + v * 0.002
+		cm.bottom_radius = 0.017 + v * 0.002
+		cm.height = 0.16 + v * 0.07
+		cm.radial_segments = 5
+		cm.rings = 1
+		cm.material = straw
+		variants.append(cm)
 	var per_variant: Array = [[], [], []]
 	var cols: Array = [[], [], []]
 	for r: Rect2 in AREAS:
@@ -67,16 +79,13 @@ func _build_plants() -> void:
 				if is_inside(p.x, p.y) and _overlaps_other_area(p, r):
 					continue
 				var s := _rng.randf_range(0.85, 1.15)
-				var tilt := Vector3(_rng.randf_range(-0.06, 0.06), _rng.randf() * TAU, _rng.randf_range(-0.06, 0.06))
-				# Ein paar umgeknickte Stängel
-				if _rng.randf() < 0.03:
-					tilt.x = _rng.randf_range(0.5, 0.9)
-				var t := Transform3D(Basis.from_euler(tilt).scaled(Vector3(s, s * _rng.randf_range(0.9, 1.1), s)),
-						Vector3(p.x, Terrain.height_at(p.x, p.y) + 0.05, p.y))
+				var tilt := Vector3(_rng.randf_range(-0.15, 0.15), _rng.randf() * TAU, _rng.randf_range(-0.15, 0.15))
+				var t := Transform3D(Basis.from_euler(tilt).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.2), s)),
+						Vector3(p.x, Terrain.height_at(p.x, p.y) + 0.06, p.y))
 				var v := _rng.randi() % variants.size()
 				per_variant[v].append(t)
 				# trocken: mal mehr grün, mal mehr braun
-				cols[v].append(Color(0.9, 0.92, 0.85).lerp(Color(0.85, 0.72, 0.55), _rng.randf()) * _rng.randf_range(0.75, 0.95))
+				cols[v].append(Color(0.85, 0.78, 0.62).lerp(Color(0.6, 0.48, 0.34), _rng.randf()) * _rng.randf_range(0.75, 0.95))
 			x += ROW_SPACING
 	for v in variants.size():
 		var mm := MultiMesh.new()
@@ -88,9 +97,9 @@ func _build_plants() -> void:
 			mm.set_instance_transform(i, per_variant[v][i])
 			mm.set_instance_color(i, cols[v][i])
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Corn%d" % v
+		mmi.name = "Stubble%d" % v
 		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 
 

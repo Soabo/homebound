@@ -1716,3 +1716,25 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Seit dem Erdwall um den Krater („Orte 1–9“) lagen Analysegerät, Bruchstücke, Energiezelle, Symbolplatte bis zu 0,4 m im Wall.
   Jetzt `CrashSite.rim_lift(x, z)` (gleiches Profil `RIM_PROFILE` wie das Wallnetz) steckt in `_p` – alles steht auf dem Wall.
   Prüfung `RegressTest._t_crash_finds_1712`.
+
+## Christians Liste 17.12. (Bildrate, Belagerung, Texte, Kleinigkeiten)
+- Bildrate 40–50: Die Büsche (15.12. mit Textur neu verkleinert) hatten 10 000–33 000 Dreiecke je Stück → 43 Mio. Dreiecke im Bild
+  (38 Mio. Büsche, auch drinnen über die Schatten). Jetzt `tools/bake_lowpoly.py QUELLE ZIEL DREIECKE [BILD]`: Form ohne Rücksicht auf
+  Bildteile verkleinern, jedes Dreieck bekommt einen Platz in einem neuen Bild, MeshLab überträgt die Farbe vom Original (nur Farbe).
+  bush_1..3 = 2500 Dreiecke, Bild 2048 → zusammen ~10 Mio. Dreiecke. Für Laub/Pflanzen künftig bake_lowpoly statt decimate_static.
+- Schwebende Scheinwerfer im Garten: Wal-Lager (`DerWal._camp`) richtete die Köpfe mit `look_at_from_position` (Weltkoordinaten!) aus →
+  standen bei (-2|12) und (-11|13.5) an der Hütte. Jetzt lokal `Basis.looking_at`. In Orts-Bauern nie look_at_from_position.
+- Belagerung: verhängtes Fenster – sie kratzt blind, Druck steigt langsamer (ThreatConfig `siege_cloth_factor`), bei
+  `siege_cloth_tear_at` reißt sie den Stoff herunter (`CabinWindow.tear_cloth`, Stoff weg), Licht wirkt nicht durch den Stoff.
+  Kulisse `SiegeExtras` (Kind der SiegeNight, `SiegeNight.far_extras_off` für Tests): 2–3 Manipulator-Modelle am Waldrand (42–70 m,
+  wechseln ungesehen die Stelle), 1–2 Drohnen kreisen 55–95 m weit, 16–26 m hoch. Keine Gruppen/Töne → nicht fotografier-/aufnehmbar.
+- Manipulator-Rufe tragen weiter: ManipulatorConfig `lure_unit_size` (12) über `SoundBank.play_at(…, unit)` (neuer 6. Parameter).
+  Er schweigt am Anfang mit `silent_start_chance` (30 %) bis zu 45 s (Absicht).
+- Uhr-Log: data/ui/notices.json `log_skip`/`log_skip_end` + Aufheben „X +n“ kommen nicht unter ZULETZT (`Hud.skip_log`).
+  Aufheben-Meldungen ohne „(jetzt n)“. „Der Generator ist aus.“ ohne Zusatz.
+- Spur p1_absturz: story.json `after_tutorial` (erst nach der Einführung) + `thought_delay` 40 s (`Story._say_later`).
+- Maisfeld abgeerntet: nur Stoppeln (`CornField`, Knoten Stubble0..2). Perchten-Vereinsfoto „vom Probelauf im ersten Schnee“,
+  Katrin: „Foto von euch vieren“. Perchten-Geläut aus der Ferne entrauscht (`tools/audio/denoise_tonal.py` – ohne Kerbfilter, die
+  schneiden Glockentöne weg).
+- Wechselbalg packt erst ab ThreatConfig `changeling_abduct_from_night` (12) zu – vorher nur Auftritte.
+- Prüfung `RegressTest._t_batch_1712`.

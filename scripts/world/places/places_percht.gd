@@ -214,7 +214,7 @@ static func _vereinsheim(root: Node3D) -> void:
 	BuildKit.box(photo, Vector3(0.96, 0.74, 0.03), Vector3(0, 0, -0.01), PlaceDetail.col(Color(0.3, 0.2, 0.1), 0.7), false)
 	image(photo, CLUB_PHOTO, Vector3(0, 0, 0.008), Vector2(0.88, 0.66), 0.0)
 	PlaceKit.inspect(h, "ClubPhoto", "[E] Vereinsfoto ansehen",
-			"Das Vereinsfoto vom Sommer: sechs Perchten vor dem Vereinsheim. Einer ist mit Kugelschreiber eingekreist. Daneben: „Xare – kimm hoam.“",
+			"Das Vereinsfoto vom Probelauf im ersten Schnee: sechs Perchten vor dem Vereinsheim. Einer ist mit Kugelschreiber eingekreist. Daneben: „Xare – kimm hoam.“",
 			Vector3(-3.5, 1.5, -0.6), Vector3(0.6, 1.0, 1.2))
 	# Tisch mit Chronik, Bänke, Ofen, Werkbank zum Schnitzen
 	PlaceDetail.table(h, Vector3(0.6, 0, 0.2), Vector3(2.2, 0.76, 0.9), "table")

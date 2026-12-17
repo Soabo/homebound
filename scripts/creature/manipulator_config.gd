@@ -48,6 +48,9 @@ static func get_default() -> ManipulatorConfig:
 @export_group("Locken")
 ## Geräusche, mit denen er lockt. "steps" = Schritte im Laub, "breath" = dein eigenes Atmen,
 ## alles andere ist eine Geräusch-ID aus der SoundBank (z. B. Hausgeräusche).
+## Wie weit seine Rufe tragen (Christian 17.12.: in der Hütte war er kaum zu hören). Bis zu dieser Entfernung voll laut;
+## bei 35 m (typisch) etwa 9 dB leiser statt 19 dB.
+@export var lure_unit_size: float = 12.0
 @export var lures: PackedStringArray = PackedStringArray(["music_box", "knock", "steps", "breath", "radio", "door_close",
 		"door_open", "light_switch", "chop", "rattle", "clatter"])
 @export var lure_interval: Vector2 = Vector2(5.0, 15.0)

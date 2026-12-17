@@ -210,7 +210,8 @@ func show_notification(text: String, duration: float = 3.0) -> void:
 	_last_text = text
 	_remember(text)
 	if is_quiet(text):
-		unread += 1
+		if not skip_log(text):
+			unread += 1
 		return
 	duration = maxf(duration, 2.5)
 	if _thought_t > 0.0 and _thought.text == text:
@@ -248,7 +249,23 @@ static func is_quiet(text: String) -> bool:
 	return false
 
 
+## Belangloses (Uhr an/aus, getrunken, Tür abgeschlossen, „Holz +1“ …) kommt nicht auf die Uhr (Christian 17.12.).
+static func skip_log(text: String) -> bool:
+	for q in Array(notice_cfg().get("log_skip", [])):
+		if text.begins_with(String(q)):
+			return true
+	for q in Array(notice_cfg().get("log_skip_end", [])):
+		if text.ends_with(String(q)):
+			return true
+	return _PICKUP.search(text) != null
+
+
+static var _PICKUP := RegEx.create_from_string("^[^\\n]{1,40} \\+\\d+$")
+
+
 func _remember(text: String) -> void:
+	if skip_log(text):
+		return
 	if not log_entries.is_empty() and String(log_entries[0]["text"]) == text:
 		return
 	log_entries.push_front({"text": text, "clock": TimeManager.get_clock_text()})

@@ -49,6 +49,9 @@ var _fake_start_d := 8.0
 var _fake_told := false
 
 
+static var far_extras_off := false   ## Tests können die Kulisse abschalten
+
+
 func _ready() -> void:
 	current = self
 	_rng.randomize()
@@ -65,6 +68,9 @@ func _ready() -> void:
 	if not Tasks.flags.has("siege_briefed") and GameState.in_game():
 		ThreatDirector.brief_siege.call_deferred()
 	EventBus.noise_made.connect(_on_noise)
+	# Kulisse: weitere Wesen weit draußen im Wald (nicht echt, Christian 17.12.)
+	if not far_extras_off:
+		add_child(SiegeExtras.new())
 	print("[Siege] Nacht %d beginnt, Aufgaben: %s" % [index, str(tasks.keys().filter(func(k: String) -> bool: return tasks[k]["on"]))])
 
 
@@ -303,12 +309,20 @@ func _update_window(delta: float) -> void:
 					_barricade_hit_t = 4.0
 					_window.receive_hit(cfg.siege_barricade_hit)
 				_set_p("window", pressure("window") + delta / (cfg.siege_window_seconds * 2.5))
+			elif _window.covered:
+				# verhängtes Fenster: sie kratzt blind am Glas, langsamer – irgendwann reißt sie den Stoff herunter
+				_set_p("window", pressure("window") + delta / (cfg.siege_window_seconds * cfg.siege_cloth_factor))
+				if fmod(_t, 2.2) < delta:
+					SoundBank.play_at(get_parent(), "scratch" if _rng.randf() < 0.6 else "knock", pos, -3.0, 0.85)
+				if pressure("window") >= cfg.siege_cloth_tear_at:
+					_window.tear_cloth()
+					EventBus.notify("Etwas reißt den Stoff vom Fenster! Jetzt hilft nur noch Licht!", 3.5)
 			else:
 				_set_p("window", pressure("window") + delta / cfg.siege_window_seconds)
 				if fmod(_t, 2.2) < delta:
 					SoundBank.play_at(get_parent(), "scratch" if _rng.randf() < 0.6 else "knock", pos, -1.0, 0.9)
-			# hineinleuchten vertreibt sie
-			if _lit_at(pos):
+			# hineinleuchten vertreibt sie (durch den Stoff scheint die Lampe nicht)
+			if not _window.covered and _lit_at(pos):
 				_repel()
 				return
 			if pressure("window") >= 1.0:

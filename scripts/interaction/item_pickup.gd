@@ -72,7 +72,7 @@ func interact(_player: Node) -> void:
 		return
 	amount -= took
 	SoundBank.play_ui(self, "pickup", -6.0)
-	EventBus.notify("%s +%d  (jetzt %d)" % [Inventory.display_name(item_id), took, Inventory.count(item_id)], 2.0)
+	EventBus.notify("%s +%d" % [Inventory.display_name(item_id), took], 2.0)
 	_update_visuals()
 	if amount <= 0 and not restock:
 		for c in get_children():
