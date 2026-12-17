@@ -1780,3 +1780,18 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
     nicht – Felder merken sich ihre Mitte als Meta „mid“ (fürs Zählwerk). Fernglas: Kleinteile tauchen damit etwas später auf.
   - Prüfung `RegressTest._t_fps_1712`. Achtung: `--only=` mit einem Namen, den es nicht gibt, hängt den Lauf auf.
 - OFFEN (Vorschläge bei Christian): 1 Sichtverdeckung Hütte/Schuppen, 4 Kleinteile zusammenfassen, 6 schwere Modelle verkleinern.
+
+## Christian 17.12. mittags: Analysegerät, W-17, Rinde
+- Analysegerät (Stufe 1, Christians Modell) steht rechts neben dem Funkgerät mittig in der Tischtiefe (`Radio.ANALYZER_POS`, Breite
+  `ANALYZER_WIDTH` 0,30 m) und ist ein eigenes Ziel `AnalyzerControl` (scripts/interaction/analyzer_control.gd: E = Forschung öffnen bzw.
+  fremdes Gerät aufstellen über `Radio.analyzer_prompt/analyzer_interact`). E am Funkgerät = nur noch an/aus (R entfällt); trägt man das fremde
+  Gerät und steht noch kein Analysegerät, stellt E am Funkgerät es auf. W-17 sitzt mittig in der Öffnung oben im Messgerät (`W17Slot`, Fläche
+  nur 10 cm um die Öffnung). Fremdes Gerät (Stufe 2) lokal z 0,93. Vorschau cabin_preview `--tier=1 --w17`.
+- Rinde wurde im Spiel als senkrechte Streifen gezeichnet: Im Sammel-Netz (MultiMesh) enthalten NORMAL/MODEL_NORMAL_MATRIX die Streckung des
+  einzelnen Stamms nicht – das eingebaute World-Triplanar nahm darum für die Seiten die Draufsicht. Jetzt `shaders/bark.gdshader`
+  (Normale = transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL, Projektion im Fragment, `debug_mode` 1/2 zeigt Lage/Gewichte),
+  `TreeKit.bark_mat` liefert ShaderMaterial (zwischengespeichert), `SnowCover.register` nimmt jedes Material. Vorschau model_preview
+  `--trees=1 --bark=1 --mm=1 [--snow=1] [--dbg=1|2]` (mm = wie im Spiel). Achtung: andere StandardMaterials mit World-Triplanar auf gestreckten
+  MultiMesh-Teilen haben dasselbe Problem.
+- Alle Foto-Texturen (assets/textures, Fahrzeug-Bilder) importieren jetzt mit Mipmaps (vorher aus → Flimmern, mehr Arbeit für die Grafikkarte).
+- Prüfung `RegressTest._t_radio_bark_1712`.

@@ -315,9 +315,8 @@ func _research(day: int) -> void:
 	if Inventory.count("alien_analyzer") > 0 and Research.tier < 2:
 		var radio := _scene().get_node_or_null("Cabin/Radio") as Radio
 		if radio:
-			radio.get_prompt(p)
-			radio.secondary_interact(p)
-			radio.interact(p)
+			radio.analyzer_prompt()
+			radio.analyzer_interact()
 			_close_note()
 	# Labor
 	var setup := _scene().get_node_or_null("Cabin/Lab/LabSetup") as Interactable

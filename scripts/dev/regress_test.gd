@@ -428,6 +428,7 @@ func _t_more() -> void:
 	await _t_batch_1712()
 	await _t_models_1712()
 	_t_fps_1712()
+	await _t_radio_bark_1712()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5776,6 +5777,35 @@ func _t_crash_finds_1712() -> void:
 			var at: Vector3 = p.collider_offset - Vector3(0, p.collider_size.y * 0.5, 0)
 			var surface: float = site.ground(at.x, at.z) + CrashSite.rim_lift(at.x, at.z)
 			_ok("Absturzstelle: %s liegt auf dem Boden, nicht im Erdwall" % p.name, at.y >= surface - 0.05, "%.2f / %.2f" % [at.y, surface])
+
+
+## Christian 17.12. mittags: W-17 mittig im Analysegerät, Analysegerät eigenes Ziel neben dem Funkgerät, Rinde nicht gestreckt.
+func _t_radio_bark_1712() -> void:
+	var sc := _scene()
+	var radio := sc.get_node("Cabin/Radio") as Radio
+	var old_tier := Research.tier
+	if Research.tier < 1:
+		Research.set_tier(1)
+	await get_tree().process_frame
+	var ctl := radio.find_child("AnalyzerControl", true, false) as AnalyzerControl
+	_ok("Analysegerät hat ein eigenes Ziel", ctl != null)
+	var slot := radio.get_node("W17Slot") as Node3D
+	if ctl:
+		var d := ctl.global_position - radio.global_position
+		_ok("Analysegerät steht neben dem Funkgerät (%.2f m)" % Vector2(d.x, d.z).length(), Vector2(d.x, d.z).length() > 0.45)
+		var s := slot.global_position - ctl.global_position
+		_ok("W-17 mittig im Analysegerät (%.3f m daneben)" % Vector2(s.x, s.z).length(), Vector2(s.x, s.z).length() < 0.02 and s.y > 0.03 and s.y < 0.07)
+		_ok("Analysegerät öffnet die Forschung", ctl.get_prompt(_player()).contains(Research.device_name()))
+	_ok("Funkgerät schaltet nur noch an/aus", radio.get_prompt(_player()).contains("Funkgerät"))
+	var on := radio.is_on
+	radio.interact(_player())
+	_ok("E am Funkgerät schaltet es", radio.is_on != on)
+	radio.interact(_player())
+	Research.tier = old_tier
+	var bm := TreeKit.bark_mat("dead")
+	_ok("Rinde mit eigenem Shader (nicht gestreckt)", bm is ShaderMaterial and (bm as ShaderMaterial).shader.code.contains("MODEL_MATRIX"))
+	var imp := FileAccess.get_file_as_string("res://assets/textures/ground/bark_dead_color.jpg.import")
+	_ok("Foto-Texturen mit Mipmaps", imp.contains("mipmaps/generate=true"))
 
 
 ## Bildrate 17.12.: Sichtweiten nach Größe, Schatten nur für Größeres, Detailstufen früher.

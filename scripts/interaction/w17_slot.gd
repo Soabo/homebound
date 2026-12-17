@@ -31,9 +31,9 @@ func _ready() -> void:
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.16, 0.14, 0.14)
+	sh.size = Vector3(0.1, 0.1, 0.1)   # nur die Öffnung oben im Messgerät (Christian 17.12.)
 	cs.shape = sh
-	cs.position = Vector3(0, 0.05, 0)
+	cs.position = Vector3(0, 0.045, 0)
 	area.add_child(cs)
 	add_child(area)
 	Research.changed.connect(_refresh)

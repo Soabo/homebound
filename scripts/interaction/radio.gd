@@ -74,45 +74,59 @@ func _ready() -> void:
 	# Fassung für W-17 seitlich am umgebauten Gerät
 	var slot := W17Slot.new()
 	slot.name = "W17Slot"
-	slot.position = anchor + Vector3(-0.33, 0.0, -0.14)
+	# Christian 17.12.: W-17 sitzt mittig in der Öffnung oben im Messgerät
+	slot.position = anchor + ANALYZER_POS + Vector3(0.008, ANALYZER_WIDTH / 0.30 * 0.049, -0.008)
 	add_child(slot)
 	GameState.restore(self)
 
 
 func get_prompt(_player: Node) -> String:
-	if Inventory.count("alien_analyzer") > 0 and Research.tier < 2:
+	if Inventory.count("alien_analyzer") > 0 and Research.tier < 1:
 		return "[E] Fremdes Analysegerät hier aufstellen"
-	if Research.tier >= 1:
-		var status := ""
-		if Research.slot != "":
-			status = "  (%s: %d%%)" % [Research.analysis(Research.slot).get("name", ""), int(Research.progress_of(Research.slot) * 100.0)]
-		return "[E] %s%s" % [Research.device_name(), status]
 	var new_msg := "  – neue Nachricht" if has_new_message() else ""
 	return "[E] Funkgerät %s%s" % ["ausschalten" if is_on else "einschalten", new_msg]
 
 
-func get_secondary_prompt(_player: Node) -> String:
-	if Research.tier >= 1:
-		return "[R] Funkgerät %s%s" % ["ausschalten" if is_on else "einschalten", "  – neue Nachricht" if has_new_message() else ""]
-	return ""
-
-
-func interact(_player: Node) -> void:
+## Hinweis am Analysegerät (eigenes Ziel `AnalyzerControl`, Christian 17.12.).
+func analyzer_prompt() -> String:
 	if Inventory.count("alien_analyzer") > 0 and Research.tier < 2:
-		Inventory.remove("alien_analyzer", 1)
-		Research.set_tier(2)
-		SoundBank.play_at(self, "signal", to_global(anchor), -2.0, 1.2)
-		EventBus.notify("Das fremde Gerät summt auf – doppelt so schnell und ohne Strom. Lesen kann es ihre Funde aber auch nur über W-17 in der Fassung.", 4.5)
+		return "[E] Fremdes Analysegerät hier aufstellen"
+	if Research.tier < 1:
+		return ""
+	var status := ""
+	if Research.slot != "":
+		status = "  (%s: %d%%)" % [Research.analysis(Research.slot).get("name", ""), int(Research.progress_of(Research.slot) * 100.0)]
+	return "[E] %s%s" % [Research.device_name(), status]
+
+
+func analyzer_interact() -> void:
+	if Inventory.count("alien_analyzer") > 0 and Research.tier < 2:
+		_install_alien()
 		return
 	if Research.tier >= 1:
 		get_tree().call_group("research_menu", "open_station")
+
+
+func _install_alien() -> void:
+	Inventory.remove("alien_analyzer", 1)
+	Research.set_tier(2)
+	SoundBank.play_at(self, "signal", to_global(anchor), -2.0, 1.2)
+	EventBus.notify("Das fremde Gerät summt auf – doppelt so schnell und ohne Strom. Lesen kann es ihre Funde aber auch nur über W-17 in der Fassung.", 4.5)
+
+
+## Funkgerät: E = an/aus (seit 17.12. auch mit Analysegerät; das hat sein eigenes Ziel). Steht noch keins da und man trägt
+## das fremde Gerät, stellt E es auf.
+func interact(_player: Node) -> void:
+	if Inventory.count("alien_analyzer") > 0 and Research.tier < 2 and (Research.tier < 1 or _analyzer == null):
+		_install_alien()
 		return
 	set_on(not is_on)
 
 
-func secondary_interact(_player: Node) -> void:
-	if Research.tier >= 1:
-		set_on(not is_on)
+## Analysegerät mittig auf dem Funktisch rechts neben dem Funkgerät (lokal: -x = zum Raum, +z = nach rechts)
+const ANALYZER_POS := Vector3(-0.13, 0.0, 0.57)
+const ANALYZER_WIDTH := 0.30
+var _analyzer: AnalyzerControl
 
 
 ## Gerätestufe sichtbar machen: Kabel und Messgerät (umgebaut), fremdes Gerät daneben.
@@ -131,22 +145,39 @@ func _update_tier() -> void:
 		# Messgerät = Christians Modell (11.12., Teil des „Analysegeräts“), Bedienfeld nach vorn
 		var dev := Node3D.new()
 		dev.name = "AnalyzerBox"
-		dev.position = a + Vector3(-0.36, 0.0, -0.03)
+		dev.position = a + ANALYZER_POS
 		dev.rotation_degrees.y = -90.0   # Bedienfeld zum Raum wie das Funkgerät
-		dev.scale = Vector3.ONE * (0.2 / VehicleModel.size("analyzer_box").x)
+		dev.scale = Vector3.ONE * (ANALYZER_WIDTH / VehicleModel.size("analyzer_box").x)
 		_tier1.add_child(dev)
 		VehicleModel.build(dev, "analyzer_box", false)
 		_meter_needle = Node3D.new()   # (der Zeiger steckt jetzt im Modell; Knoten bleibt für die Bewegung)
 		_tier1.add_child(_meter_needle)
 		BuildKit.cylinder(_tier1, 0.07, 0.015, a + Vector3(-0.33, 0.008, 0.12), case_mat, false, Vector3.ZERO, 0.06, 12)
 		for k in 3:
-			BuildKit.box(_tier1, Vector3(0.006, 0.006, 0.25), a + Vector3(-0.2 + k * 0.012, 0.01, 0.05 + k * 0.02), wire if k == 0 else wire2, false, Vector3(0, 30 + k * 10, 0))
+			# Kabel vom Funkgerät hinüber zum Messgerät
+			BuildKit.box(_tier1, Vector3(0.006, 0.006, 0.16), a + Vector3(-0.06 - k * 0.025, 0.004, 0.36), wire if k == 0 else wire2, false, Vector3(0, k * 8 - 8, 0))
 		BuildKit.box(_tier1, Vector3(0.05, 0.03, 0.03), a + Vector3(-0.42, 0.015, 0.12), BuildKit.color_mat(Color(0.2, 0.3, 0.6)), false)
+		# Eigenes Ziel fürs Anpeilen (Christian 17.12.)
+		_analyzer = AnalyzerControl.new()
+		_analyzer.name = "AnalyzerControl"
+		_analyzer.radio = self
+		_analyzer.position = a + ANALYZER_POS
+		_tier1.add_child(_analyzer)
+		var ab := StaticBody3D.new()
+		var acs := CollisionShape3D.new()
+		var ash := BoxShape3D.new()
+		ash.size = Vector3(0.33, 0.15, ANALYZER_WIDTH)
+		acs.shape = ash
+		acs.position = Vector3(0, 0.075, 0)
+		ab.add_child(acs)
+		_analyzer.add_child(ab)
+		PlaceKit.limit_small(_tier1)   # Bildrate: Kleinkram nur aus der Nähe (wie die übrige Hütte)
 	if Research.tier >= 2 and _tier2 == null:
 		_tier2 = Node3D.new()
 		add_child(_tier2)
-		CrashSite.build_analyzer_model(_tier2, anchor + Vector3(-0.1, 0.0, 0.99), 0.7)   # Christian 26.11.: weg von der Wand
+		CrashSite.build_analyzer_model(_tier2, anchor + Vector3(-0.1, 0.0, 0.93), 0.7)   # Christian 26.11.: weg von der Wand
 		_alien_glow = CrashSite.glow_material()
+		PlaceKit.limit_small(_tier2)
 
 
 func _process(delta: float) -> void:

@@ -4,7 +4,7 @@ extends RefCounted
 ## Diese Materialien melden sich hier an und bekommen einen zweiten Durchgang (shaders/snow_overlay.gdshader).
 ## Ohne Schnee und Reif ist der Durchgang abgehängt (kostet dann nichts). Boden und Pflanzen machen es selbst im Shader.
 
-static var _mats: Array[BaseMaterial3D] = []
+static var _mats: Array[Material] = []
 static var _overlay: ShaderMaterial
 static var active: bool = false
 
@@ -17,7 +17,7 @@ static func overlay() -> ShaderMaterial:
 
 
 ## Material bekommt Schnee, sobald welcher liegt. Gibt das Material zurück (zum Verketten).
-static func register(m: BaseMaterial3D) -> BaseMaterial3D:
+static func register(m: Material) -> Material:
 	if m == null or _mats.has(m):
 		return m
 	_mats.append(m)

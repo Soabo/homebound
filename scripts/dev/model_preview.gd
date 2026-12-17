@@ -116,6 +116,24 @@ func _ready() -> void:
 		for pair in [[parts.trunks, "bark"], [parts.smooth, "smooth"], [parts.pine, "pine"], [parts.birch, "birch"], [parts.dead, "dead"]]:
 			var arr: Array = pair[0]
 			var bm := TreeKit.bark_mat(String(pair[1]))
+			if args.has("mm") and not arr.is_empty():
+				# wie im Spiel: als Sammel-Netz (MultiMesh)
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_colors = true
+				mm.mesh = tm
+				mm.instance_count = arr.size()
+				for k in arr.size():
+					mm.set_instance_transform(k, arr[k])
+					mm.set_instance_color(k, Color(0.8, 0.78, 0.76))
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				if args.has("dbg"):
+					bm = bm.duplicate()
+					bm.set_shader_parameter("debug_mode", int(args.get("dbg", "1")))
+				mmi.material_override = SnowCover.register(bm) if args.has("snow") else bm
+				add_child(mmi)
+				continue
 			for k in arr.size():
 				var mi := MeshInstance3D.new()
 				mi.mesh = tm

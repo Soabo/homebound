@@ -369,7 +369,7 @@ func _research_test() -> void:
 	print("RESEARCH Metall fertig: ", Research.done.has("an_metal"))
 	# Fremdes Gerät einbauen
 	var radio := scene.get_node("Cabin/Radio") as Radio
-	radio.interact(player)
+	radio.analyzer_interact()
 	print("RESEARCH Stufe nach Einbau: ", Research.tier)
 	for find: String in ["energy_cell", "alien_tissue", "glow_fungus", "glyph_plate"]:
 		Research.insert(find)

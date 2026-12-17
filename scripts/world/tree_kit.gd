@@ -41,22 +41,34 @@ const BARKS := {
 }
 
 
-## Rindenmaterial (dreiseitig in Weltkoordinaten). Im klaren Stil das Foto – dann ohne Eckpunktfarbe (die Fotos haben ihre Farbe).
-static func bark_mat(which: String) -> StandardMaterial3D:
+## Rindenmaterial (dreiseitig in Weltkoordinaten, Shader shaders/bark.gdshader). Im klaren Stil das Foto – dann ohne
+## Eckpunktfarbe (die Fotos haben ihre Farbe). Christian 17.12.: Das eingebaute „World Triplanar“ streckte die Rinde im
+## Sammel-Netz zu senkrechten Streifen – darum eigener Shader, der Lage und Richtung erst im Fragment bestimmt.
+static var _bark_cache: Dictionary = {}
+
+static func bark_mat(which: String) -> ShaderMaterial:
+	if _bark_cache.has(which):
+		return _bark_cache[which]
 	var d: Array = BARKS.get(which, BARKS["bark"])
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = TextureFactory.get_texture(String(d[0]))
-	m.texture_filter = Look.tex_filter()
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.roughness = 0.95
-	m.uv1_scale = Vector3(1.0 / 1.5, 1.0 / 1.5, 1.0 / 1.5) if which in ["bark", "pine", "dead"] else Vector3.ONE / (1.6 if which == "smooth" else 1.2)
-	if Look.apply_photo(m, String(d[1])):
-		m.vertex_color_use_as_albedo = false
-		m.albedo_color = {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.95, 0.95, 0.95))
-		m.uv1_scale = Vector3(1.0 / float(d[2]), 1.0 / float(d[3]), 1.0 / float(d[2]))
-		m.normal_scale = 0.8
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/bark.gdshader")
+	var photo := Look.smooth and Look.forest_photo and Look.PHOTO_SETS.has(String(d[1]))
+	if photo:
+		var base := String(Look.PHOTO_SETS[String(d[1])])
+		m.set_shader_parameter("albedo_tex", load(base + "color.jpg"))
+		m.set_shader_parameter("normal_tex", load(base + "normal.jpg"))
+		m.set_shader_parameter("rough_tex", load(base + "rough.jpg"))
+		m.set_shader_parameter("has_normal", true)
+		m.set_shader_parameter("has_rough", true)
+		m.set_shader_parameter("use_vertex_color", false)
+		m.set_shader_parameter("tint", {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.95, 0.95, 0.95)))
+		m.set_shader_parameter("tile", Vector2(float(d[2]), float(d[3])))
+		m.set_shader_parameter("rough_value", 1.0)
+	else:
+		var t := 1.5 if which in ["bark", "pine", "dead"] else (1.6 if which == "smooth" else 1.2)
+		m.set_shader_parameter("albedo_tex", TextureFactory.get_texture(String(d[0])))
+		m.set_shader_parameter("tile", Vector2(t, t))
+	_bark_cache[which] = m
 	return m
 
 

@@ -17,6 +17,7 @@ func _ready() -> void:
 		if a.begins_with("--fov="): fov = float(a.get_slice("=", 1))
 		if a.begins_with("--open="): open = a.get_slice("=", 1)
 		if a.begins_with("--tier="): Research.set_tier(int(a.get_slice("=", 1)))   # Analysegerät Stufe 1/2 zeigen
+		if a == "--w17": Research.w17_in_device = true   # W-17 steckt in der Fassung
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
