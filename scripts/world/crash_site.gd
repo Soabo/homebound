@@ -71,7 +71,30 @@ func _ready() -> void:
 
 
 func _p(x: float, z: float, lift: float = 0.0) -> Vector3:
-	return Vector3(x, ground(x, z) + lift, z)
+	return Vector3(x, ground(x, z) + rim_lift(x, z) + lift, z)
+
+
+## Profil des Erdwalls um den Krater: [Abstand, Höhe] (vor dem Wackeln).
+const RIM_PROFILE := [[3.4, -0.02], [4.1, 0.35], [4.8, 0.62], [5.6, 0.4], [6.4, 0.12], [7.2, -0.03]]
+
+
+static func _rim_wob(a: float) -> float:
+	return 1.0 + 0.08 * sin(a * 3.0) + 0.05 * sin(a * 7.0 + 1.0)
+
+
+## Höhe des Erdwalls über dem Gelände an (x, z) – Funde und Deko stehen darauf, nicht darin.
+static func rim_lift(x: float, z: float) -> float:
+	var a := atan2(z, x)
+	var wob := _rim_wob(a)
+	var side := 1.0 if sin(a + 0.6) > -0.7 else 0.55
+	var r := Vector2(x, z).length() / wob
+	for i in RIM_PROFILE.size() - 1:
+		var p0: Array = RIM_PROFILE[i]
+		var p1: Array = RIM_PROFILE[i + 1]
+		if r >= float(p0[0]) and r <= float(p1[0]):
+			var t := (r - float(p0[0])) / (float(p1[0]) - float(p0[0]))
+			return maxf(0.0, lerpf(float(p0[1]), float(p1[1]), t) * wob * side)
+	return 0.0
 
 
 ## Verbrannte Erde: eine dunkle Fläche, die dem Gelände folgt und zum Rand hin ausläuft.
@@ -391,11 +414,11 @@ func _build_impact() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segs := 48
-	var prof := [[3.4, -0.02], [4.1, 0.35], [4.8, 0.62], [5.6, 0.4], [6.4, 0.12], [7.2, -0.03]]
+	var prof := RIM_PROFILE
 	var rows: Array = []
 	for i in segs + 1:
 		var a := TAU * i / segs
-		var wob := 1.0 + 0.08 * sin(a * 3.0) + 0.05 * sin(a * 7.0 + 1.0)
+		var wob := _rim_wob(a)
 		var row: Array = []
 		for pr: Array in prof:
 			var r: float = pr[0] * wob

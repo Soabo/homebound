@@ -424,6 +424,7 @@ func _t_more() -> void:
 	await _t_wishes_1412e()
 	await _t_models_1512()
 	await _t_fixes_1512()
+	await _t_crash_finds_1712()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5760,6 +5761,20 @@ func _t_models_1512() -> void:
 
 
 ## Christians Liste 15.12. (Screenshots): Höhleneingang, Kreide, Holzstapel, Zaun, Beobachtungsstand, Schilder, Wegweiser.
+## Christian 17.12.: Analysegerät an der Absturzstelle unauffindbar – lag im Erdwall um den Krater.
+func _t_crash_finds_1712() -> void:
+	var site := _scene().find_child("CrashSite", true, false) as Node3D
+	_ok("Absturzstelle vorhanden", site != null)
+	if site == null:
+		return
+	for c in site.get_children():
+		if c is ItemPickup:
+			var p := c as ItemPickup
+			var at: Vector3 = p.collider_offset - Vector3(0, p.collider_size.y * 0.5, 0)
+			var surface: float = site.ground(at.x, at.z) + CrashSite.rim_lift(at.x, at.z)
+			_ok("Absturzstelle: %s liegt auf dem Boden, nicht im Erdwall" % p.name, at.y >= surface - 0.05, "%.2f / %.2f" % [at.y, surface])
+
+
 func _t_fixes_1512() -> void:
 	var sc := _scene()
 	var cave := sc.find_child("StreamCave", true, false) as Node3D

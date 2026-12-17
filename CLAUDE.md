@@ -1711,3 +1711,8 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Schilder leuchten nachts nicht mehr: `Label3D.shaded = true` in PlaceDetail.sign, PlacesDay.label, WorldTrails, RestSpot, StoryProps,
   SupplyProps, PlacesNear. Wegweiser im Ferienlager stand in einer Hütte → map.json signpost (-466 | 289) am Lagerweg.
 - Prüfung `RegressTest._t_fixes_1512`.
+
+## Absturzstelle: Funde im Erdwall (Christian 17.12.)
+- Seit dem Erdwall um den Krater („Orte 1–9“) lagen Analysegerät, Bruchstücke, Energiezelle, Symbolplatte bis zu 0,4 m im Wall.
+  Jetzt `CrashSite.rim_lift(x, z)` (gleiches Profil `RIM_PROFILE` wie das Wallnetz) steckt in `_p` – alles steht auf dem Wall.
+  Prüfung `RegressTest._t_crash_finds_1712`.
