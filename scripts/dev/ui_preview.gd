@@ -45,6 +45,36 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(out)
 		get_tree().quit()
 		return
+	if what in ["craft", "chest", "research"]:
+		# Menüs: Werkbank, Truhe, Analysegerät (Christian 17.12.: Bildchen + Knöpfe nicht ganz rechts)
+		for it: Array in [["planks", 6], ["nails", 12], ["scrap", 3], ["wood", 4], ["metal_fragment", 1], ["alien_tissue", 1], ["stone", 3]]:
+			Inventory.add(it[0], it[1])
+		if what == "research":
+			Research.set_tier(1)
+			Research.w17_in_device = true
+			if not Research.seen.has("glow_fungus"):
+				Research.seen.append("glow_fungus")
+			var rm := ResearchMenu.new()
+			add_child(rm)
+			await get_tree().process_frame
+			rm.open_station("device")
+		else:
+			var gm := GameMenus.new()
+			add_child(gm)
+			await get_tree().process_frame
+			if what == "craft":
+				gm.open_crafting("workbench")
+			else:
+				var ch := StorageChest.new()
+				add_child(ch)
+				await get_tree().process_frame
+				ch.items = {"wood": 8, "bottle_water": 3, "food_can": 5}
+				gm.open_chest(ch)
+		for i in 20:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out)
+		get_tree().quit()
+		return
 	var hud := Hud.new()
 	add_child(hud)
 	Survival.thirst = 38.0

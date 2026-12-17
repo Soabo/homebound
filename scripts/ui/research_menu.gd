@@ -203,7 +203,7 @@ func _fill_station() -> void:
 				row.add_child(l)
 			else:
 				var l := _text(String(exp.get("label", eid)) + _effect_hint(String(exp.get("effect", ""))), 19)
-				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				l.custom_minimum_size.x = ROW_TEXT_W + 52
 				row.add_child(l)
 				var blocker := Research.experiment_blocker(exp, st)
 				if _exp_running == eid:
@@ -235,11 +235,12 @@ func _fill_station() -> void:
 			var find := String(a.get("find", ""))
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 12)
+			row.add_child(ItemIcons.make(find, 40))   # Christian 17.12.: Bildchen vor jedem Fund
 			var tags := _tags(pid)
 			var have := Inventory.count(find)
 			var l := _text("%s   →  %s, %s%s" % [a.get("name", pid), a.get("area", ""), fmt_hours(Research.hours_needed(pid) * (1.0 - Research.progress_of(pid)) / Research.station_speed(st)),
 				("   [" + tags + "]") if tags != "" else ""], 18, Color(0.88, 0.9, 0.88) if have > 0 else Color(0.55, 0.58, 0.58))
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.custom_minimum_size.x = ROW_TEXT_W   # feste Breite: Knopf steht gleich daneben statt ganz rechts
 			row.add_child(l)
 			if have > 0:
 				any = true
@@ -658,6 +659,10 @@ static func _text(t: String, size: int = 19, color: Color = Color(0.88, 0.9, 0.8
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
+
+
+## Breite der Textspalte in Listen (Christian 17.12.: Knöpfe nicht ganz am rechten Rand)
+const ROW_TEXT_W := 560.0
 
 
 static func _button(t: String) -> Button:

@@ -316,12 +316,10 @@ func _fill_chest() -> void:
 	_title.text = "Truhe"
 	_info.text = "Traglast %.1f / %.0f kg  –  Was in der Truhe liegt, musst du nicht tragen." % [Inventory.total_weight(), Inventory.MAX_WEIGHT]
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 30)
-	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 60)
 	_list.add_child(cols)
 	for side in ["bag", "chest"]:
 		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", 6)
 		cols.add_child(col)
 		var src: Dictionary = Inventory.items if side == "bag" else _chest.items
@@ -336,7 +334,7 @@ func _fill_chest() -> void:
 			row.add_theme_constant_override("separation", 10)
 			row.add_child(ItemIcons.make(id, 36))
 			var l := _text("%s  ×%d" % [Inventory.display_name(id), int(src[id])], 18)
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.custom_minimum_size.x = 250   # feste Breite: Knöpfe gleich daneben (Christian 17.12.)
 			row.add_child(l)
 			# Gewicht des Stapels (bei mehreren auch je Stück) – Christian 25.11.
 			var each := Inventory.weight_of(id)
@@ -407,10 +405,17 @@ func _fill_crafting() -> void:
 				locked += 1
 			elif not hints_shown.has(hint):
 				hints_shown[hint] = true
+				var grow := HBoxContainer.new()
+				grow.add_theme_constant_override("separation", 16)
+				var gap := Control.new()
+				gap.custom_minimum_size = Vector2(48, 48)   # bündig mit den Bildchen der übrigen Zeilen
+				grow.add_child(gap)
 				var grey := VBoxContainer.new()
+				grey.custom_minimum_size.x = 560
 				grey.add_child(_text("Unbekannter Bauplan", 22, Color(0.45, 0.45, 0.47)))
 				grey.add_child(_text(hint, 16, Color(0.52, 0.52, 0.55)))
-				_list.add_child(grey)
+				grow.add_child(grey)
+				_list.add_child(grow)
 			continue
 		if r.get("special", "") == "build_analyzer" and Research.tier >= 1:
 			continue
@@ -427,8 +432,11 @@ func _fill_crafting() -> void:
 			need_parts.append("%s %d/%d" % [Inventory.display_name(id), Inventory.count(id), int(needs[id])])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
+		# Christian 17.12.: Bildchen davor, Knopf gleich daneben statt ganz rechts
+		var icon_id := String(gives.keys()[0]) if not gives.is_empty() else (String(needs.keys()[0]) if not needs.is_empty() else "")
+		row.add_child(ItemIcons.make(icon_id, 48))
 		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.custom_minimum_size.x = 560
 		col.add_child(_text(label, 22))
 		var ok := Inventory.has_all(needs)
 		col.add_child(_text("braucht: " + ", ".join(need_parts), 16, Color(0.55, 0.85, 0.5) if ok else Color(0.85, 0.5, 0.4)))

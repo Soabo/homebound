@@ -1795,3 +1795,6 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   MultiMesh-Teilen haben dasselbe Problem.
 - Alle Foto-Texturen (assets/textures, Fahrzeug-Bilder) importieren jetzt mit Mipmaps (vorher aus → Flimmern, mehr Arbeit für die Grafikkarte).
 - Prüfung `RegressTest._t_radio_bark_1712`.
+- Menüs übersichtlicher (Christian 17.12.): Analysegerät-Liste mit Bildchen des Funds (`ItemIcons.make(find, 40)`), Werkbank/Kochen mit Bildchen
+  des Ergebnisses (sonst der ersten Zutat), graue Bauplan-Zeilen eingerückt. Textspalten haben feste Breite (`ResearchMenu.ROW_TEXT_W` 560,
+  Werkbank 560, Truhe 250) statt bis zum rechten Rand zu wachsen – Knöpfe stehen direkt daneben. Vorschau ui_preview `--what=craft|chest|research`.
