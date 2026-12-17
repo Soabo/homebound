@@ -104,8 +104,8 @@ func _ready() -> void:
 		var g0 := Terrain.height_at(30.0, -40.0)
 		floor.position = Vector3(30.0, g0 - 0.02, -40.0)
 		var parts := TreeKit.Parts.new()
-		var kinds := ["spruce", "beech", "pine", "leaf"]
-		for i in 4:
+		var kinds := ["spruce", "beech", "pine", "leaf"] if not args.has("bark") else ["spruce", "pine", "beech", "birch", "snag"]
+		for i in kinds.size():
 			var x := 26.0 + i * 3.2
 			var t := TreeKit.make(x, -40.0, Terrain.height_at(x, -40.0), kinds[i], 0.9, i * 1.3, 11 + i)
 			TreeKit.build(t, 2, parts, null)
@@ -113,18 +113,19 @@ func _ready() -> void:
 		tm.top_radius = 0.55
 		tm.bottom_radius = 1.0
 		tm.height = 1.0
-		for pair in [[parts.trunks, parts.trunk_cols, "bark"], [parts.smooth, parts.smooth_cols, "smooth_bark"]]:
+		for pair in [[parts.trunks, "bark"], [parts.smooth, "smooth"], [parts.pine, "pine"], [parts.birch, "birch"], [parts.dead, "dead"]]:
 			var arr: Array = pair[0]
+			var bm := TreeKit.bark_mat(String(pair[1]))
 			for k in arr.size():
 				var mi := MeshInstance3D.new()
 				mi.mesh = tm
 				mi.transform = arr[k]
-				mi.material_override = BuildKit.tex_mat(String(pair[2]), 1.0)
+				mi.material_override = bm
 				add_child(mi)
 		var cam3 := Camera3D.new()
 		add_child(cam3)
-		cam3.position = Vector3(31.0, g0 + 2.2, -34.0)
-		cam3.look_at(Vector3(31.0, g0 + 0.3, -40.0))
+		cam3.position = Vector3(31.0, g0 + 2.2, -34.0) if not args.has("bark") else Vector3(32.4, g0 + 1.6, -35.5)
+		cam3.look_at(Vector3(31.0, g0 + 0.3, -40.0) if not args.has("bark") else Vector3(32.4, g0 + 1.2, -40.0))
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))

@@ -424,15 +424,19 @@ func _bench(q: Vector2, facing: Vector2) -> void:
 	root.position = Vector3(q.x, g - 0.04, q.y)
 	root.rotation.y = atan2(facing.x, facing.y)
 	add_child(root)
-	var seat_mat := BuildKit.tex_mat("planks_h", 0.7, Color(0.9, 0.82, 0.7))
-	var log_mat := BuildKit.tex_mat("logs", 0.6)
-	for x: float in [-0.62, 0.62]:
-		BuildKit.box(root, Vector3(0.14, 0.5, 0.42), Vector3(x, 0.21, 0.0), _dark, false)
-		BuildKit.box(root, Vector3(0.1, 0.9, 0.1), Vector3(x, 0.45, -0.2), _dark, false, Vector3(-8, 0, 0))
-	BuildKit.box(root, Vector3(1.6, 0.06, 0.42), Vector3(0, 0.47, 0.02), seat_mat, false)
-	BuildKit.box(root, Vector3(1.6, 0.16, 0.04), Vector3(0, 0.78, -0.24), seat_mat, false, Vector3(-10, 0, 0))
-	BuildKit.box(root, Vector3(1.6, 0.12, 0.04), Vector3(0, 0.6, -0.22), seat_mat, false, Vector3(-10, 0, 0))
-	BuildKit.cylinder(root, 0.05, 1.5, Vector3(0, 0.1, 0.0), log_mat, false, Vector3(0, 0, 90), -1.0, 6)
+	if ResourceLoader.exists(String(VehicleModel.cfg("park_bench").get("file", ""))):
+		# Christian 17.12.: seine Parkbank aus rohen Bohlen
+		VehicleModel.build(root, "park_bench")
+	else:
+		var seat_mat := BuildKit.tex_mat("planks_h", 0.7, Color(0.9, 0.82, 0.7))
+		var log_mat := BuildKit.tex_mat("logs", 0.6)
+		for x: float in [-0.62, 0.62]:
+			BuildKit.box(root, Vector3(0.14, 0.5, 0.42), Vector3(x, 0.21, 0.0), _dark, false)
+			BuildKit.box(root, Vector3(0.1, 0.9, 0.1), Vector3(x, 0.45, -0.2), _dark, false, Vector3(-8, 0, 0))
+		BuildKit.box(root, Vector3(1.6, 0.06, 0.42), Vector3(0, 0.47, 0.02), seat_mat, false)
+		BuildKit.box(root, Vector3(1.6, 0.16, 0.04), Vector3(0, 0.78, -0.24), seat_mat, false, Vector3(-10, 0, 0))
+		BuildKit.box(root, Vector3(1.6, 0.12, 0.04), Vector3(0, 0.6, -0.22), seat_mat, false, Vector3(-10, 0, 0))
+		BuildKit.cylinder(root, 0.05, 1.5, Vector3(0, 0.1, 0.0), log_mat, false, Vector3(0, 0, 90), -1.0, 6)
 	BuildKit.collider_box(root, Vector3(1.6, 0.5, 0.45), Vector3(0, 0.25, 0))
 	var seat := Seat.new()
 	seat.name = "Seat"

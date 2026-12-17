@@ -620,9 +620,19 @@ func _build_flyover() -> void:
 	if buzzard:
 		set_meta("circle", true)
 		set_meta("center", global_position)
-		var b := _bird(_model, Color(0.35, 0.25, 0.17), Color(0.75, 0.68, 0.55), 9.0)
-		(b.get_meta("wl") as Node3D).rotation.z = 0.08
-		(b.get_meta("wr") as Node3D).rotation.z = -0.08
+		if ResourceLoader.exists(String(VehicleModel.cfg("buzzard").get("file", ""))):
+			# Christians Mäusebussard (17.12.), gleitet mit gespreizten Schwingen; etwas größer, damit man ihn hoch oben erkennt
+			var hold := Node3D.new()
+			hold.name = "Buzzard"
+			hold.rotation_degrees.y = 180.0   # Datei-Front +z → Tier-Front -z
+			hold.scale = Vector3.ONE * 1.6
+			_model.add_child(hold)
+			var bm := VehicleModel.build(hold, "buzzard", false)
+			bm.position.y = -VehicleModel.size("buzzard").y * 0.5
+		else:
+			var b := _bird(_model, Color(0.35, 0.25, 0.17), Color(0.75, 0.68, 0.55), 9.0)
+			(b.get_meta("wl") as Node3D).rotation.z = 0.08
+			(b.get_meta("wr") as Node3D).rotation.z = -0.08
 		lifetime = 70.0
 	else:
 		# ein paar Krähen

@@ -135,7 +135,7 @@ scrap_kinds = {
 },
 "jacket": {
 "item": "cloth_dirty",
-"name": "Wanderjacke an einem Ast",
+"name": "Anorak an Holzstäben",
 "oil": 0.0,
 "plug": 0.0,
 "scrap": [2, 3]

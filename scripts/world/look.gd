@@ -136,6 +136,12 @@ const PHOTO_SETS := {
 	"gred": "res://assets/textures/ground/gred_",
 	"plank_wall": "res://assets/textures/ground/plank_wall_",
 	"plank_wall_v": "res://assets/textures/ground/plank_wall_v_",
+	# Rinde (Christian 17.12.)
+	"bark_spruce": "res://assets/textures/ground/bark_spruce_",
+	"bark_pine": "res://assets/textures/ground/bark_pine_",
+	"bark_beech": "res://assets/textures/ground/bark_beech_",
+	"bark_birch": "res://assets/textures/ground/bark_birch_",
+	"bark_dead": "res://assets/textures/ground/bark_dead_",
 }
 
 

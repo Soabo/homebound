@@ -96,7 +96,7 @@ extends Resource
 	"rims": {"name": "Alte Autofelgen", "scrap": [2, 4], "plug": 0.0, "oil": 0.0},
 	"clothes_bag": {"name": "Zerrissener Altkleidersack", "item": "cloth_dirty", "scrap": [3, 5], "plug": 0.0, "oil": 0.0},
 	"tarp": {"name": "Zerfetzte Plane", "item": "cloth_dirty", "scrap": [2, 4], "plug": 0.0, "oil": 0.0},
-	"jacket": {"name": "Wanderjacke an einem Ast", "item": "cloth_dirty", "scrap": [2, 3], "plug": 0.0, "oil": 0.0},
+	"jacket": {"name": "Anorak an Holzstäben", "item": "cloth_dirty", "scrap": [2, 3], "plug": 0.0, "oil": 0.0},
 }
 
 @export_group("Stoff (Christian 12.12.)")

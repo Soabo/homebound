@@ -88,6 +88,32 @@ static func settle(node: Node3D, id: String, ground: Callable) -> void:
 	node.rotation.z = atan2(hl_ - hr, hw * 2.0)
 
 
+## Netz + Grundlage für MultiMeshes (viele gleiche Stücke, z. B. Kabel, Äste): [Mesh, Transform3D].
+## Die Transform bringt das Dateinetz auf die Maße aus vehicles.json (Unterkante y = 0, mittig) – Instanz-Transform * diese.
+static func model_mesh(id: String) -> Array:
+	var c := cfg(id)
+	var sc := load(String(c.get("file", ""))) as PackedScene
+	if sc == null:
+		return [null, Transform3D.IDENTITY]
+	var m := sc.instantiate() as Node3D
+	var box := _box(String(c["file"]), m)
+	var sv := _scale(c, box)
+	var mis := m.find_children("*", "MeshInstance3D", true, false)
+	var mesh: Mesh = null
+	var local := Transform3D.IDENTITY
+	if not mis.is_empty():
+		var g := mis[0] as MeshInstance3D
+		mesh = g.mesh
+		var n: Node = g
+		while n != m and n is Node3D:
+			local = (n as Node3D).transform * local
+			n = n.get_parent()
+	m.free()
+	var base := Transform3D(Basis.from_scale(sv), Vector3(-(box.position.x + box.size.x * 0.5) * sv.x, -box.position.y * sv.y,
+			-(box.position.z + box.size.z * 0.5) * sv.z))
+	return [mesh, base * local]
+
+
 ## Echte Maße des gebauten Modells (Breite, Höhe, Länge) – für Kollision und Fundstellen.
 static func size(id: String) -> Vector3:
 	var c := cfg(id)

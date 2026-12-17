@@ -31,10 +31,28 @@ func _ready() -> void:
 				BuildKit.box(self, Vector3(0.36, 1.1, 0.03), Vector3(sin(a) * 1.0, 0.45, cos(a) * 1.0 - 1.0), rust, false, Vector3(0, rad_to_deg(a), 8))
 			size = Vector3(1.8, 1.0, 0.8)
 		"tractor":
-			BuildKit.cylinder(self, 0.45, 0.25, Vector3(0, 0.2, 0), BuildKit.color_mat(Color(0.08, 0.08, 0.08), 0.9), false, Vector3(70, 0, 0), -1.0, 16)
-			BuildKit.cylinder(self, 0.25, 0.27, Vector3(0, 0.2, 0), BuildKit.color_mat(Color(0.7, 0.2, 0.1), 0.6, 0.3), false, Vector3(70, 0, 0), -1.0, 12)
-			BuildKit.box(self, Vector3(0.9, 0.08, 0.2), Vector3(0.6, 0.08, 0.3), rust, false, Vector3(0, 30, 0))
-			size = Vector3(1.4, 0.6, 1.0)
+			if ResourceLoader.exists(String(VehicleModel.cfg("tractor_part").get("file", ""))):
+				# Christians Traktorrad (17.12.): liegt flach im Laub oder lehnt halb versunken
+				var hold := Node3D.new()
+				hold.name = "TractorPart"
+				add_child(hold)
+				var tw := VehicleModel.build(hold, "tractor_part")
+				var tsz := VehicleModel.size("tractor_part")
+				if spot_id % 2 == 0:
+					hold.rotation_degrees = Vector3(-88, float(spot_id * 47 % 360), 0)
+					tw.position = Vector3(0, -tsz.y * 0.5, 0)
+					hold.position.y = tsz.z * 0.5 - 0.06
+					size = Vector3(1.4, 0.6, 1.4)
+				else:
+					hold.rotation_degrees = Vector3(-14, float(spot_id * 47 % 360), 0)
+					hold.position.y = -0.25
+					size = Vector3(1.4, 1.1, 0.9)
+				BuildKit.box(self, Vector3(0.9, 0.08, 0.2), Vector3(0.75, 0.04, 0.5), rust, false, Vector3(0, 30, 0))
+			else:
+				BuildKit.cylinder(self, 0.45, 0.25, Vector3(0, 0.2, 0), BuildKit.color_mat(Color(0.08, 0.08, 0.08), 0.9), false, Vector3(70, 0, 0), -1.0, 16)
+				BuildKit.cylinder(self, 0.25, 0.27, Vector3(0, 0.2, 0), BuildKit.color_mat(Color(0.7, 0.2, 0.1), 0.6, 0.3), false, Vector3(70, 0, 0), -1.0, 12)
+				BuildKit.box(self, Vector3(0.9, 0.08, 0.2), Vector3(0.6, 0.08, 0.3), rust, false, Vector3(0, 30, 0))
+				size = Vector3(1.4, 0.6, 1.0)
 		"barrel":
 			# Christians Ölfass (09.12.): meist umgekippt, manchmal stehend
 			PlaceDetail.barrel(self, Vector3.ZERO, "rust", spot_id % 3 != 0, float(spot_id * 53 % 360))
@@ -133,6 +151,19 @@ func _tarp() -> void:
 func _jacket() -> void:
 	var r := _rng()
 	var bark := BuildKit.tex_mat("bark", 0.3)
+	if ResourceLoader.exists(String(VehicleModel.cfg("anorak").get("file", ""))):
+		# Christian 17.12.: sein Anorak, aufgehängt an zwei zusammengebundenen Holzstäben (Pfahl + Querstab durch die Ärmel)
+		var lean := r.randf_range(-6.0, 6.0)
+		BuildKit.cylinder(self, 0.035, 1.75, Vector3(0, 0.75, 0), bark, false, Vector3(0, 0, lean), 0.022, 6)
+		BuildKit.cylinder(self, 0.018, 0.95, Vector3(0, 1.32, 0.02), bark, false, Vector3(0, 0, 88), 0.014, 5)
+		BuildKit.cylinder(self, 0.012, 0.06, Vector3(0, 1.32, 0.03), BuildKit.color_mat(Color(0.55, 0.5, 0.35), 0.9), false, Vector3(90, 0, 0), -1.0, 6)   # Schnur
+		var hold := Node3D.new()
+		hold.name = "Anorak"
+		hold.rotation_degrees = Vector3(r.randf_range(-4, 4), r.randf_range(-20, 20), lean * 0.5)
+		add_child(hold)
+		var a := VehicleModel.build(hold, "anorak")
+		a.position = Vector3(0, 1.52 - VehicleModel.size("anorak").y, 0.02)
+		return
 	BuildKit.cylinder(self, 0.04, 1.5, Vector3(0, 0.7, 0), bark, false, Vector3(0, 0, 6), 0.025, 6)
 	BuildKit.cylinder(self, 0.02, 0.35, Vector3(0.08, 1.25, 0), bark, false, Vector3(0, 0, -60), 0.012, 5)
 	var cols := [Color(0.75, 0.25, 0.15), Color(0.2, 0.35, 0.55), Color(0.35, 0.45, 0.25)]

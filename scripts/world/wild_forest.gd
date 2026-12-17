@@ -47,7 +47,8 @@ func _ready() -> void:
 		"bush0": Forest.bush_mesh(300), "bush1": Forest.bush_mesh(307), "bush2": Forest.bush_mesh(314),
 		"mushroom": Forest.mushroom_mesh()}
 	var needles := Forest.plant_mat("needles")
-	_mats = {"bark": SnowCover.register(_textured("bark", 1.5)), "birch": _textured("birch_bark", 1.2), "smooth": _textured("smooth_bark", 1.6), "needles": needles, "leaves": Forest.plant_mat("crowns"),
+	_mats = {"bark": SnowCover.register(TreeKit.bark_mat("bark")), "birch": TreeKit.bark_mat("birch"), "smooth": TreeKit.bark_mat("smooth"),
+		"pine": SnowCover.register(TreeKit.bark_mat("pine")), "dead": SnowCover.register(TreeKit.bark_mat("dead")), "needles": needles, "leaves": Forest.plant_mat("crowns"),
 		"grass": Forest.plant_mat("grass"), "fern": Forest.plant_mat("fern"), "stone": SnowCover.register(_textured("stone", 1.2)),
 		"log": SnowCover.register(BuildKit.tex_mat("bark", 1.0)), "moss": SnowCover.register(BuildKit.tex_mat("moss", 0.6)),
 		"moss_tri": SnowCover.register(_textured("moss", 0.7)),
@@ -188,6 +189,8 @@ class GroundParts:
 	var litter_done := false
 	var twigs: Array[Transform3D] = []
 	var twig_cols: Array[Color] = []
+	var branches: Array[Transform3D] = []   ## Christians Ast-Modell (17.12.)
+	var branch_cols: Array[Color] = []
 	var shrooms: Array[Transform3D] = []
 	var shroom_cols: Array[Color] = []
 	var rocks: Array[Transform3D] = []
@@ -243,6 +246,8 @@ func _work_job(limit: int) -> bool:
 				_mm(j.root, "Trunks", _meshes["trunk"], p.trunks, p.trunk_cols, _mats["bark"], true)
 				_mm(j.root, "BirchTrunks", _meshes["trunk"], p.birch, p.birch_cols, _mats["birch"], true)
 				_mm(j.root, "BeechTrunks", _meshes["trunk"], p.smooth, p.smooth_cols, _mats["smooth"], true)
+				_mm(j.root, "PineTrunks", _meshes["trunk"], p.pine, p.pine_cols, _mats["pine"], true)
+				_mm(j.root, "DeadTrunks", _meshes["trunk"], p.dead, p.dead_cols, _mats["dead"], true)
 			elif j.stage == 3:
 				_mm(j.root, "Needles", _meshes["cone"], p.cones, p.cone_cols, _mats["needles"], true)
 			else:
@@ -389,6 +394,8 @@ func _build_chunk(key: Vector2i, lod: int) -> void:
 	_mm(root, "Trunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.trunks, p.trunk_cols, _mats["bark"], shadows)
 	_mm(root, "BirchTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.birch, p.birch_cols, _mats["birch"], shadows)
 	_mm(root, "BeechTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.smooth, p.smooth_cols, _mats["smooth"], shadows)
+	_mm(root, "PineTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.pine, p.pine_cols, _mats["pine"], shadows)
+	_mm(root, "DeadTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.dead, p.dead_cols, _mats["dead"], shadows)
 	_mm(root, "Needles", _meshes["cone" if lod == 2 else "cone_lod"], p.cones, p.cone_cols, _mats["needles"], shadows)
 	_mm(root, "Crowns", _meshes["crown"], p.crowns, p.crown_cols, _mats["leaves"], shadows)
 	add_child(root)
@@ -540,7 +547,15 @@ func _granite(gp: GroundParts, rng: RandomNumberGenerator, x: float, z: float, g
 
 
 ## Dürre Zweige und Pilze verstreuen (viele Gelände-Abfragen – darum eigener Schritt beim Nachladen).
+static var _branch_model: Array = [null, Transform3D.IDENTITY]
+static var _branch_loaded := false
+
+
 func _ground_litter(key: Vector2i, gp: GroundParts) -> void:
+	if not _branch_loaded:
+		_branch_loaded = true
+		if ResourceLoader.exists(String(VehicleModel.cfg("branch").get("file", ""))):
+			_branch_model = VehicleModel.model_mesh("branch")
 	if gp.litter_done:
 		return
 	gp.litter_done = true
@@ -562,7 +577,12 @@ func _ground_litter(key: Vector2i, gp: GroundParts) -> void:
 		var len := rng.randf_range(0.6, 2.2)
 		if not ok:
 			continue
-		if roll < 0.75:
+		if roll < 0.3 and _branch_model[0] != null:
+			# liegender Ast mit Seitentrieben (Modell), mal größer, mal kleiner
+			var bs := rng.randf_range(0.8, 1.7)
+			gp.branches.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(bs, bs, bs)), Vector3(x, g - 0.04, z)) * (_branch_model[1] as Transform3D))
+			gp.branch_cols.append(Color.WHITE)
+		elif roll < 0.75:
 			var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.1, 0.1))
 			twigs.append(Transform3D(b.scaled_local(Vector3(rng.randf_range(0.025, 0.05), len, rng.randf_range(0.025, 0.05))), Vector3(x, g + 0.03, z)))
 			twig_cols.append(Color(0.75, 0.68, 0.6) * rng.randf_range(0.7, 1.0))
@@ -676,6 +696,8 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	var shrooms := gp.shrooms
 	var shroom_cols := gp.shroom_cols
 	_mm(root, "Twigs", _meshes["trunk_lod"], twigs, twig_cols, _mats["bark"], false)
+	if _branch_model[0] != null:
+		_mm(root, "Branches", _branch_model[0], gp.branches, gp.branch_cols, null, false)
 	_mm(root, "Mushrooms", _meshes["mushroom"], shrooms, shroom_cols, _mats["mushroom"], false)
 	root.add_child(gp.body)
 

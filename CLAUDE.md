@@ -1738,3 +1738,20 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   schneiden Glockentöne weg).
 - Wechselbalg packt erst ab ThreatConfig `changeling_abduct_from_night` (12) zu – vorher nur Auftritte.
 - Prüfung `RegressTest._t_batch_1712`.
+
+## Rinden und Modelle 17.12. (Christian)
+- Rinden-Fotos (Christians KI-Bilder, zeigen die Kachel 2×2): `tools/textures_prep_bark.py` schneidet eine Kachel aus, macht sie
+  nur dort nahtlos, wo die Kante springt (Kiefer, Birke), Normalen/Rauheit aus der Helligkeit → `assets/textures/ground/bark_<art>_*`
+  (spruce, pine, beech, birch, dead). `TreeKit.bark_mat(which)` (BARKS: bark=Fichte/Laubbaum, pine, smooth=Buche, birch, dead) für
+  Tal und großen Wald; im klaren Stil Foto ohne Eckpunktfarbe, sonst die gezeichneten Texturen wie bisher.
+  `TreeKit.Parts` hat jetzt `pine` (Kiefer, Spirke) und `dead` (Dürrständer, Borkenkäfer-Fichten) – MultiMeshes PineTrunks/DeadTrunks.
+  Vorschau model_preview `--trees=1 --bark=1 --look=klar`.
+- Modelle (vehicles.json; verkleinert mit decimate_static, Ast mit bake_lowpoly): `rezort_cable` (StoryProps: liegt statt der
+  Schutzrohre in Wellen an der Kabeltrasse, „Cables“), `raised_bed` (GardenBed „BedModel“ + unsichtbarer Körper, Erde 3,5 cm unter dem Rand),
+  `anorak` (ScrapSpot „jacket“ = Anorak an Holzstäben, Name in scrap_kinds), `park_bench` (Wanderbänke `WorldTrails._bench`;
+  Wechselbalg-Bank: deutlich = Rücken an Rücken doppelt + Finger, fein = nur blasse Fingerspitzen unter der Sitzkante; Ort yard_bench
+  jetzt (-9 | 11), vorher stand er im Opel), `timber_truck` (Totholzhang „Skidder“, `VehicleModel.settle`), `buzzard`
+  (Animal flyover-Kreisen, ×1,6), `branch` (liegende Äste: Tal `Forest._build_branches` 220 Stück, großer Wald 30 % der Streu
+  „Branches“), `tractor_part` (ScrapSpot „tractor“: Rad liegt flach oder lehnt halb versunken).
+- `VehicleModel.model_mesh(id)` = [Mesh, Grund-Transform] für MultiMeshes.
+- Prüfung `RegressTest._t_models_1712`.

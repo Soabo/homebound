@@ -32,11 +32,27 @@ var _soil: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("garden_bed")
-	var frame := BuildKit.tex_mat("planks_h", 0.6, Color(0.9, 0.85, 0.8))
-	BuildKit.box(self, size, Vector3(0, size.y * 0.5, 0), frame, true)
+	# Christian 17.12.: Hochbeet aus Cortenstahl (Christians Modell); ohne Datei die alte Bretterkiste
+	if ResourceLoader.exists(String(VehicleModel.cfg("raised_bed").get("file", ""))):
+		var holder := Node3D.new()
+		holder.name = "BedModel"
+		add_child(holder)
+		VehicleModel.build(holder, "raised_bed")
+		var body := StaticBody3D.new()
+		body.name = "BedBody"
+		var bcs := CollisionShape3D.new()
+		var bsh := BoxShape3D.new()
+		bsh.size = size
+		bcs.shape = bsh
+		bcs.position = Vector3(0, size.y * 0.5, 0)
+		body.add_child(bcs)
+		add_child(body)
+	else:
+		var frame := BuildKit.tex_mat("planks_h", 0.6, Color(0.9, 0.85, 0.8))
+		BuildKit.box(self, size, Vector3(0, size.y * 0.5, 0), frame, true)
 	_soil_dry = BuildKit.tex_mat("grass_ground", 0.5, Color(0.3, 0.22, 0.15))
 	_soil_wet = BuildKit.tex_mat("grass_ground", 0.5, Color(0.16, 0.11, 0.08))
-	_soil = BuildKit.box(self, Vector3(size.x - 0.1, 0.05, size.z - 0.1), Vector3(0, size.y, 0), _soil_dry, false)
+	_soil = BuildKit.box(self, Vector3(size.x - 0.1, 0.05, size.z - 0.1), Vector3(0, size.y - 0.035, 0), _soil_dry, false)
 	_leaf = BuildKit.color_mat(Color(0.32, 0.55, 0.22), 0.8)
 	_leaf_grey = BuildKit.color_mat(Color(0.5, 0.52, 0.55), 0.35, 0.4)
 	_leaf_dry = BuildKit.color_mat(Color(0.45, 0.36, 0.2), 1.0)

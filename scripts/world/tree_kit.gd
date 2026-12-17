@@ -18,6 +18,10 @@ class Parts:
 	var birch_cols: Array[Color] = []
 	var smooth: Array[Transform3D] = []      ## Buchenrinde
 	var smooth_cols: Array[Color] = []
+	var pine: Array[Transform3D] = []        ## Kiefernrinde (Kiefer, Spirke) – eigenes Foto im klaren Stil
+	var pine_cols: Array[Color] = []
+	var dead: Array[Transform3D] = []        ## totes Holz (Dürrständer, Borkenkäfer-Fichten)
+	var dead_cols: Array[Color] = []
 	var cones: Array[Transform3D] = []       ## Nadel-Etagen
 	var cone_cols: Array[Color] = []
 	var crowns: Array[Transform3D] = []      ## Laubbüschel
@@ -25,6 +29,35 @@ class Parts:
 
 
 static var _cfg: WorldConfig
+
+## Rinde je Art (Christian 17.12.: eigene Fotos für Fichte, Kiefer, Buche, Birke, Totholz).
+## [gezeichnete Textur, Foto-Satz, Kachel waagrecht m, Kachel senkrecht m]
+const BARKS := {
+	"bark": ["bark", "bark_spruce", 0.9, 0.9],
+	"pine": ["bark", "bark_pine", 1.1, 1.1],
+	"smooth": ["smooth_bark", "bark_beech", 1.3, 1.3],
+	"birch": ["birch_bark", "bark_birch", 1.0, 1.0],
+	"dead": ["bark", "bark_dead", 0.5, 1.0],
+}
+
+
+## Rindenmaterial (dreiseitig in Weltkoordinaten). Im klaren Stil das Foto – dann ohne Eckpunktfarbe (die Fotos haben ihre Farbe).
+static func bark_mat(which: String) -> StandardMaterial3D:
+	var d: Array = BARKS.get(which, BARKS["bark"])
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = TextureFactory.get_texture(String(d[0]))
+	m.texture_filter = Look.tex_filter()
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.roughness = 0.95
+	m.uv1_scale = Vector3(1.0 / 1.5, 1.0 / 1.5, 1.0 / 1.5) if which in ["bark", "pine", "dead"] else Vector3.ONE / (1.6 if which == "smooth" else 1.2)
+	if Look.apply_photo(m, String(d[1])):
+		m.vertex_color_use_as_albedo = false
+		m.albedo_color = {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.95, 0.95, 0.95))
+		m.uv1_scale = Vector3(1.0 / float(d[2]), 1.0 / float(d[3]), 1.0 / float(d[2]))
+		m.normal_scale = 0.8
+	return m
 
 
 static func cfg() -> WorldConfig:
@@ -100,7 +133,7 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 			_fir(p, x, z, g, h, yaw, rng, green, 9 if near else 3, rng.randf_range(0.15, 0.19), rng.randf_range(0.12, 0.22), near)
 		"pine":
 			var th := h * 0.86
-			_trunk(p.trunks, p.trunk_cols, x, z, g, r, th, yaw, rng, 0.05, Color(1.3, 0.92, 0.66) * rng.randf_range(0.9, 1.05))
+			_trunk(p.pine, p.pine_cols, x, z, g, r, th, yaw, rng, 0.05, Color(1.3, 0.92, 0.66) * rng.randf_range(0.9, 1.05))
 			# Schirmkrone: wenige flache, breite Nadel-Etagen ganz oben
 			var green := Color(0.07, 0.12, 0.08).lerp(Color(0.1, 0.16, 0.09), rng.randf())
 			var layers := 5 if near else 2
@@ -143,7 +176,7 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 		"dead":
 			var th := h * 0.78
 			var grey := Color(0.72, 0.7, 0.68) * rng.randf_range(0.85, 1.05)
-			_trunk(p.trunks, p.trunk_cols, x, z, g, r, th, yaw, rng, 0.06, grey)
+			_trunk(p.dead, p.dead_cols, x, z, g, r, th, yaw, rng, 0.06, grey)
 			# kahle Äste
 			for i in (rng.randi_range(3, 6) if near else 2):
 				var ay := g + th * rng.randf_range(0.35, 0.85)
@@ -152,31 +185,31 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 				var len := rng.randf_range(1.2, 2.8) * (h / 12.0)
 				var b := Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, tilt)
 				var mid := Vector3(x, ay, z) + b * Vector3(0, len * 0.5, 0)
-				p.trunks.append(Transform3D(b.scaled_local(Vector3(r * 0.22, len, r * 0.22)), mid))
-				p.trunk_cols.append(grey)
+				p.dead.append(Transform3D(b.scaled_local(Vector3(r * 0.22, len, r * 0.22)), mid))
+				p.dead_cols.append(grey)
 		"snag":
 			# tote Fichte nach dem Borkenkäfer: silbergrau, Rinde in Fetzen, viele kurze Aststummel; jede dritte ohne Spitze
 			var broken := rng.randf() < 0.35
 			var th := h * (rng.randf_range(0.55, 0.75) if broken else 0.95)
 			var grey := Color(0.82, 0.8, 0.78) * rng.randf_range(0.85, 1.08)
-			_trunk(p.trunks, p.trunk_cols, x, z, g, r, th, yaw, rng, 0.05, grey)
+			_trunk(p.dead, p.dead_cols, x, z, g, r, th, yaw, rng, 0.05, grey)
 			var stubs := rng.randi_range(9, 16) if near else 3
 			for i in stubs:
 				var f := rng.randf_range(0.3, 0.97)
 				var ay := g + th * f - 0.3
 				var len := rng.randf_range(0.4, 1.6) * (1.0 - f * 0.6) * (h / 15.0)
 				var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(1.6, 2.1))
-				p.trunks.append(Transform3D(b.scaled_local(Vector3(r * 0.12, len, r * 0.12)), Vector3(x, ay, z) + b * Vector3(0, len * 0.5, 0)))
-				p.trunk_cols.append(grey * 0.92)
+				p.dead.append(Transform3D(b.scaled_local(Vector3(r * 0.12, len, r * 0.12)), Vector3(x, ay, z) + b * Vector3(0, len * 0.5, 0)))
+				p.dead_cols.append(grey * 0.92)
 			if broken and near:
 				# Bruchstück liegt daneben
 				var ang := rng.randf() * TAU
 				var fall := h - th
 				var bb := Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, PI * 0.5 - 0.06)
 				var dir := bb * Vector3.UP
-				p.trunks.append(Transform3D(bb.scaled_local(Vector3(r * 0.75, fall, r * 0.75)),
+				p.dead.append(Transform3D(bb.scaled_local(Vector3(r * 0.75, fall, r * 0.75)),
 						Vector3(x, g + 0.15, z) + dir * (fall * 0.5 + r * 2.0)))
-				p.trunk_cols.append(grey * 0.8)
+				p.dead_cols.append(grey * 0.8)
 		"hute":
 			# alte Hutebuche auf der Weide: kurzer, dicker Stamm, drei starke Äste, breite niedrige Krone
 			var th := h * 0.32
@@ -196,7 +229,7 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 		"bog_pine":
 			# Spirke im Filz: niedrige, krumme Kiefer mit kleiner Krone
 			var th := h * 0.8
-			_trunk(p.trunks, p.trunk_cols, x, z, g, r, th, yaw, rng, 0.14, Color(1.1, 0.85, 0.65) * rng.randf_range(0.85, 1.0))
+			_trunk(p.pine, p.pine_cols, x, z, g, r, th, yaw, rng, 0.14, Color(1.1, 0.85, 0.65) * rng.randf_range(0.85, 1.0))
 			var green := Color(0.06, 0.11, 0.07).lerp(Color(0.09, 0.14, 0.08), rng.randf())
 			for i in (4 if near else 2):
 				var f := float(i) / 3.0
@@ -217,8 +250,8 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 	if near and r > 0.15 and kind != "birch":
 		var smooth_bark := kind == "beech" or kind == "hute"
 		var bark_col := Color(1.1, 1.08, 1.0) if smooth_bark else (Color(0.8, 0.78, 0.76) if kind == "snag" else Color(0.85, 0.8, 0.75))
-		var arr := p.smooth if smooth_bark else p.trunks
-		var cols := p.smooth_cols if smooth_bark else p.trunk_cols
+		var arr := p.smooth if smooth_bark else (p.dead if kind == "snag" or kind == "dead" else (p.pine if kind == "pine" or kind == "bog_pine" else p.trunks))
+		var cols := p.smooth_cols if smooth_bark else (p.dead_cols if kind == "snag" or kind == "dead" else (p.pine_cols if kind == "pine" or kind == "bog_pine" else p.trunk_cols))
 		# Christian 09.12.: Wurzeln authentischer – jede Wurzel biegt vom Stammfuß in einer Kurve auf den Boden,
 		# läuft dann flach und dünner werdend am Hang entlang und taucht ab; manche teilen sich.
 		var n := rng.randi_range(4, 6)

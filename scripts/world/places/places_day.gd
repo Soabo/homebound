@@ -1439,23 +1439,30 @@ static func _windwurf_details(root: Node3D, rng: RandomNumberGenerator) -> void:
 		PlaceDetail.cable(root, p1, p2, 0.4, 0.012, Color(0.9, 0.1, 0.08) if k % 2 == 0 else Color(0.95, 0.95, 0.95))
 	var wp := PlaceKit.on_ground(root, cos(2.0) * 66.0, sin(2.0) * 66.0)
 	PlaceDetail.sign(root, "LEBENSGEFAHR\nTotholz – Betreten verboten\nNationalparkverwaltung", wp + Vector3(0, 1.4, 0), Vector2(0.7, 0.45), -rad_to_deg(2.0) - 90.0, Color(0.95, 0.85, 0.1), Color(0.05, 0.05, 0.05), 28)
-	# Rückezug (Forstmaschine), verlassen, mit Kran
+	# Holzlaster (Christians Modell 17.12.), verlassen am Weg, beladen mit Stämmen; ohne Datei der alte Rückezug
 	var tr := Node3D.new()
 	tr.name = "Skidder"
-	tr.position = PlaceKit.on_ground(root, 30.0, 18.0, 0.6)
+	tr.position = PlaceKit.on_ground(root, 30.0, 18.0)
 	tr.rotation_degrees.y = 40.0
 	root.add_child(tr)
-	var green := PlaceDetail.col(Color(0.25, 0.42, 0.15), 0.5, 0.3)
-	BuildKit.box(tr, Vector3(2.2, 1.2, 2.6), Vector3(0, 0.8, -1.6), green, true)
-	BuildKit.box(tr, Vector3(1.8, 1.4, 1.6), Vector3(0, 2.0, -1.8), PlaceKit.mat("glass"), false)
-	BuildKit.box(tr, Vector3(2.4, 0.5, 4.0), Vector3(0, 0.7, 1.6), PlaceDetail.col(Color(0.2, 0.2, 0.2), 0.6, 0.4), true)
-	for sz: float in [-2.2, -0.8, 0.8, 2.4]:
-		for sx: float in [-1.15, 1.15]:
-			BuildKit.cylinder(tr, 0.6, 0.5, Vector3(sx, 0.0, sz), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 14)
-	BuildKit.beam_between(tr, Vector3(0, 1.2, 0.0), Vector3(0.5, 3.4, 1.2), 0.12, PlaceKit.mat("yellow"))
-	BuildKit.beam_between(tr, Vector3(0.5, 3.4, 1.2), Vector3(0.8, 2.0, 3.6), 0.1, PlaceKit.mat("yellow"))
-	for k in 3:
-		BuildKit.cylinder(tr, 0.22, 4.2, Vector3(-0.5 + k * 0.5, 1.2, 1.8), PlaceKit.mat("bark"), false, Vector3(90, 0, 0), 0.2, 8)
+	if ResourceLoader.exists(String(VehicleModel.cfg("timber_truck").get("file", ""))):
+		VehicleModel.build(tr, "timber_truck")
+		VehicleModel.settle(tr, "timber_truck", func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
+		var tsz := VehicleModel.size("timber_truck")
+		BuildKit.collider_box(tr, Vector3(tsz.x * 0.9, tsz.y * 0.8, tsz.z * 0.95), Vector3(0, tsz.y * 0.4, 0))
+	else:
+		tr.position.y += 0.6
+		var green := PlaceDetail.col(Color(0.25, 0.42, 0.15), 0.5, 0.3)
+		BuildKit.box(tr, Vector3(2.2, 1.2, 2.6), Vector3(0, 0.8, -1.6), green, true)
+		BuildKit.box(tr, Vector3(1.8, 1.4, 1.6), Vector3(0, 2.0, -1.8), PlaceKit.mat("glass"), false)
+		BuildKit.box(tr, Vector3(2.4, 0.5, 4.0), Vector3(0, 0.7, 1.6), PlaceDetail.col(Color(0.2, 0.2, 0.2), 0.6, 0.4), true)
+		for sz: float in [-2.2, -0.8, 0.8, 2.4]:
+			for sx: float in [-1.15, 1.15]:
+				BuildKit.cylinder(tr, 0.6, 0.5, Vector3(sx, 0.0, sz), PlaceKit.mat("dark"), false, Vector3(0, 0, 90), -1.0, 14)
+		BuildKit.beam_between(tr, Vector3(0, 1.2, 0.0), Vector3(0.5, 3.4, 1.2), 0.12, PlaceKit.mat("yellow"))
+		BuildKit.beam_between(tr, Vector3(0.5, 3.4, 1.2), Vector3(0.8, 2.0, 3.6), 0.1, PlaceKit.mat("yellow"))
+		for k in 3:
+			BuildKit.cylinder(tr, 0.22, 4.2, Vector3(-0.5 + k * 0.5, 1.2, 1.8), PlaceKit.mat("bark"), false, Vector3(90, 0, 0), 0.2, 8)
 	# Sondensplitter, verglaster Boden im Krater
 	var glass := BuildKit.color_mat(Color(0.12, 0.14, 0.12), 0.05, 0.6)
 	for k in 10:

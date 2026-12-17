@@ -2,7 +2,7 @@
   "_info": "Wechselbalg (Christian 14.11.2026): Tarn-Orte und Gedanken. spots: id, where (yard = Hof, Stufe 1 | house = im Haus | morning = am Morgen im Schlafzimmer | siege = Belagerung), disguise (chair | office_chair | broom | lamp | coat_stand | bench | stump | backpack | signpost | tent), pos [x, z], face [x, z] = wohin die Vorderseite schaut, lean [x, z] = Richtung der Wand, an der er lehnt. thoughts: Gedanke beim ersten genauen Hinsehen (obvious = deutlicher Fehler, subtle = feiner Fehler). Werte: data/creatures/changeling.tres, wann: ThreatConfig changeling_*.",
   "spots": [
     {"id": "porch_chair", "where": "yard", "disguise": "chair", "pos": [0.6, 5.9], "face": [0, 1]},
-    {"id": "yard_bench", "where": "yard", "disguise": "bench", "pos": [7.5, 12.0], "face": [-1, 0]},
+    {"id": "yard_bench", "where": "yard", "disguise": "bench", "pos": [-9.0, 11.0], "face": [1, 0]},
     {"id": "wall_broom", "where": "yard", "disguise": "broom", "pos": [6.75, -2.6], "lean": [-1, 0]},
     {"id": "dining_third", "where": "house", "disguise": "chair", "pos": [0.55, 2.05], "face": [-1, 0]},
     {"id": "living_lamp", "where": "house", "disguise": "lamp", "pos": [-2.6, 4.05]},

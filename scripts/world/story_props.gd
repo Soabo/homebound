@@ -48,6 +48,8 @@ func _cable(c: Dictionary) -> void:
 	root.name = "Cable_" + String(c["id"]).replace("-", "_")
 	add_child(root)
 	var pipes: Array[Transform3D] = []
+	var cables: Array[Transform3D] = []   ## Christian 17.12.: sein Kabelmodell (Schutzrohr in Wellen halb im Boden)
+	var cable_model: Array = VehicleModel.model_mesh("rezort_cable")
 	var posts: Array[Transform3D] = []
 	var caps: Array[Transform3D] = []
 	var rng := RandomNumberGenerator.new()
@@ -66,7 +68,16 @@ func _cable(c: Dictionary) -> void:
 			var q := a + dir * s
 			if dist >= next_pipe:
 				next_pipe = dist + PIPE_EVERY * rng.randf_range(0.8, 1.2)
-				if _ok(q):
+				if _ok(q) and cable_model[0] != null:
+					# Kabelstück liegt in Laufrichtung der Trasse, taucht in Wellen aus dem Boden auf
+					var yaw0 := atan2(dir.x, dir.y) - PI * 0.5 + rng.randf_range(-0.15, 0.15)
+					var bx := Basis(Vector3.UP, yaw0)
+					var lo := Terrain.height_at(q.x, q.y)
+					for k: float in [-0.7, 0.7]:
+						var e := Vector2(q.x, q.y) + Vector2(bx.x.x, bx.x.z) * k
+						lo = minf(lo, Terrain.height_at(e.x, e.y))
+					cables.append(Transform3D(bx, Vector3(q.x, lo - 0.1, q.y)) * (cable_model[1] as Transform3D))
+				elif _ok(q):
 					# Schutzrohr ragt schräg aus dem Boden, in Laufrichtung der Trasse
 					# Christian 10.12.: schwebten am Hang. Jetzt steckt das untere Ende sicher im Boden (am tiefsten Punkt unter
 					# dem Rohr), das obere schaut ~0,4 m heraus.
@@ -92,6 +103,8 @@ func _cable(c: Dictionary) -> void:
 			s += 2.0
 			dist += 2.0
 	_multimesh(root, "Pipes", _pipe_mesh(), pipes, _orange)
+	if not cables.is_empty():
+		_multimesh(root, "Cables", cable_model[0], cables, null)
 	_multimesh(root, "Posts", _box_mesh(Vector3(0.14, 1.3, 0.14)), posts, _concrete)
 	_multimesh(root, "Caps", _box_mesh(Vector3(0.16, 0.12, 0.16)), caps, _orange)
 	# Kabelschacht am Anfang (z. B. hinter dem Gartenzaun am alten Brunnen)

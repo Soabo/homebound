@@ -24,6 +24,38 @@ func _ready() -> void:
 	_build_rocks()
 	_build_ground_plants()
 	_build_forest_details()
+	_build_branches()
+
+
+## Christian 17.12.: liegende Äste (sein Ast-Modell) im Tal-Wald – eigener Zufall, damit alles andere bleibt, wie es ist.
+func _build_branches() -> void:
+	if not ResourceLoader.exists(String(VehicleModel.cfg("branch").get("file", ""))):
+		return
+	var bm := VehicleModel.model_mesh("branch")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED + 1717
+	var xf: Array[Transform3D] = []
+	var tries := 0
+	while xf.size() < 220 and tries < 4000:
+		tries += 1
+		var x := rng.randf_range(-LIMIT, LIMIT)
+		var z := rng.randf_range(-LIMIT, LIMIT)
+		if not _tree_allowed(x, z) or on_trail(x, z, 1.0) or Terrain.yard_distance(x, z) < 4.0:
+			continue
+		var g := Terrain.height_at(x, z)
+		var s := rng.randf_range(0.8, 1.7)
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s)), Vector3(x, g - 0.04, z)) * (bm[1] as Transform3D))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bm[0]
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Branches"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 
 static func _tree_allowed(x: float, z: float) -> bool:
@@ -89,14 +121,16 @@ func _build_trees() -> void:
 			TreeKit.build(t, 2, p, colliders)
 			trees.append(Vector4(x, g, z, float(t["r"])))
 
-	var bark_mat := _textured("bark", 1.5)
-	var birch_mat := _textured("birch_bark", 1.2)
-	var smooth_mat := _textured("smooth_bark", 1.6)
+	var bark_mat := TreeKit.bark_mat("bark")
+	var birch_mat := TreeKit.bark_mat("birch")
+	var smooth_mat := TreeKit.bark_mat("smooth")
 	var needle_mat := plant_mat("needles")
 	var leaf_mat := plant_mat("crowns")
 	_add_multimesh("Trunks", trunk_mesh, p.trunks, p.trunk_cols, bark_mat, true)
 	_add_multimesh("BirchTrunks", trunk_mesh, p.birch, p.birch_cols, birch_mat, true)
 	_add_multimesh("BeechTrunks", trunk_mesh, p.smooth, p.smooth_cols, smooth_mat, true)
+	_add_multimesh("PineTrunks", trunk_mesh, p.pine, p.pine_cols, TreeKit.bark_mat("pine"), true)
+	_add_multimesh("DeadTrunks", trunk_mesh, p.dead, p.dead_cols, TreeKit.bark_mat("dead"), true)
 	_add_multimesh("Needles", cone_mesh, p.cones, p.cone_cols, needle_mat, true)
 	_add_multimesh("Crowns", crown_mesh, p.crowns, p.crown_cols, leaf_mat, true)
 

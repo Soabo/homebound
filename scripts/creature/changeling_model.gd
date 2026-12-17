@@ -173,6 +173,23 @@ static func _coat_stand(root: Node3D, subtle: bool) -> Dictionary:
 
 
 static func _bench(root: Node3D, subtle: bool) -> Dictionary:
+	# Christian 17.12.: dieselbe Parkbank wie an den Wegen – mit Fehler
+	if ResourceLoader.exists(String(VehicleModel.cfg("park_bench").get("file", ""))):
+		var sz := VehicleModel.size("park_bench")
+		VehicleModel.build(root, "park_bench", false)
+		if not subtle:
+			# deutlich: Rücken an Rücken mit sich selbst verwachsen – Lehne auf beiden Seiten
+			var twin := Node3D.new()
+			twin.rotation_degrees.y = 180.0
+			root.add_child(twin)
+			VehicleModel.build(twin, "park_bench", false)
+		# Fingerspitzen unter der Sitzkante – fein: nur das; deutlich: zusätzlich zur doppelten Lehne
+		var skin := _m("skin")
+		for i in 4:
+			var x := -0.28 + i * 0.07
+			bar(root, Vector3(x, sz.y * 0.4, sz.z * 0.36), Vector3(x + 0.01, sz.y * 0.47, sz.z * 0.44), 0.012, skin, 5)
+			bar(root, Vector3(x + 0.01, sz.y * 0.47, sz.z * 0.44), Vector3(x + 0.01, sz.y * 0.49, sz.z * 0.38), 0.011, skin, 5)
+		return {"height": sz.y, "size": Vector3(sz.x, sz.y, sz.z * (1.6 if not subtle else 1.0))}
 	var w := _m("wood")
 	var dk := _m("dark")
 	for i in 3:

@@ -426,6 +426,7 @@ func _t_more() -> void:
 	await _t_fixes_1512()
 	await _t_crash_finds_1712()
 	await _t_batch_1712()
+	await _t_models_1712()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -5774,6 +5775,48 @@ func _t_crash_finds_1712() -> void:
 			var at: Vector3 = p.collider_offset - Vector3(0, p.collider_size.y * 0.5, 0)
 			var surface: float = site.ground(at.x, at.z) + CrashSite.rim_lift(at.x, at.z)
 			_ok("Absturzstelle: %s liegt auf dem Boden, nicht im Erdwall" % p.name, at.y >= surface - 0.05, "%.2f / %.2f" % [at.y, surface])
+
+
+## Christians Modelle + Rinden 17.12.
+func _t_models_1712() -> void:
+	var sc := _scene()
+	for n: String in ["bark_spruce", "bark_pine", "bark_beech", "bark_birch", "bark_dead"]:
+		_ok("Rinde %s vorhanden" % n, ResourceLoader.exists("res://assets/textures/ground/%s_color.jpg" % n))
+	var parts := TreeKit.Parts.new()
+	for k: String in ["pine", "snag", "spruce"]:
+		TreeKit.build(TreeKit.make(0.0, 0.0, 0.0, k, 0.8, 0.0, 3), 2, parts, null)
+	_ok("Kiefer und Totholz haben eigene Rinde", parts.pine.size() > 0 and parts.dead.size() > 0 and parts.trunks.size() > 0)
+	var forest := sc.find_child("Forest", true, false)
+	_ok("Tal: eigene Stämme für Kiefer/Totholz + Äste", forest != null and forest.find_child("PineTrunks", true, false) != null and forest.get_node_or_null("Branches") != null)
+	var bed := get_tree().get_first_node_in_group("garden_bed") as Node
+	_ok("Hochbeet = Modell", bed != null and bed.get_node_or_null("BedModel") != null)
+	var bench: Node = null
+	for c in sc.find_children("TrailBench_*", "", true, false):
+		bench = c
+		break
+	_ok("Wanderbank = Parkbank-Modell", bench != null and bench.get_node_or_null("Model") != null)
+	var cab := false
+	for c in sc.find_children("Cables", "MultiMeshInstance3D", true, false):
+		cab = true
+	_ok("ReZort-Kabel liegen an der Trasse", cab)
+	var sk := sc.find_child("Skidder", true, false)
+	_ok("Totholzhang: Holzlaster-Modell", sk != null and sk.get_node_or_null("Model") != null)
+	var root := Node3D.new()
+	sc.add_child(root)
+	var spot := ScrapSpot.new()
+	spot.kind = "jacket"
+	spot.spot_id = 3
+	root.add_child(spot)
+	var tsp := ScrapSpot.new()
+	tsp.kind = "tractor"
+	tsp.spot_id = 2
+	root.add_child(tsp)
+	_ok("Anorak an Holzstäben + Traktorrad", spot.get_node_or_null("Anorak") != null and tsp.get_node_or_null("TractorPart") != null)
+	var cb := Node3D.new()
+	root.add_child(cb)
+	var info: Dictionary = ChangelingModel._bench(cb, false)
+	_ok("Wechselbalg-Bank: Parkbank doppelt (Fehler)", cb.get_child_count() >= 2 and float(info["height"]) > 0.5)
+	root.queue_free()
 
 
 ## Christians Liste 17.12.
