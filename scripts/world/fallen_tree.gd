@@ -26,6 +26,16 @@ const DEADWOODS := [
 	{"id": "deadwood_3", "axis": "x", "len": 1.99, "r": 0.19},
 ]
 const ROOT_LEN := 1.98
+## Christian 17.12. (Totholzstellen): umgestürzte tote Fichte mit Wurzelteller – Datei: Wurzelteller bei x -0,8, Stamm nach +x,
+## Stammradius 0,07, Stammachse 0,13 über der Unterkante, Länge 2,0.
+const DEAD_TREE := "deadwood_tree"
+const DEAD_TREE_R := 0.07
+const DEAD_TREE_PLATE_X := -0.8
+const DEAD_TREE_AXIS_Y := 0.13
+## Abgebrochener Stamm, stehend, mit Wurzelanlauf – Datei: Höhe 2,0, Stammradius 0,25.
+const BROKEN := "broken_tree"
+const BROKEN_R := 0.25
+const BROKEN_HEIGHT := 2.0
 
 
 ## Alle Modelle schon beim Start laden (sonst ruckelt das erste nahe Waldstück, das eins braucht).
@@ -35,7 +45,7 @@ static func warm() -> void:
 	if _warm:
 		return
 	_warm = true
-	var ids := [MODEL, SNAG, ROOT, "log_pile"]   # log_pile: Holzpolter an den Fahrwegen (WorldTrails)
+	var ids := [MODEL, SNAG, ROOT, "log_pile", DEAD_TREE, BROKEN]   # log_pile: Holzpolter an den Fahrwegen (WorldTrails)
 	for d in DEADWOODS:
 		ids.append(String(d["id"]))
 	for id in ids:
@@ -55,9 +65,12 @@ static func has(id: String) -> bool:
 ## Liegender Baum: Wurzelteller bei `pos`, Stamm in Richtung `yaw` (Grad), Radius `r`, Länge `len`.
 ## Kollision kommt in `body` (Weltkoordinaten, wenn `parent` im Ursprung liegt). Gibt den Knoten zurück.
 static func lying(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, len: float,
-		log_mat: Material, moss_mat: Material, rng: RandomNumberGenerator) -> Node3D:
+		log_mat: Material, moss_mat: Material, rng: RandomNumberGenerator, dead_area: bool = false) -> Node3D:
 	# Christian 09.12.: abgebrochener Stamm mit Wurzeln oder liegendes Totholz (seine Modelle) statt Zylinder
 	var roll := rng.randf()
+	# Christian 17.12.: auf Totholzflächen meist die umgestürzte tote Fichte mit Wurzelteller
+	if dead_area and has(DEAD_TREE) and roll < 0.65:
+		return dead_tree(parent, body, pos, yaw, r, rng)
 	if has(SNAG) and roll < 0.55:
 		return _lying_snag(parent, body, pos, yaw, r, rng)
 	if has(DEADWOOD):
@@ -170,6 +183,59 @@ static func snag(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r
 		cyl.height = SNAG_HEIGHT * s
 		cs.shape = cyl
 		cs.position = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, SNAG_HEIGHT * s * 0.5, SNAG_TRUNK_Z * s)
+		body.add_child(cs)
+	return m
+
+
+## Umgestürzte tote Fichte (Christians Modell 17.12.): Wurzelteller bei `pos`, Stamm Richtung `yaw`, Stammradius `r`.
+static func dead_tree(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	root.name = "FallenTree"
+	root.position = pos
+	root.rotation_degrees.y = yaw
+	parent.add_child(root)
+	var s := clampf(r * 0.8, 0.14, 0.3) / DEAD_TREE_R
+	var m := VehicleModel.build(root, DEAD_TREE)
+	m.scale = Vector3.ONE * s
+	m.position = Vector3(-DEAD_TREE_PLATE_X * s, -0.035 * s, 0.0)
+	m.rotation_degrees.x = rng.randf_range(-5.0, 5.0)   # etwas um die eigene Achse gedreht
+	var axis_y := (DEAD_TREE_AXIS_Y - 0.035) * s
+	var len := 1.5 * s
+	_chop_meta(root, pos, yaw, 1.05 * s, len)
+	if body:
+		var b := Basis(Vector3.UP, deg_to_rad(yaw))
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = DEAD_TREE_R * s * 1.1
+		cyl.height = len
+		cs.shape = cyl
+		cs.position = pos + b * Vector3(1.05 * s, axis_y, 0)
+		cs.basis = b * Basis(Vector3.BACK, PI * 0.5)
+		body.add_child(cs)
+		var pc := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.35 * s, 0.5 * s, 0.85 * s)
+		pc.shape = box
+		pc.position = pos + b * Vector3(0.0, 0.25 * s, 0)
+		pc.basis = b
+		body.add_child(pc)
+	return root
+
+
+## Abgebrochener stehender Stamm mit Wurzelanlauf (Christians Modell 17.12.), Stammradius `r`.
+static func broken(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float) -> Node3D:
+	var m := VehicleModel.build(parent, BROKEN)
+	var s := r / BROKEN_R
+	m.scale = Vector3.ONE * s
+	m.rotation_degrees.y = yaw
+	m.position = pos + Vector3(0, -0.06 * s, 0)   # Bodenplatte etwas ins Laub
+	if body:
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = r
+		cyl.height = BROKEN_HEIGHT * s
+		cs.shape = cyl
+		cs.position = pos + Vector3(0, BROKEN_HEIGHT * s * 0.5, 0)
 		body.add_child(cs)
 	return m
 

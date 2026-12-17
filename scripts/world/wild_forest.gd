@@ -628,7 +628,8 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 		var fallen: Node3D = null
 		if FallenTree.available():
 			# Christian 09.12.: umgestürzter Baum mit Wurzelteller (sein Modell) statt glattem Zylinder
-			fallen = FallenTree.lying(root, gp.body, Vector3(x, g - 0.05, z), yaw, r * 1.15, len, _mats["log"], _mats["moss"], rng)
+			fallen = FallenTree.lying(root, gp.body, Vector3(x, g - 0.05, z), yaw, r * 1.15, len, _mats["log"], _mats["moss"], rng,
+					WorldMap.deadwood_at(x, z).x > 0.15)
 		else:
 			var lg := BuildKit.cylinder(root, r, len, Vector3(x, g + r * 0.7, z), _mats["log"], false, Vector3(0, yaw, 90), r * 0.8, 8)
 			var moss := BuildKit.cylinder(lg, r * 1.02, len * 0.6, Vector3(-r * 0.25, 0, 0), _mats["moss"], false, Vector3.ZERO, r * 0.85, 8)
@@ -668,7 +669,10 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 			if maxf(absf(x), absf(z)) <= INNER or WorldMap.tree_density(x, z, g) < 0.4 or WorldMap.trail_info(x, z).x < 2.5 \
 					or Terrain.water_level_at(x, z) > g - 0.1:
 				continue
-			if k % 2 == 0 and FallenTree.has(FallenTree.SNAG):
+			if dwc.x > 0.15 and FallenTree.has(FallenTree.BROKEN) and k % 3 != 2:
+				# Christian 17.12.: abgebrochene tote Stämme auf den Totholzflächen
+				FallenTree.broken(root, gp.body, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(0.22, 0.36))
+			elif k % 2 == 0 and FallenTree.has(FallenTree.SNAG):
 				FallenTree.snag(root, gp.body, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(0.2, 0.34))
 			elif FallenTree.has(FallenTree.ROOT):
 				FallenTree.root_piece(root, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(1.4, 2.6), rng.randf_range(-6, 6))

@@ -276,16 +276,10 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 			var p1 := Vector3(x, 0, z) + d1 * r * rng.randf_range(1.5, 1.9)
 			p1.y = Terrain.height_at(p1.x, p1.z) + r * 0.12
 			_root_seg(arr, cols, p0, p1, r * 0.7, bark_col, rng)
-			var a2 := a + rng.randf_range(-0.4, 0.4)
-			var p2 := p1 + Vector3(cos(a2), 0, sin(a2)) * r * rng.randf_range(2.5, 5.0)
-			p2.y = Terrain.height_at(p2.x, p2.z) - r * 0.18
-			_root_seg(arr, cols, p1 - (p1 - p0).normalized() * r * 0.2, p2, r * 0.42, bark_col, rng)
-			if rng.randf() < 0.45:
-				var a3 := a2 + (0.9 if rng.randf() < 0.5 else -0.9) * rng.randf_range(0.6, 1.0)
-				var pm := p1.lerp(p2, rng.randf_range(0.3, 0.6))
-				var p3 := pm + Vector3(cos(a3), 0, sin(a3)) * r * rng.randf_range(1.2, 2.4)
-				p3.y = Terrain.height_at(p3.x, p3.z) - r * 0.12
-				_root_seg(arr, cols, pm, p3, r * 0.2, bark_col, rng)
+			# Christian 17.12.: Wurzeln öfter verästelt – der flache Lauf besteht aus kurzen, leicht geschwungenen Stücken,
+			# an den Knicken zweigen Seitenwurzeln ab (die sich selbst noch einmal teilen können), am Ende oft eine Gabel.
+			_root_run(arr, cols, p1 - (p1 - p0).normalized() * r * 0.2, a + rng.randf_range(-0.4, 0.4),
+					r * rng.randf_range(2.8, 5.0), r * 0.42, r, 0, bark_col, rng)
 	if near and kind == "spruce":
 		for i in rng.randi_range(3, 6):
 			var a := rng.randf() * TAU
@@ -302,6 +296,38 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 		cs.shape = shape
 		cs.position = Vector3(x, g + 1.8, z)
 		body.add_child(cs)
+
+
+## Flacher Wurzellauf am Gelände entlang: `steps` geschwungene Stücke ab `start` in Richtung `ang`, Gesamtlänge `len`,
+## Anfangsradius `t`; zweigt an den Knicken ab (Tiefe `depth` 0 = Hauptwurzel, 1 = Seitenwurzel, 2 = feine Wurzel).
+static func _root_run(arr: Array[Transform3D], cols: Array[Color], start: Vector3, ang: float, len: float, t: float, r: float,
+		depth: int, col: Color, rng: RandomNumberGenerator) -> void:
+	var steps := 3 if depth == 0 else 2
+	var step_len := len / float(steps)
+	var pos := start
+	var th := t
+	for i in steps:
+		ang += rng.randf_range(-0.32, 0.32)
+		var nxt := pos + Vector3(cos(ang), 0, sin(ang)) * step_len * rng.randf_range(0.85, 1.15)
+		var f := float(i + 1) / float(steps)
+		# erst knapp über dem Boden, zum Ende hin taucht sie ab
+		nxt.y = Terrain.height_at(nxt.x, nxt.z) + r * lerpf(0.06, -0.2, f) * (1.0 if depth == 0 else 0.6)
+		_root_seg(arr, cols, pos, nxt, th, col, rng)
+		var end_t := th * 0.72
+		# Seitenwurzel an diesem Knick
+		var branch_chance := [0.6, 0.38, 0.0][mini(depth, 2)] as float
+		if i < steps - 1 and depth < 2 and rng.randf() < branch_chance:
+			var side := 1.0 if rng.randf() < 0.5 else -1.0
+			_root_run(arr, cols, nxt, ang + side * rng.randf_range(0.55, 1.1), len * rng.randf_range(0.45, 0.7) * (1.0 - f * 0.4),
+					th * 0.55, r, depth + 1, col, rng)
+		pos = nxt - (nxt - pos).normalized() * th * 0.3   # Stücke überlappen leicht
+		th = end_t
+	# am Ende der Hauptwurzel oft eine Gabel aus zwei feinen Ausläufern
+	if depth == 0 and rng.randf() < 0.45:
+		for side: float in [-1.0, 1.0]:
+			var tip := pos + Vector3(cos(ang + side * 0.5), 0, sin(ang + side * 0.5)) * len * rng.randf_range(0.18, 0.3)
+			tip.y = Terrain.height_at(tip.x, tip.z) - r * 0.15
+			_root_seg(arr, cols, pos, tip, th * 0.6, col, rng)
 
 
 ## Ein Wurzelstück von a nach b (Radius t am Anfang, das Stammnetz verjüngt sich zum Ende hin).

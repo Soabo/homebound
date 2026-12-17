@@ -5897,6 +5897,23 @@ func _t_batch_1712c() -> void:
 	_ok("Blechschere: Stoff zerfällt in Fetzen", cl.break_apart().size() >= 6)
 	spot.queue_free()
 	cl.queue_free()
+	# Totholzstellen: Christians tote Fichte mit Wurzelteller + abgebrochener Stamm
+	var holder := Node3D.new()
+	sc.add_child(holder)
+	var body := StaticBody3D.new()
+	holder.add_child(body)
+	var rr := RandomNumberGenerator.new()
+	var dt := FallenTree.dead_tree(holder, body, Vector3(500, 0, 500), 30.0, 0.3, rr)
+	var bt := FallenTree.broken(holder, body, Vector3(505, 0, 500), 0.0, 0.3)
+	_ok("Totholz: tote Fichte + abgebrochener Stamm (Modelle, Kollision, Hackstelle)",
+			FallenTree.has(FallenTree.DEAD_TREE) and FallenTree.has(FallenTree.BROKEN) and dt.has_meta("chop_at") and bt != null and body.get_child_count() == 3)
+	holder.queue_free()
+	# Wurzeln lebender Bäume: verästelt (mehr Stücke als früher, ~4–6 Wurzeln × 3+)
+	var parts := TreeKit.Parts.new()
+	var t := TreeKit.make(30.0, -40.0, Terrain.height_at(30.0, -40.0), "spruce", 0.9, 0.0, 11)
+	var before := parts.trunks.size()
+	TreeKit.build(t, 2, parts, null)
+	_ok("Baumwurzeln verästelt (%d Stücke)" % (parts.trunks.size() - before), parts.trunks.size() - before >= 22)
 
 
 ## Christian 17.12. mittags: W-17 mittig im Analysegerät, Analysegerät eigenes Ziel neben dem Funkgerät, Rinde nicht gestreckt.

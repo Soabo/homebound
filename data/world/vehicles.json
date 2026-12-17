@@ -82,6 +82,14 @@
  "fallen_tree_2": {
   "file": "res://assets/models/props/fallen_tree_2.glb"
  },
+ "deadwood_tree": {
+  "file": "res://assets/models/props/deadwood_tree.glb",
+  "_info": "Christian 17.12.: umgestürzte tote Fichte mit Wurzelteller (Totholzflächen), Datei-Maße in FallenTree.DEAD_TREE_*"
+ },
+ "broken_tree": {
+  "file": "res://assets/models/props/broken_tree.glb",
+  "_info": "Christian 17.12.: abgebrochener stehender Stamm mit Wurzelanlauf (Totholzflächen), Datei-Maße in FallenTree.BROKEN_*"
+ },
  "root_1": {
   "file": "res://assets/models/props/root_1.glb"
  },

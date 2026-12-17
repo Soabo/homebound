@@ -149,6 +149,23 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
 		get_tree().quit()
 		return
+	if args.has("dead"):
+		# Totholzstelle: umgestürzte tote Fichten und abgebrochene Stämme (Christian 17.12.)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3
+		FallenTree.dead_tree(self, null, Vector3(-5, 0, 0), 15.0, 0.3, rng)
+		FallenTree.dead_tree(self, null, Vector3(-1, 0, -4), 150.0, 0.22, rng)
+		FallenTree.broken(self, null, Vector3(3, 0, 1), 0.0, 0.3)
+		FallenTree.broken(self, null, Vector3(6, 0, -2), 120.0, 0.24)
+		var cam4 := Camera3D.new()
+		add_child(cam4)
+		cam4.position = Vector3(1, 3.0, 9)
+		cam4.look_at(Vector3(0, 0.6, -1))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
 	if args.has("fallen"):
 		# umgestürzte Bäume (FallenTree) und ein Baumstumpf, von schräg vorn
 		var rng := RandomNumberGenerator.new()

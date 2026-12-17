@@ -1820,3 +1820,9 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Bruchstücke `Fx.debris` im Material des Teils (`Fx.materials_of`), liegen ~3 s, sinken weg).
 - Türspion nur von innen: `Peephole.inside_side` (in der Hütte UND hinter der Türebene), `interact` prüft den Hinweis.
 - Prüfung `RegressTest._t_batch_1712c`.
+- Totholzstellen (Christian 17.12.): `assets/models/props/deadwood_tree.glb` (umgestürzte tote Fichte mit Wurzelteller, `FallenTree.dead_tree`,
+  auf Totholzflächen 65 % der liegenden Stämme über `FallenTree.lying(…, dead_area)`) und `broken_tree.glb` (abgebrochener stehender Stamm mit
+  Wurzelanlauf, `FallenTree.broken`, auf Totholzflächen zwei Drittel der stehenden Reste). Beide mit decimate_static auf 8000 Dreiecke.
+  Vorschau model_preview `--dead=1`.
+- Baumwurzeln verästelt: `TreeKit._root_run` (flacher Lauf aus 3 geschwungenen Stücken, Seitenwurzeln an den Knicken 60 %/38 %, bis Tiefe 2,
+  Gabel am Ende 45 %). Prüfung in `_t_batch_1712c`.
