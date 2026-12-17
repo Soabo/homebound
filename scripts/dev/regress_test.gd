@@ -5874,6 +5874,14 @@ func _t_walkthrough_1712() -> void:
 	_ok("Richtantenne entfernt", not FileAccess.get_file_as_string("res://data/items/recipes.json").contains("dir_antenna"))
 	_ok("Forschungsmenü hat Anleitung", ResearchMenu.HOW_TO.size() >= 4)
 	_ok("Texte: Verbarrikadieren ohne (R)", not FileAccess.get_file_as_string("res://data/tasks/tasks.json").contains("mit Brettern (R)"))
+	# Kleinigkeiten 17.12. abends: Fernglas-Text nennt den Hochstand-Friedhof, Aufgabe Axt, Nebenspur Opel (ohne Kartenziel → keine Packliste)
+	var tasks_txt := FileAccess.get_file_as_string("res://data/tasks/tasks.json")
+	_ok("Aufgaben: Axt am Hackklotz + Fernglas am Hochstand-Friedhof", tasks_txt.contains("\"id\": \"axe\"") and tasks_txt.contains("Hochstand-Friedhof"))
+	var opel: Dictionary = {}
+	for s: Dictionary in steps:
+		if String(s.get("id", "")) == "n3_opel":
+			opel = s
+	_ok("Nebenspur Opel: bis repariert, ohne Kartenziel", not opel.is_empty() and not opel.has("target") and (opel["done"] as Array).has("flag:truck_repaired"))
 
 
 ## Christian 17.12. später: Schilder auf Pflöcken, Holzunterstand, Vordach fest, Meute im Zelt, Funken, Modelle.

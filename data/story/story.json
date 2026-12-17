@@ -476,6 +476,23 @@
    "target": "kontrollpunkt"
   },
   {
+   "id": "n3_opel",
+   "phase": 3,
+   "main": false,
+   "title": "Der Opel am Tor",
+   "text": "Mein Opel steht seit dem Umzug am Tor: Batterie tot, Keilriemen gerissen, Tank leer. Mit zwei Autoteilen, einer Batterie und zwei Kanistern Benzin liefe er wieder. Autoteile gibt es am ehesten dort, wo viele Autos stehen – am Rasthaus an der B12, ein Marsch über mehrere Tage. Wegfahren hieße: alles hier zurücklassen. Das wäre ein Ende.",
+   "start": [
+    "step:p3_funkmast"
+   ],
+   "done": [
+    "flag:truck_repaired"
+   ],
+   "thought": "Es gibt noch Leute da draußen. Wenn der Opel am Tor wieder liefe, könnte ich einfach wegfahren.",
+   "hint_days": 6,
+   "hint": "Der Opel: zwei Autoteile, eine Batterie, zwei Kanister Benzin. Am Rasthaus an der B12 stehen genug Autos herum.",
+   "hint_ilse": "Wennst dei Auto wieder herrichtn wuist: Drunt am Rasthaus an da B12 stengan gnua rum. Do findst scho wos."
+  },
+  {
    "id": "n3_schaefer",
    "phase": 3,
    "main": false,

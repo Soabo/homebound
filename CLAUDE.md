@@ -1856,5 +1856,7 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Texte: Verbarrikadieren = Bretter in die Hand + Linksklick (Aufgabe secure, Bauplan bp_secure, Einführung).
 - Forschungsmenü: Anleitung `ResearchMenu.HOW_TO` oben, bis die erste Verknüpfung gelungen ist.
 - Richtantenne (Bauplan am Funkmast + Rezept) entfernt – hatte keinen Zweck; Item bleibt nur für alte Spielstände.
-- Offen (Kleinigkeiten, nicht beauftragt): Fernglas-Text „an ihren Hochsitzen“ (liegt am Hochstand-Friedhof), Axt/Hackklotz nie erwähnt,
-  Flucht mit dem Opel ohne Spur. Prüfung `RegressTest._t_walkthrough_1712`.
+- Kleinigkeiten nachgezogen (Christian 17.12. abends): Aufgabe „Ein Fernglas“ nennt den Hochstand-Friedhof; neue Aufgabe `axe` „Die Axt holen“
+  (ab Tag 1, Hackklotz am Schuppen, got:axe); Nebenspur `n3_opel` „Der Opel am Tor“ (ab step:p3_funkmast bis flag:truck_repaired, nennt Bedarf +
+  Rasthaus, bewusst OHNE target – sonst löst sie die Packliste aus; hint_ilse noch nicht vertont, Datei wäre ilse_n3_opel).
+  Prüfung `RegressTest._t_walkthrough_1712`.

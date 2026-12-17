@@ -13,6 +13,17 @@
       ]
     },
     {
+      "id": "axe",
+      "title": "Die Axt holen",
+      "text": "Am Hackklotz neben dem Schuppen steckt die Axt. In die Hand nehmen und mit Linksklick liegende Stämme im Wald zu Feuerholz hacken – im Notfall hält sie dir auch etwas vom Leib.",
+      "unlock": [
+        "day>=1"
+      ],
+      "done": [
+        "got:axe"
+      ]
+    },
+    {
       "id": "cameras_find",
       "title": "Die Überwachungskameras finden",
       "text": "Irgendwo in der Hütte liegen drei nummerierte Überwachungskameras.",
@@ -194,7 +205,7 @@
     {
       "id": "binoculars",
       "title": "Ein Fernglas",
-      "text": "Mit einem Fernglas (Taste Q halten) sieht man weit über das Tal. Jäger lassen so etwas an ihren Hochsitzen liegen.",
+      "text": "Mit einem Fernglas (Taste Q halten) sieht man weit über das Tal. Jäger lassen so etwas an ihren Hochsitzen liegen – und am Hochstand-Friedhof östlich der Hütte stehen mehr alte Hochsitze als irgendwo sonst.",
       "unlock": [
         "flag:visit_kapelle"
       ],
