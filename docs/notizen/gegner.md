@@ -257,3 +257,28 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - 14.12. außerdem: W-17 = Christians Modell (`assets/models/props/w17.glb`, vehicles.json „w17“ 8,5 cm, `W17Slot.build_part`), Bildchen
   torch, bandage, cloth, cloth_dirty, perchten_bell, perchten_fur.
 
+
+## Begegnungen am Tag (Christian 18.12.2026)
+- Christians Wunsch: „Evtl. sieht man die Wesen auch selten mal am Tag? Wenn ja, soll der Spieler sie nicht lernen können. Sie sollen oft
+  oder meistens nur erschrecken, aber auch zur Gefahr werden können … die Tage sollen dennoch nicht ganz so gefährlich sein, aber eine
+  Gefahr bergen.“
+- `DayEncounters` (scripts/systems/day_encounters.gd, Knoten in main, `DayEncounters.current`), Werte `data/threat/day_encounters.json`.
+  Ab Tag 2, 1–3 am Tag (+1 je Talstufe ab 2), nur draußen, mind. 32 m von der Hütte, nie während ein echtes Wesen da ist.
+  In Tests nichts von selbst (`auto`), auslösen mit `force(kind, outcome)`. Protokoll `[Tagbegegnung] …`.
+- Arten: Wesen = `DayFigure` (scripts/creature/day_figure.gd, Gruppe „day_figure“, nur Aussehen, kein Körper): `crossing` (läuft 34–55 m
+  voraus quer über den Weg, bleibt manchmal stehen und sieht herüber), `behind_tree` (halb hinter einem Stamm, hinterlässt Abdrücke im
+  Schnee), `pacing` (geht seitlich im gleichen Tempo mit, bleibt stehen, wenn man stehen bleibt), `treetop` (kauert oben im Baum),
+  `at_stream` (kauert am Bach, Rücken zu einem, dreht sich langsam um), `at_house` (bei der Rückkehr von > 110 m: auf dem First oder
+  an der Hauswand; 30 %, höchstens 1× am Tag). Dazu `fleeing_deer` (Rehe rennen einem entgegen), `carcass` (frisch gerissenes Reh,
+  dampfend, `build_carcass`), `call` (Ruf aus dem Wald – nur wenn Aufnahmen `assets/audio/sfx/day_call_NN.ogg` da sind; FEHLEN NOCH).
+  behind_tree/treetop brauchen einen Baum aus `Forest.trees` (nur Tal ±108 m), draußen im WildForest kommen die anderen Arten.
+- Welches Wesen: vor Story-Phase 2 die Kreatur, danach meist der Zerfleischer (30 % Kreatur).
+- Ausgang (`roll_outcome`, steht fest, bevor man es sieht – nichts verrät ihn): scare (weg, sobald man wegsieht; starrt man zu lange,
+  läuft es davon) | stalk (wie scare, taucht nach 30–90 s näher wieder auf, dann Angriffschance ×2,5) | bluff (richtet sich auf,
+  schreit, rennt auf einen zu, dreht 6 m vorher ab) | attack (beginnt wie bluff; beim Aufrichten wird die Figur gegen einen echten
+  `Mauler` getauscht: Meta day_hunt, `_enter(WARN)`). Angriffschance `attack_chance`: 3 % + 0,4 %/Tag + 3 %/Talstufe, höchstens 15 %,
+  erst ab Phase 2 (vorher wird attack zu bluff). Vom Baum und vom Dach greift nichts an. Bluff-Figur kommt beim Aufrichten in die
+  Gruppe „apparition“ (Angst wie ein echtes Wesen) – sonst verriete der Indikator den Unterschied.
+- Angriff am Tag schwächer (`day_attack`): halber Schaden (18), jagt höchstens 60 s, zieht nach 1 Treffer ab, kommt nicht wieder.
+  Licht der Uhr vertreibt ihn wie immer.
+- Vorschau: `scenes/dev/day_preview.tscn -- --out=BILD.png`. Prüfung `RegressTest._t_day_encounters_1812`.

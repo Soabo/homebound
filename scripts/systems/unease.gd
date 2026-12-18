@@ -124,6 +124,7 @@ func _process(delta: float) -> void:
 	if TimeManager.day != _day:
 		_day = TimeManager.day
 		_new_day()
+	_update_false_alarm(delta)
 	_check_t -= delta
 	if _check_t > 0.0:
 		return
@@ -135,6 +136,48 @@ func _process(delta: float) -> void:
 	_roll()
 
 
+## Würfelt, ob etwas Seltsames den Angstindikator auslöst: (Stärke, Verzögerung in Sekunden Hinsehen). Stärke 0 = nein.
+## In Tests nur mit `fear_test` (sonst wären die Prüfungen Glückssache).
+var fear_test: bool = false
+
+
+func roll_fear() -> Vector2:
+	var c: Dictionary = data().get("fear", {})
+	if (not auto and not fear_test) or (not fear_test and _rng.randf() >= float(c.get("thing_chance", 0.4))):
+		return Vector2.ZERO
+	var a: Array = c.get("amount", [0.2, 0.45])
+	var d: Array = c.get("delay", [2.0, 5.0])
+	return Vector2(_rng.randf_range(float(a[0]), float(a[1])), _rng.randf_range(float(d[0]), float(d[1])))
+
+
+## Fehlalarm: der Indikator schlägt aus, obwohl nichts da ist.
+var false_alarms: int = 0
+var _false_t: float = 60.0
+
+
+func false_alarm() -> void:
+	var c: Dictionary = data().get("fear", {})
+	var a: Array = c.get("false_alarm_amount", [0.25, 0.5])
+	EventBus.fear_spike.emit(_rng.randf_range(float(a[0]), float(a[1])))
+	false_alarms += 1
+	print("[Zweifel] Fehlalarm (Tag %d, %.1f Uhr)" % [TimeManager.day, TimeManager.hour])
+
+
+func _update_false_alarm(delta: float) -> void:
+	_false_t -= delta
+	if _false_t > 0.0:
+		return
+	_false_t = 60.0
+	var pl := _player()
+	if int(left.get("false_alarm", 0)) <= 0 or pl == null or GameState.dead or EventBus.sleeping or SiegeNight.current != null:
+		return
+	if pl.fear and pl.fear.level > 0.15:
+		return   # nur aus der Ruhe heraus – sonst geht er in echter Angst unter
+	if _rng.randf() < float(data().get("fear", {}).get("false_alarm_chance_per_minute", 0.06)):
+		left["false_alarm"] = int(left["false_alarm"]) - 1
+		false_alarm()
+
+
 func _new_day() -> void:
 	left.clear()
 	if TimeManager.day < int(_f("from_day", 2)):
@@ -142,6 +185,8 @@ func _new_day() -> void:
 	for g: String in ["things", "sounds", "watcher"]:
 		var r: Array = data().get("per_day", {}).get(g, [0, 0])
 		left[g] = _rng.randi_range(int(r[0]), int(r[1]))
+	var fa: Array = data().get("fear", {}).get("false_alarm_per_day", [0, 2])
+	left["false_alarm"] = _rng.randi_range(int(fa[0]), int(fa[1]))
 
 
 func _roll() -> void:
@@ -194,6 +239,9 @@ func force(kind: String) -> bool:
 				t["seen"] = 0.0
 				t["unseen"] = 0.0
 				t["born"] = Time.get_ticks_msec()
+				var fr := roll_fear()
+				t["fear"] = fr.x
+				t["fear_delay"] = fr.y
 				things.append(t)
 				ok = true
 	if ok:
@@ -235,6 +283,10 @@ func _update_things(dt: float) -> void:
 		if seen:
 			t["seen"] = float(t["seen"]) + dt
 			t["unseen"] = 0.0
+			# der Angstindikator springt nur manchmal an – und erst kurz, nachdem man es gesehen hat
+			if float(t.get("fear", 0.0)) > 0.0 and float(t["seen"]) >= float(t.get("fear_delay", 3.0)):
+				EventBus.fear_spike.emit(float(t["fear"]))
+				t["fear"] = 0.0
 		else:
 			t["unseen"] = float(t["unseen"]) + dt
 			if float(t["seen"]) >= need and float(t["unseen"]) >= float(t.get("linger", 3.0)):

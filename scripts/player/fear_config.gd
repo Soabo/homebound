@@ -12,7 +12,7 @@ static var _cached: FearConfig
 
 @export_group("Bild (Christian 18.12.: dichte Atmosphäre)")
 ## Wesen in dieser Nähe ziehen dem Bild langsam die Farbe ab – auch ungesehen (Gruppen), lange bevor man sie bemerkt
-@export var drain_groups: PackedStringArray = PackedStringArray(["creature", "mauler", "seeker", "manipulator", "changeling", "schellenbalg", "drone", "apparition", "watcher"])
+@export var drain_groups: PackedStringArray = PackedStringArray(["creature", "mauler", "seeker", "manipulator", "changeling", "schellenbalg", "drone", "apparition", "watcher", "day_presence"])
 @export var drain_range: float = 55.0
 ## so viel Farbe geht höchstens verloren (0..1) und so schnell kommt/geht es (pro Sekunde)
 @export var drain_max: float = 0.8

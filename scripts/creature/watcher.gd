@@ -10,6 +10,7 @@ var moves_left: int = 3
 var seen_time: float = 0.0
 var unseen_time: float = 0.0
 var ever_seen: bool = false
+var fear := Vector2.ZERO           ## (Stärke, nach so vielen Sekunden Hinsehen) – 0 = der Indikator bleibt still
 var _age: float = 0.0
 var _tick: float = 0.0
 
@@ -32,6 +33,7 @@ static func spawn(u: Unease) -> Watcher:
 	w.moves_left = randi_range(int(mv[0]), int(mv[1]))
 	w.add_child(Unease.figure())
 	w.add_to_group("watcher")
+	w.fear = u.roll_fear()
 	u.get_tree().current_scene.add_child(w)
 	w.global_position = p
 	w._face()
@@ -70,6 +72,10 @@ func _process(delta: float) -> void:
 		unseen_time = 0.0
 		if seen_time > 0.5:
 			ever_seen = true
+		# Angstindikator: nur manchmal, verzögert (Unease.roll_fear beim Erscheinen)
+		if fear.x > 0.0 and seen_time >= fear.y:
+			EventBus.fear_spike.emit(fear.x)
+			fear = Vector2.ZERO
 		return
 	unseen_time += dt
 	# nie bemerkt: irgendwann geht sie wieder. Bei Nacht, im Haus, im Zelt: weg.

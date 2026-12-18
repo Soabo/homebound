@@ -1,0 +1,31 @@
+{
+ "_info": "Begegnungen am Tag (Christian 18.12.2026). Meistens nur ein Schreck, selten wird Ernst daraus – und harmlose wie gefährliche Begegnungen fangen genau gleich an. weight 0 = Art aus. Chancen 0..1.",
+ "from_day": 2,
+ "check_seconds": 30,
+ "chance_per_check": 0.22,
+ "min_gap_seconds": 160,
+ "per_day": [1, 3],
+ "per_day_stage_bonus": 1,
+ "min_cabin_distance": 32,
+ "kinds": {
+  "crossing": {"weight": 3.0, "distance": [34, 55], "speed": 4.4, "length": 42, "pause_chance": 0.4},
+  "behind_tree": {"weight": 3.0, "distance": [16, 30], "near": 9},
+  "pacing": {"weight": 2.0, "side": [20, 28], "seconds": [18, 40], "near": 13},
+  "treetop": {"weight": 1.5, "distance": [14, 32], "height": [5.5, 8.0]},
+  "at_stream": {"weight": 2.0, "distance": [18, 36], "near": 10, "stream_within": 55},
+  "fleeing_deer": {"weight": 2.0, "count": [3, 5], "follow_chance": 0.35},
+  "carcass": {"weight": 1.0, "distance": [14, 26], "every_days": 2, "follow_chance": 0.5, "hours": 3.0},
+  "call": {"weight": 1.5, "distance": [40, 75], "db": 0.0, "follow_chance": 0.3}
+ },
+ "at_house": {"away_m": 110, "trigger_m": [45, 75], "chance": 0.3, "vanish_m": 26},
+ "figure": {"react_after": [1.2, 3.5], "stare_max": [5, 9], "timeout": [150, 260], "warn_seconds": 1.4,
+  "charge_speed": 5.3, "veer_distance": 6.0, "max_react_distance": 45, "creature_share_from_phase2": 0.3},
+ "fear": {"_info": "Der Angstindikator ist kein Warngerät mehr: Er springt bei Begegnungen nur manchmal an, und erst kurz nachdem man etwas gesehen hat.",
+  "chance": 0.55, "delay": [1.5, 5.0], "amount": [0.25, 0.6], "drain_chance": 0.5},
+ "outcome": {"_info": "bluff = Scheinangriff (rennt auf einen zu und dreht ab). stalk = verschwindet und taucht später näher wieder auf. attack = echter Angriff, erst ab Story-Phase attack_from_phase.",
+  "bluff": 0.14, "stalk": 0.22,
+  "attack_base": 0.03, "attack_per_day": 0.004, "attack_per_stage": 0.03, "attack_max": 0.15, "attack_from_phase": 2,
+  "follow_boost": 2.5, "follow_seconds": [30, 90], "follow_closer": 0.65},
+ "day_attack": {"_info": "Am Tag schwächer als nachts: weniger Schaden, gibt schneller auf, zieht nach so vielen Treffern ab. Das Licht der Uhr vertreibt ihn wie immer.",
+  "damage_factor": 0.5, "hunt_seconds": 60, "lose_seconds": 12, "flee_after_hits": 1}
+}

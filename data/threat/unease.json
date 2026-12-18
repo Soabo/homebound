@@ -46,5 +46,6 @@
   "at_night": false
  },
  "photo_from_day": 4,
- "photo_chance": 0.14
+ "photo_chance": 0.14,
+ "fear": {"_info": "Angstindikator bei seltsamen Dingen: nur manchmal (thing_chance), erst nach delay Sekunden Hinsehen. Fehlalarm = schlägt aus, obwohl nichts da ist.", "thing_chance": 0.4, "delay": [2.0, 5.0], "amount": [0.2, 0.45], "false_alarm_per_day": [0, 2], "false_alarm_amount": [0.25, 0.5], "false_alarm_chance_per_minute": 0.06}
 }

@@ -158,3 +158,15 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   `drain_range` 55 m, auch ungesehen → dem Bild geht langsam die Farbe aus). Vorschau: place_preview `--mood=rand,farbe,korn`.
 - Vorschau der Dinge: `scenes/dev/doubt_preview.tscn -- --out=BILD.png`. Prüfung `RegressTest._t_unease_1812`.
 - Bekannt: `_t_changeling` direkt vor `_t_dread_2311` lässt dort „Angst klingt ab“ scheitern (war schon vorher so, Reihenfolge der Tests).
+
+## Angstindikator ist kein Warngerät mehr (Christian 18.12.2026)
+- Christians Frage: „Aktuell springt der Angstindikator nur an, wenn eine echte Gefahr da ist. Sollte der nicht auch anspringen, wenn
+  andere komische Sachen passieren?“ → Ja, aber unzuverlässig, damit man ihn weder als Warn- noch als Suchgerät benutzen kann.
+- Seltsame Dinge (`Unease`-Dinge, Gestalt in der Ferne): `Unease.roll_fear()` würfelt beim Entstehen (Stärke, Verzögerung) – mit
+  `fear.thing_chance` 40 % ein Schreck 0,2–0,45, aber erst nach 2–5 s Hinsehen (sonst zeigte er Dinge, die man noch nicht bemerkt hat).
+- Fehlalarm: 0–2 Mal am Tag schlägt er aus, obwohl nichts da ist (`Unease.false_alarm`, nur aus der Ruhe heraus, Tag wie Nacht).
+- Tagbegegnungen: `day_encounters.json` „fear“ (55 %, 1,5–5 s Hinsehen, 0,25–0,6) und „drain_chance“ (Bild verliert Farbe nur bei der
+  Hälfte, Gruppe „day_presence“ in FearConfig.drain_groups).
+- Echte Gegner (Gruppen in FearConfig.threat_groups) lösen ihn weiter zuverlässig aus. In Tests ohne Zufall (`Unease.fear_test`).
+- Prüfungen: Die „nichts wird kommentiert“-Prüfungen schauen jetzt in die Skripte (keine `EventBus.notify`) statt auf die Anzeige –
+  andere Systeme melden beim Umstellen von Ort/Uhr dazwischen. `_t_dread_2311` räumt übrig gebliebene Wesen weg (Reihenfolge-Fehler behoben).

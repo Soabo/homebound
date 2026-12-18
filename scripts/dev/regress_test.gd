@@ -438,6 +438,7 @@ func _t_more() -> void:
 	await _t_story_run_1812()
 	await _t_unease_1812()
 	await _t_live_details_1812()
+	await _t_day_encounters_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -2986,6 +2987,13 @@ func _t_dread_2311() -> void:
 	p.fear.spike = 0.0
 	p.global_position = Vector3(0.0, Cabin.FLOOR_Y + 0.05, 0.0)
 	TimeManager.set_time(keep_day, 12.0)
+	# Wesen, die eine frühere Prüfung stehen ließ, würden die Angst oben halten (18.12.: Reihenfolge-Fehler nach _t_changeling/_t_mauler_glb)
+	for g: String in FearConfig.get_default().threat_groups:
+		for n in get_tree().get_nodes_in_group(g):
+			n.remove_from_group(g)
+			n.queue_free()
+	await get_tree().process_frame
+	p.fear._scan_t = 0.0
 	for i in 90:
 		p.fear.update(p, 0.2)
 	_ok("Angst: klingt ohne Gefahr wieder ab (%.2f)" % p.fear.level, p.fear.level < 0.3)
@@ -6404,7 +6412,7 @@ func _t_unease_1812() -> void:
 	var keep_hour := TimeManager.hour
 	TimeManager.hour = 11.0
 	var hud := get_tree().get_first_node_in_group("hud")
-	var note_before := String(hud.call("current_notification")) if hud and hud.has_method("current_notification") else ""
+	_ok("Zweifel: Anzeige da", hud != null)
 	u.clear_all()
 	# draußen auf dem Hof, Blick nach Süden
 	p.global_position = Vector3(-3.0, Terrain.height_at(-3.0, 12.0) + 0.2, 12.0)
@@ -6481,6 +6489,9 @@ func _t_unease_1812() -> void:
 			await get_tree().process_frame
 		var d1 := w.global_position.distance_to(p.global_position) if is_instance_valid(w) else 0.0
 		_ok("Gestalt rückt nur ungesehen näher", is_instance_valid(w) and d1 < d0 - 4.0 and w.moves_left == moves - 1, "%.0f → %.0f m" % [d0, d1])
+		# auf 40 m holen: die Farbe weicht erst unter 55 m (der gewürfelte Abstand kann darüber liegen)
+		if is_instance_valid(w):
+			w.global_position = p.global_position + (w.global_position - p.global_position).normalized() * 40.0
 		p.fear._scan_presence(p)
 		_ok("Gestalt zieht dem Bild Farbe ab, macht aber keine Angst", p.fear.presence > 0.0 and not FearConfig.get_default().threat_groups.has("watcher"))
 		if is_instance_valid(w):
@@ -6523,8 +6534,10 @@ func _t_unease_1812() -> void:
 		_ok("Vögel ziehen am Tag über den Himmel", lw.flock_active())
 		WorldState.snow = keep_snow
 		_ok("Gegenlicht ist an die Bildschicht angeschlossen", rf != null and rf._mat.get_shader_parameter("flare") != null)
-	var note_after := String(hud.call("current_notification")) if hud and hud.has_method("current_notification") else ""
-	_ok("Zweifel: nichts davon wird kommentiert", note_before == note_after, note_after)
+	# nichts davon meldet etwas (am Skript geprüft – andere Systeme melden beim Umstellen von Ort und Uhr dazwischen)
+	var quiet_src := FileAccess.get_file_as_string("res://scripts/systems/unease.gd") + FileAccess.get_file_as_string("res://scripts/creature/watcher.gd") \
+		+ FileAccess.get_file_as_string("res://scripts/world/live_world.gd")
+	_ok("Zweifel: nichts davon wird kommentiert", quiet_src != "" and not quiet_src.contains("EventBus.notify") and not quiet_src.contains("think("))
 	u.clear_all()
 	TimeManager.hour = keep_hour
 	p.global_position = keep_pos
@@ -6659,5 +6672,193 @@ func _t_live_details_1812() -> void:
 	TimeManager.hour = keep_hour
 	WorldState.weather = keep_weather
 	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+
+
+## Begegnungen am Tag (Christian 18.12.2026): meist nur Schreck, selten Ernst; harmlos und gefährlich fangen gleich an;
+## der Angstindikator ist kein Warngerät mehr.
+func _t_day_encounters_1812() -> void:
+	var p := _player()
+	var de := DayEncounters.current
+	var u := Unease.current
+	_ok("Tagbegegnungen: System läuft, in Tests nichts von selbst", de != null and not de.auto)
+	if de == null:
+		return
+	var keep_pos := p.global_position
+	var keep_rot := p.rotation.y
+	var keep_hour := TimeManager.hour
+	var keep_phase := Story.phase
+	var keep_day := TimeManager.day
+	var keep_health := p.health
+	TimeManager.hour = 12.0
+	for g: String in ["mauler", "day_figure"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	await get_tree().process_frame
+	# Stelle im Tal-Wald mit einem Baum 22 m voraus
+	var tree := Vector4.ZERO
+	for t in Forest.trees:
+		if Vector2(t.x, t.z).length() > 60.0 and absf(t.x) < 90.0 and t.z > 30.0 and t.z < 90.0 and not Animal._blocked(Vector3(t.x, 0, t.z + 22.0)):
+			tree = t
+			break
+	_ok("Tagbegegnungen: Baum für die Prüfung gefunden", tree != Vector4.ZERO)
+	if tree == Vector4.ZERO:
+		return
+	var stand := Vector3(tree.x, Terrain.height_at(tree.x, tree.z + 22.0) + 0.15, tree.z + 22.0)
+	p.global_position = stand
+	p.rotation.y = 0.0   # Blick nach -z, zum Baum
+	p.velocity = Vector3.ZERO
+	for i in 4:
+		await get_tree().physics_frame
+	# --- Phase 1: kein echter Angriff möglich, es zeigt sich die Kreatur
+	Story.phase = 1
+	_ok("Tag: vor Phase 2 gibt es keinen echten Angriff", de.attack_chance() == 0.0 and de.attack_chance(true) == 0.0)
+	var ok := de.force("behind_tree", "attack")
+	_ok("Tag: Wesen steht halb hinter einem Stamm", ok and de.figure != null and de.figure.mode == "behind_tree")
+	if de.figure:
+		_ok("Tag: vor Phase 2 wird aus „Angriff“ ein Scheinangriff der Kreatur", de.figure.outcome == "bluff" and de.figure.what == "creature")
+		await get_tree().process_frame
+		_ok("Tag: Wesen hat keinen festen Körper und gehört zu keinem echten Gegner",
+			de.figure.find_children("*", "CollisionObject3D", true, false).is_empty() and get_tree().get_nodes_in_group("mauler").is_empty()
+			and not de.figure.is_in_group("apparition"))
+		de.figure.queue_free()
+		de.figure = null
+	await get_tree().process_frame
+	# --- Phase 2
+	Story.phase = 2
+	TimeManager.day = 3
+	var early := de.attack_chance()
+	TimeManager.day = 14
+	var late := de.attack_chance()
+	var cap := float(DayEncounters.data().get("outcome", {}).get("attack_max", 0.15))
+	TimeManager.day = 3
+	_ok("Tag: Gefahr steigt mit den Tagen, bleibt aber klein", early > 0.0 and late > early and late <= cap + 0.001, "%.3f → %.3f" % [early, late])
+	var counts := {"scare": 0, "stalk": 0, "bluff": 0, "attack": 0}
+	for i in 600:
+		var o := de.roll_outcome()
+		counts[o] = int(counts[o]) + 1
+	_ok("Tag: meistens nur ein Schreck, manchmal Scheinangriff/Verfolgen, selten Angriff",
+		int(counts["scare"]) > 270 and int(counts["attack"]) > 0 and int(counts["attack"]) < int(counts["scare"]) / 3 and int(counts["bluff"]) > 20 and int(counts["stalk"]) > 20, str(counts))
+	# harmlos: gesehen, weggesehen → fort, nichts passiert
+	ok = de.force("behind_tree", "scare")
+	_ok("Tag: harmlose Begegnung beginnt", ok and de.figure != null)
+	if de.figure:
+		de.figure.ever_seen = true
+		de.figure.seen_time = 1.0
+		p.rotation.y = PI   # wegdrehen
+		await get_tree().create_timer(0.9).timeout
+		_ok("Tag: harmlos – weggesehen, fort, kein Gegner da", de.figure == null and get_tree().get_nodes_in_group("mauler").is_empty())
+	p.rotation.y = 0.0
+	await get_tree().process_frame
+	# verfolgt: taucht später wieder auf
+	ok = de.force("behind_tree", "stalk")
+	if ok and de.figure:
+		de.figure.ever_seen = true
+		de.figure.seen_time = 1.0
+		p.rotation.y = PI
+		await get_tree().create_timer(0.9).timeout
+		_ok("Tag: „es ist dir gefolgt“ – ein Wiederauftauchen ist vorgemerkt", de.figure == null and de.follow_due())
+		de._follow_at = -1.0
+	p.rotation.y = 0.0
+	await get_tree().process_frame
+	# Scheinangriff: richtet sich auf, rennt los, dreht ab – kein Schaden
+	ok = de.force("crossing", "bluff")
+	_ok("Tag: etwas kreuzt weit vorn den Weg", ok and de.figure != null and de.figure.mode == "crossing")
+	if de.figure:
+		var fg := de.figure
+		fg.global_position = stand + Vector3(0, 0, -25.0)
+		fg.seen_time = 99.0
+		for i in 3:
+			await get_tree().process_frame
+		_ok("Tag: Scheinangriff beginnt mit Aufrichten – ab da macht es Angst wie ein echtes Wesen", is_instance_valid(fg) and fg.state == "warn" and fg.is_in_group("apparition"))
+		await get_tree().create_timer(1.7).timeout
+		_ok("Tag: Scheinangriff rennt auf einen zu", is_instance_valid(fg) and fg.state == "charge")
+		if is_instance_valid(fg):
+			fg.global_position = p.global_position + Vector3(0, 0, -4.0)
+			for i in 3:
+				await get_tree().process_frame
+			_ok("Tag: Scheinangriff dreht kurz vorher ab, kein Schaden, kein echter Gegner",
+				is_instance_valid(fg) and fg.state == "veer" and p.health >= keep_health and get_tree().get_nodes_in_group("mauler").is_empty())
+			fg.queue_free()
+		de.figure = null
+	await get_tree().process_frame
+	# echter Angriff: fängt genauso an, dann steht dort ein echter (schwächerer) Zerfleischer
+	ok = de.force("crossing", "attack")
+	if ok and de.figure:
+		var fg2 := de.figure
+		_ok("Tag: gefährliche Begegnung sieht am Anfang gleich aus (gleiche Figur, keine Gruppe)", fg2.what == "mauler" and not fg2.is_in_group("apparition") and fg2.state == "act")
+		fg2.global_position = stand + Vector3(0, 0, -25.0)
+		fg2.seen_time = 99.0
+		for i in 3:
+			await get_tree().process_frame
+		var m := de.attacker
+		var base := MaulerConfig.get_default().hit_damage
+		_ok("Tag: aus der Figur wird ein echter Zerfleischer, der sich aufrichtet", m != null and is_instance_valid(m) and m.state == Mauler.State.WARN and m.has_meta("day_hunt"))
+		if m and is_instance_valid(m):
+			_ok("Tag: Angriff am Tag ist schwächer (halber Schaden, gibt schneller auf)", m.cfg.hit_damage < base * 0.75 and m.cfg.hunt_time <= 90.0, "%.0f statt %.0f" % [m.cfg.hit_damage, base])
+			m.hits = 1
+			for i in 3:
+				await get_tree().process_frame
+			_ok("Tag: nach einem Treffer zieht er ab", is_instance_valid(m) and m.state in [Mauler.State.FLEE, Mauler.State.LEAVE])
+			if is_instance_valid(m):
+				m.queue_free()
+		de.attacker = null
+	else:
+		_ok("Tag: gefährliche Begegnung lässt sich auslösen", false)
+	await get_tree().process_frame
+	# übrige Arten
+	p.velocity = Vector3(0, 0, -2.0)
+	_ok("Tag: es läuft seitlich mit", de.force("pacing", "scare") and de.figure != null)
+	if de.figure:
+		de.figure.queue_free()
+		de.figure = null
+	p.velocity = Vector3.ZERO
+	await get_tree().process_frame
+	_ok("Tag: etwas hängt oben im Baum (greift von dort nie an)", de.force("treetop", "attack") and de.figure != null and de.figure.outcome == "scare" and de.figure.global_position.y > stand.y + 4.0)
+	if de.figure:
+		de.figure.queue_free()
+		de.figure = null
+	await get_tree().process_frame
+	_ok("Tag: etwas am Haus, wenn man zurückkommt", de.force("at_house", "scare") and de.figure != null and Vector2(de.figure.global_position.x, de.figure.global_position.z).length() < 9.0)
+	if de.figure:
+		de.figure.queue_free()
+		de.figure = null
+	await get_tree().process_frame
+	_ok("Tag: Rehe fliehen einem entgegen", de.force("fleeing_deer"))
+	var made := de.force("carcass")
+	_ok("Tag: frischer Kadaver liegt da (ohne festen Körper)", made and de.carcass != null and de.carcass.find_children("*", "CollisionObject3D", true, false).is_empty())
+	if de.carcass:
+		de.carcass.queue_free()
+		de.carcass = null
+	_ok("Tag: Ruf aus dem Wald nur mit Aufnahmen", de.available("call") == SoundBank.has_recording("day_call"))
+	# Angstindikator ist kein Warngerät mehr
+	var fc: Dictionary = DayEncounters.data().get("fear", {})
+	_ok("Angstindikator: springt bei Begegnungen nur manchmal an", float(fc.get("chance", 0.0)) > 0.15 and float(fc.get("chance", 1.0)) < 0.85)
+	if u:
+		_ok("Angstindikator: in Tests ohne Zufall", u.roll_fear() == Vector2.ZERO)
+		u.fear_test = true
+		var fr := u.roll_fear()
+		u.fear_test = false
+		_ok("Angstindikator: seltsame Dinge können ihn verzögert auslösen", fr.x > 0.0 and fr.y >= 1.0, str(fr))
+		p.fear.level = 0.0
+		p.fear.spike = 0.0
+		u.false_alarm()
+		for i in 3:
+			await get_tree().process_frame
+		_ok("Angstindikator: Fehlalarm – schlägt aus, obwohl nichts da ist", p.fear.level > 0.1, str(p.fear.level))
+		p.fear.level = 0.0
+		p.fear.spike = 0.0
+	var src := FileAccess.get_file_as_string("res://scripts/systems/day_encounters.gd") + FileAccess.get_file_as_string("res://scripts/creature/day_figure.gd")
+	_ok("Tagbegegnungen: nichts wird kommentiert", not src.contains("EventBus.notify") and not src.contains("think("))
+	for g: String in ["mauler", "day_figure"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	Story.phase = keep_phase
+	TimeManager.day = keep_day
+	TimeManager.hour = keep_hour
+	p.health = keep_health
+	p.global_position = keep_pos
+	p.rotation.y = keep_rot
 	p.velocity = Vector3.ZERO
 	await get_tree().physics_frame
