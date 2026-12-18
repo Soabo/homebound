@@ -437,6 +437,7 @@ func _t_more() -> void:
 	await _t_audit_1812()
 	await _t_story_run_1812()
 	await _t_unease_1812()
+	await _t_live_details_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -6528,5 +6529,135 @@ func _t_unease_1812() -> void:
 	TimeManager.hour = keep_hour
 	p.global_position = keep_pos
 	p.rotation.y = keep_rot
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+
+
+## Kleines Leben (Christian 18.12.2026): Mücken, Falter, Mäuse, kleine Vögel, Nebelbänke, Rauch, Tropfen, Sternschnuppen.
+func _t_live_details_1812() -> void:
+	var p := _player()
+	var d := LiveDetails.current
+	_ok("Kleines Leben läuft", d != null)
+	if d == null:
+		return
+	var keep_pos := p.global_position
+	var keep_hour := TimeManager.hour
+	var keep_weather := WorldState.weather
+	var keep_wet := WorldState.wetness
+	TimeManager.hour = 12.0
+	WorldState.weather = "clear"
+	# eine Stelle im Wald (unter Bäumen)
+	var spot := Vector3(-3.0, 0, 40.0)
+	for i in 60:
+		var c := Vector3(-60.0 + float(i % 10) * 12.0, 0, 30.0 + float(i / 10) * 9.0)
+		if Stealth.canopy(c) > 0.4 and not Animal._blocked(c):
+			spot = c
+			break
+	p.global_position = Vector3(spot.x, Terrain.height_at(spot.x, spot.z) + 0.2, spot.z)
+	for i in 4:
+		await get_tree().physics_frame
+	# Mücken: nur an ruhigen, trockenen Mittagen
+	_ok("Mücken tanzen mittags bei wenig Wind", d.gnats_allowed(true, 0.1))
+	_ok("Mücken: nicht bei Wind, nicht drinnen", not d.gnats_allowed(true, 0.9) and not d.gnats_allowed(false, 0.1))
+	TimeManager.hour = 23.0
+	_ok("Mücken: nicht nachts", not d.gnats_allowed(true, 0.1))
+	TimeManager.hour = 12.0
+	# Maus
+	var made := d.spawn_mouse(true)
+	_ok("Maus huscht vor dem Spieler über den Boden", made and d.mice_count() == 1)
+	if made:
+		var mn: Node3D = d._mice[0]["node"]
+		var start := mn.global_position
+		_ok("Maus: kein fester Körper", mn.find_children("*", "CollisionObject3D", true, false).is_empty())
+		for i in 40:
+			await get_tree().process_frame
+		_ok("Maus bewegt sich", d.mice_count() == 0 or mn.global_position.distance_to(start) > 0.05)
+		if d.mice_count() > 0:
+			p.global_position = mn.global_position + Vector3(0.6, 0.2, 0)
+			var away0 := 0.6
+			for i in 30:
+				await get_tree().process_frame
+			_ok("Maus flieht, wenn man zu nah kommt", d.mice_count() == 0 or mn.global_position.distance_to(p.global_position) > away0)
+	# kleine Vögel
+	var nb := d.spawn_birds(true)
+	_ok("Kleine Vögel wechseln von Baum zu Baum", nb >= 1 and d.birds_count() == nb, str(nb))
+	# Nebelbänke: im Tal gibt es Senken, und eine Bank lässt sich legen
+	var hollows := 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var need := float(LiveWorld.data().get("fog_banks", {}).get("min_hollow_m", 1.4))
+	for i in 300:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(30.0, 300.0)
+		if d.hollow_at(cos(a) * r, sin(a) * r) >= need:
+			hollows += 1
+	_ok("Nebelbänke: genug Senken im Umkreis (nicht keine, nicht überall)", hollows >= 6 and hollows <= 150, "%d von 300" % hollows)
+	var before := d.banks_active()
+	d.force_bank(p.global_position + Vector3(40, 0, 0))
+	_ok("Nebelbank liegt", d.banks_active() == before + 1)
+	# Rauch aus dem Schornstein hängt am Feuer
+	var fire: Node = null
+	for h in get_tree().get_nodes_in_group("heat_source"):
+		if h is Fireplace:
+			fire = h
+	if fire:
+		var keep_burn: float = fire.get("burn_until")
+		fire.set("burn_until", TimeManager.get_total_hours() + 5.0)
+		d._fire_check = 0.0
+		for i in 3:
+			await get_tree().process_frame
+		_ok("Schornstein raucht, wenn der Ofen brennt", d.chimney_smoking() and d.house_fire() > 0.3, str(d.house_fire()))
+		fire.set("burn_until", TimeManager.get_total_hours() - 500.0)
+		var stove_lit := false
+		for h in get_tree().get_nodes_in_group("heat_source"):
+			if h is CookStove and (h as CookStove).lit():
+				stove_lit = true
+		d._fire_check = 0.0
+		for i in 3:
+			await get_tree().process_frame
+		_ok("Schornstein raucht nicht, wenn alles kalt ist", stove_lit or not d.chimney_smoking())
+		fire.set("burn_until", keep_burn)
+		d._fire_check = 0.0
+	else:
+		_ok("Kachelofen gefunden", false)
+	# Tropfen nach Regen unter Bäumen
+	p.global_position = Vector3(spot.x, Terrain.height_at(spot.x, spot.z) + 0.2, spot.z)
+	WorldState.wetness = 0.8
+	for i in 3:
+		await get_tree().process_frame
+	_ok("Nach Regen tropft es von den Bäumen", d.drips_on(), "Kronendach %.2f" % Stealth.canopy(p.global_position))
+	WorldState.wetness = keep_wet
+	# Sternschnuppe
+	d.shoot_star()
+	_ok("Sternschnuppe zieht", d.star_active())
+	await get_tree().create_timer(1.0).timeout
+	_ok("Sternschnuppe ist wieder weg", not d.star_active())
+	# nichts davon meldet etwas (andere Systeme melden beim Herumstellen von Ort und Uhr – darum am Skript geprüft)
+	var src := FileAccess.get_file_as_string("res://scripts/world/live_details.gd")
+	_ok("Kleines Leben: nichts wird gemeldet", src != "" and not src.contains("EventBus.notify") and not src.contains("think("))
+	# Falter an einer brennenden Lampe
+	TimeManager.hour = 23.0
+	var lamp: Node3D = null
+	for l in get_tree().get_nodes_in_group("lamp"):
+		if l is Node3D and Cabin.is_inside((l as Node3D).global_position):
+			lamp = l
+			break
+	if lamp:
+		var was_on: bool = lamp.get("is_on")
+		lamp.call("set_on", true)
+		p.global_position = Vector3(lamp.global_position.x, Cabin.FLOOR_Y + 0.1, lamp.global_position.z)
+		d._moth_check = 0.0
+		for i in 3:
+			await get_tree().process_frame
+		_ok("Nachtfalter kreisen um die brennende Lampe", d.moths_on() == d._lamp_lit(lamp))
+		lamp.call("set_on", false)
+		d._moth_check = 0.0
+		for i in 3:
+			await get_tree().process_frame
+		_ok("Falter weg, wenn die Lampe aus ist", not d.moths_on())
+		lamp.call("set_on", was_on)
+	TimeManager.hour = keep_hour
+	WorldState.weather = keep_weather
+	p.global_position = keep_pos
 	p.velocity = Vector3.ZERO
 	await get_tree().physics_frame

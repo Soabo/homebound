@@ -67,6 +67,7 @@ func _ready() -> void:
 	_puff.damping_max = 0.8
 	_puff.scale_amount_min = 0.5
 	_puff.scale_amount_max = 1.8
+	add_child(LiveDetails.new())   # Mücken, Falter, Mäuse, kleine Vögel, Nebelbänke, Rauch, Tropfen, Sternschnuppen
 
 
 func _exit_tree() -> void:

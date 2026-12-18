@@ -165,8 +165,12 @@ func _ready() -> void:
 	var dust := ParticlesKit.dust(Vector3(HALF_X - 0.4, WALL_H * 0.45, HALF_Z - 0.4))
 	dust.position = Vector3(0, FLOOR_Y + WALL_H * 0.5, 0)
 	add_child(dust)
-	var smoke := ParticlesKit.smoke()
+	var smoke := ParticlesKit.plume()
 	smoke.position = Vector3(-HALF_X - 0.5, WALL_TOP + ROOF_RISE + 1.2, 1.75)
+	# raucht nur, wenn im Haus Feuer brennt oder der Ofen noch warm ist; der Wind legt die Fahne um (LiveDetails)
+	smoke.preprocess = 0.0
+	smoke.emitting = false
+	smoke.add_to_group("chimney_smoke")
 	add_child(smoke)
 
 

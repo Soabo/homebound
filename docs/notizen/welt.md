@@ -203,3 +203,26 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Schon vorher da: Pflanzen im Wind, ziehende Wolken, Pollen/Blätter/Atem/Dunst (`AirFx`), Tiere (`Wildlife`).
 - Ideen, die noch offen sind: Insekten (im Spätherbst abgeschaltet), kleine Tiere am Boden, Nebelbänke in Senken, Rauch aus dem Kamin.
 - Prüfung in `RegressTest._t_unease_1812`. Vorschau Gegenlicht: place_preview `--mood=0,0,0 --flare=u,v,stärke`.
+
+## Kleines Leben (Christian 18.12.2026: „Setze auch Insekten, Kleintiere, Nebelbänke, Kaminrauch und so weiter um“)
+- `LiveDetails` (scripts/world/live_details.gd, Kind von LiveWorld, `LiveDetails.current`), Werte im selben `data/world/live_world.json`
+  (Abschnitte gnats, organism_flies, moths, mice, small_birds, fog_banks, chimney, camp_smoke, drips, shooting_stars; amount 0 bzw.
+  every_seconds [0,0] = aus). Nichts hat einen festen Körper, nichts wird gemeldet.
+- Insekten trotz Spätherbst (passend zur Jahreszeit statt Sommer-Mücken): **Wintermücken** tanzen als Schwarm 6–12 m voraus (nur
+  10–15:30 Uhr, trocken, wenig Wind – `gnats_allowed`), **Fliegen** über dem nächsten Organismus-Fleck (tags, bis 28 m),
+  **Nachtfalter** (3) kreisen nachts um die nächste wirklich brennende Lampe (`_lamp_lit`: eingeschaltet UND Strom).
+  `AirFx.SEASON_INSECTS` (Sommer-Mücken/Glühwürmchen) bleibt aus.
+- **Mäuse**: alle 14–45 s huscht eine 4–10 m vor einem quer durchs Bild (Sprints mit Schnupper-Pausen), verschwindet im Boden; flieht
+  unter 2,6 m. **Kleine Vögel**: alle 9–28 s wechseln 1–3 im Wellenflug von Baum zu Baum (nur wo Kronendach ist, nur am Tag).
+  Beide nicht, wenn die Natur schweigt oder ab Talstufe `small_life.until_stage` (3).
+- **Nebelbänke**: 5 Bänke (je 18 große weiche Ballen, dicht vor der Kamera ausgeblendet, weich in den Boden). Alle halbe Sekunde wird
+  eine zufällige Stelle im Umkreis geprüft: `hollow_at` = wie tief sie unter ihrer Umgebung (8 Punkte im 24-m-Kreis) liegt, am Bach
+  +1 m; ab `min_hollow_m` 1,4 legt sich eine Bank hinein (Abstand 30 m, nicht näher als 26 m an der Hütte). Voll bei
+  Nacht/Dämmerung/Nebel/Nässe, am Tag `day_share`; Wind bläst sie aus.
+- **Rauch**: Der Schornstein raucht nur noch, wenn im Haus Feuer brennt (`house_fire`: Kachelofen `strength`, Küchenofen `lit`) – nach
+  dem Erlöschen ein dünner Faden, solange die Kacheln warm sind, sonst nichts. Fahne neigt sich mit dem Wind (`chimney.wind_lean`).
+  Neu `ParticlesKit.plume()` (weiche große Ballen statt Tupfen). Brennende Lagerfeuer/Feuerstellen im Freien rauchen (`CampSmoke`,
+  ein gemeinsamer Erzeuger am nächsten Feuer). Schornstein-Erzeuger: Gruppe „chimney_smoke“ (cabin.gd).
+- **Tropfen** fallen unter Bäumen, solange es nach Regen nass ist (`drips.from_wetness`); **Sternschnuppe** alle 70–220 s in klaren Nächten.
+- Vorschau: `scenes/dev/live_preview.tscn -- --out=BILD.png [--dusk]`. Prüfung `RegressTest._t_live_details_1812`.
+- Noch Ideen: Maus im Keller/Dachboden, Spinnweben, Fledermäuse in der Dämmerung, Eiszapfen an der Traufe, Krähen auf dem First.

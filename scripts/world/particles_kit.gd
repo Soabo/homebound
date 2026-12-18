@@ -31,6 +31,35 @@ static func dust(extents: Vector3, amount: int = 220) -> CPUParticles3D:
 	return p
 
 
+## Rauchfahne (Schornstein, Lagerfeuer): viele weiche, große Ballen, die ineinander übergehen – statt einzelner Tupfen.
+static func plume(amount: int = 80, life: float = 12.0) -> CPUParticles3D:
+	var p := smoke()
+	p.amount = amount
+	p.lifetime = life
+	p.emission_sphere_radius = 0.25
+	p.scale_amount_min = 1.2
+	p.scale_amount_max = 1.9
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	g.colors = PackedColorArray([Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.5), Color(1, 1, 1, 0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	var q := (p.mesh as QuadMesh).duplicate() as QuadMesh
+	var m := (q.material as StandardMaterial3D).duplicate() as StandardMaterial3D
+	m.albedo_texture = t
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	m.albedo_color = Color(0.5, 0.5, 0.52)
+	q.material = m
+	p.mesh = q
+	return p
+
+
 ## Rauch aus dem Schornstein.
 static func smoke() -> CPUParticles3D:
 	var p := CPUParticles3D.new()
