@@ -369,6 +369,21 @@ func _check_packing() -> void:
 
 # --- Endspurt und Enden ---------------------------------------------------------
 
+## Tests dürfen Säulen und Höhlenknoten sofort angreifen
+static var shutdown_bypass: bool = false
+
+
+## Säulen und Höhlenknoten wehren sich, bis man die Abschaltfolge kennt (story.json „shutdown“, Christian 18.12.).
+func shutdown_allowed() -> bool:
+	if shutdown_bypass:
+		return true
+	return Tasks.check_all((data().get("shutdown", {}) as Dictionary).get("from", []))
+
+
+func shutdown_text(key: String) -> String:
+	return String((data().get("shutdown", {}) as Dictionary).get(key, ""))
+
+
 func endings_data() -> Dictionary:
 	return DataDB.load_json("res://data/story/endings.json")
 

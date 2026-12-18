@@ -710,6 +710,10 @@ func _solve(c: String, depth: int = 0) -> bool:
 		if _pylons.size() < 3:
 			_why = "Säulen fehlen"
 			return false
+		if not Story.shutdown_allowed():
+			(_pylons[0] as StructurePylon).interact(p)
+			_why = "die Säulen wehren sich, solange die Abschaltfolge nicht bekannt ist"
+			return Tasks.check(c)
 		for k: int in AlienStructure.ORDER:
 			for py: StructurePylon in _pylons:
 				if py.index == k:
@@ -736,6 +740,8 @@ func _solve(c: String, depth: int = 0) -> bool:
 		for i in OrganismNode.MAX_HP + 2:
 			src.axe_hit(p)
 		await _frames(4)
+		if not Tasks.check(c) and not Story.shutdown_allowed():
+			_why = "der Knoten wächst sofort nach, solange die Abschaltfolge nicht bekannt ist"
 		_how = "Knoten mit der Axt zerschlagen (%s) – %s" % [axe_how, _where(_last_pos)]
 		return Tasks.check(c)
 	if c.begins_with("link:"):

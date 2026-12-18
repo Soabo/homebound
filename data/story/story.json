@@ -1,5 +1,15 @@
 {
  "_info": "Story (Story-Bibel: 5 Phasen) und der rote Faden („Spur“). Eine Phase beginnt, sobald EINE Bedingung aus begins_any oder ALLE aus begins_all erfüllt sind. Bedingungen wie in tasks.json (flag:X, got:X, link:X, day>=N …) plus note:X (Notiz gelesen), step:X (Spur erledigt), phase>=N, ws:structure_off, ws:source_dead. beats = einmalige Hinweise (when, hour, flag, note, text). steps = Spuren: start (alle Bedingungen, ab dann aktiv), done (alle Bedingungen) oder done_count {of: [...], need: N}, main = Hauptspur (sonst Nebenspur), target = Orts-ID aus map.json oder \"hut\" (Kreis auf der Karte), targets = mehrere Orte [{place, done}], title/text = Tablet, thought = Gedanke beim Start, finish = Gedanke beim Erledigen, hint_days + hint = zweiter, deutlicherer Hinweis, wenn man so viele Tage nicht weiterkommt. hint_ilse = derselbe Hinweis von Ilse über Funk auf Bairisch (nach mast_repaired; fehlt er, bleibt es ein eigener Gedanke).",
+ "shutdown": {
+  "_info": "Christian 18.12.: Säulen und Höhlenknoten lassen sich erst bekämpfen, wenn ALLE Bedingungen aus `from` gelten (beide Abschaltfolgen gelesen). Vorher wehren sie sich nur.",
+  "from": [
+   "note:ast_abschaltfolge1",
+   "note:tunnel_abschaltfolge2"
+  ],
+  "pylon_locked": "Die Säule ist eiskalt. Als ich die Hand darauflege, fährt mir ein Summen bis in die Zähne – ich muss loslassen. Einfach abschalten lässt sich das nicht. Dafür muss ich wissen, wie die Anlage zusammenhängt.",
+  "node_locked": "Die Axt reißt ein Stück heraus – und es wächst vor meinen Augen wieder zu. Solange die Anlage läuft, bringt das nichts. Ich muss erst verstehen, wie man sie abschaltet.",
+  "node_prompt": "Ein pulsierender Knoten. Was man ihm nimmt, wächst sofort nach."
+ },
  "phases": [
   {
    "id": 1,

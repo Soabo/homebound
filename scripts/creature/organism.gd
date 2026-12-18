@@ -84,6 +84,8 @@ func _process(delta: float) -> void:
 func get_prompt(_player: Node) -> String:
 	if not WorldState.source_alive:
 		return "Der Knoten – zerfallen"
+	if not Story.shutdown_allowed():
+		return Story.shutdown_text("node_prompt")
 	if Inventory.equipped() == "axe":
 		return "[Linksklick] Knoten zerschlagen  (%d/%d)" % [MAX_HP - hp, MAX_HP]
 	return "Ein pulsierender Knoten. Mit der Axt in der Hand ließe er sich zerschlagen."
@@ -92,6 +94,14 @@ func get_prompt(_player: Node) -> String:
 ## Von den Händen aufgerufen, wenn mit der Axt zugeschlagen wird.
 func axe_hit(_player: Node) -> void:
 	if not WorldState.source_alive:
+		return
+	if not Story.shutdown_allowed():
+		# noch zu früh: Fetzen fliegen, aber die Wunde schließt sich sofort
+		var early := hit_point(self, _player, 0.8)
+		CreatureSounds.play(get_parent(), "pain", global_position + Vector3(0, 0.8, 0), -4.0, randf_range(0.5, 0.65))
+		Fx.burst(get_parent(), early, "growth", early - global_position, 0.8)
+		hp = MAX_HP
+		EventBus.notify(Story.shutdown_text("node_locked"), 7.0)
 		return
 	hp -= 1
 	CreatureSounds.play(get_parent(), "pain", global_position + Vector3(0, 0.8, 0), 0.0, randf_range(0.45, 0.6))

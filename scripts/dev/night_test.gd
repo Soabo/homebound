@@ -475,6 +475,7 @@ func _world_test() -> void:
 	await get_tree().process_frame
 	print("WORLD Myzel-Sperre: %d -> %d Wucherungen, in Gruppe: %s" % [before, WorldState.patches.size(), barrier.is_in_group("growth_barrier")])
 	print("WORLD Ausbreitung blockiert bei Sperre: ", WorldState._blocked_by_barrier(barrier.global_position + Vector3(5, 0, 0)))
+	Story.shutdown_bypass = true
 	# Knoten in der Höhle
 	var src := scene.get_node("StreamCave/OrganismSource") as OrganismNode
 	for i in 6:

@@ -6360,6 +6360,29 @@ func _t_story_run_1812() -> void:
 		_ok("Schacht B: Abschaltfolge liegt hinter der verschlossenen Tür (Prüfung erkennt Sperren)", sr._enclosed(note) != "")
 	sr.queue_free()
 	StoryRun.manual = false
+	# Christian 18.12.: Säulen und Höhlenknoten erst mit bekannter Abschaltfolge
+	var keep_bypass := Story.shutdown_bypass
+	Story.shutdown_bypass = false
+	var keep_n: Array = Research.notes.duplicate()
+	Research.notes.erase("ast_abschaltfolge1")
+	Research.notes.erase("tunnel_abschaltfolge2")
+	var st := _scene().get_node_or_null("AlienStructure") as AlienStructure
+	var src := _scene().get_node_or_null("StreamCave/OrganismSource") as OrganismNode
+	var early_ok := not Story.shutdown_allowed()
+	if st and not WorldState.structure_off:
+		var hp_before := p.health
+		st.pylon_pressed(AlienStructure.ORDER[0], p)
+		early_ok = early_ok and WorldState.pylons_off.is_empty() and is_equal_approx(p.health, hp_before)
+	if src and WorldState.source_alive:
+		for i in OrganismNode.MAX_HP + 2:
+			src.axe_hit(p)
+		early_ok = early_ok and WorldState.source_alive and src.hp == OrganismNode.MAX_HP
+	_ok("Säulen und Höhlenknoten wehren sich ohne Abschaltfolge (kein Schaden, nichts geht kaputt)", early_ok)
+	Research.notes.append("ast_abschaltfolge1")
+	Research.notes.append("tunnel_abschaltfolge2")
+	_ok("Mit beiden Abschaltfolgen sind sie angreifbar", Story.shutdown_allowed())
+	Research.notes = keep_n
+	Story.shutdown_bypass = keep_bypass
 	# Nebenspur Wal: zählt erst am Wal, nicht schon mit einer Energiezelle von der Absturzstelle
 	_ok("Nebenspur Wal hängt am Besuch", (Story.step_def("n5_wal").get("done", []) as Array).has("flag:visit_wal"))
 	p.global_position = keep_pos

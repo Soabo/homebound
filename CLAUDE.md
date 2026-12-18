@@ -1918,3 +1918,8 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   Auto, Mappe (Phase 4), Brunnen (Phase 5). Die Phasen bleiben trotzdem in der Reihenfolge.
 - Der Orts-Prüfer (`--night-test=audit`) schwankt an weit entfernten Rändern eines Ortes (Granitbruch-Büro mal erreichbar, mal nicht) –
   im Zweifel `--audit-line` oder `StoryRun._enclosed` nehmen. Prüfung `RegressTest._t_story_run_1812`.
+- Christian 18.12. mittags („Struktur und Höhle sollen erst später bekämpft werden können“): Säulen und Höhlenknoten wehren sich, bis
+  beide Abschaltfolgen gelesen sind – story.json `shutdown` (`from`, Texte `pylon_locked`, `node_locked`, `node_prompt`),
+  `Story.shutdown_allowed()`; Tests: `Story.shutdown_bypass`. Säule: Summen + Gedanke, kein Schaden, Reihenfolge zählt noch nicht.
+  Knoten: Fetzen fliegen, wächst sofort nach (hp bleibt voll). Wucherungen (`Patch`) bleiben jederzeit weghackbar. Steckbrief Wucherung
+  angepasst. Prüfung in `RegressTest._t_story_run_1812`.

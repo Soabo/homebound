@@ -133,6 +133,12 @@ func _on_world_changed() -> void:
 func pylon_pressed(index: int, player: Node) -> void:
 	if WorldState.structure_off or WorldState.pylons_off.has(index):
 		return
+	if not Story.shutdown_allowed():
+		# noch zu früh: die Säule wehrt sich, ohne Schaden
+		EventBus.screen_shake.emit(0.25)
+		SoundBank.play_at(get_parent(), "static", _pylons[index].global_position + Vector3(0, 1.2, 0), -2.0, 0.5)
+		EventBus.notify(Story.shutdown_text("pylon_locked"), 7.0)
+		return
 	var expected: int = ORDER[WorldState.pylons_off.size()]
 	if index != expected:
 		WorldState.reset_pylons()

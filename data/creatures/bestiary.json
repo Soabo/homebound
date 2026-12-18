@@ -108,7 +108,8 @@
         {"kind": "bad", "text": "Wer auf ihr steht, verbrennt sich – rotes Aufblitzen, Stöhnen.", "when": ["flag:organism_hurt"]},
         {"kind": "help", "text": "Die Sporenmaske schützt vor ihr.", "when": ["link:link_spores"]},
         {"kind": "help", "text": "Wurzelsalz (E an der Wucherung) lässt sie absterben.", "when": ["link:link_salt"]},
-        {"kind": "help", "text": "Der Knoten lässt sich mit der Axt zerschlagen.", "when": ["flag:organism_seen", "sent:an_organism"]},
+        {"kind": "bad", "text": "Der Knoten in der Höhle wächst sofort nach, solange die Anlage läuft.", "when": ["flag:organism_seen", "sent:an_organism"]},
+        {"kind": "help", "text": "Mit der Abschaltfolge lässt sich der Knoten mit der Axt zerschlagen.", "when": ["note:ast_abschaltfolge1", "note:tunnel_abschaltfolge2"]},
         {"kind": "bad", "text": "Sie verseucht das Wasser im Bach. Abkochen oder filtern.", "when": ["water_bad"]},
         {"kind": "bad", "text": "Später springen ihre Sporen weit über den Boden.", "when": ["sent:an_spores"]}
       ],
