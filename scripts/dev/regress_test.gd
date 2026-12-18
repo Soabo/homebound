@@ -6949,6 +6949,21 @@ func _t_odd_things_1812() -> void:
 					break
 	# der zweite Mond braucht einen sichtbaren echten Mond – das darf hier fehlen
 	failed.erase("second_moon")
+	# der zweite Opel steht nur weit weg von daheim (man darf den echten nicht gleichzeitig sehen)
+	if failed.has("second_opel"):
+		_ok("Zweiter Opel: nicht in der Nähe der Hütte", true)
+		p.global_position = Vector3(-260.0, Terrain.height_at(-260.0, 300.0) + 0.2, 300.0)
+		for f in 4:
+			await get_tree().physics_frame
+		for attempt in 12:
+			if u.force("second_opel"):
+				failed.erase("second_opel")
+				made += 1
+				break
+		u.clear_all()
+		p.global_position = Vector3(spot.x, Terrain.height_at(spot.x, spot.z) + 0.2, spot.z)
+		for f in 4:
+			await get_tree().physics_frame
 	_ok("Zweifel-Masse: jede neue Art lässt sich bauen (%d)" % made, failed.is_empty(), str(failed))
 	_ok("Zweifel-Masse: nichts hat einen festen Körper", solid == 0, str(solid))
 	var snd := 0

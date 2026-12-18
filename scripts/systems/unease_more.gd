@@ -9,9 +9,9 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"ground_shadow", "scarecrows", "crt_forest", "door_row", "stairs_nowhere", "lit_window", "lantern_row", "snow_up",
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
-	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies"]
+	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
-	"roof_walk", "deer_bark_close"]
+	"roof_walk", "deer_bark_close", "child_far"]
 
 
 static func make(u: Unease, kind: String) -> Dictionary:
@@ -50,6 +50,7 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"kids_shoes": return _floor_thing(u, "shoes")
 		"ceiling_chair": return _ceiling_chair(u)
 		"rock_on_table": return _rock_on_table(u)
+		"second_opel": return _second_opel(u)
 	return {}
 
 
@@ -110,6 +111,18 @@ static func sound(u: Unease, kind: String) -> bool:
 			# am helllichten Tag geht jemand übers Dach
 			for i in u._rng.randi_range(3, 6):
 				_later(u, float(i) * 0.7, "roof_steps", Vector3(-4.0 + float(i) * 1.6, Cabin.WALL_TOP + 1.2, 0.0), 2.0, 10.0)
+		"child_far":
+			# Kinderlachen, weit weg zwischen den Bäumen (Christian 18.12.: „bau beides ein“) – ohne Text, ohne Gedanken
+			if inside or TimeManager.is_night():
+				return false
+			var kid := pp + Vector3(cos(a), 0.0, sin(a)) * u._rng.randf_range(38.0, 70.0)
+			kid.y = Terrain.height_at(kid.x, kid.z) + 1.1
+			CreatureSounds.play(u._scene(), "child", kid, -2.0, u._rng.randf_range(0.95, 1.05), 110.0)
+			if u._rng.randf() < 0.4:
+				var second := kid + Vector3(u._rng.randf_range(-6, 6), 0, u._rng.randf_range(-6, 6))
+				u.get_tree().create_timer(u._rng.randf_range(1.5, 4.0)).timeout.connect(func() -> void:
+					if is_instance_valid(u) and u._scene() != null:
+						CreatureSounds.play(u._scene(), "child", second, -3.0, 1.08, 110.0))
 		"deer_bark_close":
 			if inside:
 				return false
@@ -775,6 +788,27 @@ static func _music_box(u: Unease) -> Dictionary:
 	u._place(n, p - Vector3(0, 0.04, 0), true)
 	n.rotation.y = _face_player(u, p)
 	return _thing(n, p + Vector3(0, 0.5, 0), u, 3.0, 20.0, 2.0)
+
+
+## Der eigene Opel steht mitten im Wald zwischen den Bäumen – derselbe, der daheim am Tor steht (Christian 18.12.).
+static func _second_opel(u: Unease) -> Dictionary:
+	var p := u.spot_outside(38.0, 70.0)
+	# nur weit weg von daheim: man darf den echten nicht gleichzeitig sehen können
+	if p == Vector3.INF or Vector2(p.x, p.z).length() < 120.0:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtOpel"
+	var holder := Node3D.new()
+	n.add_child(holder)
+	if VehicleModel.build(holder, "opel_insignia", true) == null:
+		n.free()
+		return {}
+	u._place(n, p, true)
+	n.rotation.y = u._rng.randf() * TAU
+	# liegt wie geparkt auf dem Gelände (Neigung nach dem Hang)
+	var f := Vector3(sin(n.rotation.y), 0, cos(n.rotation.y))
+	n.rotation.x = -atan2(_g(p.x + f.x * 2.0, p.z + f.z * 2.0) - _g(p.x - f.x * 2.0, p.z - f.z * 2.0), 4.0)
+	return _thing(n, p + Vector3(0, 0.9, 0), u, 4.0, 30.0, 6.0)
 
 
 # --- Im Haus (entstehen, während man draußen ist) ---------------------------------------------------------

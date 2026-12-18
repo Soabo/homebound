@@ -194,3 +194,6 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Vorschau: `scenes/dev/odd_preview.tscn -- --out=/tmp/odd [--kinds=a,b,…]` (je fünf nebeneinander). Prüfung `RegressTest._t_odd_things_1812`.
 - Noch nicht gebaut (Ideen): Handabdrücke innen an der Scheibe, Licht unter einer Tür, Uhr geht rückwärts, eigener Schatten zu viel,
   Auto der Familie im Wald (Story-Frage!), Kinderlachen (Aufnahme „child“ gibt es – Story-Frage).
+- Nachtrag 18.12. (Christian: „Bau beides ein“): `second_opel` (der eigene Opel steht mitten im Wald – nur > 120 m von der Hütte,
+  damit man den echten am Tor nicht gleichzeitig sieht) und Ton `child_far` (Kinderlachen 38–70 m weit zwischen den Bäumen, nur
+  am Tag, Aufnahme `CreatureSounds` „child“, ohne Text – anders als in der Belagerungsnacht).

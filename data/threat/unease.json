@@ -230,6 +230,11 @@
    "rock_on_table": {
     "where": "outside",
     "weight": 1.2
+   },
+   "second_opel": {
+    "where": "outside",
+    "when": "day",
+    "weight": 1.0
    }
   },
   "sounds": {
@@ -289,6 +294,11 @@
    "deer_bark_close": {
     "where": "outside",
     "weight": 1.5
+   },
+   "child_far": {
+    "where": "outside",
+    "when": "day",
+    "weight": 1.0
    }
   },
   "watcher": {
