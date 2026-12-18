@@ -186,3 +186,20 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
     bei nur einer Aufnahme ANZAHL hoch setzen, sonst kappt die Grenze je Datei auf 4) + 1 Landung.
     Prüfung `RegressTest._t_sounds_2411`.
 
+
+## Lebendige Welt (Christian 18.12.2026: „überall soll etwas wuseln … auch wenn man die Maus nicht bewegt“)
+- `LiveWorld` (scripts/world/live_world.gd, Knoten in main), Werte `data/world/live_world.json` (0 = aus). Alles billig: wenige
+  CPU-Teilchen um den Spieler, eine Bildschicht.
+- Kopf: `LiveWorld.head` (Atem auf/ab + langsames Schwanken, unter 1 cm, mehr bei Angst) – Player addiert es auf
+  `camera.h_offset/v_offset` (verschiebt nur das Bild, dreht nichts).
+- Nebelschwaden „Wisps“ (16 große weiche Flächen, ziehen mit dem Wind; voll bei Nacht/Dämmerung/Nebel/Schnee/Nässe, am Tag `day_share`),
+  Schneewehen „SnowDrift“ (ab Schneedecke + Wind, ziehen dicht über dem Boden durchs Bild), Schnee rieselt von Ästen „BranchSnow“
+  (alle 7–22 s ein Stoß 7–24 m vor einem, nur unter Bäumen – `Stealth.canopy`).
+- Vögel: alle 45–130 s am Tag eine lockere Kette aus 4–9 dunklen Vögeln (einfache Flächen, Flügelschlag über die Breite), 70–150 m weit,
+  35–70 m hoch; nicht bei Sturm, nicht, wenn die Natur schweigt. Nachts bei klarem Himmel selten ein Licht, das hoch oben wandert und
+  manchmal stehen bleibt.
+- Gegenlicht: Sonne im Bild (oder knapp daneben), freie Sicht dorthin → `RetroFilter.set_flare` (weicher Schein, flacher Streifen,
+  drei Linsenflecken; Stärke nach Sonnenlicht, `flare.strength`). CPU-Teilchen kennen kein `amount_ratio` – Menge über `color.a`.
+- Schon vorher da: Pflanzen im Wind, ziehende Wolken, Pollen/Blätter/Atem/Dunst (`AirFx`), Tiere (`Wildlife`).
+- Ideen, die noch offen sind: Insekten (im Spätherbst abgeschaltet), kleine Tiere am Boden, Nebelbänke in Senken, Rauch aus dem Kamin.
+- Prüfung in `RegressTest._t_unease_1812`. Vorschau Gegenlicht: place_preview `--mood=0,0,0 --flare=u,v,stärke`.

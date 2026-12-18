@@ -15,7 +15,11 @@ func _ready() -> void:
 	var night := false
 	var radius := 45.0
 	var shots := ""
+	var flare := Vector3(0.5, 0.2, 0.0)
+	var mood := Vector3(-1, -1, -1)   # --mood=rand,farbe,korn: Bild-Effekte der Angst zeigen (0..1)
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mood="): mood = _v(a.get_slice("=", 1))
+		if a.begins_with("--flare="): flare = _v(a.get_slice("=", 1))   # u,v,stärke: Gegenlicht zeigen
 		if a.begins_with("--out="): out = a.get_slice("=", 1)
 		if a.begins_with("--place="): id = a.get_slice("=", 1)
 		if a.begins_with("--cam="): cam_p = _v(a.get_slice("=", 1))
@@ -26,6 +30,11 @@ func _ready() -> void:
 		if a == "--night": night = true
 	Look.set_style("klar")
 	Look.patch_shaders()
+	if mood.x >= 0.0:
+		var rf := RetroFilter.new()
+		add_child(rf)
+		rf.mood_force = mood
+		rf.set_flare(Vector2(flare.x, flare.y), flare.z, 0.35, Color(1.0, 0.88, 0.7))
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR

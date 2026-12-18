@@ -87,6 +87,10 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
   Tal-Wald (`Forest`) ±108 m, danach `WildForest`. Alle Orte und ihre Koordinaten: `data/world/map.json`.
 - Orte im Tal: Absturzstelle (-42,-30), fremde Struktur (-78, 40), Höhle am Bach (49, -72), Förster-Hochsitz (7.2, -81.2).
 
+## Stimmung (Christian 18.12.: „extrem dichte Atmosphäre“)
+- Unheimliches wird NICHT kommentiert: keine Meldung, kein Gedanke der Spielfigur zu Dingen, die „nicht stimmen“ – der Spieler soll
+  selbst zweifeln. Solche Dinge erscheinen und verschwinden nur ungesehen und haben keinen festen Körper (`naechte.md` „Zweifel“).
+
 ## Fallen (jede hat schon einmal einen Fehler im Spiel gekostet)
 - Gedrehte Teile strecken: `Basis.scaled_local`, nie `Basis.scaled` (sonst senkrechte Stacheln).
 - In Orts-Bauern nie `look_at`/`look_at_from_position` (Weltkoordinaten → Teile landen an der Hütte); lokal `Basis.looking_at`.
@@ -119,9 +123,9 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 | `story.md` | Story-Beschlüsse, W-17, roter Faden/Spuren (`story.json`), Endspurt und 7 Enden, Packliste, Funksprüche, Intro + geführter erster Tag, Durchgang „weiß der Spieler, was zu tun ist“ |
 | `forschung.md` | Analysegerät, Forschung 2.0 (Projekte, Verknüpfungen, Labor, Ausbrüche, Signatur, Werkzeuge), Baupläne |
 | `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit |
-| `naechte.md` | Nächtliche Vorkommnisse, Belagerung (auch „wer wegläuft“), Zeltnacht 1 + 2.0, Kälte, Angst/Gesundheit/Verstecke lernen/Druck, Treiber-Absturz Zeltnacht |
+| `naechte.md` | Nächtliche Vorkommnisse, Belagerung (auch „wer wegläuft“), Zeltnacht 1 + 2.0, Kälte, Angst/Gesundheit/Verstecke lernen/Druck, Treiber-Absturz Zeltnacht, **Zweifel** (`Unease`: stille Abweichungen, Töne, Gestalt in der Ferne, Bild-Effekte) |
 | `huette.md` | Verstecke (1 + 2.0), Fallen, Tiere, Feinschliff Hütte, Büro/Kinderzimmer/Dachboden/Keller, Versorgung + Aufgaben, Stoff/Fackel/Fenster verhängen |
-| `welt.md` | Weltentwicklung/Talverwandlung, große Welt (Terrain, WildForest), Waldwege, Bäume + Tarnung im Gebüsch, Wind/Wetter/Himmel, Bayerischer Wald (Namen, Schnee, Jahreszeit, Landschaft, Waldlerhaus, Klänge, Rauhnächte) |
+| `welt.md` | Weltentwicklung/Talverwandlung, große Welt (Terrain, WildForest), Waldwege, Bäume + Tarnung im Gebüsch, Wind/Wetter/Himmel, Bayerischer Wald (Namen, Schnee, Jahreszeit, Landschaft, Waldlerhaus, Klänge, Rauhnächte), lebendige Welt (`LiveWorld`: Schwaden, Schneewehen, Vögel, Gegenlicht, Kopfbewegung) |
 | `orte.md` | Baukasten `PlaceDetail`/`PlaceKit`, alle neu gebauten Orte (Kapelle, Messstelle, Klause, Kontrollpunkt, Rasthaus, Ferienlager, Außenstelle, Lusenschutzhaus, Tunnel, Wetterwarte, Wal, Grenze, Orte 1–9) |
 | `spieler.md` | Hände + Hand-Gegenstände, Schleichen, Aufgaben auf der Uhr, Stefanies Kamera, Speichern + Hauptmenü + Einstellungen, Steckbriefe, Stimmen (`Voice`), Musik |
 | `modelle.md` | Fahrzeuge, Funkgerät, Tiere, Axt, Drohne, Opel, Rinden, weitere Modelle (`vehicles.json`), Klänge und ihre Aufbereitung (`tools/audio/*`) |

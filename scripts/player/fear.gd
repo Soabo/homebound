@@ -68,7 +68,23 @@ func update(pl: Player, delta: float) -> void:
 	level = move_toward(level, target, delta * (c.rise_speed if target > level else fall))
 
 
+## Nähe eines Wesens, egal ob gesehen (0 = nichts im Umkreis, 1 = direkt da) – zieht dem Bild die Farbe ab.
+var presence: float = 0.0
+
+
+func _scan_presence(pl: Player) -> void:
+	var c := cfg()
+	var best := 0.0
+	var p := pl.global_position
+	for g: String in c.drain_groups:
+		for n in pl.get_tree().get_nodes_in_group(g):
+			if n is Node3D and (n as Node3D).is_inside_tree():
+				best = maxf(best, 1.0 - (n as Node3D).global_position.distance_to(p) / c.drain_range)
+	presence = clampf(best, 0.0, 1.0)
+
+
 func _scan_threats(pl: Player) -> void:
+	_scan_presence(pl)
 	var c := cfg()
 	var best := 0.0
 	var close := false

@@ -51,6 +51,40 @@ func set_mind(v: float) -> void:
 	_mat.set_shader_parameter("mind", v)
 
 
+# Dichte Atmosphäre: Werte in data/player/fear.tres (Gruppe „Bild“)
+var mood_edge: float = 0.0
+var mood_drain: float = 0.0
+var mood_dark: float = 0.0
+## Für Vorschaubilder/Tests: feste Werte statt der gemessenen (x = Rand, y = Farbe weg, z = Korn; < 0 = messen)
+var mood_force := Vector3(-1, -1, -1)
+
+
+func _process(delta: float) -> void:
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	var c := FearConfig.get_default()
+	var edge := 0.0
+	var drain := 0.0
+	var dark := c.dark_grain_day
+	if pl and pl.fear and not GameState.dead:
+		edge = clampf((pl.fear.level - c.edge_from) / maxf(1.0 - c.edge_from, 0.01), 0.0, 1.0) * c.edge_max
+		drain = pl.fear.presence * c.drain_max
+		dark = c.dark_grain_night if TimeManager.is_night() else c.dark_grain_day
+	mood_edge = move_toward(mood_edge, edge, delta * 0.6)
+	mood_drain = move_toward(mood_drain, drain, delta * (c.drain_rise if drain > mood_drain else c.drain_fall))
+	mood_dark = move_toward(mood_dark, dark, delta * 0.25)
+	_mat.set_shader_parameter("edge_fear", mood_edge if mood_force.x < 0.0 else mood_force.x)
+	_mat.set_shader_parameter("drain", mood_drain if mood_force.y < 0.0 else mood_force.y)
+	_mat.set_shader_parameter("dark_grain", mood_dark if mood_force.z < 0.0 else mood_force.z)
+
+
+## Gegenlicht (LiveWorld ruft das jedes Bild): Ort der Sonne im Bild (0..1), Stärke, Stärke der Linsenflecken, Farbe.
+func set_flare(uv: Vector2, amount: float, ghosts: float, col: Color) -> void:
+	_mat.set_shader_parameter("flare_uv", uv)
+	_mat.set_shader_parameter("flare", amount)
+	_mat.set_shader_parameter("flare_ghosts", ghosts)
+	_mat.set_shader_parameter("flare_color", Vector3(col.r, col.g, col.b))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_retro"):
 		enabled = not enabled

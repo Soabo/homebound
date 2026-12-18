@@ -259,7 +259,11 @@ static func _capture(cam: Camera3D, parent: Node, subjects: Array) -> void:
 	parent.add_child(vp)
 	pc.global_transform = cam.global_transform
 	pc.current = true
+	# Manchmal steht auf dem Bild jemand, der nicht da war (nur diese Kamera sieht ihn)
+	var guest: Node3D = Unease.current.photo_guest(cam, subjects) if Unease.current else null
 	await RenderingServer.frame_post_draw
+	if is_instance_valid(guest):
+		guest.queue_free()
 	if not is_instance_valid(vp):
 		return
 	var img := vp.get_texture().get_image()

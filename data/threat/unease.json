@@ -1,0 +1,50 @@
+{
+ "_info": "Zweifel (Christian 18.12.2026): stille Abweichungen, die niemand kommentiert. per_day = wie viele je Tag [von, bis] aus jeder Gruppe; alle check_seconds wird mit chance_per_check gewürfelt, frühestens min_gap_seconds nach dem letzten. kinds: where inside|outside|any, when day|night|any, weight. Ein Ding verschwindet, wenn man es mindestens seen_needed Sekunden gesehen hat und dann wegsieht (nach einer zufälligen Weile); nie gesehen = nach unseen_timeout_seconds weg.",
+ "from_day": 2,
+ "check_seconds": 35,
+ "chance_per_check": 0.3,
+ "min_gap_seconds": 100,
+ "seen_needed": 0.7,
+ "unseen_timeout_seconds": 420,
+ "per_day": {"things": [2, 4], "sounds": [2, 4], "watcher": [0, 1]},
+ "kinds": {
+  "things": {
+   "extra_chair": {"where": "outside", "weight": 2.0},
+   "table_for_four": {"where": "outside", "weight": 1.5},
+   "extra_door": {"where": "inside", "weight": 2.0},
+   "night_window": {"where": "inside", "when": "day", "weight": 2.0},
+   "mirror_text": {"where": "any", "weight": 2.5},
+   "forest_door": {"where": "outside", "when": "day", "weight": 1.5},
+   "frozen_birds": {"where": "outside", "when": "day", "weight": 2.5},
+   "staring_deer": {"where": "outside", "when": "day", "weight": 2.5},
+   "teddy": {"where": "outside", "when": "day", "weight": 1.2},
+   "floating_rock": {"where": "outside", "when": "day", "weight": 2.0},
+   "tracks_ahead": {"where": "outside", "weight": 2.0}
+  },
+  "sounds": {
+   "hush": {"where": "any", "weight": 3.0},
+   "echo_steps": {"where": "outside", "weight": 3.0},
+   "house_sound": {"where": "outside", "weight": 2.0}
+  },
+  "watcher": {
+   "watcher": {"where": "outside", "when": "day", "weight": 1.0}
+  }
+ },
+ "hush_seconds": [6, 14],
+ "echo_seconds": [18, 40],
+ "echo_delay": 0.3,
+ "echo_distance": 3.6,
+ "house_sounds": ["door_creak", "knock", "bed_creak", "music_box", "board_creak"],
+ "watcher": {
+  "start_distance": [48, 72],
+  "moves": [2, 4],
+  "step": [9, 17],
+  "closest": 15,
+  "vanish_distance": 13,
+  "look_away_seconds": 1.3,
+  "timeout_seconds": 240,
+  "at_night": false
+ },
+ "photo_from_day": 4,
+ "photo_chance": 0.14
+}

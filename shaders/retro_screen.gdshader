@@ -18,6 +18,17 @@ uniform vec3 grade_tint = vec3(1.0);
 uniform vec3 grade_lift = vec3(0.0);
 uniform float grade_sat = 1.0;
 uniform float grade_contrast = 1.0;
+// Dichte Atmosphäre (Christian 18.12.), alle drei kosten nur ein paar Rechenschritte je Bildpunkt:
+// dark_grain = langsam wanderndes Korn in dunklen Bildteilen, edge_fear = Rand unscharf + farblos bei Angst,
+// drain = dem ganzen Bild geht die Farbe aus (ein Wesen ist in der Nähe)
+uniform float dark_grain = 0.0;
+uniform float edge_fear = 0.0;
+uniform float drain = 0.0;
+// Gegenlicht: Sonne im Bild → weicher Schein, ein paar Linsenflecken (flare = 0 aus, flare_uv = Ort der Sonne im Bild)
+uniform float flare = 0.0;
+uniform float flare_ghosts = 0.35;
+uniform vec2 flare_uv = vec2(0.5, 0.2);
+uniform vec3 flare_color = vec3(1.0, 0.86, 0.66);
 
 const float BAYER[16] = float[16](
 	0.0, 8.0, 2.0, 10.0,
@@ -28,6 +39,13 @@ const float BAYER[16] = float[16](
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 void fragment() {
@@ -55,12 +73,61 @@ void fragment() {
 	} else {
 		c = textureLod(screen_tex, uv, 0.0).rgb;
 	}
+	// Sehen am Rand: nur die Bildmitte bleibt scharf
+	float edge_w = 0.0;
+	if (edge_fear > 0.01) {
+		vec2 ev = (SCREEN_UV - 0.5) * vec2(1.0, 0.8);
+		edge_w = smoothstep(0.2, 0.62, length(ev)) * edge_fear;
+		vec2 r = vec2(0.0045, 0.0045 * (SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x)) * edge_w;
+		vec3 b = textureLod(screen_tex, uv + r, 0.0).rgb + textureLod(screen_tex, uv - r, 0.0).rgb
+			+ textureLod(screen_tex, uv + vec2(r.x, -r.y) * 1.7, 0.0).rgb + textureLod(screen_tex, uv + vec2(-r.x, r.y) * 1.7, 0.0).rgb;
+		c = mix(c, b * 0.25, clamp(edge_w * 1.6, 0.0, 1.0));
+	}
 	// Farbabstimmung wie bei einem Film
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(lum), c, grade_sat);
 	c = (c - 0.5) * grade_contrast + 0.5;
 	c = c * grade_tint + grade_lift * (1.0 - clamp(lum * 2.0, 0.0, 1.0));
 	c = max(c, vec3(0.0));
+	// Farbe entziehen: Rand bei Angst, das ganze Bild bei einem Wesen in der Nähe (leicht kalt)
+	float takeaway = clamp(edge_w * 0.75 + drain, 0.0, 0.92);
+	if (takeaway > 0.001) {
+		float l2 = dot(c, vec3(0.299, 0.587, 0.114));
+		c = mix(c, vec3(l2) * mix(vec3(1.0), vec3(0.93, 0.98, 1.05), drain), takeaway);
+	}
+	// Die Dunkelheit arbeitet: wo es fast schwarz ist, wandern langsam Flecken – wie das Rauschen der eigenen Augen
+	if (dark_grain > 0.001) {
+		float l3 = dot(c, vec3(0.299, 0.587, 0.114));
+		float dm = smoothstep(0.11, 0.0, l3) * dark_grain;
+		if (dm > 0.001) {
+			vec2 q = FRAGCOORD.xy * (150.0 * SCREEN_PIXEL_SIZE.y);
+			float n1 = vnoise(q * 0.55 + vec2(TIME * 0.21, -TIME * 0.13));
+			float n2 = vnoise(q * 1.7 - vec2(TIME * 0.34, TIME * 0.27));
+			float n3 = hash(floor(FRAGCOORD.xy * 0.5) + vec2(floor(TIME * 9.0) * 1.3, 0.0));
+			float blob = max(n1 * n2 * 1.9 - 0.32, 0.0);
+			c += vec3(0.82, 0.9, 1.0) * dm * (blob * 0.05 + (n3 - 0.5) * 0.01);
+		}
+	}
+	if (flare > 0.003) {
+		float asp = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
+		vec2 fd = (SCREEN_UV - flare_uv) * vec2(asp, 1.0);
+		float fl = length(fd);
+		// Schein um die Sonne + flacher Streifen
+		float glow = exp(-fl * fl * 26.0) * 0.55 + exp(-fl * 5.5) * 0.16;
+		glow += exp(-abs(fd.y) * 60.0) * exp(-abs(fd.x) * 2.6) * 0.12;
+		// Linsenflecken auf der Linie durch die Bildmitte
+		vec2 axis = vec2(0.5) - flare_uv;
+		float gh = 0.0;
+		vec2 g1 = (SCREEN_UV - (flare_uv + axis * 0.55)) * vec2(asp, 1.0);
+		vec2 g2 = (SCREEN_UV - (flare_uv + axis * 1.35)) * vec2(asp, 1.0);
+		vec2 g3 = (SCREEN_UV - (flare_uv + axis * 1.9)) * vec2(asp, 1.0);
+		gh += smoothstep(0.035, 0.028, length(g1)) * 0.09;
+		gh += smoothstep(0.075, 0.06, length(g2)) * 0.05;
+		gh += smoothstep(0.02, 0.012, length(g3)) * 0.12;
+		c += flare_color * flare * glow + vec3(0.7, 0.9, 1.0) * flare * flare_ghosts * gh;
+		// Gegenlicht nimmt etwas Kontrast
+		c = mix(c, c * 0.92 + flare_color * 0.05, flare * 0.5);
+	}
 	if (enabled > 0.5) {
 		int bi = int(mod(cell.x, 4.0)) + int(mod(cell.y, 4.0)) * 4;
 		if (pixelate > 0.5) {

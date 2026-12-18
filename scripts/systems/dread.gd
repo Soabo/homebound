@@ -337,7 +337,6 @@ func day_incident(kind: String, player: Player) -> bool:
 			_steps_behind(scene, player)
 		"silence":
 			get_tree().call_group("nature_ambience", "silence_for", _rng.randf_range(25.0, 50.0), true)
-			EventBus.notify("Die Vögel sind verstummt.", 2.5)
 		"scream":
 			var back := player.global_transform.basis.z
 			back.y = 0.0

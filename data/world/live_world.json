@@ -1,0 +1,10 @@
+{
+ "_info": "Lebendige Welt (Christian 18.12.2026): Auch wenn man stillsteht, soll sich im Bild etwas bewegen. Alles hier ist billig (wenige Teilchen um den Spieler, eine Bildschicht). 0 = aus.",
+ "head_idle": {"breath_m": 0.0045, "drift_m": 0.0035, "fear_extra": 2.5},
+ "wisps": {"amount": 16, "size_m": 7.0, "alpha": 0.075, "day_share": 0.35, "speed": 0.45},
+ "snow_drift": {"amount": 80, "from_snow": 0.22, "from_wind": 0.3, "speed": [2.4, 5.0]},
+ "branch_snow": {"every_seconds": [7, 22], "from_snow": 0.3, "distance": [7, 24], "height": [5, 9]},
+ "birds": {"every_seconds": [45, 130], "count": [4, 9], "height": [35, 70], "distance": [70, 150], "speed": 9.5},
+ "night_light": {"chance_per_minute": 0.1, "seconds": [40, 80]},
+ "flare": {"strength": 0.42, "ghosts": 0.35}
+}

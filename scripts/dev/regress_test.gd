@@ -436,6 +436,7 @@ func _t_more() -> void:
 	await _t_bug_marker_1812()
 	await _t_audit_1812()
 	await _t_story_run_1812()
+	await _t_unease_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -2028,7 +2029,7 @@ func _t_changeling() -> void:
 	_scene().add_child(tf)
 	_ok("Wechselbalg: wahre Gestalt mit Gesicht", ChangelingModel.build_true(tf, "stand").get("head") != null)
 	tf.queue_free()
-	_ok("Wechselbalg: Gedanken zu jeder Tarnung", ChangelingModel.KINDS.all(func(k: String) -> bool: return Changeling.data().get("thoughts", {}).has(k)))
+	_ok("Wechselbalg: keine Gedanken mehr zu den Tarnungen (Christian 18.12.)", (Changeling.data().get("thoughts", {}) as Dictionary).is_empty())
 	# Orte im Haus: nichts steckt in Möbeln oder Wänden
 	var bad: Array = []
 	for where: String in ["house", "morning", "siege", "yard"]:
@@ -6386,5 +6387,146 @@ func _t_story_run_1812() -> void:
 	# Nebenspur Wal: zählt erst am Wal, nicht schon mit einer Energiezelle von der Absturzstelle
 	_ok("Nebenspur Wal hängt am Besuch", (Story.step_def("n5_wal").get("done", []) as Array).has("flag:visit_wal"))
 	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+
+
+## 18.12.: Zweifel – stille Abweichungen, Töne, Gestalt in der Ferne, Bild-Effekte. Nichts davon wird gemeldet.
+func _t_unease_1812() -> void:
+	var p := _player()
+	var u := Unease.current
+	_ok("Zweifel: System läuft, in Tests nichts von selbst", u != null and not u.auto)
+	if u == null:
+		return
+	var keep_pos := p.global_position
+	var keep_rot := p.rotation.y
+	var keep_hour := TimeManager.hour
+	TimeManager.hour = 11.0
+	var hud := get_tree().get_first_node_in_group("hud")
+	var note_before := String(hud.call("current_notification")) if hud and hud.has_method("current_notification") else ""
+	u.clear_all()
+	# draußen auf dem Hof, Blick nach Süden
+	p.global_position = Vector3(-3.0, Terrain.height_at(-3.0, 12.0) + 0.2, 12.0)
+	p.rotation.y = PI
+	p.velocity = Vector3.ZERO
+	for i in 4:
+		await get_tree().physics_frame
+	var made: Array = []
+	var missing: Array = []
+	for k: String in ["extra_chair", "table_for_four", "forest_door", "frozen_birds", "staring_deer", "teddy", "floating_rock", "mirror_text"]:
+		if u.force(k):
+			made.append(k)
+		else:
+			missing.append(k)
+	_ok("Zweifel: Dinge draußen und im leeren Haus entstehen (%d von 8)" % made.size(), made.size() >= 7, str(missing))
+	var solid := 0
+	for t: Dictionary in u.things:
+		var n := t.get("node") as Node
+		if n:
+			await get_tree().process_frame
+			solid += n.find_children("*", "CollisionObject3D", true, false).size()
+	_ok("Zweifel: keine festen Körper (niemand bleibt hängen)", solid == 0, str(solid))
+	# gesehen und dann weggesehen → weg
+	for t: Dictionary in u.things:
+		t["seen"] = 5.0
+		t["linger"] = 0.05
+		t["point"] = p.global_position + Vector3(0, 1.0, 30.0)   # hinter dem Spieler
+	u._update_things(0.2)
+	u._update_things(0.2)
+	_ok("Zweifel: gesehen, weggesehen → verschwunden (auch gespiegelte Schrift zurück)", u.things.is_empty())
+	# im Haus
+	p.global_position = Vector3(-2.0, Cabin.FLOOR_Y + 0.1, 1.0)
+	for i in 4:
+		await get_tree().physics_frame
+	var door_ok := u.force("extra_door")
+	var win_ok := u.force("night_window")
+	_ok("Zweifel: Tür, die es nicht gibt, an einer Außenwand", door_ok and u.count("extra_door") == 1)
+	_ok("Zweifel: Fenster, hinter dem Nacht ist", win_ok)
+	u.clear_all()
+	# Töne
+	u.force("hush")
+	for i in 20:
+		await get_tree().process_frame
+	_ok("Zweifel: Umgebung verstummt schlagartig", u.ambience_db() < -30.0, "%.0f dB" % u.ambience_db())
+	u._hush_until = 0.0
+	p.velocity = Vector3(0, 0, -3.0)
+	var echo_ok := u.force("echo_steps")
+	var before := u.echo_steps_played
+	p.stepped.emit("walk", p.global_position)
+	await get_tree().create_timer(0.45, true, false, true).timeout
+	var after_follow := u.echo_steps_played
+	p.velocity = Vector3.ZERO
+	await get_tree().create_timer(0.8, true, false, true).timeout
+	_ok("Zweifel: Schritte laufen mit – und einer kommt zu viel", echo_ok and after_follow > before and u.echo_steps_played > after_follow and not u.echo_active(),
+			"%d → %d → %d" % [before, after_follow, u.echo_steps_played])
+	# Gestalt in der Ferne
+	p.global_position = Vector3(-3.0, Terrain.height_at(-3.0, 30.0) + 0.2, 30.0)
+	p.rotation.y = PI
+	for i in 4:
+		await get_tree().physics_frame
+	var w := Watcher.spawn(u)
+	_ok("Gestalt in der Ferne erscheint (reglos, ohne Körper)", w != null and w.find_children("*", "CollisionObject3D", true, false).is_empty())
+	if w:
+		var d0 := w.global_position.distance_to(p.global_position)
+		var moves := w.moves_left
+		# so tun, als hätte man sie gesehen und sähe jetzt weg
+		var to := w.global_position - p.global_position
+		p.rotation.y = atan2(to.x, to.z)   # Rücken zur Gestalt (Blick ist -z)
+		for i in 4:
+			await get_tree().physics_frame
+		w.ever_seen = true
+		w.unseen_time = 5.0
+		for i in 30:
+			await get_tree().process_frame
+		var d1 := w.global_position.distance_to(p.global_position) if is_instance_valid(w) else 0.0
+		_ok("Gestalt rückt nur ungesehen näher", is_instance_valid(w) and d1 < d0 - 4.0 and w.moves_left == moves - 1, "%.0f → %.0f m" % [d0, d1])
+		p.fear._scan_presence(p)
+		_ok("Gestalt zieht dem Bild Farbe ab, macht aber keine Angst", p.fear.presence > 0.0 and not FearConfig.get_default().threat_groups.has("watcher"))
+		if is_instance_valid(w):
+			w.moves_left = 0
+			w.ever_seen = true
+			w.unseen_time = 5.0
+			for i in 20:
+				await get_tree().process_frame
+		_ok("Gestalt ist am Ende einfach weg", not is_instance_valid(w) or w.is_queued_for_deletion())
+	# Gast auf dem Foto: nur für die Fotokamera sichtbar
+	var guest := u.photo_guest(p.camera, [], true)
+	var phantom := 1 << (Surveillance.PHANTOM_LAYER - 1)
+	_ok("Foto: Gast steht im Bild, aber nur auf der Kamera-Ebene", guest != null and (guest.get_child(0) as VisualInstance3D).layers == phantom)
+	if guest:
+		guest.queue_free()
+	# Bild-Effekte
+	var rf := get_tree().get_first_node_in_group("retro_filter") as RetroFilter
+	var has := rf != null
+	if rf:
+		for prm: String in ["edge_fear", "drain", "dark_grain"]:
+			has = has and rf._mat.get_shader_parameter(prm) != null
+	_ok("Bild: Randsehen, Farbe entziehen, Korn im Dunkeln sind verdrahtet", has)
+	# Lebendige Welt
+	var lw: LiveWorld = null
+	for c in _scene().get_children():
+		if c is LiveWorld:
+			lw = c
+	_ok("Lebendige Welt läuft (Schwaden, Schneewehen, Vögel, Gegenlicht)", lw != null and lw._wisps != null and lw._drift != null)
+	if lw:
+		p.global_position = Vector3(-3.0, Terrain.height_at(-3.0, 40.0) + 0.2, 40.0)
+		for i in 6:
+			await get_tree().process_frame
+		_ok("Kopf bewegt sich im Stehen ganz leicht (unter 2 cm)", LiveWorld.head.length() > 0.0 and LiveWorld.head.length() < 0.02, str(LiveWorld.head))
+		_ok("Nebelschwaden ziehen draußen", lw._wisps.emitting)
+		var keep_snow := WorldState.snow
+		WorldState.snow = 0.8
+		lw._bird_t = 0.0
+		for i in 4:
+			await get_tree().process_frame
+		_ok("Vögel ziehen am Tag über den Himmel", lw.flock_active())
+		WorldState.snow = keep_snow
+		_ok("Gegenlicht ist an die Bildschicht angeschlossen", rf != null and rf._mat.get_shader_parameter("flare") != null)
+	var note_after := String(hud.call("current_notification")) if hud and hud.has_method("current_notification") else ""
+	_ok("Zweifel: nichts davon wird kommentiert", note_before == note_after, note_after)
+	u.clear_all()
+	TimeManager.hour = keep_hour
+	p.global_position = keep_pos
+	p.rotation.y = keep_rot
 	p.velocity = Vector3.ZERO
 	await get_tree().physics_frame

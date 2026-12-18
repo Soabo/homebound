@@ -463,8 +463,9 @@ func _process(delta: float) -> void:
 	visibility = Stealth.visibility(self)
 	# Kamerawackeln
 	_shake = move_toward(_shake, 0.0, delta * 1.5)
-	camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05
-	camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.05
+	# dazu die ganz leichte Kopfbewegung im Stehen (LiveWorld: Atem + Schwanken)
+	camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05 + LiveWorld.head.x
+	camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.05 + LiveWorld.head.y
 	# Angst (Fear): Wesen gesehen/gehört, Dunkelheit, Treffer, Schreck – Herzschlag wird schneller und lauter
 	fear.update(self, delta)
 	var fl := fear.level

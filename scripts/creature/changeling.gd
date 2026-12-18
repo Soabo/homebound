@@ -430,7 +430,8 @@ func _check_mirror() -> void:
 	get_parent().add_child(_mirror)
 	_mirror.global_position = mpos + Vector3(-0.004, 0.02, 0.0)
 	SoundBank.play_ui(get_parent(), "changeling_unfold", -14.0, 0.9)
-	EventBus.notify(text("mirror"), 3.5)
+	if text("mirror") != "":
+		EventBus.notify(text("mirror"), 3.5)
 	var m := _mirror
 	get_tree().create_timer(cfg.reveal_mirror).timeout.connect(func() -> void:
 		if is_instance_valid(m):

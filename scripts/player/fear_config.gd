@@ -10,6 +10,21 @@ const PATH := "res://data/player/fear.tres"
 static var _cached: FearConfig
 
 
+@export_group("Bild (Christian 18.12.: dichte Atmosphäre)")
+## Wesen in dieser Nähe ziehen dem Bild langsam die Farbe ab – auch ungesehen (Gruppen), lange bevor man sie bemerkt
+@export var drain_groups: PackedStringArray = PackedStringArray(["creature", "mauler", "seeker", "manipulator", "changeling", "schellenbalg", "drone", "apparition", "watcher"])
+@export var drain_range: float = 55.0
+## so viel Farbe geht höchstens verloren (0..1) und so schnell kommt/geht es (pro Sekunde)
+@export var drain_max: float = 0.8
+@export var drain_rise: float = 0.05
+@export var drain_fall: float = 0.12
+## Sehen am Rand: ab dieser Angst wird der Bildrand unscharf und farblos, volle Stärke bei Angst 1
+@export var edge_from: float = 0.18
+@export var edge_max: float = 1.0
+## Korn in dunklen Bildteilen („die Dunkelheit arbeitet“): Stärke nachts und am Tag
+@export var dark_grain_night: float = 1.0
+@export var dark_grain_day: float = 0.35
+
 static func get_default() -> FearConfig:
 	if _cached == null:
 		_cached = load(PATH) as FearConfig

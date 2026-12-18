@@ -124,3 +124,37 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   `CampEvents.sky_spot` (Drohnenlicht über dem Zelt, „Licht von oben“ in TentCamp) ohne Schatten und ohne Volumennebel,
   Protokollzeile `[Zelt] Drohnenlicht bei …`. Ursache nicht sicher (hier nicht nachstellbar). Prüfung `RegressTest._t_camp_light_1012`.
 
+
+## Zweifel: stille Abweichungen, Töne, Gestalt in der Ferne (Christian 18.12.2026)
+- Christians Wunsch: „den Spieler immer wieder zweifeln lassen, ob das so sein kann, wie er es sieht. Vertraute Dinge, die irgendwie
+  anders sind, aber von der Spielfigur NICHT kommentiert werden … gerade draußen bei Tageslicht.“ Regel für alles hier und künftig:
+  keine Meldung, kein Gedanke, kein Angriff; erscheint und verschwindet nur ungesehen.
+- `Unease` (scripts/systems/unease.gd, Knoten in main, `Unease.current`), Werte `data/threat/unease.json` (ab Tag, je Tag wie viele aus
+  den Gruppen things | sounds | watcher, Gewichte, where inside|outside|any, when day|night|any). In Tests nichts von selbst (`auto`),
+  auslösen mit `Unease.current.force(kind)`. Protokollzeile `[Zweifel] …` in godot.log.
+- Dinge: `extra_chair` (dritter Stuhl am Esstisch) und `table_for_four` (zwei Kindergedecke dazu) entstehen, während man draußen ist,
+  und warten, bis man sie gesehen hat; `extra_door` (Tür an einer Außenwand, Stelle wird mit Strahlen gesucht), `night_window`
+  (hinter einer Scheibe ist Nacht), `mirror_text` (eine Schrift in der Nähe spiegelverkehrt – Wegweiser, Schilder), `forest_door`
+  (Tür mit Rahmen im Wald), `frozen_birds` (Bussarde stehen in der Luft), `staring_deer` (Reh starrt, dreht sich nur ungesehen nach),
+  `teddy` (Bens Teddy auf einem Stumpf), `floating_rock`, `tracks_ahead` (eigene Stiefelspuren quer im Schnee).
+  Lebenslauf: mindestens `seen_needed` s gesehen → nach dem Wegsehen (zufällige Weile `linger`) weg; nah herangegangen (`near`) und
+  abgewandt → weg; nie gesehen → nach `unseen_timeout_seconds` weg. Sehen = `Unease.sees(punkt)` (im Bild + freie Sicht, Glas zählt
+  nicht). Alle Dinge ohne festen Körper (`Unease.ghostify`). Weit weg im Blickfeld entstanden → langsam eingeblendet.
+- Töne: `hush` (Umgebung verstummt schlagartig, kommt langsam wieder – eigener Ton-Kanal „Ambience“: NatureAmbience, WindAmbience,
+  ForestVoices, WeatherFx, Wind, Wärmequellen werden alle 6 s dorthin gelegt), `echo_steps` (echte Stiefelschritte laufen 0,3 s
+  versetzt hinter einem mit; bleibt man stehen, kommt einer zu viel und näher), `house_sound` (draußen 9–75 m: Tür, Klopfen, Bett,
+  Diele oder Spieluhr aus dem leeren Haus). Dread „silence“ meldet nicht mehr „Die Vögel sind verstummt“.
+- Gestalt in der Ferne `Watcher` (scripts/creature/watcher.gd, Gruppe „watcher“, nur bei Tag): steht reglos 48–72 m weit weg; hat man
+  sie gesehen und sieht weg, steht sie 9–17 m näher (2–4 Mal, nie näher als 15 m), dann ist sie fort; auch fort, wenn man auf unter
+  13 m herangeht. Greift nie an, kein Ton, keine Angst – nur das Bild verliert Farbe (siehe unten). `Unease.figure()` = dunkle
+  Menschengestalt mit zu langen Armen und schiefem Kopf.
+- Gast auf dem Foto: `Unease.photo_guest` (aus `PhotoCamera._capture`): ab Tag 4, 14 % je Foto ohne echtes Wesen, höchstens 1× am Tag,
+  steht 5–13 m seitlich im Bild – nur auf der Kamera-Sichtebene (PHANTOM), im Spiel selbst nie zu sehen.
+- Wechselbalg: Die Spielfigur kommentiert die Fehler der Tarnungen nicht mehr (changeling.json `thoughts` leer, Spiegel-Text leer,
+  `first_sighting` weg). Merker `changeling_seen` wird weiter gesetzt.
+- Bild-Effekte (Werte FearConfig Gruppe „Bild“, data/player/fear.tres; Schicht `shaders/retro_screen.gdshader`, `RetroFilter._process`):
+  `dark_grain` (langsam wandernde Flecken in fast schwarzen Bildteilen, nachts stärker), `edge_fear` (ab Angst `edge_from`: Bildrand
+  unscharf + farblos, 4 Abtastungen nur am Rand), `drain` (`Fear.presence` = Nähe eines Wesens aus `drain_groups` innerhalb
+  `drain_range` 55 m, auch ungesehen → dem Bild geht langsam die Farbe aus). Vorschau: place_preview `--mood=rand,farbe,korn`.
+- Vorschau der Dinge: `scenes/dev/doubt_preview.tscn -- --out=BILD.png`. Prüfung `RegressTest._t_unease_1812`.
+- Bekannt: `_t_changeling` direkt vor `_t_dread_2311` lässt dort „Angst klingt ab“ scheitern (war schon vorher so, Reihenfolge der Tests).

@@ -36,6 +36,7 @@ func _ready() -> void:
 	Builder.spawn_all(self)
 	add_child(Surveillance.new())
 	add_child(Tutorial.new())
+	add_child(Unease.new())      # Zweifel: stille Abweichungen, Töne, Gestalt in der Ferne (Christian 18.12.)
 	add_child(BugMarker.new())   # F8: Fehler merken (Bild + Ort + angeschautes Teil)
 
 	var player := Player.new()
@@ -46,6 +47,7 @@ func _ready() -> void:
 	add_child(WeatherFx.new())
 	add_child(AirFx.new())
 	add_child(SnowTracks.new())
+	add_child(LiveWorld.new())   # Schwaden, Schneewehen, Vögel, Gegenlicht, leichte Kopfbewegung (Christian 18.12.)
 	# Endspurt: Kammer des Wurzelknotens unter dem Brunnen, Christians Pickup auf dem Hof
 	add_child(RootChamber.new())
 	var truck := EscapeTruck.new()
