@@ -7,7 +7,7 @@ extends Node
 ## Ruf aus dem Wald (nur mit Aufnahmen `day_call_NN.ogg`). Werte: data/threat/day_encounters.json.
 
 const PATH := "res://data/threat/day_encounters.json"
-const FIGURE_KINDS := ["crossing", "behind_tree", "pacing", "treetop", "at_stream"]
+const FIGURE_KINDS := ["crossing", "behind_tree", "pacing", "treetop", "at_stream", "back_turned"]
 
 static var current: DayEncounters
 static var _data: Dictionary = {}
@@ -334,6 +334,11 @@ func _spawn_figure(pl: Player, kind: String, outcome: String, follow: bool) -> b
 					var away := c - pp
 					yaw = atan2(-away.x, -away.z)   # Rücken zum Spieler
 					break
+		"back_turned":
+			# steht mitten im Weg, den Rücken zu einem – reglos
+			var d2 := _rng.randf_range(float(dr[0]), float(dr[1])) * closer
+			pos = pp + fwd.rotated(Vector3.UP, _rng.randf_range(-0.25, 0.25)) * d2
+			yaw = atan2(-fwd.x, -fwd.z)
 		"at_house":
 			# auf dem First oder an der Hauswand, von dort, wo man herkommt, zu sehen
 			var to_pl := Vector3(pp.x, 0, pp.z).normalized()
@@ -356,7 +361,7 @@ func _spawn_figure(pl: Player, kind: String, outcome: String, follow: bool) -> b
 			return false
 		pos = _ground(pos)
 	# nichts entsteht im Blick: nah und sichtbar → lieber gar nicht
-	if kind != "crossing" and Unease.current and Unease.current.sees(pos + Vector3(0, 1.1, 0), 22.0):
+	if kind != "crossing" and kind != "back_turned" and Unease.current and Unease.current.sees(pos + Vector3(0, 1.1, 0), 22.0):
 		return false
 	var f := DayFigure.new()
 	f.what = _what(outcome)
@@ -371,6 +376,8 @@ func _spawn_figure(pl: Player, kind: String, outcome: String, follow: bool) -> b
 	_scene().add_child(f)
 	f.global_position = pos
 	f.rotation.y = yaw
+	if kind == "back_turned" and Unease.current and Unease.current.sees(pos + Vector3(0, 1.1, 0)):
+		Unease.current._fade_in(f, 5.0)   # steht weit voraus im Blick: langsam aus dem Dunst
 	f.attack_now.connect(_on_attack)
 	f.done.connect(_on_done)
 	figure = f

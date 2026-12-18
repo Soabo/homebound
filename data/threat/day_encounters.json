@@ -12,6 +12,7 @@
   "behind_tree": {"weight": 3.0, "distance": [16, 30], "near": 9},
   "pacing": {"weight": 2.0, "side": [20, 28], "seconds": [18, 40], "near": 13},
   "treetop": {"weight": 1.5, "distance": [14, 32], "height": [5.5, 8.0]},
+  "back_turned": {"weight": 2.5, "distance": [22, 40], "near": 8},
   "at_stream": {"weight": 2.0, "distance": [18, 36], "near": 10, "stream_within": 55},
   "fleeing_deer": {"weight": 2.0, "count": [3, 5], "follow_chance": 0.35},
   "carcass": {"weight": 1.0, "distance": [14, 26], "every_days": 2, "follow_chance": 0.5, "hours": 3.0},

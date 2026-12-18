@@ -2,43 +2,333 @@
  "_info": "Zweifel (Christian 18.12.2026): stille Abweichungen, die niemand kommentiert. per_day = wie viele je Tag [von, bis] aus jeder Gruppe; alle check_seconds wird mit chance_per_check gewürfelt, frühestens min_gap_seconds nach dem letzten. kinds: where inside|outside|any, when day|night|any, weight. Ein Ding verschwindet, wenn man es mindestens seen_needed Sekunden gesehen hat und dann wegsieht (nach einer zufälligen Weile); nie gesehen = nach unseen_timeout_seconds weg.",
  "from_day": 2,
  "check_seconds": 35,
- "chance_per_check": 0.3,
- "min_gap_seconds": 100,
+ "chance_per_check": 0.35,
+ "min_gap_seconds": 70,
  "seen_needed": 0.7,
  "unseen_timeout_seconds": 420,
- "per_day": {"things": [2, 4], "sounds": [2, 4], "watcher": [0, 1]},
+ "per_day": {
+  "things": [
+   4,
+   7
+  ],
+  "sounds": [
+   3,
+   6
+  ],
+  "watcher": [
+   0,
+   1
+  ]
+ },
  "kinds": {
   "things": {
-   "extra_chair": {"where": "outside", "weight": 2.0},
-   "table_for_four": {"where": "outside", "weight": 1.5},
-   "extra_door": {"where": "inside", "weight": 2.0},
-   "night_window": {"where": "inside", "when": "day", "weight": 2.0},
-   "mirror_text": {"where": "any", "weight": 2.5},
-   "forest_door": {"where": "outside", "when": "day", "weight": 1.5},
-   "frozen_birds": {"where": "outside", "when": "day", "weight": 2.5},
-   "staring_deer": {"where": "outside", "when": "day", "weight": 2.5},
-   "teddy": {"where": "outside", "when": "day", "weight": 1.2},
-   "floating_rock": {"where": "outside", "when": "day", "weight": 2.0},
-   "tracks_ahead": {"where": "outside", "weight": 2.0}
+   "extra_chair": {
+    "where": "outside",
+    "weight": 2.0
+   },
+   "table_for_four": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "extra_door": {
+    "where": "inside",
+    "weight": 2.0
+   },
+   "night_window": {
+    "where": "inside",
+    "when": "day",
+    "weight": 2.0
+   },
+   "mirror_text": {
+    "where": "any",
+    "weight": 2.5
+   },
+   "forest_door": {
+    "where": "outside",
+    "when": "day",
+    "weight": 1.5
+   },
+   "frozen_birds": {
+    "where": "outside",
+    "when": "day",
+    "weight": 2.5
+   },
+   "staring_deer": {
+    "where": "outside",
+    "when": "day",
+    "weight": 2.5
+   },
+   "teddy": {
+    "where": "outside",
+    "when": "day",
+    "weight": 1.2
+   },
+   "floating_rock": {
+    "where": "outside",
+    "when": "day",
+    "weight": 2.0
+   },
+   "tracks_ahead": {
+    "where": "outside",
+    "weight": 2.0
+   },
+   "forest_chair": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "forest_table": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "upside_tree": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "stone_tower": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "stone_ring": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "hanging_coats": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "hanging_stones": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "stick_signs": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "bike_in_tree": {
+    "where": "outside",
+    "weight": 1.2,
+    "when": "day"
+   },
+   "scarecrows": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "crt_forest": {
+    "where": "outside",
+    "weight": 1.2,
+    "when": "day"
+   },
+   "door_row": {
+    "where": "outside",
+    "weight": 1.2,
+    "when": "day"
+   },
+   "stairs_nowhere": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "antler_ring": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "many_teddies": {
+    "where": "outside",
+    "weight": 0.8,
+    "when": "day"
+   },
+   "log_arrow": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "deer_line": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "bird_ring": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "bench_coat": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "music_box_stump": {
+    "where": "outside",
+    "weight": 1.2,
+    "when": "day"
+   },
+   "ground_shadow": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "candle_ring": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "lantern_row": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "snow_up": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "lit_window": {
+    "where": "outside",
+    "weight": 2.5,
+    "when": "night"
+   },
+   "second_moon": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "night"
+   },
+   "chair_stack": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "candle_table": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "wet_prints": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "toy_blocks": {
+    "where": "outside",
+    "weight": 1.2
+   },
+   "corner_chair": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "kids_shoes": {
+    "where": "outside",
+    "weight": 1.0
+   },
+   "ceiling_chair": {
+    "where": "outside",
+    "weight": 1.2
+   },
+   "rock_on_table": {
+    "where": "outside",
+    "weight": 1.2
+   }
   },
   "sounds": {
-   "hush": {"where": "any", "weight": 3.0},
-   "echo_steps": {"where": "outside", "weight": 3.0},
-   "house_sound": {"where": "outside", "weight": 2.0}
+   "hush": {
+    "where": "any",
+    "weight": 3.0
+   },
+   "echo_steps": {
+    "where": "outside",
+    "weight": 3.0
+   },
+   "house_sound": {
+    "where": "outside",
+    "weight": 2.0
+   },
+   "chop_far": {
+    "where": "outside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "hammer_far": {
+    "where": "any",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "twig_circle": {
+    "where": "outside",
+    "weight": 2.0
+   },
+   "knock_below": {
+    "where": "any",
+    "weight": 1.5
+   },
+   "owl_day": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "bell_thirteen": {
+    "where": "outside",
+    "weight": 1.0
+   },
+   "glass_far": {
+    "where": "outside",
+    "weight": 1.5
+   },
+   "crow_burst": {
+    "where": "outside",
+    "weight": 1.5,
+    "when": "day"
+   },
+   "roof_walk": {
+    "where": "inside",
+    "weight": 2.0,
+    "when": "day"
+   },
+   "deer_bark_close": {
+    "where": "outside",
+    "weight": 1.5
+   }
   },
   "watcher": {
-   "watcher": {"where": "outside", "when": "day", "weight": 1.0}
+   "watcher": {
+    "where": "outside",
+    "when": "day",
+    "weight": 1.0
+   }
   }
  },
- "hush_seconds": [6, 14],
- "echo_seconds": [18, 40],
+ "hush_seconds": [
+  6,
+  14
+ ],
+ "echo_seconds": [
+  18,
+  40
+ ],
  "echo_delay": 0.3,
  "echo_distance": 3.6,
- "house_sounds": ["door_creak", "knock", "bed_creak", "music_box", "board_creak"],
+ "house_sounds": [
+  "door_creak",
+  "knock",
+  "bed_creak",
+  "music_box",
+  "board_creak"
+ ],
  "watcher": {
-  "start_distance": [48, 72],
-  "moves": [2, 4],
-  "step": [9, 17],
+  "start_distance": [
+   48,
+   72
+  ],
+  "moves": [
+   2,
+   4
+  ],
+  "step": [
+   9,
+   17
+  ],
   "closest": 15,
   "vanish_distance": 13,
   "look_away_seconds": 1.3,
@@ -47,5 +337,28 @@
  },
  "photo_from_day": 4,
  "photo_chance": 0.14,
- "fear": {"_info": "Angstindikator bei seltsamen Dingen: nur manchmal (thing_chance), erst nach delay Sekunden Hinsehen. Fehlalarm = schlägt aus, obwohl nichts da ist.", "thing_chance": 0.4, "delay": [2.0, 5.0], "amount": [0.2, 0.45], "false_alarm_per_day": [0, 2], "false_alarm_amount": [0.25, 0.5], "false_alarm_chance_per_minute": 0.06}
+ "fear": {
+  "_info": "Angstindikator bei seltsamen Dingen: nur manchmal (thing_chance), erst nach delay Sekunden Hinsehen. Fehlalarm = schlägt aus, obwohl nichts da ist.",
+  "thing_chance": 0.4,
+  "delay": [
+   2.0,
+   5.0
+  ],
+  "amount": [
+   0.2,
+   0.45
+  ],
+  "false_alarm_per_day": [
+   0,
+   2
+  ],
+  "false_alarm_amount": [
+   0.25,
+   0.5
+  ],
+  "false_alarm_chance_per_minute": 0.06
+ },
+ "known_penalty": 1.5,
+ "no_repeat_last": 10,
+ "_info2": "known_penalty: jede schon gezeigte Art wird seltener (Gewicht / (1 + known_penalty × Anzahl)); die letzten no_repeat_last Arten kommen gar nicht. So sieht man lange Neues."
 }

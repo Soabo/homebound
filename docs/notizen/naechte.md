@@ -170,3 +170,27 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Echte Gegner (Gruppen in FearConfig.threat_groups) lösen ihn weiter zuverlässig aus. In Tests ohne Zufall (`Unease.fear_test`).
 - Prüfungen: Die „nichts wird kommentiert“-Prüfungen schauen jetzt in die Skripte (keine `EventBus.notify`) statt auf die Anzeige –
   andere Systeme melden beim Umstellen von Ort/Uhr dazwischen. `_t_dread_2311` räumt übrig gebliebene Wesen weg (Reihenfolge-Fehler behoben).
+
+## Zweifel – die Masse (Christian 18.12.2026 abends)
+- Christians Wunsch: „Lass dir noch etliche andere Begegnungen, komische Situationen, Dinge, die nicht sein können, einfallen … Der
+  Spieler soll nicht das Gefühl haben, dass er irgendwann alles kennt und dass alles gescriptet ist. Schier die Masse soll ihn immer
+  wieder erneut zum Staunen bringen.“
+- `UneaseMore` (scripts/systems/unease_more.gd): 34 neue Dinge + 10 neue Töne, zusammen mit den alten 59 Arten. `Unease._make` und
+  `Unease.force` reichen unbekannte Arten dorthin durch. Neue Art = Funktion dort + Name in `THINGS`/`SOUNDS` + Zeile in unease.json.
+  Jede Art würfelt Anzahl/Größe/Anordnung neu (1–2 Stühle, 5–11 Steine, Türen in Reihe oder Kreis …).
+- Draußen bei Tag: forest_chair, forest_table (gedeckt, Kerze brennt), upside_tree (Stamm steht kopf), stone_tower, stone_ring (schwebt,
+  dreht sich), hanging_coats / hanging_stones / stick_signs (an Fäden von den Ästen), bike_in_tree, ground_shadow (Schatten ohne
+  Körper), scarecrows (drehen sich ungesehen nach), crt_forest (Monitor läuft), door_row, stairs_nowhere, antler_ring, many_teddies,
+  log_arrow (zeigt auf den Spieler oder zum Haus), deer_line, bird_ring, bench_coat, music_box_stump.
+  Tag und Nacht: candle_ring, lantern_row, snow_up (Schnee fällt nach oben). Nur nachts: lit_window, second_moon.
+- Im Haus (entstehen, während man draußen ist, warten bis gesehen): chair_stack, candle_table, wet_prints (kleine nasse Füße von der
+  Tür in den Raum), toy_blocks, corner_chair, kids_shoes, ceiling_chair, rock_on_table. Bodenstellen = `Apparition.INSIDE_SPOTS`.
+- Töne: chop_far (Holzhacken, bricht ab), hammer_far (im eigenen Schuppen), twig_circle (reihum), knock_below (unter den Füßen),
+  owl_day, bell_thirteen (13 Schläge), glass_far, crow_burst, roof_walk (am Tag, im Haus), deer_bark_close.
+- Gegen Wiederholung: `Unease.shown` (wie oft je Art) und `recent` (die letzten `no_repeat_last` 10 kommen gar nicht), Gewicht geteilt
+  durch (1 + `known_penalty` 1,5 × Anzahl). Im Spielstand (`persist_key` „unease“). Mehr pro Tag: Dinge 4–7, Töne 3–6, Abstand 70 s.
+- Modelle ohne Maß in vehicles.json (music_box, teddy, broken_tree) mit `UneaseMore._fit` auf Höhe bringen – sonst riesig.
+- Tagbegegnung dazu: `back_turned` (steht reglos mitten im Weg, Rücken zu einem, dreht sich langsam um).
+- Vorschau: `scenes/dev/odd_preview.tscn -- --out=/tmp/odd [--kinds=a,b,…]` (je fünf nebeneinander). Prüfung `RegressTest._t_odd_things_1812`.
+- Noch nicht gebaut (Ideen): Handabdrücke innen an der Scheibe, Licht unter einer Tür, Uhr geht rückwärts, eigener Schatten zu viel,
+  Auto der Familie im Wald (Story-Frage!), Kinderlachen (Aufnahme „child“ gibt es – Story-Frage).

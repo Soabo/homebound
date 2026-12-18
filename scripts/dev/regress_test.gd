@@ -439,6 +439,7 @@ func _t_more() -> void:
 	await _t_unease_1812()
 	await _t_live_details_1812()
 	await _t_day_encounters_1812()
+	await _t_odd_things_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -6860,5 +6861,125 @@ func _t_day_encounters_1812() -> void:
 	p.health = keep_health
 	p.global_position = keep_pos
 	p.rotation.y = keep_rot
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+
+
+## Die Masse an „Zweifel“-Dingen (Christian 18.12.2026): jede neue Art lässt sich bauen, hat keinen festen Körper,
+## steht in den Daten, und das Gedächtnis gegen Wiederholungen arbeitet.
+func _t_odd_things_1812() -> void:
+	var p := _player()
+	var u := Unease.current
+	if u == null:
+		_ok("Zweifel-Masse: System da", false)
+		return
+	var keep_pos := p.global_position
+	var keep_hour := TimeManager.hour
+	var keep_snow := WorldState.snow
+	var keep_weather := WorldState.weather
+	var keep_shown := u.shown.duplicate()
+	var keep_recent := u.recent.duplicate()
+	u.clear_all()
+	# alle Arten stehen in der Datendatei (sonst kämen sie im Spiel nie)
+	var kinds: Dictionary = Unease.data().get("kinds", {})
+	var missing: Array = []
+	for k: String in UneaseMore.THINGS:
+		if not (kinds.get("things", {}) as Dictionary).has(k):
+			missing.append(k)
+	for k: String in UneaseMore.SOUNDS:
+		if not (kinds.get("sounds", {}) as Dictionary).has(k):
+			missing.append(k)
+	_ok("Zweifel-Masse: alle %d neuen Arten stehen in unease.json" % (UneaseMore.THINGS.size() + UneaseMore.SOUNDS.size()), missing.is_empty(), str(missing))
+	var total := (kinds.get("things", {}) as Dictionary).size() + (kinds.get("sounds", {}) as Dictionary).size()
+	_ok("Zweifel-Masse: über 50 verschiedene Dinge und Töne", total >= 50, str(total))
+	# draußen im Wald, mittags, mit Schnee
+	var spot := Vector3(-3.0, 0, 40.0)
+	for i in 80:
+		var c := Vector3(-70.0 + float(i % 10) * 14.0, 0, 34.0 + float(i / 10) * 8.0)
+		if Stealth.canopy(c) > 0.5 and not Animal._blocked(c):
+			spot = c
+			break
+	p.global_position = Vector3(spot.x, Terrain.height_at(spot.x, spot.z) + 0.2, spot.z)
+	WorldState.snow = 0.7
+	WorldState.weather = "clear"
+	TimeManager.hour = 12.0
+	for i in 4:
+		await get_tree().physics_frame
+	var night_only := ["lit_window", "second_moon"]
+	var failed: Array = []
+	var solid := 0
+	var made := 0
+	for k: String in UneaseMore.THINGS:
+		TimeManager.hour = 23.5 if k in night_only else 12.0
+		var ok := false
+		for attempt in 10:
+			if u.force(k):
+				ok = true
+				break
+		if not ok:
+			failed.append(k)
+			continue
+		made += 1
+		await get_tree().process_frame
+		for t: Dictionary in u.things:
+			var n := t.get("node") as Node
+			if n and is_instance_valid(n):
+				solid += n.find_children("*", "CollisionObject3D", true, false).size()
+		u.clear_all()
+		await get_tree().process_frame
+	TimeManager.hour = 12.0
+	# was an dieser Stelle keinen Platz fand (Ort in der Nähe, Hang), an einer zweiten Stelle versuchen
+	if not failed.is_empty():
+		for i in 80:
+			var c2 := Vector3(-70.0 + float(i % 10) * 14.0, 0, -34.0 - float(i / 10) * 8.0)
+			if Stealth.canopy(c2) > 0.5 and not Animal._blocked(c2):
+				p.global_position = Vector3(c2.x, Terrain.height_at(c2.x, c2.z) + 0.2, c2.z)
+				for f in 4:
+					await get_tree().physics_frame
+				for k: String in failed.duplicate():
+					TimeManager.hour = 23.5 if k in night_only else 12.0
+					for attempt in 10:
+						if u.force(k):
+							failed.erase(k)
+							made += 1
+							break
+					u.clear_all()
+				TimeManager.hour = 12.0
+				if failed.is_empty() or failed == ["second_moon"]:
+					break
+	# der zweite Mond braucht einen sichtbaren echten Mond – das darf hier fehlen
+	failed.erase("second_moon")
+	_ok("Zweifel-Masse: jede neue Art lässt sich bauen (%d)" % made, failed.is_empty(), str(failed))
+	_ok("Zweifel-Masse: nichts hat einen festen Körper", solid == 0, str(solid))
+	var snd := 0
+	var snd_fail: Array = []
+	for k: String in UneaseMore.SOUNDS:
+		if k == "roof_walk":
+			continue   # nur im Haus
+		if u.force(k):
+			snd += 1
+		else:
+			snd_fail.append(k)
+	_ok("Zweifel-Masse: neue Töne lösen aus (%d)" % snd, snd_fail.is_empty(), str(snd_fail))
+	p.global_position = Vector3(-2.0, Cabin.FLOOR_Y + 0.1, 1.0)
+	for i in 4:
+		await get_tree().physics_frame
+	_ok("Zweifel-Masse: Schritte auf dem Dach nur im Haus", u.force("roof_walk"))
+	# Gedächtnis: was gerade kam, kommt nicht gleich wieder, und Bekanntes wird seltener
+	_ok("Zweifel-Masse: Gedächtnis merkt sich, was schon kam", int(u.shown.get("forest_chair", 0)) >= 1 and u.recent.size() <= int(u._f("no_repeat_last", 10.0)) and u.recent.has("roof_walk"))
+	var st := u.get_state()
+	u.shown.clear()
+	u.recent.clear()
+	u.set_state(st)
+	_ok("Zweifel-Masse: Gedächtnis steht im Spielstand", int(u.shown.get("forest_chair", 0)) >= 1 and u.recent.has("roof_walk") and u.is_in_group("persistent"))
+	var src := FileAccess.get_file_as_string("res://scripts/systems/unease_more.gd")
+	_ok("Zweifel-Masse: nichts wird kommentiert", src != "" and not src.contains("EventBus.notify") and not src.contains("think("))
+	u.clear_all()
+	u.shown = keep_shown
+	u.recent = keep_recent
+	WorldState.snow = keep_snow
+	WorldState.weather = keep_weather
+	TimeManager.hour = keep_hour
+	p.global_position = keep_pos
 	p.velocity = Vector3.ZERO
 	await get_tree().physics_frame

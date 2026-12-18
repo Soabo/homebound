@@ -1,0 +1,929 @@
+class_name UneaseMore
+extends RefCounted
+## Noch viel mehr Dinge, die nicht sein können (Christian 18.12.2026: „Schier die Masse soll ihn immer wieder erneut zum
+## Staunen bringen … nicht das Gefühl, dass man irgendwann alles kennt“). Gehört zu `Unease` (gleiche Regeln: kein Kommentar,
+## kein fester Körper, entsteht und verschwindet ungesehen). Jede Art würfelt Anzahl, Größe und Anordnung neu, damit auch
+## eine Wiederholung anders aussieht. Eintragen: hier bauen + Zeile in data/threat/unease.json („kinds“).
+
+const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "stone_ring", "hanging_coats", "bike_in_tree",
+	"ground_shadow", "scarecrows", "crt_forest", "door_row", "stairs_nowhere", "lit_window", "lantern_row", "snow_up",
+	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
+	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
+	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies"]
+const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
+	"roof_walk", "deer_bark_close"]
+
+
+static func make(u: Unease, kind: String) -> Dictionary:
+	match kind:
+		"forest_chair": return _forest_chair(u)
+		"forest_table": return _forest_table(u)
+		"upside_tree": return _model_thing(u, "broken_tree", 30.0, 60.0, "upside")
+		"stone_tower": return _stone_tower(u)
+		"stone_ring": return _stone_ring(u)
+		"hanging_coats": return _hanging(u, "coats")
+		"hanging_stones": return _hanging(u, "stones")
+		"stick_signs": return _hanging(u, "sticks")
+		"bike_in_tree": return _model_thing(u, "bicycle", 22.0, 45.0, "high")
+		"ground_shadow": return _ground_shadow(u)
+		"scarecrows": return _scarecrows(u)
+		"crt_forest": return _crt_forest(u)
+		"door_row": return _door_row(u)
+		"stairs_nowhere": return _stairs(u)
+		"lit_window": return _lit_window(u)
+		"lantern_row": return _lantern_row(u)
+		"snow_up": return _snow_up(u)
+		"antler_ring": return _ring_of(u, "antler")
+		"candle_ring": return _ring_of(u, "candle")
+		"many_teddies": return _ring_of(u, "teddy")
+		"log_arrow": return _log_arrow(u)
+		"deer_line": return _deer_line(u)
+		"bird_ring": return _bird_ring(u)
+		"second_moon": return _second_moon(u)
+		"bench_coat": return _bench(u)
+		"music_box_stump": return _music_box(u)
+		"chair_stack": return _chair_stack(u)
+		"candle_table": return _candle_table(u)
+		"wet_prints": return _wet_prints(u)
+		"toy_blocks": return _floor_thing(u, "blocks")
+		"corner_chair": return _floor_thing(u, "chair")
+		"kids_shoes": return _floor_thing(u, "shoes")
+		"ceiling_chair": return _ceiling_chair(u)
+		"rock_on_table": return _rock_on_table(u)
+	return {}
+
+
+## Töne: true = ausgelöst.
+static func sound(u: Unease, kind: String) -> bool:
+	var pl := u._player()
+	var pp := pl.global_position
+	var inside := Cabin.is_inside(pp) or Shed.is_inside(pp)
+	var a := u._rng.randf() * TAU
+	var far := pp + Vector3(cos(a), 1.2, sin(a)) * u._rng.randf_range(55.0, 95.0)
+	match kind:
+		"chop_far":
+			# jemand hackt Holz, weit im Wald – und hört mitten im Schlag auf
+			if inside or TimeManager.is_night():
+				return false
+			_seq(u, "chop", far, u._rng.randi_range(5, 11), u._rng.randf_range(1.0, 1.4), 6.0, 40.0)
+		"hammer_far":
+			if TimeManager.is_night():
+				return false
+			# es hämmert – im eigenen Schuppen, wenn man draußen unterwegs ist
+			var at := Vector3(14.0, 1.4, 6.5) if not inside and Vector2(pp.x - 14.0, pp.z - 6.5).length() > 18.0 else far
+			_seq(u, "hammer", at, u._rng.randi_range(3, 7), u._rng.randf_range(0.5, 0.8), 6.0, 30.0)
+		"twig_circle":
+			if inside:
+				return false
+			# Zweige knacken reihum, einmal um einen herum
+			var r := u._rng.randf_range(9.0, 15.0)
+			var n := u._rng.randi_range(5, 8)
+			var dir := 1.0 if u._rng.randf() < 0.5 else -1.0
+			for i in n:
+				var ang := a + dir * TAU * float(i) / float(n)
+				_later(u, float(i) * u._rng.randf_range(0.7, 1.1), "twig", pp + Vector3(cos(ang) * r, 0.3, sin(ang) * r), 2.0, 12.0)
+		"knock_below":
+			# dreimal, von unter den Füßen
+			for i in 3:
+				_later(u, float(i) * 0.45, "knock", pp + Vector3(0, -1.6, 0), 3.0, 6.0)
+		"owl_day":
+			if inside or TimeManager.is_night():
+				return false
+			SoundBank.play_at(u._scene(), ["owl", "owl_boreal", "owl_kuwitt"][u._rng.randi() % 3], pp + Vector3(cos(a) * 14.0, 7.0, sin(a) * 14.0), 2.0, 1.0, 16.0)
+		"bell_thirteen":
+			if inside:
+				return false
+			_seq(u, "church_bell", far + Vector3(cos(a), 0, sin(a)) * 120.0, 13, 2.4, 4.0, 160.0)
+		"glass_far":
+			if inside:
+				return false
+			SoundBank.play_at(u._scene(), "glass_break", far, 6.0, 0.9, 40.0)
+		"crow_burst":
+			if inside or TimeManager.is_night():
+				return false
+			# viele Krähen auf einmal, dicht über einem – am Himmel ist keine
+			for i in u._rng.randi_range(5, 9):
+				_later(u, u._rng.randf_range(0.0, 1.6), "crow", pp + Vector3(u._rng.randf_range(-6, 6), u._rng.randf_range(6, 10), u._rng.randf_range(-6, 6)), 3.0, 14.0)
+		"roof_walk":
+			if not Cabin.is_inside(pp) or TimeManager.is_night():
+				return false
+			# am helllichten Tag geht jemand übers Dach
+			for i in u._rng.randi_range(3, 6):
+				_later(u, float(i) * 0.7, "roof_steps", Vector3(-4.0 + float(i) * 1.6, Cabin.WALL_TOP + 1.2, 0.0), 2.0, 10.0)
+		"deer_bark_close":
+			if inside:
+				return false
+			SoundBank.play_at(u._scene(), "deer_bark", pp + Vector3(cos(a) * 5.0, 1.0, sin(a) * 5.0), 3.0, 0.8, 10.0)
+		_:
+			return false
+	return true
+
+
+static func _later(u: Unease, delay: float, id: String, pos: Vector3, db: float, unit: float) -> void:
+	if delay <= 0.01:
+		SoundBank.play_at(u._scene(), id, pos, db, u._rng.randf_range(0.9, 1.05), unit)
+		return
+	var pitch := u._rng.randf_range(0.9, 1.05)
+	u.get_tree().create_timer(delay).timeout.connect(func() -> void:
+		if is_instance_valid(u) and u._scene() != null:
+			SoundBank.play_at(u._scene(), id, pos, db, pitch, unit))
+
+
+static func _seq(u: Unease, id: String, pos: Vector3, count: int, gap: float, db: float, unit: float) -> void:
+	for i in count:
+		_later(u, float(i) * gap, id, pos, db, unit)
+
+
+# --- Hilfen ------------------------------------------------------------------------------------
+
+static func _thing(n: Node3D, point: Vector3, u: Unease, lmin: float, lmax: float, near: float = 3.0) -> Dictionary:
+	return {"node": n, "point": point, "linger": u._rng.randf_range(lmin, lmax), "near": near}
+
+
+static func _face_player(u: Unease, p: Vector3) -> float:
+	var to := u.player_pos() - p
+	return atan2(to.x, to.z)
+
+
+static func _g(x: float, z: float) -> float:
+	return Terrain.height_at(x, z)
+
+
+## Punkte eines Kreises auf dem Gelände (lokal zum Mittelpunkt c).
+static func _ring_points(c: Vector3, r: float, n: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		var x := c.x + cos(a) * r
+		var z := c.z + sin(a) * r
+		out.append(Vector3(cos(a) * r, _g(x, z) - c.y, sin(a) * r))
+	return out
+
+
+static func _unshaded(c: Color, glow: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = Color(c.r, c.g, c.b)
+		m.emission_energy_multiplier = glow
+	else:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if c.a < 0.99:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+## Modelle ohne Maßangabe (Spieluhr, Teddy, Totholz) auf eine Höhe bringen.
+static func _fit(holder: Node3D, id: String, height: float) -> float:
+	var sz := VehicleModel.size(id)
+	var k := height / maxf(sz.y, 0.001)
+	holder.scale = Vector3.ONE * k
+	return k
+
+
+static func _no_shadow(n: Node) -> void:
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# --- Draußen: Möbel und Dinge, die nicht in den Wald gehören ----------------------------------------------
+
+## Ein Küchenstuhl steht allein im Wald, dem Spieler zugewandt. Manchmal sind es zwei, einander gegenüber.
+static func _forest_chair(u: Unease) -> Dictionary:
+	var p := u.spot_outside(24.0, 50.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtForestChair"
+	if u._rng.randf() < 0.35:
+		PlaceDetail.chair(n, Vector3(0, 0, -0.7), 180.0)
+		PlaceDetail.chair(n, Vector3(0, 0, 0.7), 0.0)
+	else:
+		PlaceDetail.chair(n, Vector3.ZERO, 180.0, "furn", u._rng.randf() < 0.2)
+	u._place(n, p, true)
+	n.rotation.y = _face_player(u, p)
+	return _thing(n, p + Vector3(0, 0.6, 0), u, 3.0, 25.0, 2.5)
+
+
+## Ein gedeckter Tisch mit brennender Kerze mitten im Wald.
+static func _forest_table(u: Unease) -> Dictionary:
+	var p := u.spot_outside(26.0, 52.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtForestTable"
+	PlaceDetail.table(n, Vector3.ZERO, Vector3(1.3, 0.77, 0.8))
+	var plate := BuildKit.color_mat(Color(0.86, 0.82, 0.74), 1.0)
+	var seats := u._rng.randi_range(1, 4)
+	var spots := [Vector3(-0.35, 0.775, 0.2), Vector3(0.35, 0.775, 0.2), Vector3(-0.35, 0.775, -0.2), Vector3(0.35, 0.775, -0.2)]
+	for i in seats:
+		var s: Vector3 = spots[i]
+		BuildKit.cylinder(n, 0.1, 0.014, s, plate, false, Vector3.ZERO, -1.0, 12)
+		PlaceDetail.chair(n, Vector3(s.x, 0, 0.75 if s.z > 0.0 else -0.75), 0.0 if s.z > 0.0 else 180.0)
+	PlaceDetail.candle(n, Vector3(0, 0.77, 0), 0.18, true, false)
+	for c in n.find_children("*", "CollisionObject3D", true, false):
+		c.queue_free()
+	u._place(n, p, true)
+	n.rotation.y = u._rng.randf() * TAU
+	return _thing(n, p + Vector3(0, 0.8, 0), u, 4.0, 28.0, 3.0)
+
+
+## Ein Modell an einem Ort, wo es nicht sein kann: kopfüber stehender Baum, Fahrrad hoch im Geäst.
+static func _model_thing(u: Unease, id: String, dmin: float, dmax: float, how: String) -> Dictionary:
+	var p := u.spot_outside(dmin, dmax)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "Doubt_" + id
+	var holder := Node3D.new()
+	n.add_child(holder)
+	if VehicleModel.build(holder, id, true) == null:
+		n.free()
+		return {}
+	var sz := VehicleModel.size(id)
+	var at := p
+	match how:
+		"upside":
+			# Wurzeln in der Luft, Krone im Boden
+			var th := u._rng.randf_range(3.5, 6.5)
+			_fit(holder, id, th)
+			holder.rotation.x = PI
+			holder.position.y = th * 0.97
+			sz = Vector3(sz.x, th, sz.z)
+		"high":
+			at = p + Vector3(0, u._rng.randf_range(4.5, 7.5), 0)
+			holder.rotation = Vector3(u._rng.randf_range(-0.6, 0.6), u._rng.randf() * TAU, u._rng.randf_range(0.4, 1.3))
+			# nur unter Bäumen – sonst hinge es am Himmel
+			if Stealth.canopy(p) < 0.3:
+				n.free()
+				return {}
+	u._place(n, at, true)
+	n.rotation.y = u._rng.randf() * TAU
+	return _thing(n, at + Vector3(0, 1.5 if how == "upside" else 0.0, 0), u, 4.0, 30.0, 3.5)
+
+
+## Steine, unmöglich hoch und schief aufeinandergestapelt.
+static func _stone_tower(u: Unease) -> Dictionary:
+	var p := u.spot_outside(20.0, 46.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtStoneTower"
+	var mat := PlaceKit.mat("stone")
+	var y := 0.0
+	var count := u._rng.randi_range(5, 11)
+	var lean := Vector3(u._rng.randf_range(-0.06, 0.06), 0, u._rng.randf_range(-0.06, 0.06))
+	for i in count:
+		var s := lerpf(0.34, 0.1, float(i) / float(count)) * u._rng.randf_range(0.85, 1.2)
+		# manchmal liegt der größte Stein ganz oben
+		if i == count - 1 and u._rng.randf() < 0.4:
+			s = 0.42
+		var mi := MeshInstance3D.new()
+		mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
+		mi.material_override = mat
+		mi.scale = Vector3(s, s * 0.55, s)
+		y += s * 0.44
+		mi.position = Vector3(lean.x * float(i) * float(i) * 0.15, y, lean.z * float(i) * float(i) * 0.15)
+		mi.rotation.y = u._rng.randf() * TAU
+		y += s * 0.44
+		n.add_child(mi)
+	u._place(n, p, true)
+	return _thing(n, p + Vector3(0, y * 0.6, 0), u, 4.0, 30.0, 2.0)
+
+
+## Ein Kranz kleiner Steine schwebt in Hüfthöhe und dreht sich langsam.
+static func _stone_ring(u: Unease) -> Dictionary:
+	var p := u.spot_outside(20.0, 44.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtStoneRing"
+	var mat := PlaceKit.mat("stone")
+	var count := u._rng.randi_range(7, 16)
+	var r := u._rng.randf_range(0.9, 2.2)
+	for i in count:
+		var a := TAU * float(i) / float(count)
+		var mi := MeshInstance3D.new()
+		mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
+		mi.material_override = mat
+		var s := u._rng.randf_range(0.07, 0.16)
+		mi.scale = Vector3(s, s, s)
+		mi.position = Vector3(cos(a) * r, u._rng.randf_range(-0.05, 0.05), sin(a) * r)
+		n.add_child(mi)
+	var at := p + Vector3(0, u._rng.randf_range(0.9, 1.6), 0)
+	u._place(n, at, true)
+	var speed := u._rng.randf_range(0.15, 0.5) * (1.0 if u._rng.randf() < 0.5 else -1.0)
+	var t := _thing(n, at, u, 4.0, 26.0, r + 1.2)
+	t["tick"] = func(tt: Dictionary, _seen: bool, dt: float) -> void:
+		(tt["node"] as Node3D).rotation.y += speed * dt
+	return t
+
+
+## Etwas hängt an langen Fäden von den Ästen: Jacken in einer Reihe, Steine, Bündel aus Zweigen.
+static func _hanging(u: Unease, what: String) -> Dictionary:
+	var p := u.spot_outside(18.0, 42.0)
+	if p == Vector3.INF or Stealth.canopy(p) < 0.3:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtHanging_" + what
+	var cord := BuildKit.color_mat(Color(0.12, 0.1, 0.08), 1.0)
+	var bark := PlaceKit.mat("wood_old")
+	var stone := PlaceKit.mat("stone")
+	var count := u._rng.randi_range(3, 6) if what == "coats" else u._rng.randi_range(5, 13)
+	var row := what == "coats" or u._rng.randf() < 0.3
+	var top := 7.5
+	for i in count:
+		var off := Vector3((float(i) - float(count - 1) * 0.5) * 1.1, 0, u._rng.randf_range(-0.2, 0.2)) if row \
+			else Vector3(u._rng.randf_range(-3.5, 3.5), 0, u._rng.randf_range(-3.5, 3.5))
+		var gy := _g(p.x + off.x, p.z + off.z) - p.y
+		var h := gy + (u._rng.randf_range(1.9, 2.3) if what == "coats" else u._rng.randf_range(1.2, 2.6))
+		BuildKit.box(n, Vector3(0.006, top - h, 0.006), off + Vector3(0, (top + h) * 0.5, 0), cord, false)
+		match what:
+			"coats":
+				var holder := Node3D.new()
+				holder.position = off + Vector3(0, h - 0.75, 0)
+				holder.rotation.y = u._rng.randf_range(-0.4, 0.4)
+				n.add_child(holder)
+				if VehicleModel.build(holder, "anorak", true) == null:
+					n.free()
+					return {}
+			"stones":
+				var mi := MeshInstance3D.new()
+				mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
+				mi.material_override = stone
+				var s := u._rng.randf_range(0.06, 0.14)
+				mi.scale = Vector3(s, s, s)
+				mi.position = off + Vector3(0, h - s * 0.6, 0)
+				n.add_child(mi)
+			"sticks":
+				# Dreieck oder Kreuz aus Zweigen
+				var sign_n := Node3D.new()
+				sign_n.position = off + Vector3(0, h - 0.2, 0)
+				sign_n.rotation.y = u._rng.randf() * TAU
+				n.add_child(sign_n)
+				var l := u._rng.randf_range(0.28, 0.5)
+				if u._rng.randf() < 0.5:
+					for k in 3:
+						var a := TAU * float(k) / 3.0 + PI * 0.5
+						var b := TAU * float(k + 1) / 3.0 + PI * 0.5
+						BuildKit.beam_between(sign_n, Vector3(cos(a), sin(a), 0) * l * 0.58, Vector3(cos(b), sin(b), 0) * l * 0.58, 0.014, bark)
+				else:
+					BuildKit.beam_between(sign_n, Vector3(0, -l * 0.6, 0), Vector3(0, l * 0.4, 0), 0.014, bark)
+					BuildKit.beam_between(sign_n, Vector3(-l * 0.35, 0.05, 0), Vector3(l * 0.35, 0.05, 0), 0.014, bark)
+					BuildKit.beam_between(sign_n, Vector3(-l * 0.3, -l * 0.6, 0), Vector3(0, -l * 0.15, 0), 0.012, bark)
+					BuildKit.beam_between(sign_n, Vector3(l * 0.3, -l * 0.6, 0), Vector3(0, -l * 0.15, 0), 0.012, bark)
+	u._place(n, p, true)
+	n.rotation.y = _face_player(u, p) + PI * 0.5 if row else u._rng.randf() * TAU
+	return _thing(n, p + Vector3(0, 1.8, 0), u, 4.0, 30.0, 2.5)
+
+
+## Ein Schatten liegt auf dem Boden. Niemand steht da, der ihn werfen könnte.
+static func _ground_shadow(u: Unease) -> Dictionary:
+	var p := u.spot_outside(7.0, 16.0, 0.6)
+	if p == Vector3.INF or TimeManager.is_night():
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtShadow"
+	var fig := Unease.figure()
+	var m := _unshaded(Color(0.02, 0.02, 0.03, 0.62))
+	for c in fig.get_children():
+		(c as MeshInstance3D).material_override = m
+		(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# flach auf den Boden gelegt und in die Länge gezogen
+	fig.rotation.x = -PI * 0.5
+	fig.scale = Vector3(1.0, u._rng.randf_range(1.6, 2.6), 0.02)
+	n.add_child(fig)
+	u._place(n, p + Vector3(0, 0.07, 0), false)
+	# in Richtung des Sonnenschattens, Füße zum Spieler
+	var dn := DayNightEnvironment.current
+	var yaw := u._rng.randf() * TAU
+	if dn and dn.sun:
+		var d := -dn.sun.global_transform.basis.z
+		yaw = atan2(d.x, d.z) + PI
+	n.rotation.y = yaw
+	return _thing(n, p + Vector3(0, 0.1, 0), u, 1.5, 9.0, 2.0)
+
+
+## Vogelscheuchen im Wald. Sie drehen sich nach einem um – nur, wenn man nicht hinsieht.
+static func _scarecrows(u: Unease) -> Dictionary:
+	var p := u.spot_outside(26.0, 52.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtScarecrows"
+	var count := u._rng.randi_range(1, 4)
+	for i in count:
+		var holder := Node3D.new()
+		holder.name = "Crow%d" % i
+		var off := Vector3(float(i) * u._rng.randf_range(2.5, 4.0), 0, u._rng.randf_range(-2.0, 2.0))
+		off.y = _g(p.x + off.x, p.z + off.z) - p.y
+		holder.position = off
+		n.add_child(holder)
+		if VehicleModel.build(holder, "scarecrow_scary" if u._rng.randf() < 0.4 else "scarecrow", true) == null:
+			n.free()
+			return {}
+	u._place(n, p, true)
+	var t := _thing(n, p + Vector3(0, 1.4, 0), u, 3.0, 25.0, 3.0)
+	t["tick"] = func(tt: Dictionary, seen: bool, _dt: float) -> void:
+		if seen:
+			return
+		var root := tt["node"] as Node3D
+		for c in root.get_children():
+			var to := u.player_pos() - (c as Node3D).global_position
+			(c as Node3D).rotation.y = atan2(to.x, to.z)
+	return t
+
+
+## Ein alter Röhrenmonitor steht im Wald und läuft. Kein Kabel.
+static func _crt_forest(u: Unease) -> Dictionary:
+	var p := u.spot_outside(16.0, 38.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtCrt"
+	var holder := Node3D.new()
+	n.add_child(holder)
+	if VehicleModel.build(holder, "crt_monitor", true) == null:
+		n.free()
+		return {}
+	var sz := VehicleModel.size("crt_monitor")
+	var glow := _unshaded(Color(0.75, 0.85, 0.9), 1.6)
+	var screen := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(maxf(sz.x, 0.3) * 0.62, maxf(sz.y, 0.3) * 0.5)
+	screen.mesh = q
+	screen.material_override = glow
+	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# vor allen vier Seiten ein Schein – so stimmt es, egal wohin das Modell schaut
+	screen.position = Vector3(0, maxf(sz.y, 0.3) * 0.55, maxf(sz.z, 0.3) * 0.5 + 0.01)
+	n.add_child(screen)
+	u._place(n, p, true)
+	n.rotation.y = _face_player(u, p)
+	var t := _thing(n, p + Vector3(0, 0.3, 0), u, 3.0, 22.0, 2.0)
+	t["tick"] = func(_tt: Dictionary, _seen: bool, _dt: float) -> void:
+		glow.emission_energy_multiplier = 0.9 + 1.4 * absf(sin(Time.get_ticks_msec() * 0.021)) * (0.4 if randf() < 0.2 else 1.0)
+	return t
+
+
+## Türen im Wald, mehrere in einer Reihe oder im Kreis. Dahinter nichts.
+static func _door_row(u: Unease) -> Dictionary:
+	var p := u.spot_outside(34.0, 64.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtDoors"
+	var count := u._rng.randi_range(3, 7)
+	var circle := u._rng.randf() < 0.4
+	for i in count:
+		var d := Unease.build_forest_door()
+		var off := Vector3((float(i) - float(count - 1) * 0.5) * 2.2, 0, 0)
+		if circle:
+			var a := TAU * float(i) / float(count)
+			off = Vector3(cos(a), 0, sin(a)) * 3.2
+			d.rotation.y = -a + PI * 0.5
+		off.y = _g(p.x + off.x, p.z + off.z) - p.y - 0.03
+		d.position = off
+		n.add_child(d)
+	u._place(n, p, true)
+	if not circle:
+		n.rotation.y = _face_player(u, p)
+	return _thing(n, p + Vector3(0, 1.2, 0), u, 4.0, 28.0, 4.5)
+
+
+## Eine Treppe, die mitten im Wald beginnt und in der Luft endet.
+static func _stairs(u: Unease) -> Dictionary:
+	var p := u.spot_outside(30.0, 60.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtStairs"
+	var wood := PlaceKit.mat("wood_old")
+	var steps := u._rng.randi_range(8, 18)
+	for i in steps:
+		BuildKit.box(n, Vector3(1.0, 0.04, 0.27), Vector3(0, 0.18 * float(i + 1), -0.27 * float(i)), wood, false)
+		BuildKit.box(n, Vector3(1.0, 0.18, 0.02), Vector3(0, 0.18 * float(i) + 0.09, -0.27 * float(i) + 0.125), wood, false)
+	for sx: float in [-0.5, 0.5]:
+		BuildKit.beam_between(n, Vector3(sx, 0.0, 0.14), Vector3(sx, 0.18 * float(steps), -0.27 * float(steps) + 0.14), 0.05, wood)
+	if u._rng.randf() < 0.5:
+		BuildKit.beam_between(n, Vector3(0.5, 0.9, 0.14), Vector3(0.5, 0.18 * float(steps) + 0.9, -0.27 * float(steps) + 0.14), 0.04, wood)
+	u._place(n, p, true)
+	n.rotation.y = _face_player(u, p) + PI + u._rng.randf_range(-0.6, 0.6)
+	return _thing(n, p + Vector3(0, 0.18 * float(steps) * 0.5, 0), u, 4.0, 30.0, 4.0)
+
+
+## Nachts: ein erleuchtetes Fenster zwischen den Bäumen. Kein Haus drumherum.
+static func _lit_window(u: Unease) -> Dictionary:
+	var p := u.spot_outside(40.0, 80.0)
+	if p == Vector3.INF or not TimeManager.is_night():
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtLitWindow"
+	var pane := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.9, 1.1)
+	pane.mesh = q
+	pane.material_override = _unshaded(Color(1.0, 0.72, 0.38), 1.3)
+	n.add_child(pane)
+	var frame := BuildKit.color_mat(Color(0.05, 0.04, 0.03), 1.0)
+	BuildKit.box(n, Vector3(0.04, 1.1, 0.03), Vector3(0, 0, 0.01), frame, false)
+	BuildKit.box(n, Vector3(0.9, 0.04, 0.03), Vector3(0, 0, 0.01), frame, false)
+	_no_shadow(n)
+	var at := p + Vector3(0, u._rng.randf_range(1.5, 4.5), 0)
+	u._place(n, at, true)
+	n.rotation.y = _face_player(u, p)
+	return _thing(n, at, u, 2.0, 14.0, 9.0)
+
+
+## Nachts: eine Reihe Laternen führt in den Wald hinein. Tags: dieselben Laternen, aus.
+static func _lantern_row(u: Unease) -> Dictionary:
+	var p := u.spot_outside(22.0, 40.0, 0.5)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtLanterns"
+	var night := TimeManager.is_night()
+	var iron := BuildKit.color_mat(Color(0.08, 0.08, 0.09), 0.7, 0.5)
+	var glow := _unshaded(Color(1.0, 0.75, 0.4), 2.2) if night else BuildKit.color_mat(Color(0.5, 0.5, 0.45), 0.3)
+	var dir := (p - u.player_pos())
+	dir.y = 0.0
+	dir = dir.normalized().rotated(Vector3.UP, u._rng.randf_range(-0.5, 0.5))
+	var count := u._rng.randi_range(4, 9)
+	for i in count:
+		var off := dir * float(i) * 6.0
+		off.y = _g(p.x + off.x, p.z + off.z) - p.y
+		BuildKit.box(n, Vector3(0.03, 1.5, 0.03), off + Vector3(0, 0.75, 0), iron, false)
+		BuildKit.box(n, Vector3(0.14, 0.2, 0.14), off + Vector3(0, 1.6, 0), glow, false)
+		BuildKit.box(n, Vector3(0.18, 0.02, 0.18), off + Vector3(0, 1.72, 0), iron, false)
+	_no_shadow(n)
+	u._place(n, p, true)
+	return _thing(n, p + Vector3(0, 1.6, 0), u, 3.0, 20.0, 5.0)
+
+
+## An einer Stelle fällt der Schnee nach oben.
+static func _snow_up(u: Unease) -> Dictionary:
+	var p := u.spot_outside(14.0, 30.0, 0.6)
+	if p == Vector3.INF or WorldState.snow < 0.15:
+		return {}
+	var cp := CPUParticles3D.new()
+	cp.name = "DoubtSnowUp"
+	cp.amount = 90
+	cp.lifetime = 7.0
+	cp.preprocess = 7.0
+	cp.local_coords = false
+	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	var r := u._rng.randf_range(1.5, 4.0)
+	cp.emission_box_extents = Vector3(r, 0.05, r)
+	cp.direction = Vector3(0, 1, 0)
+	cp.spread = 4.0
+	cp.gravity = Vector3.ZERO
+	cp.initial_velocity_min = 0.7
+	cp.initial_velocity_max = 1.3
+	var q := QuadMesh.new()
+	q.size = Vector2(0.035, 0.035)
+	var m := _unshaded(Color(0.96, 0.97, 1.0, 0.9))
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = m
+	cp.mesh = q
+	cp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	u._place(cp, p + Vector3(0, 0.1, 0), false)
+	return _thing(cp, p + Vector3(0, 2.5, 0), u, 4.0, 25.0, 0.0)
+
+
+## Ein Kreis im Schnee: Geweihe, brennende Grablichter oder lauter Teddys, alle zur Mitte gewandt.
+static func _ring_of(u: Unease, what: String) -> Dictionary:
+	var p := u.spot_outside(18.0, 42.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtRing_" + what
+	var count := u._rng.randi_range(6, 14) if what != "teddy" else u._rng.randi_range(4, 9)
+	var r := u._rng.randf_range(1.2, 2.8)
+	var i := 0
+	for q: Vector3 in _ring_points(p, r, count):
+		var a := TAU * float(i) / float(count)
+		i += 1
+		match what:
+			"candle":
+				PlaceDetail.votive(n, q, true)
+			_:
+				var holder := Node3D.new()
+				holder.position = q
+				holder.rotation.y = -a - PI * 0.5   # Blick zur Mitte
+				n.add_child(holder)
+				if VehicleModel.build(holder, what, true) == null:
+					n.free()
+					return {}
+				if what == "teddy":
+					var sz := VehicleModel.size("teddy")
+					if sz.y > 0.01:
+						holder.scale = Vector3.ONE * (0.3 / sz.y)
+	u._place(n, p, true)
+	return _thing(n, p + Vector3(0, 0.3, 0), u, 3.0, 25.0, r + 1.0)
+
+
+## Holzscheite liegen als Pfeil im Schnee. Er zeigt auf den Spieler – oder zurück zum Haus.
+static func _log_arrow(u: Unease) -> Dictionary:
+	var p := u.spot_outside(10.0, 22.0, 0.5)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtLogArrow"
+	for i in 5:
+		PropMeshes.firewood(n, Vector3(0, 0.06, -0.9 + float(i) * 0.42), 0.36, 0.05, u._rng.randf() * 360.0, 0.0)
+	for s: float in [-1.0, 1.0]:
+		for i in 3:
+			PropMeshes.firewood(n, Vector3(s * (0.14 + float(i) * 0.2), 0.06, -0.95 + float(i) * 0.22), 0.3, 0.05, 0.0, s * -42.0)
+	for c in n.find_children("*", "CollisionObject3D", true, false):
+		c.queue_free()
+	u._place(n, p, false)
+	var target := u.player_pos() if u._rng.randf() < 0.5 else Vector3.ZERO
+	var to := target - p
+	n.rotation.y = atan2(-to.x, -to.z)   # Spitze liegt bei -z
+	return _thing(n, p + Vector3(0, 0.1, 0), u, 2.0, 18.0, 1.5)
+
+
+## Rehe stehen in einer schnurgeraden Reihe und starren.
+static func _deer_line(u: Unease) -> Dictionary:
+	var p := u.spot_outside(30.0, 55.0)
+	if p == Vector3.INF or not AnimalRig.has_model("deer"):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtDeerLine"
+	var count := u._rng.randi_range(3, 7)
+	var across := (p - u.player_pos()).normalized().rotated(Vector3.UP, PI * 0.5)
+	across.y = 0.0
+	for i in count:
+		var off := across * (float(i) - float(count - 1) * 0.5) * 2.4
+		off.y = _g(p.x + off.x, p.z + off.z) - p.y
+		var model := Node3D.new()
+		model.position = off
+		n.add_child(model)
+		if AnimalRig.build(model, "deer") == null:
+			n.free()
+			return {}
+		var to := u.player_pos() - (p + off)
+		model.rotation.y = atan2(-to.x, -to.z)
+	u._place(n, p, true)
+	return _thing(n, p + Vector3(0, 1.0, 0), u, 2.0, 14.0, 9.0)
+
+
+## Bussarde stehen als vollkommener Kreis in der Luft, alle zur Mitte gewandt.
+static func _bird_ring(u: Unease) -> Dictionary:
+	if TimeManager.is_night():
+		return {}
+	var fwd := u.view_dir()
+	var mid := u.player_pos() + fwd.rotated(Vector3.UP, u._rng.randf_range(-0.8, 0.8)) * u._rng.randf_range(20.0, 45.0)
+	mid.y = _g(mid.x, mid.z) + u._rng.randf_range(16.0, 26.0)
+	var n := Node3D.new()
+	n.name = "DoubtBirdRing"
+	var count := u._rng.randi_range(6, 12)
+	var r := u._rng.randf_range(4.0, 9.0)
+	for i in count:
+		var a := TAU * float(i) / float(count)
+		var b := VehicleModel.build(n, "buzzard", false)
+		if b == null:
+			n.free()
+			return {}
+		b.position = Vector3(cos(a) * r, 0, sin(a) * r)
+		b.rotation.y = -a + PI * 0.5
+		b.scale *= 1.4
+	u._scene().add_child(n)
+	n.global_position = mid
+	Unease.ghostify(n)
+	if u.sees(mid):
+		u._fade_in(n, 4.0)
+	return _thing(n, mid, u, 4.0, 28.0, 0.0)
+
+
+## Nachts steht ein zweiter Mond am Himmel.
+static func _second_moon(u: Unease) -> Dictionary:
+	var dn := DayNightEnvironment.current
+	if not TimeManager.is_night() or dn == null or dn.moon == null or not dn.moon.visible or WorldState.weather != "clear":
+		return {}
+	var real := dn.moon.global_transform.basis.z
+	var dir := real.rotated(Vector3.UP, u._rng.randf_range(0.5, 1.3) * (1.0 if u._rng.randf() < 0.5 else -1.0))
+	dir.y = clampf(dir.y + u._rng.randf_range(-0.1, 0.2), 0.25, 0.8)
+	dir = dir.normalized()
+	var mi := MeshInstance3D.new()
+	mi.name = "DoubtMoon"
+	var s := SphereMesh.new()
+	s.radius = 16.0
+	s.height = 32.0
+	s.radial_segments = 20
+	s.rings = 10
+	mi.mesh = s
+	var m := _unshaded(Color(0.86, 0.88, 0.92))
+	m.disable_fog = true
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var at := u.player_pos() + dir * 950.0
+	u._scene().add_child(mi)
+	mi.global_position = at
+	mi.scale = Vector3.ONE * u._rng.randf_range(0.6, 1.5)
+	if u.sees(at, 2000.0):
+		u._fade_in(mi, 8.0)
+	var t := _thing(mi, at, u, 6.0, 40.0, 0.0)
+	# hängt am Himmel, nicht an der Welt
+	t["tick"] = func(tt: Dictionary, _seen: bool, _dt: float) -> void:
+		var node := tt["node"] as Node3D
+		node.global_position = u.player_pos() + dir * 950.0
+		tt["point"] = node.global_position
+	return t
+
+
+## Eine Parkbank im Wald, eine Jacke liegt darauf.
+static func _bench(u: Unease) -> Dictionary:
+	var p := u.spot_outside(22.0, 46.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtBench"
+	var holder := Node3D.new()
+	n.add_child(holder)
+	if VehicleModel.build(holder, "park_bench", true) == null:
+		n.free()
+		return {}
+	if u._rng.randf() < 0.6:
+		var coat := Node3D.new()
+		coat.position = Vector3(u._rng.randf_range(-0.4, 0.4), 0.48, 0.0)
+		coat.rotation = Vector3(-1.3, u._rng.randf_range(-0.5, 0.5), 0)
+		n.add_child(coat)
+		VehicleModel.build(coat, "anorak", true)
+	u._place(n, p, true)
+	n.rotation.y = _face_player(u, p) + (PI if u._rng.randf() < 0.5 else 0.0)
+	return _thing(n, p + Vector3(0, 0.6, 0), u, 4.0, 30.0, 3.0)
+
+
+## Eine Spieluhr steht auf einem Baumstumpf.
+static func _music_box(u: Unease) -> Dictionary:
+	var p := u.spot_outside(16.0, 36.0)
+	if p == Vector3.INF:
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtMusicBox"
+	BuildKit.cylinder(n, 0.24, 0.42, Vector3(0, 0.2, 0), PlaceKit.mat("wood_old"), false, Vector3.ZERO, 0.21, 12)
+	BuildKit.cylinder(n, 0.21, 0.02, Vector3(0, 0.42, 0), BuildKit.color_mat(Color(0.62, 0.5, 0.34), 1.0), false, Vector3.ZERO, -1.0, 12)
+	var holder := Node3D.new()
+	holder.position = Vector3(0, 0.43, 0)
+	n.add_child(holder)
+	if VehicleModel.build(holder, "music_box", false) == null:
+		n.free()
+		return {}
+	_fit(holder, "music_box", 0.13)
+	u._place(n, p - Vector3(0, 0.04, 0), true)
+	n.rotation.y = _face_player(u, p)
+	return _thing(n, p + Vector3(0, 0.5, 0), u, 3.0, 20.0, 2.0)
+
+
+# --- Im Haus (entstehen, während man draußen ist) ---------------------------------------------------------
+
+const TABLE := Vector3(-0.2, 0.0, 2.05)   ## Esstisch (wie extra_chair/table_for_four)
+const TABLE_TOP := 0.775
+
+
+static func _inside_ok(u: Unease, at: Vector3) -> bool:
+	return not Cabin.is_inside(u.player_pos()) and not u.sees(at)
+
+
+## Stühle stehen aufeinandergestapelt auf dem Esstisch.
+static func _chair_stack(u: Unease) -> Dictionary:
+	var at := Vector3(TABLE.x, Cabin.FLOOR_Y + TABLE_TOP, TABLE.z)
+	if not _inside_ok(u, at):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtChairStack"
+	u._scene().add_child(n)
+	n.global_position = at
+	var count := u._rng.randi_range(2, 4)
+	for i in count:
+		PlaceDetail.chair(n, Vector3(0, float(i) * 0.47, 0), u._rng.randf_range(-25.0, 25.0) + (180.0 if i % 2 == 1 else 0.0))
+	Unease.ghostify(n)
+	var t := _thing(n, at + Vector3(0, 0.6, 0), u, 5.0, 35.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Auf dem Esstisch brennt eine Kerze, die niemand angezündet hat.
+static func _candle_table(u: Unease) -> Dictionary:
+	var at := Vector3(TABLE.x + 0.15, Cabin.FLOOR_Y + TABLE_TOP, TABLE.z - 0.05)
+	if not _inside_ok(u, at):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtCandle"
+	u._scene().add_child(n)
+	n.global_position = at
+	var count := 1 if u._rng.randf() < 0.6 else u._rng.randi_range(3, 7)
+	for i in count:
+		var off := Vector3.ZERO if count == 1 else Vector3(cos(TAU * float(i) / float(count)), 0, sin(TAU * float(i) / float(count))) * 0.16
+		PlaceDetail.candle(n, off, u._rng.randf_range(0.06, 0.2), true, false)
+	var t := _thing(n, at + Vector3(0, 0.1, 0), u, 5.0, 35.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Nasse Abdrücke kleiner nackter Füße führen von der Haustür ins Haus und enden mitten im Raum.
+static func _wet_prints(u: Unease) -> Dictionary:
+	var from := Vector3(0.0, Cabin.FLOOR_Y + 0.012, Cabin.HALF_Z - 0.6)
+	var to: Vector3 = Apparition.INSIDE_SPOTS[u._rng.randi() % Apparition.INSIDE_SPOTS.size()]
+	to.y = from.y
+	if not _inside_ok(u, from.lerp(to, 0.5)):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtWetPrints"
+	u._scene().add_child(n)
+	var m := _unshaded(Color(0.03, 0.03, 0.035, 0.5))
+	var dir := (to - from).normalized()
+	var side := Vector3(-dir.z, 0, dir.x)
+	var steps := int(from.distance_to(to) / 0.36)
+	for i in steps:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.065, 0.16)
+		q.orientation = PlaneMesh.FACE_Y
+		mi.mesh = q
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		mi.global_position = from + dir * float(i) * 0.36 + side * (0.07 if i % 2 == 0 else -0.07)
+		mi.rotation.y = atan2(dir.x, dir.z)
+	var t := _thing(n, from.lerp(to, 0.5) + Vector3(0, 0.05, 0), u, 5.0, 40.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Etwas steht auf dem Boden, das nicht dorthin gehört: Bauklötze-Turm, ein Stuhl mit dem Gesicht zur Wand, Kinderschuhe.
+static func _floor_thing(u: Unease, what: String) -> Dictionary:
+	var at: Vector3 = Apparition.INSIDE_SPOTS[u._rng.randi() % Apparition.INSIDE_SPOTS.size()]
+	if not _inside_ok(u, at + Vector3(0, 0.4, 0)):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtFloor_" + what
+	u._scene().add_child(n)
+	n.global_position = at
+	match what:
+		"blocks":
+			var cols := [Color(0.75, 0.2, 0.18), Color(0.2, 0.4, 0.7), Color(0.85, 0.7, 0.2), Color(0.25, 0.55, 0.3)]
+			var h := u._rng.randi_range(5, 14)
+			for i in h:
+				BuildKit.box(n, Vector3(0.05, 0.05, 0.05), Vector3(u._rng.randf_range(-0.004, 0.004), 0.025 + 0.05 * float(i), u._rng.randf_range(-0.004, 0.004)),
+					BuildKit.color_mat(cols[u._rng.randi() % cols.size()], 0.7), false, Vector3(0, u._rng.randf_range(-20.0, 20.0), 0))
+		"chair":
+			# dreht der Mitte den Rücken zu
+			PlaceDetail.chair(n, Vector3.ZERO, rad_to_deg(atan2(at.x, at.z)))
+		"shoes":
+			var cols2 := [Color(0.7, 0.25, 0.3), Color(0.25, 0.4, 0.65)]
+			for k in 2:
+				var mat := BuildKit.color_mat(cols2[k], 0.6)
+				for s: float in [-1.0, 1.0]:
+					BuildKit.box(n, Vector3(0.06, 0.05, 0.15), Vector3(float(k) * 0.3 + s * 0.045, 0.025, 0), mat, false)
+					BuildKit.box(n, Vector3(0.06, 0.05, 0.06), Vector3(float(k) * 0.3 + s * 0.045, 0.07, 0.045), mat, false)
+			n.rotation.y = u._rng.randf() * TAU
+	Unease.ghostify(n)
+	var t := _thing(n, at + Vector3(0, 0.3, 0), u, 5.0, 35.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Ein Stuhl steht an der Decke.
+static func _ceiling_chair(u: Unease) -> Dictionary:
+	var spot: Vector3 = Apparition.INSIDE_SPOTS[u._rng.randi() % Apparition.INSIDE_SPOTS.size()]
+	var pl := u._player()
+	# Decke über der Stelle suchen
+	var q := PhysicsRayQueryParameters3D.create(spot + Vector3(0, 1.0, 0), spot + Vector3(0, 6.0, 0))
+	q.exclude = [pl.get_rid()]
+	var hit := pl.get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return {}
+	var at: Vector3 = hit["position"]
+	if not _inside_ok(u, at - Vector3(0, 0.4, 0)):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtCeilingChair"
+	u._scene().add_child(n)
+	n.global_position = at - Vector3(0, 0.01, 0)
+	n.rotation = Vector3(PI, u._rng.randf() * TAU, 0)
+	PlaceDetail.chair(n, Vector3.ZERO, 0.0)
+	Unease.ghostify(n)
+	var t := _thing(n, at - Vector3(0, 0.5, 0), u, 4.0, 30.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Ein Feldstein liegt mitten auf dem Esstisch. Schnee daran taut noch.
+static func _rock_on_table(u: Unease) -> Dictionary:
+	var at := Vector3(TABLE.x, Cabin.FLOOR_Y + TABLE_TOP, TABLE.z)
+	if not _inside_ok(u, at):
+		return {}
+	var mi := MeshInstance3D.new()
+	mi.name = "DoubtTableRock"
+	mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
+	mi.material_override = PlaceKit.mat("stone")
+	var s := u._rng.randf_range(0.14, 0.26)
+	mi.scale = Vector3(s, s * 0.7, s)
+	u._scene().add_child(mi)
+	mi.global_position = at + Vector3(0, s * 0.5, 0)
+	var t := _thing(mi, at + Vector3(0, 0.15, 0), u, 5.0, 35.0, 0.0)
+	t["patient"] = true
+	return t

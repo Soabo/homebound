@@ -8,7 +8,7 @@ extends Node3D
 ##   stalk  – wie scare; `DayEncounters` lässt es später näher wieder auftauchen
 ##   bluff  – richtet sich auf, schreit, rennt auf einen zu – und dreht kurz vorher ab
 ##   attack – beginnt genau wie bluff; beim Aufrichten tauscht `DayEncounters` die Figur gegen einen echten Zerfleischer
-## Arten (`mode`): crossing | behind_tree | pacing | treetop | at_stream | at_house. Werte: data/threat/day_encounters.json.
+## Arten (`mode`): crossing | behind_tree | pacing | treetop | at_stream | back_turned | at_house. Werte: data/threat/day_encounters.json.
 
 signal attack_now(at: Transform3D)
 signal done(outcome: String, was_seen: bool)
@@ -81,6 +81,8 @@ func _ready() -> void:
 		"crossing":
 			_clip("run", float(_kind().get("speed", 4.4)))
 		"pacing":
+			_clip("idle")
+		"back_turned":
 			_clip("idle")
 		"treetop", "at_stream", "at_house", "behind_tree":
 			_clip("crouch")
@@ -265,8 +267,8 @@ func _act(delta: float, pp: Vector3, to_p: Vector3, dist: float, seen: bool) -> 
 					_face_dir(to_p, delta, 2.0)
 			if dist < float(k.get("near", 13.0)) or _t > _life:
 				_leave(seen, to_p)
-		"behind_tree", "at_stream":
-			if mode == "at_stream" and seen_time > _react_after * 0.6:
+		"behind_tree", "at_stream", "back_turned":
+			if mode != "behind_tree" and seen_time > _react_after * 0.6:
 				_face_dir(to_p, delta, 1.2)   # dreht sich langsam um
 			if dist < float(k.get("near", 9.0)) or _stare > _stare_max or (ever_seen and _unseen > 0.3):
 				_leave(seen, to_p)

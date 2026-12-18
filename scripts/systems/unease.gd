@@ -47,9 +47,46 @@ static func data() -> Dictionary:
 	return _data
 
 
+## Wo der Spieler steht und wohin er (waagerecht) schaut – eigene Funktionen, damit die Vorschau sie ersetzen kann.
+func player_pos() -> Vector3:
+	return _player().global_position
+
+
+func view_dir() -> Vector3:
+	var fwd := -_player().camera.global_transform.basis.z
+	fwd.y = 0.0
+	return fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+
+
+## Gedächtnis gegen Wiederholungen: wie oft jede Art schon kam und die zuletzt gezeigten (im Spielstand).
+var shown: Dictionary = {}
+var recent: Array = []
+
+
+func _remember(kind: String) -> void:
+	shown[kind] = int(shown.get(kind, 0)) + 1
+	recent.append(kind)
+	while recent.size() > int(_f("no_repeat_last", 10.0)):
+		recent.pop_front()
+
+
+func persist_key() -> String:
+	return "unease"
+
+
+func get_state() -> Dictionary:
+	return {"shown": shown.duplicate(), "recent": recent.duplicate()}
+
+
+func set_state(st: Dictionary) -> void:
+	shown = (st.get("shown", {}) as Dictionary).duplicate()
+	recent = (st.get("recent", []) as Array).duplicate()
+
+
 func _ready() -> void:
 	name = "Unease"
 	current = self
+	add_to_group("persistent")
 	_rng.randomize()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--night-test") or a.begins_with("--walk-test") or a.begins_with("--screenshot-tour"):
@@ -206,9 +243,10 @@ func _roll() -> void:
 			var when := String(def.get("when", "any"))
 			if (when == "day" and night) or (when == "night" and not night):
 				continue
-			if k == last_kind:
+			if k == last_kind or recent.has(k):
 				continue
-			pool[k] = [float(def.get("weight", 1.0)), g]
+			# was man schon kennt, kommt seltener – Neues zuerst
+			pool[k] = [float(def.get("weight", 1.0)) / (1.0 + _f("known_penalty", 1.5) * float(shown.get(k, 0))), g]
 	var total := 0.0
 	for k: String in pool:
 		total += float(pool[k][0])
@@ -232,6 +270,7 @@ func force(kind: String) -> bool:
 		"house_sound": ok = _house_sound()
 		"watcher": ok = Watcher.spawn(self) != null
 		"tracks_ahead": ok = _tracks_ahead()
+		_ when kind in UneaseMore.SOUNDS: ok = UneaseMore.sound(self, kind)
 		_:
 			var t := _make(kind)
 			if not t.is_empty():
@@ -247,6 +286,7 @@ func force(kind: String) -> bool:
 	if ok:
 		_last_ms = Time.get_ticks_msec()
 		last_kind = kind
+		_remember(kind)
 		print("[Zweifel] %s (Tag %d, %.1f Uhr)" % [kind, TimeManager.day, TimeManager.hour])
 	return ok
 
@@ -392,7 +432,7 @@ func _make(kind: String) -> Dictionary:
 		"staring_deer": return _staring_deer()
 		"teddy": return _teddy()
 		"floating_rock": return _floating_rock()
-	return {}
+	return UneaseMore.make(self, kind)   # die vielen weiteren Arten (unease_more.gd)
 
 
 ## Ein dritter Stuhl am Esstisch, ein Stück herausgezogen.
