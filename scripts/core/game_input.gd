@@ -23,6 +23,7 @@ const KEY_ACTIONS := {
 	"zoom": [KEY_Q],
 	"map": [KEY_M],
 	"quest_log": [KEY_J],
+	"bug_mark": [KEY_F8],   # Fehler-Taste (BugMarker)
 }
 
 

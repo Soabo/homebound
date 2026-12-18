@@ -52,6 +52,11 @@ jobs:
             'templates/web_nothreads_release.zip' -d "$T"
           rm templates.tpz
 
+      - name: Stand vermerken (für Fehlerberichte, F8)
+        run: |
+          echo "{\"commit\": \"${GITHUB_SHA::7}\", \"date\": \"$(date -u +'%d.%m.%Y %H:%M') UTC\"}" > data/build.json
+          cat data/build.json
+
       - name: Projekt importieren
         run: ~/godot/godot --headless --path . --import || true
 

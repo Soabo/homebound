@@ -7,6 +7,8 @@ var _info: Label
 var _settings: SettingsPanel
 var _keys: Control
 var _skip_tut: Button
+var _bugs: Button
+var _bugs_clear: Button
 
 
 func _ready() -> void:
@@ -43,6 +45,18 @@ func _ready() -> void:
 	_skip_tut.pressed.connect(func() -> void:
 		Tutorial.skip()
 		_skip_tut.visible = false)
+	# Fehlerberichte (F8): Ordner öffnen bzw. leeren – nicht im Browser (dort gibt es keinen Ordner)
+	if OS.get_name() != "Web":
+		_bugs = _button(box, "Fehlerberichte")
+		_bugs.pressed.connect(func() -> void:
+			if BugMarker.count() > 0:
+				BugMarker.open_folder())
+		_bugs_clear = _button(box, "Fehlerberichte leeren")
+		_bugs_clear.custom_minimum_size = Vector2(320, 40)
+		_bugs_clear.add_theme_font_size_override("font_size", 18)
+		_bugs_clear.pressed.connect(func() -> void:
+			BugMarker.clear()
+			_update_bugs())
 	var menu := _button(box, "Zum Hauptmenü")
 	menu.pressed.connect(func() -> void: GameState.to_menu())
 	if OS.get_name() != "Web":
@@ -109,8 +123,18 @@ func set_paused(value: bool) -> void:
 		_settings.visible = false
 		_keys.visible = false
 		_skip_tut.visible = Tutorial.active()
+		_update_bugs()
 		_info.text = ("Speicherplatz %d – gespeichert wird bei jedem Schlaf (Bett, Zelt) und jeden Morgen.\nZuletzt: Tag %d (%s), %02d:%02d Uhr. Was seitdem geschah, geht beim Beenden verloren." % [GameState.slot + 1, GameState.bed_day, TimeManager.date_text(GameState.bed_day), int(GameState.bed_hour), int(fmod(GameState.bed_hour, 1.0) * 60.0)]) if GameState.slot >= 0 else "Kein Speicherplatz (Testlauf)."
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if value or _menu_needs_mouse() else Input.MOUSE_MODE_CAPTURED
+
+
+func _update_bugs() -> void:
+	if _bugs == null:
+		return
+	var n := BugMarker.count()
+	_bugs.visible = n > 0
+	_bugs_clear.visible = n > 0
+	_bugs.text = "Fehlerberichte (%d) – Ordner öffnen" % n
 
 
 ## Ist hinter der Pause noch ein Menü offen, das den Mauszeiger braucht (Inventar, Forschung, Tablet)?

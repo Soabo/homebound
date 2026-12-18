@@ -1860,3 +1860,13 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
   (ab Tag 1, Hackklotz am Schuppen, got:axe); Nebenspur `n3_opel` „Der Opel am Tor“ (ab step:p3_funkmast bis flag:truck_repaired, nennt Bedarf +
   Rasthaus, bewusst OHNE target – sonst löst sie die Packliste aus; hint_ilse noch nicht vertont, Datei wäre ilse_n3_opel).
   Prüfung `RegressTest._t_walkthrough_1712`.
+
+## Fehler-Taste F8 (Christian 18.12.2026: „bei jedem Compound passt etwas nicht“)
+- `BugMarker` (scripts/dev/bug_marker.gd, Knoten in main, Taste `bug_mark` = F8): Bild sofort, Spiel hält an, Zeile „Was stimmt nicht?“
+  (Enter speichert, Esc ohne Text). Ablage `user://fehler/` (Windows %APPDATA%\Godot\app_userdata\Homebound\fehler): `fehler_NNN.jpg`
+  (höchstens 2560 breit) + Block in `fehler.txt`, letzte Zeile `JSON: {…}` mit pos, auge, blick, ort (nächster Ort aus map.json), ort_lokal
+  (Koordinaten im Ort), koerper (fester Körper im Blick), sichtbar (bis 5 sichtbare Teile entlang des Blicks mit Knotenpfad, auch ohne
+  Körper; Label3D mit Text + leuchtet), ziel (E-Ziel), boden, tag/uhr/wetter/schnee/stil, build.
+- Pause-Menü: „Fehlerberichte (n) – Ordner öffnen“ packt alles in `fehler.zip` und öffnet den Ordner, „Fehlerberichte leeren“. Nicht im Browser.
+- Stand des Builds: `data/build.json` (der Build-Workflow schreibt Commit + Datum hinein, lokal „lokal“), `BugMarker.build_text()`.
+- Christian schickt `fehler.zip` → mit `python3 -I` entpacken (eigener Ordner), JSON-Zeilen lesen. Prüfung `RegressTest._t_bug_marker_1812`.

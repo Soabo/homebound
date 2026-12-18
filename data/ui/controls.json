@@ -25,7 +25,8 @@
       ["Q", "Fernglas (halten)"],
       ["M", "Karte"],
       ["Esc", "Pause"],
-      ["F1", "Dieses Tastenbild"]
+      ["F1", "Dieses Tastenbild"],
+      ["F8", "Fehler merken (Bild + Stelle, für Rückmeldungen)"]
     ]}
   ]
 }

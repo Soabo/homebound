@@ -433,6 +433,7 @@ func _t_more() -> void:
 	await _t_batch_1712c()
 	await _t_batch_1712d()
 	await _t_walkthrough_1712()
+	await _t_bug_marker_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -6237,3 +6238,49 @@ func _t_fixes_1512() -> void:
 	await get_tree().process_frame
 	_ok("Holzzaun: einzelne Bretter", f.find_children("Board_*", "", true, false).size() >= 10)
 	f.queue_free()
+
+
+## Christian 18.12.: Fehler-Taste F8 – merkt Ort, Blick und angeschautes Teil in user://fehler.
+func _t_bug_marker_1812() -> void:
+	var sc := _scene()
+	var p := _player()
+	_ok("Fehler-Taste: F8 belegt, Knoten da", InputMap.has_action("bug_mark") and sc.get_node_or_null("BugMarker") != null)
+	# vor den Umzugskarton-Tisch stellen und auf das Funkgerät schauen
+	var radio := sc.find_child("Radio", true, false) as Node3D
+	if radio == null:
+		return
+	var keep := p.global_position
+	p.global_position = Vector3(3.2, Cabin.FLOOR_Y + 0.05, 1.5)
+	var target := radio.global_position + Vector3(0, 0.1, 0)
+	p.camera.look_at(target)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var info := BugMarker.gather(get_tree())
+	var seen: Array = info.get("sichtbar", [])
+	var names := ""
+	for e: Dictionary in seen:
+		names += String(e["pfad"]) + " "
+	_ok("Fehler-Taste: kennt Ort, Blick und Teile im Blick (%d)" % seen.size(), info.has("pos") and info.has("ort") and bool(info.get("im_haus", false)) and names.contains("Radio"))
+	var before := BugMarker.count()
+	var had := FileAccess.file_exists(BugMarker.LOG)
+	var old := FileAccess.get_file_as_string(BugMarker.LOG) if had else ""
+	var nr := BugMarker.save_report(info, "Probe")
+	var txt := FileAccess.get_file_as_string(BugMarker.LOG)
+	_ok("Fehler-Taste: Bericht %d steht in der Datei" % nr, nr == before + 1 and txt.contains("=== Fehler %d ===" % nr) and txt.contains("Was: Probe") and txt.contains("JSON: {"))
+	# der Ablauf mit Eingabefeld: Spiel hält an, Enter speichert, Spiel läuft weiter
+	var bm := sc.get_node("BugMarker") as BugMarker
+	bm._begin()
+	var held := get_tree().paused and bm._box.visible
+	bm._edit.text = "Ablauf"
+	bm._finish(true)
+	_ok("Fehler-Taste: hält an, speichert mit Text, läuft weiter", held and not get_tree().paused and not bm._box.visible
+			and FileAccess.get_file_as_string(BugMarker.LOG).contains("Was: Ablauf"))
+	# Probe wieder entfernen
+	if had:
+		var f := FileAccess.open(BugMarker.LOG, FileAccess.WRITE)
+		f.store_string(old)
+		f.close()
+	else:
+		DirAccess.remove_absolute(BugMarker.LOG)
+	p.camera.rotation = Vector3.ZERO
+	p.global_position = keep
