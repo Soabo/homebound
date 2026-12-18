@@ -11,7 +11,7 @@ extends Node3D
 
 const PATH := "res://data/world/live_world.json"
 
-## Versatz der Kamera in Metern (Player addiert ihn auf h_offset/v_offset)
+## Winzige Drehung der Kamera im Bogenmaß (x = seitlich, y = auf/ab); Player legt sie auf camera.rotation.y/.x
 static var head := Vector2.ZERO
 static var _data: Dictionary = {}
 
@@ -30,6 +30,8 @@ var _light: MeshInstance3D
 var _light_t: float = 0.0
 var _light_vel := Vector3.ZERO
 var _light_check: float = 30.0
+var _glitter: CPUParticles3D
+var _treefall: CPUParticles3D
 var _flare: float = 0.0
 var flare_now: float = 0.0   ## für Tests
 
@@ -57,7 +59,7 @@ func _ready() -> void:
 	_wisps.scale_amount_max = 1.5
 	var d := _sec("snow_drift")
 	_drift = _particles("SnowDrift", int(d.get("amount", 80)), 2.4, Vector3(15, 0.06, 15), 0.07, Color(0.95, 0.97, 1.0, 0.75))
-	_puff = _particles("BranchSnow", 46, 3.4, Vector3(0.7, 0.2, 0.7), 0.06, Color(0.96, 0.97, 1.0, 0.85))
+	_puff = _particles("BranchSnow", 90, 3.4, Vector3(0.7, 0.2, 0.7), 0.06, Color(0.96, 0.97, 1.0, 0.85))
 	_puff.one_shot = true
 	_puff.explosiveness = 0.75
 	_puff.preprocess = 0.0
@@ -67,6 +69,30 @@ func _ready() -> void:
 	_puff.damping_max = 0.8
 	_puff.scale_amount_min = 0.5
 	_puff.scale_amount_max = 1.8
+	# Eiskristalle in der Luft und Rieseln aus den Kronen (18.12. abends: „alles statisch“ – deutlicher machen)
+	var gl := _sec("glitter")
+	_glitter = _particles("Glitter", int(gl.get("amount", 70)), 2.2, Vector3(7, 2.2, 7), 0.016, Color(1.0, 1.0, 1.0, 1.0))
+	_glitter.gravity = Vector3(0, -0.12, 0)
+	_glitter.spread = 180.0
+	_glitter.initial_velocity_min = 0.02
+	_glitter.initial_velocity_max = 0.15
+	var gm := ((_glitter.mesh as QuadMesh).material as StandardMaterial3D)
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	# blitzt kurz auf statt gleichmäßig zu leuchten
+	var blink := Gradient.new()
+	blink.offsets = PackedFloat32Array([0.0, 0.42, 0.5, 0.58, 1.0])
+	blink.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.05), Color(1, 1, 1, 1), Color(1, 1, 1, 0.05), Color(1, 1, 1, 0)])
+	_glitter.color_ramp = blink
+	var tf := _sec("tree_fall")
+	_treefall = _particles("TreeFall", int(tf.get("amount", 22)), 5.0, Vector3(11, 0.5, 11), 0.03, Color(0.2, 0.17, 0.13, 0.95))
+	_treefall.direction = Vector3(0, -1, 0)
+	_treefall.spread = 20.0
+	_treefall.gravity = Vector3(0, -0.9, 0)
+	_treefall.initial_velocity_min = 0.2
+	_treefall.initial_velocity_max = 0.6
+	_treefall.scale_amount_min = 0.5
+	_treefall.scale_amount_max = 1.6
 	add_child(LiveDetails.new())   # Mücken, Falter, Mäuse, kleine Vögel, Nebelbänke, Rauch, Tropfen, Sternschnuppen
 
 
@@ -142,6 +168,7 @@ func _process(delta: float) -> void:
 	_update_birds(delta, pp, outside)
 	_update_night_light(delta, pp, outside)
 	_update_flare(delta, cam, outside)
+	_update_air(pp, cam, outside, wdir, ws)
 
 
 # --- Kopf ----------------------------------------------------------------------------------
@@ -149,17 +176,17 @@ func _process(delta: float) -> void:
 func _update_head(_delta: float) -> void:
 	var c := _sec("head_idle")
 	var fear := _player.fear.level if _player.fear else 0.0
-	var k := 1.0 + fear * float(c.get("fear_extra", 2.5))
-	var breath := float(c.get("breath_m", 0.0045))
-	var drift := float(c.get("drift_m", 0.0035))
+	var k := 1.0 + fear * float(c.get("fear_extra", 1.0))
+	var breath := deg_to_rad(float(c.get("breath_deg", 0.16)))
+	var drift := deg_to_rad(float(c.get("drift_deg", 0.28)))
 	if GameState.dead or EventBus.sleeping:
 		head = head.lerp(Vector2.ZERO, 0.1)
 		return
-	# Atem (auf und ab, schneller bei Angst) + langsames Schwanken des Körpers
+	# Atem (Blick hebt und senkt sich, schneller bei Angst) + langsames Schwanken des Körpers
 	var rate := 1.15 + fear * 1.6
 	head = Vector2(
 		(sin(_t * 0.41) + sin(_t * 0.23 + 1.7) * 0.6) * drift,
-		sin(_t * rate) * breath * k + sin(_t * 0.31 + 0.6) * drift * 0.5)
+		sin(_t * rate) * breath * k + sin(_t * 0.31 + 0.6) * drift * 0.4)
 
 
 # --- Nebelschwaden -----------------------------------------------------------------------------
@@ -216,6 +243,26 @@ func _update_snow(delta: float, pp: Vector3, cam: Camera3D, outside: bool, wdir:
 				_puff.global_position = Vector3(at2.x, Terrain.height_at(at2.x, at2.z) + _rng.randf_range(float(hgt[0]), float(hgt[1])), at2.z)
 				_puff.restart()
 				_puff.emitting = true
+
+
+# --- Luft: Eiskristalle, Rieseln aus den Kronen -------------------------------------------------------------
+
+func _update_air(pp: Vector3, cam: Camera3D, outside: bool, wdir: Vector3, ws: float) -> void:
+	var w := WorldState.weather
+	var day := not TimeManager.is_night()
+	var fwd := -cam.global_transform.basis.z
+	# Eiskristalle: am Tag, wenn Schnee liegt und es nicht gerade schneit oder stürmt
+	_glitter.emitting = outside and day and int(_sec("glitter").get("amount", 70)) > 0 \
+		and WorldState.snow >= float(_sec("glitter").get("from_snow", 0.2)) and w != "storm" and w != "rain" and w != "fog"
+	_glitter.global_position = cam.global_position + fwd * 5.0
+	# Rieseln: nur unter Bäumen, immer – bei Wind mehr zur Seite
+	_treefall.emitting = outside and int(_sec("tree_fall").get("amount", 22)) > 0 and Stealth.canopy(pp) > 0.3
+	_treefall.global_position = Vector3(pp.x, pp.y + 6.5, pp.z) + fwd * 3.0 - wdir * ws * 3.0
+	_treefall.gravity = Vector3(wdir.x * ws * 0.8, -0.9, wdir.z * ws * 0.8)
+
+
+func air_on() -> Array:
+	return [_glitter.emitting, _treefall.emitting]
 
 
 # --- Vögel -----------------------------------------------------------------------------------

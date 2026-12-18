@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 
 ## Schweigt die Natur gerade (etwas ist da) oder ist das Tal schon gekippt? Dann zeigt sich kein Tier.
 func _quiet() -> bool:
-	if WorldState.stage() >= int(_sec("small_life").get("until_stage", 3)):
+	if WorldState.stage() >= int(_sec("small_life").get("until_stage", 4)):
 		return true
 	for n in get_tree().current_scene.get_children():
 		if n is NatureAmbience and (n as NatureAmbience).silence_level() > 0.5:

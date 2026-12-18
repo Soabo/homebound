@@ -524,6 +524,7 @@ var force_review: float = -1.0         ## nur Vorschau/Tests: feste Stellung sta
 ## Kamera beim Ansehen: dicht vor dem Gesicht, Display mittig (Christian 09.12.: näher, ohne Arm im Bild)
 var review_pos := Vector3(0.062, -0.03, -0.105)
 var review_rot := Vector3(4, -2, 0)
+var _review_follow: int = -1            ## so viele Fotos gab es vor dem Auslösen im Anschauen (-1 = nichts ausgelöst)
 var review_index: int = -1             ## welches Foto gezeigt wird (Index in PhotoCamera.photos)
 var _delete_armed: float = -1.0        ## Zeitpunkt des ersten [R] beim Löschen (-1 = nicht gefragt)
 var _review_file: String = ""
@@ -659,9 +660,15 @@ func review_delete() -> void:
 
 
 func _primary() -> void:
-	if _cooldown > 0.0 or _action != "" or _right_out > 0.2 or blocking:
-		return
+	# Kamera vor dem Gesicht (rechte Maustaste gehalten): Linksklick löst auch dort aus (Christian 18.12.),
+	# danach zeigt das Display gleich das neue Foto
 	if _right_kind == "camera" and cam_review > 0.05:
+		if _cooldown <= 0.0 and PhotoCamera.ready_to_shoot():
+			_cooldown = 0.5
+			_review_follow = PhotoCamera.photos.size()
+			PhotoCamera.shoot(player, self)
+		return
+	if _cooldown > 0.0 or _action != "" or _right_out > 0.2 or blocking:
 		return
 	match _right_kind:
 		"axe":
@@ -1129,6 +1136,9 @@ func _pose_right(delta: float) -> void:
 		var want := 1.0 if Input.is_action_pressed("block") and not player.input_locked and _cam_shot < 0.0 else 0.0
 		if want > 0.0 and cam_review <= 0.0:
 			review_index = PhotoCamera.photos.size() - 1   # beginnt beim neuesten Foto
+		if _review_follow >= 0 and PhotoCamera.photos.size() > _review_follow:
+			review_index = PhotoCamera.photos.size() - 1
+			_review_follow = -1
 		cam_review = move_toward(cam_review, want, delta / 0.28)
 		if force_review >= 0.0:
 			cam_review = force_review

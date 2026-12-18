@@ -101,6 +101,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Sammel-Netze (MultiMesh): `NORMAL`/`MODEL_NORMAL_MATRIX` enthalten die Streckung des Einzelteils nicht → eigene Shader
   (`bark.gdshader`, `snow_overlay.gdshader`) mit `transpose(inverse(mat3(MODEL_MATRIX)))`.
 - Schnee (`SnowCover.register`) nur auf Materialien, die es nur draußen gibt.
+- Dauerbewegung der Kamera nie über `h_offset`/`v_offset` (Nahes wie Hände/Uhr zittert stark, Fernes gar nicht) – winzige Drehung nehmen.
 - Zusatzlichter, die sich schnell bewegen oder aufblitzen: ohne Schatten und ohne Volumennebel (zwei Treiber-Abstürze bei Christian).
 - Modelle verkleinern: Feste Dinge `tools/decimate_static.py` (MeshLab mit Textur), Pflanzen/Laub `tools/bake_lowpoly.py`,
   Figuren `tools/decimate_skinned.py`. Auf die Dreiecke achten: Büsche mit 30 000 Dreiecken kosteten die halbe Bildrate.
@@ -133,7 +134,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 | `modelle.md` | Fahrzeuge, Funkgerät, Tiere, Axt, Drohne, Opel, Rinden, weitere Modelle (`vehicles.json`), Klänge und ihre Aufbereitung (`tools/audio/*`) |
 | `technik.md` | Alle Test-Arten, behobene Fehler im 15-Tage-Durchlauf, Bildrate (Zählwerk, Sichtweiten, Detailstufen), Fehler-Taste F8, Orts-Prüfer, Durchspiel-Roboter + seine Funde, Sperre Säulen/Höhlenknoten |
 | `listen-2026-11.md` | Christians gemischte Listen 12.11.–29.11. (u. a. Grafikstil klar, Foto-Texturen, Bauen aus der Hand, Türspion, Kochen, Holzlager, Bildrate/Auflösung, Tablet-Nachrichten, Babyfon 2.0) |
-| `listen-2026-12.md` | Christians gemischte Listen 09.12.–17.12. (u. a. Felsen/Totholz-Modelle, Karte, Weckgrenzen, offene Haustür, Analysegerät als eigenes Ziel, Menüs, Vogelscheuche, Forschungsfunken) |
+| `listen-2026-12.md` | Christians gemischte Listen 09.12.–18.12. (u. a. Felsen/Totholz-Modelle, Karte, Weckgrenzen, offene Haustür, Analysegerät als eigenes Ziel, Menüs, Vogelscheuche, Forschungsfunken) |
 
 Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – die Listen-Dateien enthalten viel Verstreutes.
 
@@ -144,4 +145,4 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber, hier nicht nachstellbar.
 - Im 15-Tage-Durchlauf einmal „Lambda capture … was freed“ (Tag 10 nach dem Neuladen) – Herkunft unbekannt, kein Absturz.
-- Vertonung fehlt: `ilse_n3_opel`, `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen).
+- Vertonung fehlt: `ilse_n3_opel`, `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.

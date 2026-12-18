@@ -440,6 +440,7 @@ func _t_more() -> void:
 	await _t_live_details_1812()
 	await _t_day_encounters_1812()
 	await _t_odd_things_1812()
+	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -6998,3 +6999,79 @@ func _t_odd_things_1812() -> void:
 	p.global_position = keep_pos
 	p.velocity = Vector3.ZERO
 	await get_tree().physics_frame
+
+
+## Christians Fehlerliste vom 18.12. abends (F8-Protokoll + vier Punkte im Chat).
+func _t_list_1812_evening() -> void:
+	var p := _player()
+	# Hände zitterten: die leichte Kopfbewegung war ein Bildversatz – nah vor der Kamera (Uhr, Hände) riesig, in der Ferne nichts
+	p._shake = 0.0
+	for i in 5:
+		await get_tree().process_frame
+	_ok("Hände: Kopfbewegung verschiebt das Bild nicht mehr gegen die Hände", absf(p.camera.h_offset) < 0.00001 and absf(p.camera.v_offset) < 0.00001)
+	_ok("Kopfbewegung: jetzt als winzige Drehung (unter 1°), die Hände drehen mit", LiveWorld.head.length() > 0.0 and LiveWorld.head.length() < deg_to_rad(1.0)
+		and absf(p.camera.rotation.y - LiveWorld.head.x) < 0.002 and absf(p.camera.rotation.y) > 0.0, str(LiveWorld.head))
+	# Türschwelle reicht unter beide Pfosten
+	var cabin: Cabin = null
+	for c in _scene().get_children():
+		if c is Cabin:
+			cabin = c
+	var sill := cabin.get_node_or_null("DoorSill") as MeshInstance3D if cabin else null
+	var box := sill.get_aabb() if sill else AABB()
+	var lo := sill.position.x + box.position.x if sill else 0.0
+	var hi := lo + box.size.x
+	_ok("Haustür: Schwelle reicht unter beide Türpfosten (kein Loch aufs Fundament)", sill != null and lo <= -4.2 and hi >= -2.8, "%.2f … %.2f" % [lo, hi])
+	# Holzstapel: Text nur am Fadenkreuz
+	var src := FileAccess.get_file_as_string("res://scripts/interaction/resource_node.gd")
+	var i0 := src.find("func interact")
+	_ok("Holzstapel: leerer Stapel wiederholt den Text nicht unten", i0 >= 0 and not src.substr(i0, 200).contains("EventBus.notify(empty_text"))
+	# Dose in der Höhle
+	var can := _scene().find_child("WendtCan", true, false) as ItemPickup
+	_ok("Höhle: die volle Dose in Wendts Lager kann man nehmen", can != null and can.item_id == "food" and can.amount == 1)
+	# Schranken stehen in Wegrichtung
+	var wt: WorldTrails = null
+	for c in _scene().get_children():
+		if c is WorldTrails:
+			wt = c
+	var bars := 0
+	var bad := 0
+	if wt:
+		for c in wt.get_children():
+			if String(c.name).begins_with("Barrier_"):
+				bars += 1
+				var b := c as Node3D
+				# 6 m in Richtung des Schlagbaums: dort muss noch Weg sein (nicht Hang)
+				var tip := b.global_position + b.global_transform.basis.z * 6.0
+				if Forest.on_trail(tip.x, tip.z, 2.5) == false and Terrain.road_distance(tip.x, tip.z) > 6.0:
+					bad += 1
+	_ok("Schranken: Schlagbaum liegt am Weg entlang, nicht quer in den Hang (%d)" % bars, bars == 0 or bad == 0, str(bad))
+	# Steg: Bohlen in Laufrichtung
+	var plank_ok := false
+	if wt:
+		for c in wt.get_children():
+			if String(c.name).begins_with("Bridge_"):
+				for g in c.get_children():
+					if g is MeshInstance3D and (g as MeshInstance3D).get_aabb().size.z > 2.0 and (g as MeshInstance3D).get_aabb().size.x < 0.4 and (g as MeshInstance3D).get_aabb().size.y < 0.1:
+						plank_ok = true
+				break
+	_ok("Steg: Bohlen laufen in Gehrichtung", plank_ok)
+	# Kamera: Linksklick auch vor dem Gesicht
+	var hsrc := FileAccess.get_file_as_string("res://scripts/player/player_hands.gd")
+	var j := hsrc.find("func _primary")
+	_ok("Kamera: Linksklick löst auch aus, während man sie vors Gesicht hält", j >= 0 and hsrc.substr(j, 600).contains("PhotoCamera.shoot") and hsrc.substr(j, 600).contains("cam_review > 0.05"))
+	# Dunkel-Schleier leiser, am Tag aus
+	_ok("Bild: Schleier im Dunkeln schwächer, am Tag aus", FearConfig.get_default().dark_grain_day == 0.0 and FearConfig.get_default().dark_grain_night <= 0.6)
+	# lebendige Welt deutlicher
+	var lw: LiveWorld = null
+	for c in _scene().get_children():
+		if c is LiveWorld:
+			lw = c
+	_ok("Lebendige Welt: Eiskristalle und Rieseln aus den Kronen vorhanden", lw != null and lw._glitter != null and lw._treefall != null)
+	# Wucherung draußen schneit ein
+	var snowy := 0
+	for n in _scene().find_children("Patch_*", "", true, false):
+		for g in n.find_children("*", "MeshInstance3D", true, false):
+			if (g as MeshInstance3D).get_surface_override_material_count() > 0 and (g as MeshInstance3D).get_surface_override_material(0) != null:
+				snowy += 1
+	var patches := _scene().find_children("Patch_*", "", true, false).size()
+	_ok("Wucherungen draußen haben ein eigenes Material, das einschneit (%d Flecken)" % patches, patches == 0 or snowy > 0, str(snowy))

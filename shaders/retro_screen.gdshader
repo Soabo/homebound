@@ -100,12 +100,13 @@ void fragment() {
 		float l3 = dot(c, vec3(0.299, 0.587, 0.114));
 		float dm = smoothstep(0.11, 0.0, l3) * dark_grain;
 		if (dm > 0.001) {
-			vec2 q = FRAGCOORD.xy * (150.0 * SCREEN_PIXEL_SIZE.y);
-			float n1 = vnoise(q * 0.55 + vec2(TIME * 0.21, -TIME * 0.13));
-			float n2 = vnoise(q * 1.7 - vec2(TIME * 0.34, TIME * 0.27));
-			float n3 = hash(floor(FRAGCOORD.xy * 0.5) + vec2(floor(TIME * 9.0) * 1.3, 0.0));
-			float blob = max(n1 * n2 * 1.9 - 0.32, 0.0);
-			c += vec3(0.82, 0.9, 1.0) * dm * (blob * 0.05 + (n3 - 0.5) * 0.01);
+			// 18.12. abends (Christian: „zu dominant, sieht nicht gut aus“): kein feines Muster mehr, nur noch wenige große,
+			// sehr schwache Wolken, die langsam ziehen
+			vec2 q = FRAGCOORD.xy * (7.0 * SCREEN_PIXEL_SIZE.y);
+			float n1 = vnoise(q * 0.6 + vec2(TIME * 0.05, -TIME * 0.03));
+			float n2 = vnoise(q * 1.3 - vec2(TIME * 0.07, TIME * 0.045));
+			float blob = smoothstep(0.42, 0.95, n1 * 0.6 + n2 * 0.4);
+			c += vec3(0.9, 0.92, 1.0) * dm * blob * 0.014;
 		}
 	}
 	if (flare > 0.003) {

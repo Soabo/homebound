@@ -464,8 +464,12 @@ func _process(delta: float) -> void:
 	# Kamerawackeln
 	_shake = move_toward(_shake, 0.0, delta * 1.5)
 	# dazu die ganz leichte Kopfbewegung im Stehen (LiveWorld: Atem + Schwanken)
-	camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05 + LiveWorld.head.x
-	camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.05 + LiveWorld.head.y
+	# (als winzige Drehung, nicht als Bildversatz: der Versatz ließ die nahen Hände stark zittern, die ferne Welt
+	# aber gar nicht – Christians Fehler vom 18.12.)
+	camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05
+	camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.05
+	camera.rotation.y = LiveWorld.head.x
+	camera.rotation.x = LiveWorld.head.y
 	# Angst (Fear): Wesen gesehen/gehört, Dunkelheit, Treffer, Schreck – Herzschlag wird schneller und lauter
 	fear.update(self, delta)
 	var fl := fear.level

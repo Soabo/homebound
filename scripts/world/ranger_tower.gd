@@ -384,8 +384,7 @@ func _wendt_corner() -> void:
 	add_child(bike)
 	VehicleModel.build(bike, "bicycle")
 	BuildKit.collider_box(bike, Vector3(0.3, 0.9, 1.5), Vector3(0, 0.45, 0))
-	# Sitzkissen auf der dritten Sprosse vergessen
-	BuildKit.box(self, Vector3(0.34, 0.05, 0.3), Vector3(0.05, 1.07, 1.7), PlaceDetail.col(Color(0.5, 0.18, 0.12), 0.9), false, Vector3(6, 10, 0))
+	# (Sitzkissen an der Leiter entfernt – es schwebte vor der Sprosse, Christian 18.12.)
 	# Wildkamera an einem Baumstamm gegenüber, Deckel offen
 	var tp := Vector3(-4.5, _gy(-4.5, 6.0), 6.0)
 	BuildKit.cylinder(self, 0.2, 4.0, tp + Vector3(0, 2.0, 0), PlaceKit.mat("bark"), true, Vector3.ZERO, 0.16, 10)

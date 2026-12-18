@@ -188,6 +188,20 @@ static func _bank_reach(at: Vector2, dir: Vector2) -> float:
 	return s
 
 
+var _deck: Material
+
+
+## Verwittertes Bohlenholz für Stege: Foto-Holz (im klaren Stil), am Bauteil ausgerichtet.
+func _deck_mat() -> Material:
+	if _deck == null:
+		var base := BuildKit.tex_mat("planks_h", 0.7, Color(1.5, 1.42, 1.2)).duplicate() as StandardMaterial3D
+		base.uv1_world_triplanar = false
+		var m := Look.photo_mat(base, "plank_wall_v", 1.6, Color(0.62, 0.58, 0.54)) as StandardMaterial3D
+		m.uv1_world_triplanar = false
+		_deck = SnowCover.register(m)
+	return _deck
+
+
 func _bridge(at: Vector2, dir: Vector2, width: float, kind: int) -> void:
 	var water := Terrain.stream_bed_height(at.y) + Terrain.WATER_LEVEL
 	var w := clampf(width, 1.3, 6.0)
@@ -219,9 +233,16 @@ func _bridge(at: Vector2, dir: Vector2, width: float, kind: int) -> void:
 	cs.position = Vector3(0, -0.06, 0)
 	root.add_child(cs)
 	if kind < 2:
-		var n := int(span / 0.32)
-		for i in n:
-			BuildKit.box(root, Vector3(w, 0.07, 0.28), Vector3(0, -0.035, -span * 0.5 + 0.16 + i * 0.32), mat, false, Vector3(0, randf_range(-1.5, 1.5), 0))
+		# Bohlen in Laufrichtung (Christian 18.12.), Holz am Bauteil festgemacht statt an der Welt – sonst läuft die
+		# Maserung auf schräg stehenden Stegen quer
+		var deck_mat := _deck_mat()
+		var nb := maxi(3, int(round(w / 0.19)))
+		var bw := w / float(nb)
+		for i in nb:
+			var plank := BuildKit.box(root, Vector3(bw - 0.012, 0.07, span + randf_range(-0.12, 0.12)), Vector3(-w * 0.5 + bw * (float(i) + 0.5), -0.035 - randf_range(0.0, 0.006), 0), deck_mat, false)
+		# Querriegel unter den Bohlen (sieht man von der Seite)
+		for zq: float in [-span * 0.4, 0.0, span * 0.4]:
+			BuildKit.box(root, Vector3(w, 0.1, 0.12), Vector3(0, -0.12, zq), _dark, false)
 		for sx: float in [-1.0, 1.0]:
 			BuildKit.box(root, Vector3(0.12, 0.16, span + 0.3), Vector3(sx * (w * 0.5 - 0.1), -0.15, 0), _dark, false)
 			# Geländer mit Pfosten alle ~1,8 m
@@ -319,9 +340,27 @@ func _furnish(t: Dictionary) -> void:
 		for end: int in [0, pts.size() - 1]:
 			var e := _v(pts[end])
 			if e.y > 16.0 and Terrain.road_distance(e.x, e.y) < 8.0:
-				var inner := _v(pts[1 if end == 0 else end - 1])
-				var d := (inner - e).normalized()
-				_barrier(e + d * 9.0, d, hw)
+				# 9 m den Weg entlanggehen und die Richtung DORT nehmen (18.12.: bei einem Knick gleich am Anfang
+				# zeigte der Schlagbaum quer in den Hang)
+				var left_m := 9.0
+				var at := e
+				var d := (_v(pts[1 if end == 0 else end - 1]) - e).normalized()
+				var step := 1 if end == 0 else -1
+				var k := end
+				while left_m > 0.0 and k + step >= 0 and k + step < pts.size():
+					var a2 := _v(pts[k])
+					var b2 := _v(pts[k + step])
+					var seg2 := a2.distance_to(b2)
+					if seg2 > 0.01:
+						d = (b2 - a2) / seg2
+					if seg2 >= left_m:
+						at = a2 + d * left_m
+						left_m = 0.0
+					else:
+						at = b2
+						left_m -= seg2
+					k += step
+				_barrier(at, d, hw)
 
 
 static func _v(a: Array) -> Vector2:

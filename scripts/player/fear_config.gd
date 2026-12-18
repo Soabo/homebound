@@ -22,8 +22,8 @@ static var _cached: FearConfig
 @export var edge_from: float = 0.18
 @export var edge_max: float = 1.0
 ## Korn in dunklen Bildteilen („die Dunkelheit arbeitet“): Stärke nachts und am Tag
-@export var dark_grain_night: float = 1.0
-@export var dark_grain_day: float = 0.35
+@export var dark_grain_night: float = 0.6
+@export var dark_grain_day: float = 0.0
 
 static func get_default() -> FearConfig:
 	if _cached == null:

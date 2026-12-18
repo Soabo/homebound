@@ -160,8 +160,22 @@ class Patch extends Interactable:
 		return ResourceLoader.exists(String(VehicleModel.cfg("growth").get("file", "")))
 
 	## Christian 09.12.: sein Wucherungs-Modell, jede etwas anders gedreht/groß, an den Hang gekippt
+	static var _snow_mats: Dictionary = {}
+
 	func _build_model(r: RandomNumberGenerator) -> void:
 		var m := VehicleModel.build(self, "growth")
+		# draußen schneit sie ein (Christian 18.12.). Eigene Materialkopie: dasselbe Modell wächst auch in der Stube
+		# (HomeIntrusion), und Schnee darf nur auf Materialien, die es nur draußen gibt.
+		if not Cabin.is_inside(global_position) and not Shed.is_inside(global_position):
+			for g in m.find_children("*", "MeshInstance3D", true, false):
+				var mi := g as MeshInstance3D
+				for si in mi.mesh.get_surface_count():
+					var src := mi.get_active_material(si)
+					if src is BaseMaterial3D:
+						var key := "growth_snow_%d" % src.get_instance_id()
+						if not _snow_mats.has(key):
+							_snow_mats[key] = SnowCover.register(src.duplicate())
+						mi.set_surface_override_material(si, _snow_mats[key])
 		var k := r.randf_range(0.8, 1.2)
 		m.scale = Vector3(k, k * r.randf_range(0.8, 1.25), k)
 		m.rotation.y = r.randf() * TAU

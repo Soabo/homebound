@@ -74,8 +74,7 @@ func get_prompt(_player: Node) -> String:
 
 func interact(player: Node) -> void:
 	if amount <= 0 and empty_text != "":
-		EventBus.notify(empty_text, 2.5)
-		return
+		return   # der Text steht schon am Fadenkreuz – nicht noch einmal unten (Christian 18.12.)
 	if _busy or amount <= 0:
 		return
 	if tool != "" and Inventory.count(tool) <= 0:

@@ -303,7 +303,22 @@ func _details(cx: float, rng: RandomNumberGenerator) -> void:
 	BuildKit.cylinder(self, 0.06, 0.06, camp + Vector3(1.2, 0.13, -0.4), PlaceDetail.col(Color(0.25, 0.25, 0.27), 0.5, 0.6), false, Vector3.ZERO, -1.0, 10)
 	for k in 3:
 		var cp := camp + Vector3(0.9 + k * 0.14, 0.0, -0.75 + (k % 2) * 0.1)
-		HandItems.can_body(self, cp, 0.035, 0.1, "empty" if k > 0 else "closed")
+		if k > 0:
+			HandItems.can_body(self, cp, 0.035, 0.1, "empty")
+		else:
+			# die volle Dose kann man mitnehmen (Christian 18.12.: „Warum kann man die nicht nehmen?“)
+			var can := ItemPickup.new()
+			can.name = "WendtCan"
+			can.item_id = "food"
+			can.amount = 1
+			can.per_take = 1
+			can.collider_size = Vector3(0.16, 0.16, 0.16)
+			can.collider_offset = cp + Vector3(0, 0.06, 0)
+			add_child(can)
+			var cv := Node3D.new()
+			can.add_child(cv)
+			HandItems.can_body(cv, cp, 0.035, 0.1, "closed")
+			can.visuals.append(cv)
 	PlaceDetail.candle(self, camp + Vector3(-1.1, 0.0, -0.55), 0.05)
 	PlaceDetail.litter(self, camp + Vector3(0, 0.02, -0.4), 1.0, 44, 4, ["paper"])
 	# Kreidemarken: Striche zum Zählen der Nächte und Pfeile zur Kammer – seit 15.12. auf den Fels gemalt (Decal),
