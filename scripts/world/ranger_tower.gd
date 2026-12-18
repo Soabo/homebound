@@ -132,8 +132,8 @@ func _details() -> void:
 	for sx: float in [-0.8, 0.8]:
 		BuildKit.box(self, Vector3(0.06, 0.45, 0.3), Vector3(sx, DECK + 0.28, -1.2), wood, false)
 	BuildKit.box(self, Vector3(0.45, 0.06, 0.32), Vector3(-0.3, DECK + 0.55, -1.2), PlaceKit.mat("cloth"), false)
-	BuildKit.cylinder(self, 0.045, 0.3, Vector3(1.25, DECK + 1.2, -1.2), PlaceDetail.col(Color(0.15, 0.3, 0.2), 0.4, 0.5), false, Vector3.ZERO, -1.0, 10)
-	BuildKit.cylinder(self, 0.04, 0.03, Vector3(-1.25, DECK + 1.04, -0.4), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 10)
+	BuildKit.cylinder(self, 0.045, 0.3, Vector3(0.62, DECK + 0.675, -1.2), PlaceDetail.col(Color(0.15, 0.3, 0.2), 0.4, 0.5), false, Vector3.ZERO, -1.0, 10)
+	BuildKit.cylinder(self, 0.04, 0.03, Vector3(-1.47, DECK + 1.085, -0.4), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 10)
 	# Geweih am Pfosten (Christians Modell 11.12.): aufgerichtet, Schädel unten am Brett
 	var ant := Vector3(-0.62, DECK + 1.85, -1.44)
 	BuildKit.box(self, Vector3(0.22, 0.28, 0.03), ant, wood, false)
@@ -144,17 +144,17 @@ func _details() -> void:
 	add_child(trophy)
 	VehicleModel.build(trophy, "antler", false)
 	# Wendts Whiteboard an der Rückwand rechts oben, grau und verschmiert (Christian 11.12.: etwas dunkler)
-	PropMeshes.whiteboard(self, Vector3(1.0, DECK + 1.78, -1.448), 0.0, 0.6, false, 0.55)
+	PropMeshes.whiteboard(self, Vector3(0.88, DECK + 1.78, -1.448), 0.0, 0.6, false, 0.55)
 	var sp := Vector3(1.9, 0, 2.6)
 	BuildKit.box(self, Vector3(0.08, 1.3, 0.08), sp + Vector3(0, 0.65, 0), wood, true)
 	PlaceDetail.sign(self, "Jagdliche Einrichtung\nBetreten verboten!\nRevier Finsterau", sp + Vector3(0, 1.15, 0.05), Vector2(0.45, 0.3), 0.0, Color(0.92, 0.9, 0.82), Color(0.25, 0.15, 0.05), 24)
 	# Salzlecke und Futterraufe auf der Lichtung vor dem Hochsitz (+z)
 	var sl := Vector3(-3.0, 0, 9.0)
-	sl.y = Terrain.height_at(global_position.x + sl.x, global_position.z + sl.z) - global_position.y if is_inside_tree() else 0.0
-	BuildKit.cylinder(self, 0.08, 1.4, sl + Vector3(0, 0.7, 0), PlaceKit.mat("bark"), false, Vector3.ZERO, 0.07, 8)
+	sl.y = _gy(sl.x, sl.z)
+	BuildKit.cylinder(self, 0.08, 1.6, sl + Vector3(0, 0.6, 0), PlaceKit.mat("bark"), true, Vector3.ZERO, 0.07, 8)
 	BuildKit.box(self, Vector3(0.18, 0.12, 0.18), sl + Vector3(0, 1.45, 0), PlaceDetail.col(Color(0.82, 0.78, 0.72), 0.8), false)
 	var fr := Vector3(3.0, 0, 11.0)
-	fr.y = Terrain.height_at(global_position.x + fr.x, global_position.z + fr.z) - global_position.y if is_inside_tree() else 0.0
+	fr.y = _gy(fr.x, fr.z)
 	_feeding_rack(fr)
 	_wendt_corner()
 
@@ -316,7 +316,12 @@ func _pickup(n: String, item: String, amount: int, at: Vector3) -> void:
 
 
 func _gy(x: float, z: float) -> float:
-	return Terrain.height_at(global_position.x + x, global_position.z + z) - global_position.y if is_inside_tree() else 0.0
+	# Der Hochsitz steht gedreht: die Stelle erst in Weltkoordinaten umrechnen (18.12.: vorher ohne Drehung → am Hang
+	# schwebten Zweige, Salzlecke, Stäbe oder steckten im Boden)
+	if not is_inside_tree():
+		return 0.0
+	var w := to_global(Vector3(x, 0, z))
+	return Terrain.height_at(w.x, w.z) - global_position.y
 
 
 ## Christian 14.12. („mit Liebe“): Wendts Ecke unter dem Hochsitz. Holzstapel unter einer Plane, Benzinkanister,
@@ -378,6 +383,7 @@ func _wendt_corner() -> void:
 	bike.rotation_degrees = Vector3(11, 90, 0)
 	add_child(bike)
 	VehicleModel.build(bike, "bicycle")
+	BuildKit.collider_box(bike, Vector3(0.3, 0.9, 1.5), Vector3(0, 0.45, 0))
 	# Sitzkissen auf der dritten Sprosse vergessen
 	BuildKit.box(self, Vector3(0.34, 0.05, 0.3), Vector3(0.05, 1.07, 1.7), PlaceDetail.col(Color(0.5, 0.18, 0.12), 0.9), false, Vector3(6, 10, 0))
 	# Wildkamera an einem Baumstamm gegenüber, Deckel offen
@@ -400,7 +406,8 @@ func _wendt_corner() -> void:
 	for k in 5:
 		var z := 2.5 + k * 2.6
 		var x := 6.5 + k * 1.9
-		if Forest.on_trail(global_position.x + x, global_position.z + z, 1.2):
+		var wpos := to_global(Vector3(x, 0, z))
+		if Forest.on_trail(wpos.x, wpos.z, 1.2):
 			continue
 		var y := _gy(x, z)
 		for h in 4:
@@ -411,4 +418,9 @@ func _wendt_corner() -> void:
 	for k in 16:
 		var z := 2.6 - k * 0.7
 		var x := 0.2 + sin(k * 0.6) * 0.4 - 0.2
-		BuildKit.box(self, Vector3(0.55, 0.03, 0.22), Vector3(x, _gy(x, z - 4.0) + 0.02, z - 4.0), twig, false, Vector3(0, rng.randf_range(-40, 40), 0))
+		# liegt am Hang an: Neigung aus den Höhen an beiden Enden des Zweigs
+		var yaw := rng.randf_range(-40.0, 40.0)
+		var ax := Vector3(cos(deg_to_rad(yaw)), 0, -sin(deg_to_rad(yaw))) * 0.27
+		var h0 := _gy(x - ax.x, z - 4.0 - ax.z)
+		var h1 := _gy(x + ax.x, z - 4.0 + ax.z)
+		BuildKit.box(self, Vector3(0.55, 0.03, 0.22), Vector3(x, (h0 + h1) * 0.5 + 0.025, z - 4.0), twig, false, Vector3(0, yaw, rad_to_deg(atan2(h1 - h0, 0.54))))

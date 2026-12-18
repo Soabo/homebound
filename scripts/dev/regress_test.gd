@@ -434,6 +434,7 @@ func _t_more() -> void:
 	await _t_batch_1712d()
 	await _t_walkthrough_1712()
 	await _t_bug_marker_1812()
+	await _t_audit_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -6284,3 +6285,32 @@ func _t_bug_marker_1812() -> void:
 		DirAccess.remove_absolute(BugMarker.LOG)
 	p.camera.rotation = Vector3.ZERO
 	p.global_position = keep
+
+
+## 18.12. Orts-Prüfer, erste Runde (Hochsitz, Höhle): Höhle ohne unsichtbare Stufe, Felsen am Eingang fest,
+## Salzlecke am Hochsitz steht auf dem Boden (der Hochsitz ist gedreht – Höhen wurden an der falschen Stelle abgefragt).
+func _t_audit_1812() -> void:
+	var sc := _scene()
+	var p := _player()
+	var space: PhysicsDirectSpaceState3D = (sc as Node3D).get_world_3d().direct_space_state
+	var cave := sc.get_node_or_null("StreamCave") as Node3D
+	if cave:
+		# neben der Höhle (außerhalb der Felshaut) trifft ein Strahl von oben das Gelände, keinen Kasten der Höhle
+		var ok := true
+		for lp: Vector3 in [Vector3(5.6, 0, 4.6), Vector3(5.6, 0, -4.6), Vector3(-1.2, 0, 4.4)]:
+			var w := cave.to_global(lp)
+			var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(w.x, w.y + 12.0, w.z), Vector3(w.x, w.y - 8.0, w.z), 1, [p.get_rid()]))
+			var gy := Terrain.height_at(w.x, w.z)
+			if not hit.is_empty() and cave.is_ancestor_of(hit["collider"] as Node) and float(hit["position"].y) > gy + 0.3 and float(hit["position"].y) < gy + 1.6:
+				ok = false
+		_ok("Höhle: keine unsichtbare Stufe neben dem Fels", ok)
+		_ok("Höhle: Felsen am Eingang und Brocken sind fest", cave.get_node_or_null("EntranceRockBody_1") != null and cave.get_node_or_null("TopRockBody_0") != null)
+	var tower: RangerTower = null
+	for c in sc.get_children():
+		if c is RangerTower:
+			tower = c
+	if tower:
+		var w := tower.to_global(Vector3(-3.0, 0, 9.0))
+		var want := Terrain.height_at(w.x, w.z) - tower.global_position.y
+		_ok("Hochsitz: Höhen an der gedrehten Stelle (Salzlecke am Boden)", absf(tower._gy(-3.0, 9.0) - want) < 0.01)
+	_ok("Orts-Prüfer vorhanden", ClassDB.class_exists("Node") and PlaceAudit.STEP > 0.0)

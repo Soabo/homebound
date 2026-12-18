@@ -38,6 +38,11 @@ func _run() -> void:
 			await get_tree().physics_frame
 		get_tree().quit(await SceneStats.run(self))
 		return
+	if mode == "audit":
+		for i in 10:
+			await get_tree().physics_frame
+		get_tree().quit(await PlaceAudit.run(self))
+		return
 	if mode == "data":
 		for i in 10:
 			await get_tree().physics_frame

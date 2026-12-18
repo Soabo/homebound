@@ -76,7 +76,11 @@ func _ready() -> void:
 	_details(cx, rng)
 	_entrance()
 	# Boden darunter (falls das Gelände tiefer liegt)
-	BuildKit.collider_box(self, Vector3(CHAMBER_END + 3.0, 2.7, 9.6), Vector3(CHAMBER_END * 0.5, -1.65, 0))
+	# 18.12.: nur noch unter dem Hohlraum und innerhalb der Felshaut – der alte große Kasten ragte dort, wo das Gelände
+	# tiefer liegt, als unsichtbare Stufe rund um die Höhle heraus (man stieß an Luft und konnte darauf laufen)
+	BuildKit.collider_box(self, Vector3(12.8, 2.7, 4.6), Vector3(X0 + 6.4, -1.65, 0))
+	BuildKit.collider_box(self, Vector3(5.4, 2.7, 7.8), Vector3(14.9, -1.65, 0))
+	BuildKit.collider_box(self, Vector3(1.8, 2.7, 5.0), Vector3(18.5, -1.65, 0))
 
 
 ## Geländehöhe (lokal), um Dinge vor dem Eingang auf den Boden zu stellen
@@ -210,6 +214,18 @@ func _build_rock(rock: Material, rock_out: Material, rng: RandomNumberGenerator)
 			var pd := outer_point(xo[i + 1], tb)
 			var mid := (pa + pd) * 0.5
 			_quad(so, faces, pa, pb, pc, pd, Vector3(0, mid.y, mid.z) - Vector3(0, -1.0, 0))
+	# Sockel (18.12.): Wo das Gelände tiefer liegt als der Höhlenboden (zum Bach hin über 1,5 m), endete die Felshaut
+	# in der Luft – man sah unter den Fels. Von der Unterkante ein Stück nach außen und bis unter das Gelände.
+	for i in xo.size() - 1:
+		for edge: float in [lo, hi]:
+			var ea := outer_point(xo[i], edge)
+			var eb := outer_point(xo[i + 1], edge)
+			var sgn := signf(ea.z + eb.z) if absf(ea.z + eb.z) > 0.01 else (1.0 if edge == lo else -1.0)
+			var fa := Vector3(ea.x, minf(_ground(ea.x, ea.z + sgn * 0.5), ea.y) - 1.2, ea.z + sgn * 0.5)
+			var fb := Vector3(eb.x, minf(_ground(eb.x, eb.z + sgn * 0.5), eb.y) - 1.2, eb.z + sgn * 0.5)
+			if i == xo.size() - 2:
+				fb = Vector3(eb.x + 0.5, minf(_ground(eb.x + 0.5, 0.0), eb.y) - 1.2, 0.0)
+			_quad(so, faces, ea, eb, fa, fb, Vector3(0, 0, sgn) + (Vector3(1, 0, 0) if i > xo.size() - 8 else Vector3.ZERO))
 	so.set_smooth_group(1)   # Felsstirn eigene Normalen (sonst Streifen in der dreiseitigen Textur)
 	for j in nth:
 		var a := inner_point(X0, PI * j / nth)
@@ -241,9 +257,12 @@ func _build_rock(rock: Material, rock_out: Material, rng: RandomNumberGenerator)
 		var nrm := Vector3(0, q.y + 0.2, q.z).normalized()
 		var r := rng.randf_range(0.6, 1.4)
 		BuildKit.sphere(self, r, q + nrm * r * 0.15, rock_out, Vector3(1.2, 0.7, 1.0), 9)
+		# 18.12.: fest (vorher lief man durch die Brocken an der Flanke hindurch)
+		BuildKit.collider_ellipsoid(self, Vector3(1.2, 0.7, 1.0) * r * 0.94, q + nrm * r * 0.15, "TopRockBody_%d" % k)
 	# Felsen neben dem Eingang
 	for side: float in [-1.0, 1.0]:
 		BuildKit.sphere(self, 1.0, Vector3(X0 - 0.4, 0.5, side * 2.6), rock_out, Vector3(0.9, 1.3, 0.9), 8)
+		BuildKit.collider_ellipsoid(self, Vector3(0.9, 1.3, 0.9) * 0.94, Vector3(X0 - 0.4, 0.5, side * 2.6), "EntranceRockBody_%d" % int(side))
 
 
 static func _floor_bump(x: float, u: float) -> float:

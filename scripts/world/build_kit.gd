@@ -294,6 +294,30 @@ static func lathe(parent: Node, profile: PackedVector2Array, pos: Vector3, mat: 
 
 
 ## Unsichtbarer Kollisionskörper, z. B. als Rampe unter einer Treppe.
+## Fester Körper in Form eines (gestauchten) Balls – für Felsbrocken aus `sphere` mit `scale`. radii = Halbachsen.
+static func collider_ellipsoid(parent: Node, radii: Vector3, pos: Vector3, body_name: String = "") -> StaticBody3D:
+	var body := StaticBody3D.new()
+	if body_name != "":
+		body.name = body_name
+	body.position = pos
+	var pts := PackedVector3Array()
+	for iy in range(-2, 3):
+		var lat := iy * PI / 5.0
+		var ring := 1 if absi(iy) == 2 else 8
+		for k in ring:
+			var a := TAU * k / ring + iy * 0.3
+			pts.append(Vector3(cos(lat) * cos(a), sin(lat), cos(lat) * sin(a)) * radii)
+	pts.append(Vector3(0, radii.y, 0))
+	pts.append(Vector3(0, -radii.y, 0))
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = pts
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	body.add_child(cs)
+	parent.add_child(body)
+	return body
+
+
 static func collider_box(parent: Node, size: Vector3, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos

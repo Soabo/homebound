@@ -1870,3 +1870,23 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Pause-Menü: „Fehlerberichte (n) – Ordner öffnen“ packt alles in `fehler.zip` und öffnet den Ordner, „Fehlerberichte leeren“. Nicht im Browser.
 - Stand des Builds: `data/build.json` (der Build-Workflow schreibt Commit + Datum hinein, lokal „lokal“), `BugMarker.build_text()`.
 - Christian schickt `fehler.zip` → mit `python3 -I` entpacken (eigener Ordner), JSON-Zeilen lesen. Prüfung `RegressTest._t_bug_marker_1812`.
+
+## Orts-Prüfer (Christian 18.12.2026: Orte gezielt nachprüfen, erste Runde Säulen/Hochsitz/Höhle)
+- `PlaceAudit` (scripts/dev/place_audit.gd): `godot --headless --path . -- --night-test=audit --places=struktur,hochsitz,hoehle
+  [--audit-out=/tmp/audit] [--audit-r=22] [--audit-line=x0,z0,x1,z1]` (~40 s je Ort). Je Ort `<ort>.txt` + `<ort>.png` (Draufsicht).
+  Prüft: 1 leuchtende Schrift (Label3D ohne shaded), 2 schwebende Teilegruppen (gedrehte Kästen, Berührung ≤ 4 cm, Bodenkontakt),
+  2b kleine Teile ohne Auflage, 3 schief über dem Hang, 4 Begehbarkeit im 0,2-m-Raster mit dem Spielerkörper (zu Fuß / nur mit Sprung /
+  unerreichbar / Falle; Leitern `TowerLadder` zählen), 5 Benutzbares in Reichweite + Sicht, 6 „man steht in einem Teil“ (durchlässig),
+  7 unsichtbare Sperren (Körper ohne sichtbares Teil). Namenlose Teile heißen `Vorfahr#Nummer [Maße]` + lokale Koordinaten.
+  Vieles ist Absicht (schwebende Kiesel der Struktur, Baumkronen, Felsinneres) – Liste durchsehen, nicht blind abarbeiten.
+  Vor dem langen Lauf Skript prüfen (Parse-Fehler hängen den Lauf bis zum Zeitlimit auf): ein Testlauf mit `timeout 60`.
+- Orte mit eigener Klasse heißen `CLASS_PLACES` (struktur, hochsitz, hoehle, absturz), sonst `Places/<id>`.
+- Gefunden und behoben: **Hochsitz** – `_gy` fragte Höhen ohne die 15°-Drehung des Hochsitzes ab (Zweige des Pirschpfads, Salzlecke,
+  Stäbe schwebten/steckten am Hang) → `to_global`; Zweige neigen sich mit dem Hang; Thermoskanne steht auf dem Sitzbrett, Dose auf dem
+  Handlauf; Salzlecke und Fahrrad fest; Whiteboard nicht mehr im Eckpfosten. **Höhle** – der große Kasten „Boden darunter“ ragte zum Bach
+  hin als unsichtbare Stufe um den Fels (jetzt drei Kästen innerhalb der Felshaut); Felsen am Eingang + Brocken auf der Haut fest
+  (`BuildKit.collider_ellipsoid`); Felshaut endete über dem tieferen Gelände in der Luft → Sockel bis unter das Gelände.
+  **Säulen** – mechanisch nichts gefunden (schwebende Kiesel/Kristall sind Absicht; Krallen und Pflanzen ohne Körper belassen).
+- Vorschau-Hinweis: place_preview setzt die Kamera über das Gelände, der Blickpunkt bleibt in Orts-Koordinaten – bei Orten am Hang
+  Blickziel tiefer wählen (y −2 … −3), sonst schaut die Kamera in den Himmel.
+- Prüfung `RegressTest._t_audit_1812`. Offen: die übrigen ~27 Orte.
