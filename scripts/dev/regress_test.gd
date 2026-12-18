@@ -435,6 +435,7 @@ func _t_more() -> void:
 	await _t_walkthrough_1712()
 	await _t_bug_marker_1812()
 	await _t_audit_1812()
+	await _t_story_run_1812()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
 	await _t_wishes_0812()
@@ -6314,3 +6315,53 @@ func _t_audit_1812() -> void:
 		var want := Terrain.height_at(w.x, w.z) - tower.global_position.y
 		_ok("Hochsitz: Höhen an der gedrehten Stelle (Salzlecke am Boden)", absf(tower._gy(-3.0, 9.0) - want) < 0.01)
 	_ok("Orts-Prüfer vorhanden", ClassDB.class_exists("Node") and PlaceAudit.STEP > 0.0)
+
+
+## 18.12.: Was der Durchspiel-Roboter (StoryRun) gefunden hat, darf nicht wiederkommen.
+func _t_story_run_1812() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	# „Dieselbe Handschrift“ muss mit dem selbst gebauten Analysegerät gehen – das fremde Gerät ist bis dahin gesperrt
+	var tier1 := true
+	for a: String in Research.link_def("link_w17").get("needs", []):
+		var def: Dictionary = Research.analysis(a)
+		if String(def.get("station", "device")) != "device":
+			tier1 = false
+		for e: Dictionary in def.get("experiments", []):
+			if String(e.get("needs", "")) == "alien":
+				tier1 = false
+	_ok("Dieselbe Handschrift: beide Analysen gehen ohne das fremde Gerät (keine Sackgasse)", tier1)
+	# Funkmast: Technikhütte ist begehbar, Reparatur, Funkteile und Elektronik sind greifbar; Stollen: Zettel am Ende
+	StoryRun.manual = true
+	var sr := StoryRun.new()
+	add_child(sr)
+	sr._index()
+	var places := _scene().get_node_or_null("Places")
+	var checks := {
+		"funkmast/TechHut/MastRepair": "Funkmast: Reparatur in der Technikhütte erreichbar",
+		"funkmast/TechHut/RadioParts": "Funkmast: Funkteile erreichbar",
+		"funkmast/TechHut/Electronics": "Funkmast: Elektronik erreichbar (Kiste nicht mehr vor der Tür)",
+		"steinbruch/Stollen/Note_stollen_wurzeln": "Stollen: zu Fuß bis ans Ende (Schwelle am Portal, Lore zur Seite)",
+		"steinbruch/Stollen/Hunt/Scrap": "Stollen: Schrott in der Lore greifbar",
+	}
+	for path: String in checks:
+		var n := places.get_node_or_null(path) as Node3D if places else null
+		var why := "fehlt"
+		if n:
+			await sr._goto(n)
+			await get_tree().physics_frame
+			why = sr._enclosed(n)
+		_ok(String(checks[path]), why == "", why)
+	# Gegenprobe: hinter der verschlossenen Stahltür von Schacht B kommt man nicht an die Abschaltfolge
+	var note := places.get_node_or_null("aussenstelle/ShaftB/Note_ast_abschaltfolge1") as Node3D if places else null
+	if note and not Tasks.check("flag:shaft_b_open"):
+		await sr._goto(note)
+		await get_tree().physics_frame
+		_ok("Schacht B: Abschaltfolge liegt hinter der verschlossenen Tür (Prüfung erkennt Sperren)", sr._enclosed(note) != "")
+	sr.queue_free()
+	StoryRun.manual = false
+	# Nebenspur Wal: zählt erst am Wal, nicht schon mit einer Energiezelle von der Absturzstelle
+	_ok("Nebenspur Wal hängt am Besuch", (Story.step_def("n5_wal").get("done", []) as Array).has("flag:visit_wal"))
+	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame

@@ -1890,3 +1890,31 @@ Export-Vorlagen müssen unter `~/.local/share/godot/export_templates/4.7.2.stabl
 - Vorschau-Hinweis: place_preview setzt die Kamera über das Gelände, der Blickpunkt bleibt in Orts-Koordinaten – bei Orten am Hang
   Blickziel tiefer wählen (y −2 … −3), sonst schaut die Kamera in den Himmel.
 - Prüfung `RegressTest._t_audit_1812`. Offen: die übrigen ~27 Orte.
+
+## Durchspiel-Roboter für die Geschichte (Christian 18.12.2026: „Punkt 3“)
+- `StoryRun` (scripts/dev/story_run.gd): `godot --headless --path . -- --night-test=story [--wild] [--story-out=/tmp/story_run.txt]`
+  (~8 Min., in tools/run_tests.sh als „story“). Geht alle Spuren aus story.json in Reihenfolge an den ECHTEN Dingen der Welt ab
+  (Zettel `ResearchNote`, Funde `ItemPickup`, Aktionen `PlaceInspect` mit needs/done_flag, Baupläne, Werkbank, Forschung mit Zeitvorlauf,
+  Säulen, Höhlenknoten, Brunnen) und probiert alle 7 Enden wirklich aus (Fassung: send/code/overload vor dem Abschalten, shutdown/
+  shutdown_send danach, Auto, Frist). Er versetzt sich statt zu laufen, prüft aber vor jedem Griff `_enclosed(n)`: Stehplatz in Armlänge,
+  von dem der Blick-Strahl zuerst das Ding trifft, und von dort mit dem geduckten Körper (Raster 0,25 m, 9 m) ein Weg ins Freie
+  (Leitern/Luken/Seil zählen). Bedürfnisse/Gegner sind abgeschaltet, die Uhr steht (nur Forschung spult vor).
+  `--wild` = vorher „kreuz und quer“: alles anfassen ohne Vorarbeit → Liste „geht sofort / gesperrt“, danach muss die Geschichte trotzdem
+  zu Ende gehen. Bericht: Weg je Spur + FEHLER (Geschichte/Ende geht nicht) + AUFFÄLLIG (z. B. „musste ich mir schenken“ = keine Quelle
+  in der Welt, „ringsum zu“). Als Werkzeug in Tests: `StoryRun.manual = true`, dann `_index()`, `_goto(n)`, `_enclosed(n)`.
+- Gefunden und behoben (alles echte Sackgassen der Hauptgeschichte bzw. Orte):
+  - **Sackgasse seit 17.12.**: „Dieselbe Handschrift“ brauchte bei der Symbolplatte das Experiment „compare“ mit dem FREMDEN Analysegerät –
+    das ist aber seit 17.12. bis zu genau dieser Verknüpfung gesperrt. Experiment heißt jetzt „Das Analysegerät die Zeichen abtasten
+    lassen“ (needs power, Text mit W-17). Regel: Analysen, die `link_w17` braucht, dürfen kein `alien`-Experiment haben.
+  - **Funkmast** (Hauptspur p3_funkmast): Zaun lief quer durch die Technikhütte 30 cm hinter der Tür, dazu stand die Elektronik-Kiste
+    im Eingang → Reparatur unerreichbar. Zaun endet jetzt an den Hüttenecken (Hütte ist Teil der Umzäunung, Tor im Westen), Kiste in
+    der Ecke, Kabelpritsche endet neben der Tür.
+  - **Stollen im Granitbruch**: 45-cm-Graben vor dem Portal (jetzt Schwelle `PortalSill`), Lore stand mittig (4 cm Luft) → jetzt entgleist
+    zur Südwand, ihr Körper niedriger (Schrott in der Mulde greifbar).
+  - Nebenspur `n5_wal` zählt jetzt den Besuch (`flag:visit_wal`) – vorher erledigte sie sich mit einer Energiezelle von der Absturzstelle.
+- Wissen aus dem Kreuz-und-quer-Lauf (nicht geändert, Christian gefragt): Am ersten Tag gehen ohne Vorarbeit fast alle Zettel; auch
+  die Säulen lassen sich abschalten (3–1–2 steht im Beobachtungsbuch) und der Höhlenknoten mit der Axt zerschlagen (Phase-5-Aufgaben).
+  Gesperrt sind: Umzugskarton, W-17 ausbauen, Funkmast (Teile), Schacht B (Karte, dahinter Winde + Abschaltfolge 1), Sprengstofflager,
+  Auto, Mappe (Phase 4), Brunnen (Phase 5). Die Phasen bleiben trotzdem in der Reihenfolge.
+- Der Orts-Prüfer (`--night-test=audit`) schwankt an weit entfernten Rändern eines Ortes (Granitbruch-Büro mal erreichbar, mal nicht) –
+  im Zweifel `--audit-line` oder `StoryRun._enclosed` nehmen. Prüfung `RegressTest._t_story_run_1812`.

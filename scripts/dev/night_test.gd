@@ -23,6 +23,9 @@ func _run() -> void:
 	if mode == "regress":
 		RegressTest.start(get_tree())
 		return
+	if mode == "story":
+		StoryRun.start(get_tree())
+		return
 	if mode == "fps":
 		for i in 10:
 			await get_tree().physics_frame

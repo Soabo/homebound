@@ -25,5 +25,6 @@ run data --night-test=data
 run regress --night-test=regress
 run fps --night-test=fps
 run playthrough --night-test=playthrough
+run story --night-test=story --wild --story-out="$OUT/story.txt"
 echo "Protokolle: $OUT"
 exit $fail

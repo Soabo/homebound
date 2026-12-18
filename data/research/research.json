@@ -71,10 +71,10 @@
         },
         {
           "id": "compare",
-          "label": "Das fremde Gerät die Symbole vergleichen lassen",
-          "needs": "alien",
+          "label": "Das Analysegerät die Zeichen abtasten lassen",
+          "needs": "power",
           "effect": "noise",
-          "text": "Das fremde Gerät gibt einen hohen Ton von sich und markiert drei Zeichen. Eines davon gleicht den Handabdrücken an deinen Fenstern."
+          "text": "W-17 im Gerät gibt einen hohen Ton von sich, die Anzeige markiert drei Zeichen. Eines davon gleicht den Handabdrücken an deinen Fenstern."
         }
       ],
       "station": "device"

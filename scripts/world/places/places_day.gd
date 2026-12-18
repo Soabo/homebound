@@ -474,7 +474,8 @@ static func _funkmast(root: Node3D) -> void:
 	for k in 5:
 		BuildKit.box(hut, Vector3(0.5, 0.02, 0.02), Vector3(0.9, 0.4 + k * 0.3, -0.64), BuildKit.emissive_mat(Color(0.2, 0.8, 0.3), 0.0), false)
 	PlaceKit.loot(hut, "RadioParts", "radio_parts", 2, Vector3(-1.0, 1.02, -0.8), "case")
-	PlaceKit.loot(hut, "Electronics", "electronics", 2, Vector3(0.2, 0.06, 0.6), "box")
+	# 18.12.: die Kiste stand 40 cm hinter der Tür mitten im Weg (man passte um 2 cm nicht vorbei) – jetzt links in der Ecke
+	PlaceKit.loot(hut, "Electronics", "electronics", 2, Vector3(-1.2, 0.06, 0.8), "box")
 	PlaceKit.note(hut, "funkmast_zettel", Vector3(0.3, 1.5, -1.22), true)
 	BuildKit.box(hut, Vector3(0.22, 0.3, 0.01), Vector3(0.3, 1.5, -1.24), PlaceKit.mat("paper"), false)
 	var fix := PlaceKit.inspect(hut, "MastRepair", "[E] Notstrom und Sender reparieren", "Das Notstromaggregat ist leer und der Sender ausgeschlachtet. Ich brauche Funkteile und eine Batterie.",
@@ -849,6 +850,10 @@ static func _stollen(root: Node3D) -> void:
 	var rock := PlaceKit.mat("rock")
 	var timber := PlaceKit.mat("wood_old")
 	BuildKit.box(s, Vector3(LEN, 0.5, 3.4), Vector3(LEN * 0.5, -0.25, 0), PlaceKit.mat("stone_dark"), true)
+	# 18.12.: Vor dem Portal lag ein 45 cm tiefer Graben (Rand des Geländeeinschnitts) – man kam nur mit einem Sprung
+	# in den Stollen. Die Sohle reicht jetzt als Schwelle bis auf das Gelände davor.
+	var sill := BuildKit.box(s, Vector3(2.6, 0.9, 3.4), Vector3(-1.3, -0.45, 0), PlaceKit.mat("stone_dark"), true)
+	sill.name = "PortalSill"
 	for sz: float in [-1.0, 1.0]:
 		BuildKit.box(s, Vector3(LEN, 2.6, 0.5), Vector3(LEN * 0.5, 1.3, sz * 1.45), rock, true)
 	BuildKit.box(s, Vector3(LEN, 0.5, 3.4), Vector3(LEN * 0.5, 2.75, 0), rock, true)
@@ -879,7 +884,10 @@ static func _stollen(root: Node3D) -> void:
 		BuildKit.box(s, Vector3(LEN - 4.0, 0.06, 0.05), Vector3((LEN - 4.0) * 0.5 + 0.3, 0.11, sz), PlaceKit.mat("rust"), false)
 	var cart := Node3D.new()
 	cart.name = "Hunt"
-	cart.position = Vector3(9.0, 0.14, 0)
+	# 18.12.: stand mittig – links und rechts blieben nur 4 cm Luft, dahinter kam man nicht weiter. Jetzt ist er
+	# aus den Schienen gesprungen und lehnt zur Südwand, an der Nordseite geht man bequem vorbei.
+	cart.position = Vector3(9.0, 0.14, -0.4)
+	cart.rotation_degrees.y = 7.0
 	s.add_child(cart)
 	# Christian 17.12.: alte Lore als Modell (Länge in der Datei entlang z → quer zu den Schienen gedreht)
 	var cm := VehicleModel.build(cart, "mine_cart")
@@ -888,9 +896,9 @@ static func _stollen(root: Node3D) -> void:
 	cart.add_child(cbody)
 	var ccs := CollisionShape3D.new()
 	var cbox := BoxShape3D.new()
-	cbox.size = Vector3(1.45, 0.9, 0.95)
+	cbox.size = Vector3(1.45, 0.72, 0.95)   # niedriger als der Rand: der Schrott in der Mulde bleibt greifbar
 	ccs.shape = cbox
-	ccs.position = Vector3(0, 0.45, 0)
+	ccs.position = Vector3(0, 0.36, 0)
 	cbody.add_child(ccs)
 	PlaceKit.loot(cart, "Scrap", "scrap", 4, Vector3(0, 0.82, 0), "parts", 2)
 	PlaceKit.note(s, "stollen_tafel", Vector3(1.0, 0.05, -0.9))
@@ -1155,7 +1163,9 @@ static func _klause_gatehouse(root: Node3D, crest: float, gate: float, pier: flo
 static func _funkmast_details(root: Node3D, hut: Node3D) -> void:
 	var g := PlaceKit.ground(root, 0, 0)
 	var steel := PlaceKit.mat("metal")
-	PlaceKit.fence(root, [Vector2(-4.5, -4.5), Vector2(4.5, -4.5), Vector2(4.5, 4.5), Vector2(-4.5, 4.5), Vector2(-4.5, -4.5)], 2.0, [Vector2(27.5, 30.0)])
+	# 18.12.: Der Zaun lief quer durch die Technikhütte (30 cm hinter der Tür) – man kam nicht hinein und konnte den Mast
+	# nie reparieren. Jetzt endet er an beiden Hüttenecken, die Hütte ist Teil der Umzäunung; Tor wie bisher im Westen.
+	PlaceKit.fence(root, [Vector2(4.3, 4.5), Vector2(-4.5, 4.5), Vector2(-4.5, -4.5), Vector2(4.5, -4.5), Vector2(4.5, 1.3)], 2.0, [Vector2(9.5, 11.0)])
 	for gx in 3:
 		for gz in 3:
 			var p := PlaceKit.on_ground(root, -3.0 + gx * 3.0, -3.0 + gz * 3.0, 0.02)
@@ -1177,10 +1187,10 @@ static func _funkmast_details(root: Node3D, hut: Node3D) -> void:
 	var hp := hut.global_position - root.global_position
 	for k in 6:
 		var t := float(k) / 5.0
-		var p := Vector3(0.6, g, 0.8).lerp(Vector3(hp.x - 1.2, g, hp.z), t)
+		var p := Vector3(0.6, g, 0.8).lerp(Vector3(hp.x - 1.35, g, hp.z + 1.05), t)   # neben der Tür, nicht davor (18.12.)
 		p.y = PlaceKit.ground(root, p.x, p.z)
 		BuildKit.box(root, Vector3(0.06, 0.9, 0.06), p + Vector3(0, 0.45, 0), steel, false)
-	PlaceDetail.cable(root, Vector3(0.6, g + 0.9, 0.8), Vector3(hp.x - 1.2, PlaceKit.ground(root, hp.x - 1.2, hp.z) + 0.9, hp.z), 0.05, 0.05)
+	PlaceDetail.cable(root, Vector3(0.6, g + 0.9, 0.8), Vector3(hp.x - 1.35, PlaceKit.ground(root, hp.x - 1.35, hp.z + 1.05) + 0.9, hp.z + 1.05), 0.05, 0.05)
 	PlaceDetail.sign(root, "Funkstation Siebensteinkopf\nBetreten verboten – Lebensgefahr", PlaceKit.on_ground(root, -4.55, -1.0, 1.3), Vector2(0.7, 0.36), -90.0, Color(0.95, 0.8, 0.1), Color(0.05, 0.05, 0.05), 28)
 	PlaceDetail.sign(root, "Hochfrequenz!\nHerzschrittmacher-\nträger fernbleiben", PlaceKit.on_ground(root, 1.5, 4.55, 1.3), Vector2(0.45, 0.36), 0.0, Color(0.95, 0.95, 0.9), Color(0.6, 0.1, 0.08), 24)
 	# Dieseltank, Kabeltrommel, Fass
