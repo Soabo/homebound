@@ -1,0 +1,121 @@
+# Technik: Tests, Prüfwerkzeuge, Bildrate, Fehler-Taste
+
+Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten anhängen.
+
+## Prüfrunde „runder und fehlerfreier“ (11/2026)
+- Alle Tests auf einmal: `tools/run_tests.sh [ordner]` (Nacht-Tests, Lauftests, Daten, Rückfall-Prüfungen, Bildrate, Durchlauf).
+- `--night-test=data` (`DataTest`): prüft alle Dateien unter `data/` gegeneinander und gegen die gebaute Welt.
+- `--night-test=regress` (`RegressTest`): je behobenem Fehler eine Prüfung. Neue Fehler → dort eine Prüfung ergänzen (`_t_more`).
+- `--night-test=playthrough` (`PlaythroughTest`, optional `--days=N`): spielt 15 Tage automatisch, sichert und lädt nach jedem Tag,
+  vergleicht alles vorher/nachher.
+- `--night-test=fps` (`FpsTest`, optional `--fps-detail=Ort`): Rechenzeit pro Bild an Hütte, Wald, großen Orten; Ruckler beim Laufen.
+- Nachladen ohne Ruckler: `Terrain` baut ein Stück in Schritten (Höhen, Punkte/Farben, Netz, Kollision), `WildForest` baut nahe
+  Stücke als `NearJob` über mehrere Bilder (das einfache Stück bleibt bis zum Tausch stehen). Größere Schritte teilen sich die Bilder
+  über `Terrain.claim_heavy_step()`. Sofort-Bauen (Teleport, Tests, Fotos) geht weiter mit `load_around` / `update_around(pos, 0.0)`.
+- `Player.input_locked` ist eine Eigenschaft: wer tot ist, bleibt gesperrt. E/R am Ziel läuft über `Player.use_target()`.
+- „Ablegen“ im Rucksack wirft Einzelstücke (W-17, Werkzeuge, Kameras, Funde mit Stapel 1) nicht mehr weg (`GameMenus.can_discard`).
+- Orte: Knoten, unter denen Funde liegen, brauchen feste Namen (sonst liegen die Funde nach dem Laden wieder da).
+
+## Fehler im 15-Tage-Durchlauf (14.11.2026, behoben)
+- „Nach Tag 11 kommt Tag 13“ war echt: zweites Einschlafen (E im Zelt während der Abblende) sprang zum übernächsten Morgen.
+  Jetzt `EventBus.request_sleep()` + `EventBus.sleeping` (Bett und Zelt), zurückgesetzt in `GameState._apply`.
+- Durchgefroren aufwachen tötete Sekunden später (Wärme 0): jetzt Gnadenfrist `SurvivalConfig.wake_grace`.
+- Hunger/Durst-Abnahme steht jetzt in `data/survival/survival.tres` (`hunger_per_hour`, `thirst_per_hour`) statt im Code.
+- Testprogramm: Zeitraffer des Bots pro Bild auf 0,1 Std. begrenzt (Ruckler ließen die Uhr über 21:30 springen → „Tag 2 → 4“).
+- Zweiter Fall „Tag 8 → 10“ (14.11. nachmittags): Weckte ein Ereignis gleich nach dem Einschlafen, war der Weckzeitpunkt nach der
+  Abblende schon vorbei und `skip_to_hour` sprang einen Tag weiter. Hud schläft jetzt mit `TimeManager.skip_to_total` (Vergangenes = nichts).
+  Dazu `Story.multi_trip_target` (Skriptfehler bei Spur-Zielen, `str()` statt `String()`).
+- 15-Tage-Durchlauf: 0 Tode, 0 Fehler. Beobachtung: Der Bot tankt erst spät nach (Tank tagelang 0) – im Spiel hilft der Holzvergaser.
+
+## Bildrate: Bestandsaufnahme 17.12. (Christian: „wo kann man FPS herausholen, ohne dass man es merkt“)
+- Neues Zählwerk `--night-test=scene` (`SceneStats`, scripts/dev/scene_stats.gd, optional `--scene-at=x,z --scene-r=200`): zählt ohne
+  Grafik je Teil der Welt Zeichen-Objekte, Dreiecke (Stufe 0, ohne Detailstufen), Schattenwerfer, Objekte ohne Sichtweite, Lichter, Partikel.
+  Echte GPU-Zeit ist im Workspace nicht messbar (keine Grafikkarte; das ganze Spiel mit Software-Grafik sprengt den Speicher).
+- Stand Hof vor der Hütte, 200 m Umkreis: 8 400 Objekte, 19 Mio. Dreiecke, 6 700 Schattenwerfer, 7 500 ohne Sichtweite.
+  Auffällig: Kabeltrasse 870 000 Dreiecke (144 × 6000, im ganzen Tal sichtbar), Äste 264 000 in EINEM Block fürs ganze Tal, Pilze im
+  Tal = Hunderte Einzelobjekte mit Schatten (`Forest` 1033 Einzelobjekte), Orts-Details ohne Sichtweite (Hochsitz 468 Teile, Hütte 851,
+  Brunnen 355, Absturzstelle 308, Höhle 306, Struktur 283, Schuppen 209), `PlaceKit.limit_visibility` klein = 260–320 m (viel zu weit),
+  umgestürzte Bäume (fallen_tree*.glb) je 40 000 Dreiecke. Keine Sichtverdeckung (Occlusion Culling): durch Hüttenwände wird alles gezeichnet.
+- Umgesetzt 17.12. (Christian: „Setze 2, 3 und 5 um“ = Sichtweiten, Schatten, Detailstufen):
+  - `PlaceKit.limit_visibility(n, near, far, shadow_from)` staffelt nach Größe (`PlaceKit.part_size` = Raumdiagonale): < 0,5 m bis
+    `VIEW_TINY` 55 m, < 1,5 m bis `VIEW_SMALL` 120 m, < 4 m bis `VIEW_MID` 220 m, < 8 m bis near, größer bis far. Leuchtendes
+    (`_glows`: Emission/unbeleuchtet) bleibt bis far, Partikel unberührt, gesetzte Sichtweiten bleiben. Schatten nur ab shadow_from.
+    `PlaceKit.limit_small` (Hütte, Schuppen, Garten, Maisfeld): nur Kleinkram < 1,5 m bekommt 60/140 m, Schatten ab 0,35 m.
+    Aufruf `Main._limit_views()` (Orte im Tal: CrashSite, AlienStructure, RangerTower, StreamCave, CarWreck, SupplyProps, ScrapField,
+    WorldTrails mit 260/900/0,6), neue Schrottstellen in `ScrapField._make`. Neue Orte/Bauten außerhalb von Places dort eintragen.
+  - Kabeltrasse/Pfosten/Kappen (`StoryProps._multimesh`): Felder von `CELL` 40 m, Kabel bis 80 m, Pfosten 150 m; Knoten „Cables“ ist
+    jetzt eine Gruppe mit `Cables_x_z`. Äste im Tal und Pilze (`Forest._shrooms`: ShroomStems/ShroomCapsWhite/ShroomCapsRed) über
+    `_add_multimesh` in Feldern, ohne Schatten, bis PLANT_RANGE.
+  - Detailstufen: quality_levels `lod_pixels` (high 2, medium 3, low 4) → `root.mesh_lod_threshold` in `Settings.apply`.
+  - Ergebnis Hof: 8 400 → 6 600 Objekte, Schattenwerfer 6 700 → 3 750. Ohne Grafik kennt die Engine Plätze/Maße von Sammel-Netzen
+    nicht – Felder merken sich ihre Mitte als Meta „mid“ (fürs Zählwerk). Fernglas: Kleinteile tauchen damit etwas später auf.
+  - Prüfung `RegressTest._t_fps_1712`. Achtung: `--only=` mit einem Namen, den es nicht gibt, hängt den Lauf auf.
+- OFFEN (Vorschläge bei Christian): 1 Sichtverdeckung Hütte/Schuppen, 4 Kleinteile zusammenfassen, 6 schwere Modelle verkleinern.
+
+## Fehler-Taste F8 (Christian 18.12.2026: „bei jedem Compound passt etwas nicht“)
+- `BugMarker` (scripts/dev/bug_marker.gd, Knoten in main, Taste `bug_mark` = F8): Bild sofort, Spiel hält an, Zeile „Was stimmt nicht?“
+  (Enter speichert, Esc ohne Text). Ablage `user://fehler/` (Windows %APPDATA%\Godot\app_userdata\Homebound\fehler): `fehler_NNN.jpg`
+  (höchstens 2560 breit) + Block in `fehler.txt`, letzte Zeile `JSON: {…}` mit pos, auge, blick, ort (nächster Ort aus map.json), ort_lokal
+  (Koordinaten im Ort), koerper (fester Körper im Blick), sichtbar (bis 5 sichtbare Teile entlang des Blicks mit Knotenpfad, auch ohne
+  Körper; Label3D mit Text + leuchtet), ziel (E-Ziel), boden, tag/uhr/wetter/schnee/stil, build.
+- Pause-Menü: „Fehlerberichte (n) – Ordner öffnen“ packt alles in `fehler.zip` und öffnet den Ordner, „Fehlerberichte leeren“. Nicht im Browser.
+- Stand des Builds: `data/build.json` (der Build-Workflow schreibt Commit + Datum hinein, lokal „lokal“), `BugMarker.build_text()`.
+- Christian schickt `fehler.zip` → mit `python3 -I` entpacken (eigener Ordner), JSON-Zeilen lesen. Prüfung `RegressTest._t_bug_marker_1812`.
+
+## Orts-Prüfer (Christian 18.12.2026: Orte gezielt nachprüfen, erste Runde Säulen/Hochsitz/Höhle)
+- `PlaceAudit` (scripts/dev/place_audit.gd): `godot --headless --path . -- --night-test=audit --places=struktur,hochsitz,hoehle
+  [--audit-out=/tmp/audit] [--audit-r=22] [--audit-line=x0,z0,x1,z1]` (~40 s je Ort). Je Ort `<ort>.txt` + `<ort>.png` (Draufsicht).
+  Prüft: 1 leuchtende Schrift (Label3D ohne shaded), 2 schwebende Teilegruppen (gedrehte Kästen, Berührung ≤ 4 cm, Bodenkontakt),
+  2b kleine Teile ohne Auflage, 3 schief über dem Hang, 4 Begehbarkeit im 0,2-m-Raster mit dem Spielerkörper (zu Fuß / nur mit Sprung /
+  unerreichbar / Falle; Leitern `TowerLadder` zählen), 5 Benutzbares in Reichweite + Sicht, 6 „man steht in einem Teil“ (durchlässig),
+  7 unsichtbare Sperren (Körper ohne sichtbares Teil). Namenlose Teile heißen `Vorfahr#Nummer [Maße]` + lokale Koordinaten.
+  Vieles ist Absicht (schwebende Kiesel der Struktur, Baumkronen, Felsinneres) – Liste durchsehen, nicht blind abarbeiten.
+  Vor dem langen Lauf Skript prüfen (Parse-Fehler hängen den Lauf bis zum Zeitlimit auf): ein Testlauf mit `timeout 60`.
+- Orte mit eigener Klasse heißen `CLASS_PLACES` (struktur, hochsitz, hoehle, absturz), sonst `Places/<id>`.
+- Gefunden und behoben: **Hochsitz** – `_gy` fragte Höhen ohne die 15°-Drehung des Hochsitzes ab (Zweige des Pirschpfads, Salzlecke,
+  Stäbe schwebten/steckten am Hang) → `to_global`; Zweige neigen sich mit dem Hang; Thermoskanne steht auf dem Sitzbrett, Dose auf dem
+  Handlauf; Salzlecke und Fahrrad fest; Whiteboard nicht mehr im Eckpfosten. **Höhle** – der große Kasten „Boden darunter“ ragte zum Bach
+  hin als unsichtbare Stufe um den Fels (jetzt drei Kästen innerhalb der Felshaut); Felsen am Eingang + Brocken auf der Haut fest
+  (`BuildKit.collider_ellipsoid`); Felshaut endete über dem tieferen Gelände in der Luft → Sockel bis unter das Gelände.
+  **Säulen** – mechanisch nichts gefunden (schwebende Kiesel/Kristall sind Absicht; Krallen und Pflanzen ohne Körper belassen).
+- Vorschau-Hinweis: place_preview setzt die Kamera über das Gelände, der Blickpunkt bleibt in Orts-Koordinaten – bei Orten am Hang
+  Blickziel tiefer wählen (y −2 … −3), sonst schaut die Kamera in den Himmel.
+- Prüfung `RegressTest._t_audit_1812`. Offen: die übrigen ~27 Orte.
+
+## Durchspiel-Roboter für die Geschichte (Christian 18.12.2026: „Punkt 3“)
+- `StoryRun` (scripts/dev/story_run.gd): `godot --headless --path . -- --night-test=story [--wild] [--story-out=/tmp/story_run.txt]`
+  (~8 Min., in tools/run_tests.sh als „story“). Geht alle Spuren aus story.json in Reihenfolge an den ECHTEN Dingen der Welt ab
+  (Zettel `ResearchNote`, Funde `ItemPickup`, Aktionen `PlaceInspect` mit needs/done_flag, Baupläne, Werkbank, Forschung mit Zeitvorlauf,
+  Säulen, Höhlenknoten, Brunnen) und probiert alle 7 Enden wirklich aus (Fassung: send/code/overload vor dem Abschalten, shutdown/
+  shutdown_send danach, Auto, Frist). Er versetzt sich statt zu laufen, prüft aber vor jedem Griff `_enclosed(n)`: Stehplatz in Armlänge,
+  von dem der Blick-Strahl zuerst das Ding trifft, und von dort mit dem geduckten Körper (Raster 0,25 m, 9 m) ein Weg ins Freie
+  (Leitern/Luken/Seil zählen). Bedürfnisse/Gegner sind abgeschaltet, die Uhr steht (nur Forschung spult vor).
+  `--wild` = vorher „kreuz und quer“: alles anfassen ohne Vorarbeit → Liste „geht sofort / gesperrt“, danach muss die Geschichte trotzdem
+  zu Ende gehen. Bericht: Weg je Spur + FEHLER (Geschichte/Ende geht nicht) + AUFFÄLLIG (z. B. „musste ich mir schenken“ = keine Quelle
+  in der Welt, „ringsum zu“). Als Werkzeug in Tests: `StoryRun.manual = true`, dann `_index()`, `_goto(n)`, `_enclosed(n)`.
+- Gefunden und behoben (alles echte Sackgassen der Hauptgeschichte bzw. Orte):
+  - **Sackgasse seit 17.12.**: „Dieselbe Handschrift“ brauchte bei der Symbolplatte das Experiment „compare“ mit dem FREMDEN Analysegerät –
+    das ist aber seit 17.12. bis zu genau dieser Verknüpfung gesperrt. Experiment heißt jetzt „Das Analysegerät die Zeichen abtasten
+    lassen“ (needs power, Text mit W-17). Regel: Analysen, die `link_w17` braucht, dürfen kein `alien`-Experiment haben.
+  - **Funkmast** (Hauptspur p3_funkmast): Zaun lief quer durch die Technikhütte 30 cm hinter der Tür, dazu stand die Elektronik-Kiste
+    im Eingang → Reparatur unerreichbar. Zaun endet jetzt an den Hüttenecken (Hütte ist Teil der Umzäunung, Tor im Westen), Kiste in
+    der Ecke, Kabelpritsche endet neben der Tür.
+  - **Stollen im Granitbruch**: 45-cm-Graben vor dem Portal (jetzt Schwelle `PortalSill`), Lore stand mittig (4 cm Luft) → jetzt entgleist
+    zur Südwand, ihr Körper niedriger (Schrott in der Mulde greifbar).
+  - Nebenspur `n5_wal` zählt jetzt den Besuch (`flag:visit_wal`) – vorher erledigte sie sich mit einer Energiezelle von der Absturzstelle.
+- Wissen aus dem Kreuz-und-quer-Lauf (nicht geändert, Christian gefragt): Am ersten Tag gehen ohne Vorarbeit fast alle Zettel; auch
+  die Säulen lassen sich abschalten (3–1–2 steht im Beobachtungsbuch) und der Höhlenknoten mit der Axt zerschlagen (Phase-5-Aufgaben).
+  Gesperrt sind: Umzugskarton, W-17 ausbauen, Funkmast (Teile), Schacht B (Karte, dahinter Winde + Abschaltfolge 1), Sprengstofflager,
+  Auto, Mappe (Phase 4), Brunnen (Phase 5). Die Phasen bleiben trotzdem in der Reihenfolge.
+- Der Orts-Prüfer (`--night-test=audit`) schwankt an weit entfernten Rändern eines Ortes (Granitbruch-Büro mal erreichbar, mal nicht) –
+  im Zweifel `--audit-line` oder `StoryRun._enclosed` nehmen. Prüfung `RegressTest._t_story_run_1812`.
+- Christian 18.12. mittags („Struktur und Höhle sollen erst später bekämpft werden können“): Säulen und Höhlenknoten wehren sich, bis
+  beide Abschaltfolgen gelesen sind – story.json `shutdown` (`from`, Texte `pylon_locked`, `node_locked`, `node_prompt`),
+  `Story.shutdown_allowed()`; Tests: `Story.shutdown_bypass`. Säule: Summen + Gedanke, kein Schaden, Reihenfolge zählt noch nicht.
+  Knoten: Fetzen fliegen, wächst sofort nach (hp bleibt voll). Wucherungen (`Patch`) bleiben jederzeit weghackbar. Steckbrief Wucherung
+  angepasst. Prüfung in `RegressTest._t_story_run_1812`.
+
+## Selten gebrauchte Befehle
+- Screenshot-Tour (Software-Vulkan, ~2–3 Min. pro Bild, sprengt im Workspace oft den Speicher – lieber die Vorschau-Szenen):
+  `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver vulkan --resolution 1280x720 -- --screenshot-tour=/pfad/ordner`
+- Export-Vorlagen kommen aus `Godot_v4.7.2-stable_export_templates.tpz` (GitHub) nach `~/.local/share/godot/export_templates/4.7.2.stable/`.

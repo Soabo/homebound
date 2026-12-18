@@ -1,0 +1,188 @@
+# Welt: Gelände, Wald, Wege, Wetter, Bayerischer Wald, Schnee
+
+Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten anhängen.
+
+## Entscheidungen Phase 8 (Weltentwicklung)
+- Neue Arten: alle drei – Drohne (scannt nachts), Manipulator (lockt mit Geräuschen hinaus), Organismus (Wucherung, breitet sich aus).
+- Terraforming: erst nur Stimmung, später mit Folgen (Wasser verunreinigt, fremde Pflanzen, Nebel …).
+- Tempo: überlebte Tage + Forschungsfortschritt.
+- Orte: größeres Gebiet, fremde Struktur (Vermessungspunkt), Höhle am Bach, Förster-Hochsitz.
+- Umsetzung: `WorldState` (Wert = Tage + Analysen + Verknüpfungen, Stufen 0–4), `Terraformer` zeigt es an.
+  Drohne `AlienDrone`, Manipulator `Manipulator` (Ereignisse im ThreatDirector, `spawn_ambush`), Organismus
+  `OrganismNode` + `OrganismNode.Patch`. Struktur abschalten: Säulen in Reihenfolge `AlienStructure.ORDER`.
+  Test: `--night-test=world`.
+
+## Große Welt (Open World, ca. 2,2 x 2,2 km)
+- Daten: `data/world/map.json` (Berge, Seen, Mulden, Moor, Lichtungen, Orte mit `ring` near|day|multi, Wege, Wegweiser,
+  Tunnel-Einschnitte). Zugriff statisch über `WorldMap` (Raster für schnelle Abfragen). Das Tal um die Hütte (r < ~95 m)
+  bleibt exakt wie vorher; draußen mischt `WorldMap.macro_height` die große Landschaft dazu.
+- `Terrain`: Tal (±128 m) fest beim Start, Rest in 64-m-Stücken mit HeightMapShape nachgeladen (Zeitbudget pro Bild),
+  grobes Fernsicht-Gelände per Shader (sinkt um den Spieler weg, in der Ferne Baumkronen). `load_around()` für Teleports.
+  Bach von Quellsee (Norden) bis Kartenrand Süden (`STREAM_BENDS`), Seen/Tümpel als Wasserscheiben, `water_level_at()`.
+- `WildForest`: Wald außerhalb des Tals in Stücken (nah volle Bäume + Kollision + Bodenpflanzen, fern einfache Bäume).
+  Das Tal pflanzt weiter `Forest`. `WorldTrails`: Wegweiser (Luftlinie + Entfernung) und Stege über den Bach.
+- Orte: `Places` baut alle Orte aus map.json mit `PlacesNear` / `PlacesDay` / `PlacesFar`, Bausteine in `PlaceKit`
+  (loot, note, blueprint, inspect, hut, fence). Funde = ItemPickup (persistent: Places/<ort>/…), Notizen in research.json,
+  Baupläne `Blueprint` → `Research.blueprints`, Rezepte mit `"blueprint"`. Aktionen `PlaceInspect` (needs/gives/done_flag),
+  z. B. Funkmast reparieren (`mast_repaired`), Sprengstofflager (`quarry_bunker`), Schacht B (`shaft_b_open`).
+- Besuche: `Tasks.flag("visit_<ort>")` automatisch. Fernglas (Q halten), Wanderkarte (M, `MapScreen`, aus der Wetterstation),
+  Zelt (`tent`, Structure: schlafen draußen), Waten (tiefer als 1,2 m geht nicht), Moor abseits der Stege = einsinken.
+  Torf zählt als Brennstoff (`Inventory.count_fuel`). Verbandskasten `use.heal`.
+- Weit weg von der Hütte (> 150 m) werden Haus-Ereignisse des ThreatDirectors zu Wald-Ereignissen um den Spieler
+  (`far_from_home`, `_far_variant`).
+
+## Waldwege (Christian, 13.11.2026)
+- Wege sind jetzt überall sichtbar, auch im Tal: Boden-Shader `shaders/ground.gdshader` mischt Waldboden und Wegtextur
+  (`TextureFactory` "path_ground"), Anteil im Alpha der Eckpunktfarbe (`Terrain.ground_color`). Wege liegen etwas tiefer
+  (`Terrain.trail_dip`, `TRAIL_DIP_PATH/TRACK`), nicht im Garten, an Bach und Zufahrt flach. Talbäume/Felsen/Pflanzen meiden Wege
+  (`Forest.on_trail`; der Zufall der übrigen Bäume bleibt gleich).
+- Neue Wege in map.json: Bachpfad (`hoehle` + `bachpfad`, Hochsitz → Steg → Höhle → Ostufer → Ostweg), Kleiner Rundweg (`rundweg`,
+  Lagerweg → an der Absturzstelle vorbei → Kapellenweg), Waldpfad (Imkerei ↔ Kapelle), Hangpfad (Friedhof ↔ Windwurf).
+  Lagerweg beginnt jetzt an der Zufahrt. Wege haben optional `name`, `mark` (Farbe der Markierung), `board` (Zeile der Wandertafel).
+- `WorldTrails`: Stege reichen von Ufer zu Ufer (`_bank_reach`, geneigt, Pfähle ins Bachbett), Markierungspfosten (MultiMesh je 128 m),
+  Wanderbänke mit `Seat`, Holzpolter an Fahrwegen, Rundholzstufen an steilen Pfaden, offene Schranken, wo Fahrwege von der Zufahrt
+  abgehen, Wandertafel `TrailBoard` an der Zufahrt. Abstände in map.json `trail_kit`. Listen `benches/markers/bridges`.
+- Draufsicht zum Planen (Sekunden): `godot --headless --path . res://scenes/dev/map_dump.tscn -- --out=/tmp/map.png --cx=0 --cz=0 --size=300 --px=600`.
+  Prüfung `RegressTest._t_trails`, Tour-Bilder 90–95.
+
+## Lebendiger Wald + Tarnung im Gebüsch (Christian, 13.11.2026)
+- `TreeKit` (scripts/world/tree_kit.gd) baut für Tal (`Forest`) und großen Wald (`WildForest`) dieselben Arten: Fichte, Kiefer
+  (Schirmkrone, rötlicher Stamm), Buche (glatte graue Rinde, breite Krone), Birke (weiße Rinde, schmale helle Krone), alter Laubbaum,
+  Dürrständer (kahle Äste) und Jungwuchs (junge Fichte/junger Laubbaum in Lücken, ohne Kollision, nur nah). Texturen birch_bark,
+  smooth_bark. Anteile, Jungwuchs, Farn-/Buschzahlen: WorldConfig `forest_*`, `valley_*`, `wild_*`, `fern_clump` (world_state.tres).
+- Farne wachsen in Gruppen, dazu dichte Gebüsche (Thickets) und flache Brombeerhecken. Talbäume behalten ihre Plätze (Arten aus eigenem Zufall).
+- Tarnung: `Cover` (scripts/world/cover.gd) – große Büsche tragen sich ein (Tal „valley“, Waldstücke mit ihrem Schlüssel, beim Entladen raus).
+  `Player.is_concealed()`: im Kern eines dichten Gebüschs, geduckt (oder Gebüsch ≥ `cover_stand_height`), Licht aus, langsamer als
+  `cover_max_speed`. `Player.detectable_from(pos, sniff)`: Kreatur/Zerfleischer/Sucher (Config `cover_sniff_range` 2,5/3,0/2,2 m) nehmen
+  einen dann nur ganz nah wahr, die Drohne gar nicht. Wer rennt, raschelt (Geräusch 9 m). W-17/Signatur lockt den Sucher trotzdem.
+- Prüfung `RegressTest._t_cover`, Tour-Bilder A0/A1.
+
+## Stimmung: Wind, Wetter, Himmel, Mond (Christian, 13.11.2026)
+- Christian: Retro-Look bleibt; wichtig sind ein toller Mond und bedrohliches Wehen im Wald („ist es der Wind, oder lauert was?“).
+- Shader-Globale (project.godot `[shader_globals]`): wind_strength, wind_dir, wind_time, rustle (xyz Ort, w Stärke), wetness.
+  Gesetzt von `Wind` (scripts/world/wind.gd, `Wind.current`). Werte zur Laufzeit über `Wind.current` lesen (global_shader_parameter_get liefert null).
+- Pflanzen wiegen sich: `shaders/foliage.gdshader` (`BuildKit.foliage_mat`, `Forest.plant_mat(kind)`), Böen-Welle identisch in Shader
+  und `Wind.gust_at`. Böen hört man kommen (Aufnahme „gusts“, läuft mit der Welle). Rascheln: ThreatConfig `rustle_*` – mal Böe in
+  Windrichtung, mal „etwas“ quer/hinter dir, verstummt beim Hinsehen, Vögel schweigen, manchmal Ast knackt. Gegner rascheln echt
+  (`Wind.disturb` in Creature/Mauler/Seeker).
+- Wetter in `WorldState` (weather, weather_until, wetness, `set_weather`, im Spielstand), Gewichte/Wind/Wolken/Blitze: WorldConfig
+  `weather_*`, `wind_*`, `clouds_*`, `lightning_*`. `WeatherFx` (Regen, Tropfen, Regen aufs Dach, Gewitter, Wetterleuchten, nass),
+  `AirFx` (Pollen, Mücken am Bach, Glühwürmchen, Blätter, Atemwolken, Dunst überm Bach morgens/abends).
+- Himmel `shaders/sky.gdshader` + `DayNightEnvironment` (`current`): Sterne, Milchstraße, Mond mit Mondmeeren/Kratern/Phase/Hof,
+  Wolken ziehen vorm Mond vorbei (dimmen das Mondlicht, CPU-Abfrage `_cloud_cover`), Blitz, grüner Schimmer bei Aliens.
+  Farbstimmung je Tageszeit über `RetroFilter.set_grade`, Bodennebel morgens/abends, Augen-Anpassung beim Rein-/Rausgehen.
+- Boden (`shaders/ground.gdshader`): Laubstreu, nass dunkler, Pfützen auf Wegen. Wald: Moos auf Steinen, Pilze, Äste, Wurzelanläufe.
+  Wasser `shaders/water.gdshader` (Fließen, Glitzern, Regenringe, Schaum am Ufer).
+- Hütte: Vorhänge wehen (`CurtainDraft`, stark bei zerbrochenem Fenster), Laufwege/Flecken/Ruß als Decals (`Cabin._build_wear`).
+- Kamera: Fernglas mit Tiefenunschärfe, leichtes Schwanken beim Gehen. Tour-Bilder B0–B4 (Mond, Wolken, Morgennebel, Regen, Abendsonne).
+- Prüfung `RegressTest._t_atmosphere`.
+- Brummton „etwas ist da“ (Aufnahme silence, `NatureAmbience._dread_level`): nur bei echter Präsenz (Kreatur nah,
+  `silence_for(s, true)`); Rascheln im Gebüsch ruft `silence_for(s, false)` = nur Vögel still. Talverwandlung legt ihn nur nachts leise darunter.
+
+## Bayerischer Wald (Christian 24.11.2026: echte Namen, Spätherbst mit erstem Schnee, Bairisch nur Ilse + Wendt, Totenbretter ja)
+- Schauplatz: Nationalpark Bayerischer Wald um Finsterau/Mauth an der tschechischen Grenze. Sechs Etappen geplant:
+  1 Namen/Bairisch/Totenbretter (erledigt), 2 Spätherbst + Schnee, 3 Landschaft (Fichten, Granit, Totholz, Filz, Schachten),
+  4 Orte umbauen (Grenzstation, Radarkuppeln, Triftklause, Stollen, Glashüttendorf), 5 Hütte als Waldlerhaus (Kachelofen,
+  Herrgottswinkel, Drudenfuß, Gred), 6 Klänge (Kirchenglocken, Kauz, Hirsch, Rauhnacht) + Wunschliste.
+- Etappe 1: Namen in map.json (ids unverändert): Siebensteinkopf (Funkmast), Lusen (Ilse, Lusenschutzhaus), Rachel (Wetterstation),
+  Schwarzberg, Haidel, Grenzkamm, Rachelsee, Reschbachquelle, Finsterauer Filz, Höhle am Reschbach, Totholzhang (früher Windwurf),
+  Granitbruch, Kontrollpunkt Mauth (Grenzpolizei), Rasthaus Waldblick an der B12, Waldkapelle St. Gunther, Gunthersteig (früher
+  Kapellenweg), Reschbachsteig (früher Bachpfad). Orte können `sign` = Kurzname für Wegweiser haben; zu lange Wegweiser-Texte werden kleiner.
+- Bairisch: Ilses Sätze (story.json, Logbuch, Ende „Gehört“, Zettel an ihrer Tür) und Wendts Notizen/Meldungen. Spur-Hinweise haben
+  `hint_ilse` (Bairisch) – nach `mast_repaired` sagt Ilse sie über Funk, sonst bleibt `hint` ein eigener Gedanke. Christian selbst spricht Hochdeutsch.
+- Totenbretter: map.json `totenbretter` (Texte, Farben, Wunschpunkt am Abzweig des Gunthersteigs), gebaut in `StoryProps._totenbretter`
+  (Stelle am Wegrand `memorial_spot`, weg von Stämmen), Notiz `totenbretter`. Tour-Bild H0 (Schlüssel `node`/`node_off`). Prüfung `RegressTest._t_bayerwald_2411`.
+- Hinweis: Die Himmelsrichtungen im Spiel sind verdichtet (Rachel liegt im Spiel im Nordosten).
+- Holz und Steine im großen Wald (Christian 24.11.): liegende Stämme in `WildForest` (`WildLog_N`, Axt) und Steinhaufen
+  (`WildStones`, `_stone_pile`, am Bach/See fast immer), Holzpolter an Fahrwegen (`PolterWood`, Axt). Ihr Stand liegt in
+  `Supplies.wild` (Schlüssel `ResourceNode.wild_key`, `wild_amount`/`wild_store`, Nachwuchs pro Tag), nicht in der Welt-Liste,
+  weil die Waldstücke entladen werden. Werte SupplyConfig „Holz und Steine im großen Wald“. Prüfung `RegressTest._t_wild_wood_2411`.
+- Etappe 2 Spätherbst mit erstem Schnee:
+  - Kalender: TimeConfig `start_year/month/date` (Tag 1 = Mo 16. Nov. 2026), `TimeManager.date_text()` in HUD-Uhr, Tagesanzeige, Pause.
+  - Wetter „snow“ in `WorldState` (WorldConfig „Spätherbst und Schnee“): erster Schnee sicher am Abend von `first_snow_day` (3)
+    (verschlafen = man wacht im Weißen auf, Tagebuch `first_snow`), danach Schneefall-Gewicht steigt über `snow_ramp_days`, Regen
+    und Gewitter seltener. `WorldState.snow` (Decke 0..1, wächst/taut), `frost` (Raureif nachts ohne Niederschlag, taut ab
+    `frost_melt_from_hour`), `snowfall_total`, alles im Spielstand. Test-Start Tag 15: Schnee liegt schon.
+  - Shader-Globale `snow`/`frost` (project.godot, gesetzt vom Wind-Knoten): `ground.gdshader` (Decke dünn fleckig, Wege zertreten,
+    Reif mit Glitzern), `foliage.gdshader` (`snow_hold` = Schnee bleibt oben liegen, `snow_bury` = niedrige Pflanzen versinken).
+    Dächer, Felsen, liegende Stämme, Polter, Blechdächer: `SnowCover.register(material)` → zweiter Durchgang
+    `shaders/snow_overlay.gdshader`, nur angehängt, solange Schnee/Reif liegt. Neue Außen-Materialien bei Bedarf dort anmelden
+    (keine Materialien, die auch drinnen benutzt werden – sonst schneit es auf den Kaminsims).
+  - Spätherbst-Farben: Gras strohig, Farn braun, Laubkronen rostbraun (`Forest.plant_mat`), Blüten verblüht.
+  - `WeatherFx` Schneeflocken, `DayNightEnvironment` (Wetter „snow“: Nebel dichter, Sonne schwächer; Schnee hellt draußen nachts auf).
+  - Kälte (SurvivalConfig): draußen 2,5/Std. am Tag, 10,5 nachts; × `snowing_factor`, `rain_cold_factor`, `snow_cover_factor`, `frost_factor`.
+  - Schleichen: auf Schnee knirscht es (`Footsteps` Untergrund „snow“ ab `SNOW_FROM`, bis eigene Aufnahmen da sind = Kies),
+    nachts hebt man sich ab (`StealthConfig.vis_snow`).
+  - Spuren im Schnee: `SnowTracks` (Stiefel über `Player.stepped`, Krallen von creature/mauler/seeker/changeling), verblassen nach
+    `track_hours`, Neuschnee `track_cover_snow` deckt sie zu, Tauwetter löscht sie (WorldConfig `track_*`).
+  - Tour-Bilder H1–H5 (Schlüssel `snow`, `frost`, `tracks`). Prüfung `RegressTest._t_season_2411`.
+  - Kurze Tage (Christian 24.11.: „länger dunkel“): TimeConfig Tag 7:30–17:00 (`day_start_hour`/`night_start_hour`), Sonne geht
+    `sunset_before_night` (0,6 Std.) vor der Nacht unter und steht mittags nur `sun_max_altitude` (22°) hoch
+    (`DayNightEnvironment.sun_altitude_deg` liest TimeConfig). Echtzeit: Tag 8 Min., Nacht 12 Min. (gleiches Uhrtempo).
+    Abend-Hinweis 15:30, Aufwachen 7:30, neues Spiel beginnt 14 Uhr. Nachtereignisse verteilen sich über die längere Nacht.
+    Keine Mücken/Glühwürmchen (`AirFx.SEASON_INSECTS`), Atemwolken draußen immer.
+  - Folientunnel über allen vier Hochbeeten (`GardenBed._build_tunnel`: Metallbögen, Folie mit Schnee, Südseite hochgeschlagen,
+    Enden gerafft an Pflöcken) – darum wächst auch im Winter etwas. Bild H6.
+  - Wintergemüse (Christian 24.11., Bilder von Christian, Samen-Bilder = alte Karotten-/Kartoffelsamen): Feldsalat
+    (`lambs_lettuce`, Samen `seeds_lettuce`) und Winterspinat (`spinach`, `seeds_spinach`) statt Karotten/Kartoffeln im Beet
+    (crops in supplies.tres, Handmodell `HandItems._greens`, Blattrosetten im Beet). Samenpäckchen im Schuppenregal
+    (`SupplyProps/SeedsLettuce|SeedsSpinach`). Karotten und Kartoffeln = Kellervorrat (`Cabin/CellarPotatoes` 8,
+    `Cabin/CellarCarrots` 6, `CabinRooms._cellar_stock`). Alte Karotten-/Kartoffelsamen aus Spielständen lassen sich noch säen.
+    Prüfung `RegressTest._t_greens_2411`.
+- Etappe 3 Landschaft (Christian 24.11.): map.json `landscape` (WorldMap `deadwood_at`, `blockfield_at`, `schachten()`, `latschen_share`).
+  - Mehr Fichten (WorldConfig forest_*: Fichte ~65 %, Kiefer selten, Buche, wenig Birke).
+  - Totholz nach Borkenkäfer (`deadwood`: Totholzhang, Lusenhang, Rachelhang, Grenzkamm): tote silbergraue Fichten `TreeKit` „snag“
+    (Aststummel, oft abgebrochene Spitze, Bruchstück daneben), viel Jungwuchs, mehr liegende (hackbare) Stämme.
+  - Granit (`blockfields`: Blockmeer am Lusen, Sieben Steine, Schwarzberg, Haidel): viele große runde Blöcke (`WildForest._granite`,
+    Kollision ab 0,7 m); im übrigen Wald mehr Granitblöcke, ab und zu ein großer „Wollsack“.
+  - Finsterauer Filz: Spirken (`TreeKit` „bog_pine“), Latschenfelder (dunkle, breite Büsche = Deckung/Cover), helles Wollgras.
+    Ort `moor` hat nur noch `clear` 24 (sonst wuchs im Filz nichts).
+  - Schachten (alte Hochweiden am Rachel-Weg: Hochschachten, Ruckowitzschachten): baumfrei wie Lichtungen, mit alten Hutebuchen
+    (`TreeKit` „hute“, feste Plätze je Schachten), Holzschild am Weg (`WorldTrails._schachten_signs`).
+  - Shader-Normalen jetzt mit `MODEL_NORMAL_MATRIX` (gestreckte Stämme bekamen sonst Schnee-Streifen).
+  - Tour-Bilder I0–I3 (Schlüssel `look_rel` = Blickziel über dem Gelände). Prüfung `RegressTest._t_landscape_2411`.
+- Etappe 4 Orte (Christian 24.11.):
+  - Neuer Ort `grenze` „Alter Grenzübergang Bučina“ (250, -1058, multi) am Nordrand: Zollhaus (Dienstbuch `grenze_dienstbuch`,
+    Batterien, Essen), hochgeklappte Schranke, Grenzpfähle Bayern/Tschechien, Grenzstein D|Č, Schild, Reste des Eisernen Vorhangs,
+    umgekippter Wachturm (`PlacesFar._grenze`). Weg `grenzweg` „Grenzsteig“ ab der Außenstelle, Wegweiser dort.
+  - Neuer Ort `klause` „Reschbachklause“ (Bach, stream_z -276, day): Triftklause aus Granit + Bohlen mit Klaustor, begehbarer Steg,
+    Infotafel (`klause_tafel`), dahinter See `klausweiher` (lakes, stream_z -300). Stichweg `klauseweg` vom Nordweg, Wegweiser.
+  - Stollen im Granitbruch (`PlacesDay._stollen`, Ostwand): map.json `cuts` mit `floor_drop` (Boden tiefer als die Ortsfläche),
+    Holzportal „Stollen I · 1923“, Türstöcke, Schienen, Hunt mit Schrott, verschütteter Rest mit fremden Wurzeln (`stollen_tafel`,
+    `stollen_wurzeln`), schwaches Licht.
+  - Wetterstation am Rachel: zwei Radarkuppeln auf Betontürmen (`Radome_0/1`), Schild „Militärischer Sicherheitsbereich“, verschweißte Tür.
+  - Versunkenes Dorf heißt „Altenreuth (versunkenes Glashüttendorf)“ (Wegweiser „Altenreuth“): Glasofen-Ruine mit Scherbenhalde,
+    Schild 1721–1898 (`PlacesFar._glass_furnace`, Notiz `dorf_glashuette`).
+  - Kontrollpunkt Mauth: seit 14.12. neu gebaut, siehe „Kontrollpunkt Mauth neu“.
+  - Seen am Bach (`stream_z`): Quellsee = Spiegel am Bachanfang, alle anderen (Klausweiher) = Bachwasser am unteren Seeende
+    (`WorldMap.lake_level`). Stollen: Portal am Wandfuß (X0 37), Gestein darüber in 1-m-Abschnitten, Einschnitt map.json cuts passend.
+  - Tour-Bilder J0–J4. Prüfung `RegressTest._t_places_2411`.
+- Etappe 5 Waldlerhaus (Christian 24.11.): `WaldlerHouse` (scripts/world/waldler_house.gd), aufgerufen aus Cabin/CabinRooms.
+  - Kachelofen (`Cabin/Kachelofen`) statt Steinkamin: grüne Kacheln (zu einem Netz zusammengefasst, `WaldlerHouse.merge_meshes`),
+    Schürloch mit offenen Gusstürchen, Gesims (Foto/Krug/Kerzen), Aufsatz, weiß gekalktes Rauchrohr, Ofenbank an der Südseite,
+    Ofenstange mit Handtuch/Socken. Feuer bleibt `Cabin/Fireplace` (Holz, Kochen, Licht). Speicherwärme: house.json fireplace
+    `stored_heat_hours` (5) heizt die Hütte nach dem Erlöschen weiter, `stored_heat_near` = Wärme direkt am Ofen (`Fireplace.stored_heat`).
+  - Herrgottswinkel in der Stubenecke über dem Schreibtisch (Eckbrett, Kruzifix, Palmbuschen, zwei Bildchen, rotes Ewiges Licht),
+    Gedanke über `PlaceInspect` „HerrgottswinkelLook“.
+  - Drudenfuß ins Brett über der Haustür gebrannt + Sternsinger-Kreide (Gedanke „DrudenfussLook“), klein in Bens Bett-Kopfteil (`DrudenfussBen`).
+  - Gred: Granitplatten statt Verandadielen (`Cabin/Gred`, Collider bleibt `PorchDeck`), Stufen aus Granit, Schritte = „stone“,
+    Lichtschalter „Licht Gred“. Tour-Bilder K0–K2. Prüfung `RegressTest._t_waldler_2411`.
+- Etappe 6 Klänge (Christian 24.11.): `ForestVoices` (scripts/audio/forest_voices.gd, Kind von main neben NatureAmbience),
+  alle Werte `data/audio/ambience.json`.
+  - Kirchenglocken der Waldkapelle (`bells`: 12 und 16 Uhr, aus Richtung des Ortes, leiser/dumpfer je Entfernung, zwei Glocken
+    im Wechsel), Käuze nachts (owl, owl_kuwitt = Totenvogel „komm mit“, owl_boreal = Rauhfußkauz), Hirsch/Reh schreckt in
+    Dämmerung/Nacht (deer_bark), tagsüber Kolkrabe (crow) und Schwarzspecht (woodpecker). Alles schweigt, wenn NatureAmbience still ist
+    (`silence_level()`) oder ab Talstufe 3. Spätherbst: keine Grillen/Frösche (`season_insects`), Vogelgesang leiser (`birds_db`).
+  - Vorkommnisse (NightOmens FOREST_KINDS): `sunken_bell` = die versunkene Glocke von Altenreuth läutet dumpf (ab ThreatConfig
+    `omen_bell_from_night`), `wild_hunt` = die Wilde Jagd zieht über den Wald (Sturm, Heulen, Horn, Schreck) – nur in Rauhnächten
+    oder bei Wetter „storm“ (Gewicht `omen_hunt_weight`).
+  - Rauhnächte: `ForestVoices.is_rauhnacht(tag)` (Abend 21.12. bis 5.1., ambience.json `rauhnacht`), Gedanke am ersten Abend,
+    ThreatConfig `rauhnacht_omen_bonus` mehr Vorkommnisse. (Tag 36 = 21.12.)
+  - Achtung: Gruppe „nature_ambience“ enthält auch Wildlife – NatureAmbience über den Knotennamen holen.
+  - Ersatzklänge in SoundBank (`_bell`, `_kuwitt`, `_boreal`, `_deer_bark`, `_crow`, `_woodpecker`, `_wild_hunt`), Aufnahmen über
+    sfx.py MAP („Ambient church bell *“, „Ambient sunken bell *“, „Ambient owl kuwitt *“, „Ambient boreal owl *“, „Ambient deer bark *“,
+    „Ambient raven call *“, „Ambient woodpecker drumming *“, „Ambient wild hunt *“). Schnee-Schritte: assets/audio/steps/snow/.
+    25.11. Sound_Pack_Bavaria geliefert: alle 8 Klänge echt, Schnee-Schritte je 12 (sneak/walk/run, `slice.py … 44 snow/<gang>` –
+    bei nur einer Aufnahme ANZAHL hoch setzen, sonst kappt die Grenze je Datei auf 4) + 1 Landung.
+    Prüfung `RegressTest._t_sounds_2411`.
+

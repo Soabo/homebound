@@ -1,0 +1,105 @@
+# Christians 3D-Modelle, Texturen und die Werkzeuge dafür
+
+Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten anhängen.
+
+## Fahrzeuge als echte Modelle + Segway (Christian 09.12.2026)
+- Christians KI-Modelle mit Textur (je 40 000 Dreiecke, Front +z, auf ~2 Einheiten normiert): `assets/models/vehicles/` pickup (Christians
+  Pickup = `EscapeTruck`), pickup_wreck (`CarWreck`, Front lokal +x → Modell um 90° gedreht), police_car (Kontrollpunkt Mauth, „PoliceCar“, jetzt
+  am Straßenrand (1,6 | 7,5) statt am Hang), army_truck (umgekippt am Kontrollpunkt, „ArmyTruck“), semi_truck (Sattelzug am Rasthaus, „SemiTruck“,
+  Kennzeichen-Label + blauer Lacksplitter + Notiz `lkw_raststation` bleiben). `assets/models/props/segway.glb` = Christians Segway X2.
+- `VehicleModel` (scripts/world/vehicle_model.gd): `build(parent, id)` (Unterkante y = 0, mittig, Schnee über `SnowCover.register`),
+  `size(id)`, `settle(node, id, ground)` (Höhe + Neigung aus vier Radpunkten, Front des Knotens +z). Maße `data/world/vehicles.json`
+  (length bzw. height; width/height mit length stauchen einzelne Achsen – Sattelzug 16,5 × 3,0 × 4,1).
+- Pickup: Motorhaube/plattes Rad gibt es am Modell nicht mehr – kaputt/repariert sieht gleich aus, der Hinweis nennt den Zustand.
+- Segway im Schuppen an der Südwand (`Shed/Segway`, `SegwayLook` = PlaceInspect), Text in house.json `segway`.
+- Schnelle Modellvorschau (vier Seiten, Maße): `scenes/dev/model_preview.tscn -- --model=res://… --out=BILD.png`.
+- Prüfung `RegressTest._t_vehicles_0912`.
+
+## Funkgerät als echtes Modell (Christian 10.12.2026)
+- Christians Modell `assets/models/props/radio.glb` (mit Hörer und Spiralkabel). Hunyuan hatte eine weiße Bodenplatte mitgebacken →
+  `tools/remove_base_plate.py QUELLE ZIEL Y_CUT` entfernt alle Dreiecke ganz unterhalb Y_CUT (hier -0,228 Datei-Einheiten).
+- Eingebaut über `VehicleModel.build(radio_node, "radio", false)` (vehicles.json `radio`: 0,60 breit, 0,17 hoch, Tiefe auf 0,42 gestaucht),
+  Knoten `Cabin/Radio/RadioModel`, um -90° gedreht (Datei-Front +z → Radio-Vorderseite lokal -x). Grüne Leuchte und Anzeige-Leuchten
+  sitzen auf der Front des Modells; die Anzeige ist additiv (aus = unsichtbar). Prüfung `RegressTest._t_radio_model_1012`.
+
+## Tiere, Axt, Drohne, Wurzelknoten als echte Modelle (Christian 10.12.2026)
+- Christians Modelle ohne Skelett (Front +z): `assets/models/animals/` deer, fox, wolf, lynx, rabbit (= Hase), hedgehog; `props/axe.glb`,
+  `props/root_knot.glb` (Wurzelknoten), `drone/drone.glb` (aus Drone.stl, ohne Farbe; mit trimesh umgewandelt + Normalen gerichtet).
+- Selbst animiert: `tools/rig_quadruped.py QUELLE ZIEL TIER` rechnet Knochen ein (Root, Leg0..3, Knee0..3, Head, Tail) – Gewichte nach Lage
+  der Punkte, Werte in `data/world/animal_models.json` „rig“ (Datei-Einheiten: belly, hip, knee, front_z, hind_z, zone, neck, head_z/head_y,
+  tail/tail_z, blend). Originale ohne Knochen liegen nur im Workspace (/tmp/m/src) – für einen neuen Lauf Christians Datei nehmen.
+  Hase und Igel bleiben starr (bewegen sich als Ganzes). Größen ebenda (height/length), Augen `eye` [Abstand, y, z].
+- `AnimalRig` (scripts/world/animal_rig.gd): `build(model, kind)` setzt das Modell in Animal._model (Front -z), legt Hilfsknoten
+  leg0..3/head/tail an – der alte Gang-Code bewegt sie, `sync()` überträgt sie auf die Knochen (x/z wegen 180°-Drehung gespiegelt),
+  Knie beugen sich beim Vorschwingen von selbst. Augenreflex additiv (ohne Licht unsichtbar), Luchs/Fuchs gelblich. Fehlt eine Datei →
+  altes gebautes Tier. Vorschau: `scenes/dev/animal_preview.tscn -- --out=BILD.png --t=0.35 --pose=walk|idle --kinds=deer,wolf`.
+- Wolf + Luchs (Christian: „ab und zu im Wald“): `Wildlife._spawn_rare` tags und nachts, nur weiter als `rare_min_yard_distance` vom
+  Grundstück, außer Sicht, Wolf allein/zu zweit; bemerken dich (`wolf_shy`/`lynx_shy`, geduckt halb) → Zustand „stare“ (`stare_time`) →
+  fliehen; fliehen auch vor der Kreatur. Werte WildlifeConfig „Seltene Tiere im Wald“ (`rare_*`, `wolf_*`, `lynx_*`).
+- Axt: `HandItems._axe` nimmt das Modell (Knoten „AxeModel“, Griff 15 cm über dem Stielende, Schneide -z), auch am Hackklotz (`Garden/Axe`).
+- Drohne: `AlienDrone._build_model` – Modell mit Rumpfmetall der Absturzstelle (`Hull`), leuchtendes Auge vorn („Eye“), Blinklichter am Rand,
+  dreht sich in Flugrichtung (`_turn_hull`). Wurzelknoten: `RootChamber._build_knot_model` (Herz zur Fassung, -x), atmet (Größe + Leuchten);
+  alter Knoten als `_build_knot_built`. Maße in vehicles.json (axe, drone, root_knot). Prüfung `RegressTest._t_models_1012`.
+
+## Modelle 15.12. (Christian): Opel, Weckglas, Babyfon-Sender, Bauhammer; Schellenbalg-Fehler; Bildchen
+- Christians Auto ist jetzt ein Opel Insignia Kombi (`assets/models/vehicles/opel_insignia.glb`, vehicles.json „opel_insignia“ 4,9 m,
+  `EscapeTruck.MODEL`). Texte sagen „Opel“/„Auto“ statt „Pickup“ (endings.json truck.text, journal truck_repaired, Intro „Kombi“).
+  Das Pickup-Modell steht jetzt als abgestelltes Auto überall dort, wo vorher Kisten-Autos waren (`RasthausWaldblick._car`, leicht eingefärbt,
+  Kollision; flat = schief, door = Innenlicht): Rasthaus CarRed/CarGrey/CarGreen, Außenstelle „Jeep“, Grenze „OldCar“.
+- Weckglas `assets/models/props/weckglas.glb` (vehicles.json „weckglas“ 0,17 m): Bodenplatte entfernt mit
+  `tools/remove_base_plate.py QUELLE ZIEL -0.29 0.19` (neu: Radius – nur Platte weg, Glasboden bleibt), auf 3000 Dreiecke reduziert.
+  Kellerregal (`CabinRooms`, CellarJars) und `PlaceDetail.clutter` „jars“ (×0,8).
+- Babyfon-Sender `assets/models/props/babyfon_sender.glb` (5000 Dreiecke, 0,16 m) in `Babyfon.sender` (grüne Leuchte vorn).
+- Bauhammer `assets/models/props/hammer.glb` (6000 Dreiecke, 0,32 m): `HandItems._hammer` (Knoten „HammerModel“, Datei z → Stiel +y,
+  Bahn -z, Klaue +z), dazu an der Werkzeugwand und auf der Werkbank.
+- Schellenbalg-Fehler (Christian: „ein zweiter Arm auf einer Seite?“): dritter Arm rechts unter dem Fell (`Schellenbalg._build_extra_arm`,
+  BoneAttachment an mixamorigSpine1), bleich, zu dünn, bis unters Knie, ein Gelenk zu viel (knickt falsch), lange Finger; zuckt und tastet
+  (`_twitch_extra_arm`). Ansatz SchellenbalgConfig `extra_arm_side/drop/forward`. Vorschau creature_preview `--what=schellenbalg --close=body`.
+- Bildchen mit weißem Hintergrund (bandage, cloth, cloth_dirty, perchten_bell, perchten_fur, torch) freigestellt: `tools/icon_alpha.py BILD…`
+  (weiße, mit dem Rand verbundene Fläche → durchsichtig, weiche Kanten).
+- Prüfung `RegressTest._t_models_1512`. Hinweis: `_t_schellenbalg_1412` „hält Abstand“ schlägt im Sammellauf manchmal knapp fehl
+  (Rechenzeit im Workspace), einzeln immer grün.
+
+## Rinden und Modelle 17.12. (Christian)
+- Rinden-Fotos (Christians KI-Bilder, zeigen die Kachel 2×2): `tools/textures_prep_bark.py` schneidet eine Kachel aus, macht sie
+  nur dort nahtlos, wo die Kante springt (Kiefer, Birke), Normalen/Rauheit aus der Helligkeit → `assets/textures/ground/bark_<art>_*`
+  (spruce, pine, beech, birch, dead). `TreeKit.bark_mat(which)` (BARKS: bark=Fichte/Laubbaum, pine, smooth=Buche, birch, dead) für
+  Tal und großen Wald; im klaren Stil Foto ohne Eckpunktfarbe, sonst die gezeichneten Texturen wie bisher.
+  `TreeKit.Parts` hat jetzt `pine` (Kiefer, Spirke) und `dead` (Dürrständer, Borkenkäfer-Fichten) – MultiMeshes PineTrunks/DeadTrunks.
+  Vorschau model_preview `--trees=1 --bark=1 --look=klar`.
+- Modelle (vehicles.json; verkleinert mit decimate_static, Ast mit bake_lowpoly): `rezort_cable` (StoryProps: liegt statt der
+  Schutzrohre in Wellen an der Kabeltrasse, „Cables“), `raised_bed` (GardenBed „BedModel“ + unsichtbarer Körper, Erde 3,5 cm unter dem Rand),
+  `anorak` (ScrapSpot „jacket“ = Anorak an Holzstäben, Name in scrap_kinds), `park_bench` (Wanderbänke `WorldTrails._bench`;
+  Wechselbalg-Bank: deutlich = Rücken an Rücken doppelt + Finger, fein = nur blasse Fingerspitzen unter der Sitzkante; Ort yard_bench
+  jetzt (-9 | 11), vorher stand er im Opel), `timber_truck` (Totholzhang „Skidder“, `VehicleModel.settle`), `buzzard`
+  (Animal flyover-Kreisen, ×1,6), `branch` (liegende Äste: Tal `Forest._build_branches` 220 Stück, großer Wald 30 % der Streu
+  „Branches“), `tractor_part` (ScrapSpot „tractor“: Rad liegt flach oder lehnt halb versunken).
+- `VehicleModel.model_mesh(id)` = [Mesh, Grund-Transform] für MultiMeshes.
+- Prüfung `RegressTest._t_models_1712`.
+
+## Klänge und Aufnahmen (Aufbereitung)
+- Sounds: Christian liefert echte Aufnahmen (oft lange Clips mit vielen Schritten).
+  `tools/audio/slice.py QUELLE ZIEL 12` schneidet sie in Einzelschritte, mono OGG, gleich laut normiert.
+  Ablage `assets/audio/steps/<wood|carpet|porch|grass|forest|gravel|soil|stone|water>/<sneak|walk|run|land|jump>_NN.ogg`
+  (Landungen: `prepare.py land`; fehlende Arten über FALLBACK in footsteps.gd);
+  Lautstärke je Untergrund/Gangart in `scripts/audio/footsteps.gd`. Kreatur: `assets/audio/creature/<art>_NN.ogg` über `CreatureSounds`
+  (`tools/audio/prepare.py oneshot|long`; lange Atmen/Klicken-Aufnahmen werden als Zufallsausschnitte gespielt).
+  Designentscheidung Kreaturklang: Mischung aus Insektenklicken und verzerrtem Atmen.
+  Störgeräusche (Brummen/Rauschen) entfernt `tools/audio/denoise.py EIN AUS [stärke] [hochpass_hz]`.
+  Spieler: `assets/audio/player/<drink|eat|die|heartbeat|breath|flashlight>_NN.ogg` über `PlayerSounds` (ohne Raumklang).
+  Haus/Umgebung/Bauen/Menü: `tools/audio/sfx.py QUELLORDNER` (Zuordnung Dateiname -> ID in MAP) legt
+  `assets/audio/sfx/<id>_NN.ogg` an. `SoundBank.get_sound(id)` nimmt zuerst diese Aufnahmen (LOOP_IDS werden
+  wiederholt, GAIN = Lautstärke-Ausgleich), sonst den prozeduralen Ersatz (`get_generated`).
+  `SoundBank.ALIAS` nutzt vorhandene Aufnahmen anderer Ordner (Herzschlag, Kreatur-Atem, Schritte). Wunschliste 22.11. für
+  ElevenLabs: neue MAP-Einträge in sfx.py (bed_creak, door_creak, glass_crack, thud, bang, scratch, switch, hammer, wood_crack,
+  trap_snap, rain, rain_roof, thunder, rustle, signal, static, hurt) + Wechselbalg + Kinderstimme (`prepare.py oneshot child`).
+  22.11. geliefert und eingebaut: signal, static, hurt, alle 8 Wechselbalg-Klänge (schleifen_wald = Laub), child. sfx.py ignoriert
+  jetzt Groß-/Kleinschreibung. 22.11. abends Rest geliefert (Sound_Pack_II): alle 14 eingebaut – damit sind alle Wunsch-Klänge echt.
+  Wind-Rascheln braucht eine Schleife: `rustle_loop` (aus den 4 Rascheln-Clips zusammengeblendet, 10,6 s), Einzelclips `rustle` fürs Zelt.
+  23.11. Sound_Paket_III = eigene Stimmen der Gegner: Zerfleischer `mauler_roar` (Warnschrei, Zurückweichen vor Licht),
+  `mauler_snarl` (Knurren statt Kreatur-Atem/Klicken), `mauler_swipe` (Klauenhieb), `mauler_steps` (Schleife, laut nach Tempo);
+  Sucher `seeker_hum` (Summen, Schleife), `seeker_chitter` (statt Klicken), `seeker_steps` (Schleife beim Gehen),
+  `seeker_teleport` (Erscheinen + Blitz beim Verschwinden); Drohne `drone_hover` (ersetzt Generatorsummen), `drone_scan`
+  (alle 6–14 s beim Suchen, sofort beim Fensterleuchten); Organismus `organism_pulse` (Pochen am Knoten), `organism_growth`
+  (neue Wucherung, `Patch.fresh`, nicht beim Laden). Hilfen: `SoundBank.play_rec` (false = keine Aufnahme → alter Ersatzklang),
+  `SoundBank.attach_loop` + `loop_level` (Schleife hängt am Gegner). Manipulator bleibt bei Hausgeräuschen (Absicht).

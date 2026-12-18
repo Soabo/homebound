@@ -1,0 +1,116 @@
+# Spieler: Hände, Schleichen, Uhr, Kamera, Speichern, Menüs, Steckbriefe, Stimmen, Musik
+
+Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten anhängen.
+
+## Neue Hände und Hand-Gegenstände (Christian, 12.11.2026)
+- Drei neue Bausteine unter `scripts/player/`: `HandKit` (Formen: `loft` = Schlauch entlang einer Linie für Stiele, Henkel,
+  Finger; `extrude` = ausgeschnittenes Blech mit Keilform; `arc`, `tube`, `disc`), `HandRig` (Hand mit beweglichen Fingern:
+  `grip(radius)` legt Finger und Daumen um eine Stange, `grip_center(radius)` = wo sie in der Faust liegt, Haltungen
+  `FIST`/`RELAXED`/`OPEN`, `mix` zum Überblenden) und `HandItems` (alle Modelle: `build(parent, modell)`, Ursprung = Griffstelle,
+  +y oben, -z vorn; Meta `grip`, `tight`, `up`, `tilt`, `parts` für bewegliche Teile, `base` zum Hinstellen: `HandItems.place`).
+- Welches Modell: items.json `hand` = Art (bestimmt die Bewegungen: fist, axe, tin_snips, food, water, dictaphone, watering_can),
+  `hand_model` = eigenes Modell dazu (bottle_raw, bottle_tainted, radish, carrot, potato, meat_raw, meat_cooked, mug_soup,
+  mug_stew, mug_potato, honey, ration, alien_fruit). Neuer Gegenstand für die Hand = Modell in `HandItems` + Eintrag in items.json.
+- `PlayerHands`: Ruhelagen je Art in `REST` (Ort, Drehung, Handgelenk; z = -90 heißt Daumen oben). Bewegungen in `_pose_right`:
+  punch, swing/chop, stab, snip (Backen und Finger drücken zu), drink (Deckel klappt auf, Wasserstand sinkt), eat (Dosendeckel
+  geht auf), pour, fill; Diktiergerät: Linksklick halten hebt es an, Spulen drehen, Leuchte blinkt. Bauhammer: `hammer_taps(n)`
+  (ruft der BuildController). Hände liegen nur auf ihrer eigenen Sichtebene (`HANDS_LAYER`) – Uhr-LED und Display-Licht
+  beleuchten sie nicht (sonst grell weiß).
+- Gießkanne: Linksklick gießt (`start_pour`, über einem Beet wird es gegossen und kostet Wasser; daneben läuft nur der Strahl,
+  kostet nichts; halten = weitergießen), Rechtsklick füllt an Wasserhahn/Regentonne/Bach (`_secondary` → `start_fill`). E am Beet
+  und R am Wasser gehen weiterhin. Wasserstand ist in der Kanne zu sehen (`HandItems.can_level`).
+- Uhr: Kompass im Display (`_build_compass`, `_update_compass`): rote Nadelspitze zeigt nach Norden (Welt -z), pendelt nach,
+  dreht durch, solange die Kreatur die Uhr stört (`_compass_jam`). Sichtbar wie die Uhr selbst nur bei eingeschaltetem Licht (F)
+  oder im Baumodus.
+- Dieselben Modelle liegen in der Welt: Gießkanne bei den Beeten, Diktiergerät und Flasche am Hochsitz, Konserven (`Icons.food_can`
+  → `HandItems.can_body`), Blechschere an der Werkzeugwand (`PlayerHands.snips_model`).
+- Schnelle Vorschau (Sekunden): `scenes/dev/hands_preview.tscn` (`scripts/dev/hands_preview.gd`), z. B.
+  `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --resolution 1280x720
+  res://scenes/dev/hands_preview.tscn -- --out=BILD.png --mode=fp --item=watering_can --action=pour --p=0.5 --retro`
+  (`--mode=item --item=axe` zeigt ein Modell von vier Seiten, `--mode=rig --pose=grip:0.017` die Hand allein).
+- Prüfungen: `RegressTest._t_hands` (Modelle, Kompass, Gießkanne links/rechts).
+
+## Schleichen (Christian 14.11.2026: Punkte 1, 2, 4, 5, 6, 7)
+- Zwei Fragen für alles: wie laut, wie sichtbar? Spieler-Seite `Stealth` (scripts/player/stealth.gd), Gegner-Seite `Awareness`
+  (scripts/creature/awareness.gd). Alle Werte `data/stealth/stealth.tres` (`StealthConfig`).
+- Hören: jeder Schritt meldet `Player.make_noise` (Hörweite = Gangart sneak|slow|walk|run × Untergrund `surface_factor`, im Haus
+  × `indoor_factor`); im Wald knackt manchmal ein Ast. Knarrende Dielen: data/house/house.json `creaky_boards` (helle lose Bretter
+  `CreakyBoard_N`, `Cabin._build_creaky_boards`), normal gehen = immer laut, geduckt/Alt = selten leise. Wind-Böen und Regen
+  übertönen (`Stealth.mask_at`).
+- Atem (Christian: Alt = langsam gehen UND Atem anhalten zugleich): `Player.holding_breath`, kostet Ausdauer (`breath_drain`), Herz
+  wird lauter; ohne Puste lautes Luftschnappen (`gasp_radius`, dann `breath_recover` Sekunden Sperre). Hörbarer Atem aus der Nähe
+  (`breath_radius`, außer Atem nach Rennen `breath_radius_panting`). Atemwolke (AirFx) nur ohne Anhalten, macht etwas sichtbarer.
+  Läuft in `Player._process` (auch im Sitzen/auf der Couch). Zeltnacht „breath_still“: Alt halten (ThreatConfig `camp_breath_grace`).
+  Belagerung: im Versteck steht es davor – wer länger als `siege_breath_grace` atmet, wird gefunden (Schaden, dann weg).
+- Sehen: `Player.visibility` 0..1 (Dunkel, Mond `Stealth.moonlight`, Schatten unter Kronen `Stealth.canopy`, eigenes Licht,
+  Lampe/Feuer in `near_light_range`, beleuchteter Raum, geduckt, rennen). Sichtweite der Gegner `Stealth.sight_range(vis)`.
+  Fensterglas lässt Blicke durch (Gruppe `see_through`, `Stealth.line_clear`) – wer im hellen Zimmer steht, wird gesehen;
+  seitlich neben dem Fenster nicht, und dort (oder geduckt unterm Fenster) greift die Kreatur nicht hinein (`Creature._reach_clear`).
+- Lehnen (Y/X): `Stealth.seen_part` – ist der Körper verdeckt und nur der Kopf frei, zählt man nur `peek_lean` (lehnend) / `peek_head`.
+- Verdacht: `Awareness` (Stufen CALM → SUSPECT ab `suspect_at` → INVESTIGATE ab `investigate_at` → ALERT bei 1), Sehen
+  (`notice_close/far`), Geräusche (`noise_gain`, laute zählen mehr), Atem, Abklingen. Kreatur: neue Zustände SUSPECT (hält inne,
+  Kopf zum Reiz) und INVESTIGATE (geht hin, sucht `investigate_time`); entdeckt erst bei ALERT + Sicht; sieht/hört sie dich im
+  Haus, geht sie zum nächsten Zugang (`_choose_entry(near)`). Zerfleischer greift erst an, wenn er dich bemerkt hat
+  (MaulerConfig `sight_factor`, `hearing`), Sucher sieht nach ab INVESTIGATE. Belagerung: Lärm im Haus erhöht Dachboden-/Fensterdruck
+  (ThreatConfig `siege_noise_pressure`).
+- Anzeige `StealthHud` über dem Schnellplatz (Auge = höchster Verdacht in Gruppe „aware“, Punkt = Sichtbarkeit + Atem-Ring,
+  Wellen = letztes Geräusch), abschaltbar: Einstellungen „Schleich-Anzeige“ (`Settings.stealth_hud`).
+- Prüfung `RegressTest._t_stealth`.
+
+## Aufgaben auf der Uhr (Christian 23.11.: kein dauerhaftes Questlog)
+- J halten (`quest_log`): `PlayerHands.log_raise` hebt den linken Arm (`log_offset`, `log_rot`), Display zeigt statt Kompass eine
+  angedeutete Checkliste (`_checklist`, leuchtet selbst), `watch_global_position()`. Hud blendet darüber eine kleine Liste ein
+  (`Hud._update_watch_log`, `watch_log_lines()`): HAUPTSTORY (Hauptspuren ◉ + offene Ziele ○, höchstens 4) und HEUTE (Tagesroutine ✓/○).
+  Nicht im Baumodus/gesperrt. `force_log` nur für Bilder/Tests (Tour-Schlüssel `log`, Bild F1). Vorschau: hands_preview `--log=1`
+  (`--logrot`, `--logoff`). Prüfung `RegressTest._t_watch_log`.
+
+## Stefanies Kamera: Akku, Ladegerät, Speicher (Christian 13.12.2026)
+- Akku defekt: Foto kostet CameraConfig `shot_cost_min/max` (36–46 %), unter `min_battery` (15 %) löst sie nicht aus → 2–3 Fotos pro
+  Ladung. Laden nur am `CameraCharger` (scripts/interaction/camera_charger.gd, Knoten `CameraCharger` auf Stefanies Schreibtisch, ersetzt
+  OfficeCamera + Batterien): [E] einstecken/nehmen, `charge_hours` 2 Spielstunden von leer bis voll (über die Spielzeit gerechnet, also auch
+  im Schlaf), LED rot blinkend = lädt, grün = voll. Zum Spielstart steckt sie im Ladegerät (`start_battery` 30 %). Erstes Nehmen = Gedanke
+  „Stefanies alte Kamera … Akku hinüber …“ (Flag `camera_found`). Display zeigt Akku % + Speicher „n/12“ (Label „battery“ in HandItems._digicam).
+- Speicher `max_photos` 12: voll = kein Foto. Beim Ansehen (Rechtsklick halten) löscht zweimal [R] das gezeigte Foto (`PlayerHands.review_delete`,
+  `delete_confirm_seconds`). Steckbrief-Fotos werden extra abgelegt (`PhotoCamera.best`, `photo_of`, `photo_day_of`), Löschen nimmt sie nicht mit.
+- `PhotoCamera`: `battery_now()`, `dock()/undock()`, `docked`, `storage_full()`, `delete_photo(i)`; Spielstand {battery, docked, dock_since,
+  dock_from, photos, best}; alte Spielstände mit „charge“ werden übernommen. Mignon-Batterien liegen nicht mehr in der Welt (Christian 13.12.: „bleiben weg“; Item bleibt nur für alte Stände).
+- Prüfung `RegressTest._t_camera_1312`.
+
+## Phase 9: Speichern und Hauptmenü (Christian, 11/2026)
+- Entscheidungen: ~~Speichern jeden Morgen + beim Beenden~~ → 23.11. nur im Bett → seit 25.11. (Christian): nach JEDEM Schlaf
+  (Bett + Zelt, `GameState._on_slept` an `EventBus.sleep_finished`) und jeden Morgen automatisch (`_on_phase_changed`), Funktion
+  heißt weiter `bed_save`. Gespeichert wird die Stelle, an der man danach steht (`Player.get_state`: Meta `stand_from` aus
+  `Seat.sit_down`, `TentCamp.exit_point`, `HideSpot.front_point`); Tod = zurück zum letzten Bettschlaf; 3 Speicherplätze; Hauptmenü mit Einstellungen, Steuerung,
+  gesehenen Enden und Titelbild der Hütte bei Nacht (langsam bewegt, Nebel, Fensterlicht).
+- `GameState`: `slot`, `play_seconds`, `save_game(current)`, `load_game(n)`, `new_game(n)`, `delete_slot`, `latest_slot`,
+  `slot_info`, `to_menu`, `quit_game`. Datei `user://saves/slot_N.save` (store_var) mit `current` (Stand jetzt) und
+  `morning` (Tagesbeginn für den Tod). Neues Spiel = Zustand beim Programmstart (`_fresh`). Tests haben `slot = -1` (kein Speichern).
+- Startszene ist `scenes/main_menu.tscn` (`MainMenu`). Mit irgendeinem Test-Schalter (`-- --night-test=…`, `--walk-test`,
+  `--screenshot-tour=…`, `--skip-menu`) geht es sofort ins Spiel. Titelbild `assets/ui/title.jpg` (Tour-Bild 00_titelbild, 1920×1080).
+- `Settings` (Autoload): Lautstärke (Master-Bus), Maus (Faktor), Helligkeit (Belichtung), Grafik low|medium|high
+  (Auflösungsfaktor, Schatten, SSAO, Volumennebel), Vollbild; Enden `reach_ending(id)` (für die Story später).
+  Startwerte + Liste der 7 Enden: `data/settings/default_settings.json`, gespeichert in `user://settings.cfg`.
+  `SettingsPanel` in Hauptmenü und Pause.
+- Tests: `--night-test=save` (Platz schreiben/lesen, Tagesbeginn, Einstellungen, Enden, Menü, Pause),
+  `godot --headless --path . -s res://scripts/dev/flow_check.gd` (Menü → Neues Spiel → Hauptmenü → Laden).
+
+## Steckbriefe, alte Digitalkamera, Stimmen, Musik (Christian 08.12.2026)
+- Steckbriefe der Gegner (Tablet-Reiter „Steckbriefe“, `BestiaryView`): Autoload `Bestiary`, Inhalte `data/creatures/bestiary.json`
+  (7 Einträge: seen, stats, intro, facts mit kind help|bad|info + when = Bedingungen wie tasks.json, neu `sent:<analyse>`).
+  Bilder `assets/bestiary/<id>.jpg` + `<id>_unknown.jpg` (Christians KI-Bilder umgestaltet, Drohne/Wucherung/Manipulator selbst gemacht;
+  Quellen/Skripte /home/claude/cards nur im Workspace). Merker setzen die Gegner selbst über `Bestiary.note("…")` (einmalig);
+  `Bestiary.player_sees(node, punkt, weite)` für Sichtungen. Neue Erkenntnis = stiller Eintrag „Steckbrief ergänzt“.
+- Alte Digitalkamera `digicam` (Hand-Art „camera“, seit 13.12. im Ladegerät auf Stefanies Schreibtisch, siehe „Stefanies Kamera“). `PhotoCamera` (scripts/player/photo_camera.gd), Werte `data/player/camera.tres` (`CameraConfig`).
+  Linksklick = Foto mit Blitz (laut, lockt), Wesen im Bild → Merker `photo_<id>`, Foto im Steckbrief (user://photos/slot_N/, Datumsstempel).
+  Blitz trifft Gegner mit `on_camera_flash(from)`: Kreatur weicht zurück, Zerfleischer flieht, Sucher sieht nach, Wechselbalg zeigt sich.
+  Eigene Bildkamera sieht die wahre Gestalt des Wechselbalgs. Spielstand in `Supplies` („camera“).
+- Stimmen `Voice` (scripts/audio/voice.gd): Datei `assets/audio/voice/<id>.ogg|mp3|wav`, sonst still. Ilse-Hinweise `ilse_<spur-id>`
+  (Story), erster Funkkontakt nach der Mastreparatur `Story.ilse_contact()` (story.json `ilse_contact`, Dateien ilse_kontakt_1..3),
+  Notizen `note_<notiz-id>` (beim ersten Lesen + ▶ Anhören auf dem Tablet), Enden endings.json `voices` (Zeile → Datei, „Gehört“ = ilse_ende_gehoert).
+  Funk-Klang (Bus VoiceRadio) und Zettel-Klang (VoiceNote) macht das Spiel.
+- Musik `Music` (Autoload, scripts/audio/music_director.gd, Liste + Lautstärken `data/audio/music.json`): Dateien `assets/audio/music/<id>.ogg`,
+  fehlt eine, bleibt es still. Wahl: Vorgabe (menu/intro/credits über `Music.set_override`) > siege > underground (y < -20) > chase/danger
+  (Angst-Schwellen) > night > day (nur ab und zu). Stinger bei `fear_spike` ≥ stinger_from.
+- Liste für Christian (Texte Bairisch, Anleitung, Musik-Prompts): https://claude.ai/artifact/QpRfkqHjpPGhucg3xQMEhQ
+- Prüfung `RegressTest._t_bestiary_camera_0812`.
+

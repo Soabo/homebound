@@ -1,0 +1,126 @@
+# Nächte: Vorkommnisse, Belagerung, Zeltnacht, Angst, Verstecke lernen
+
+Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten anhängen.
+
+## Nächtliche Vorkommnisse (Christian, 13.11.2026)
+- `NightOmens` (scripts/creature/night_omens.gd): ThreatDirector plant pro Nacht `omen_count_quiet/busy` Ereignisse „omen:<art>“
+  (`_pick_omen`, Tagesgrenzen + Gewicht in ThreatConfig `omen_*`). Haus-Arten nur zuhause (`HOUSE_KINDS`), Wald-Arten überall.
+- Christians Wünsche: **Hände durch Spalten** (`GapHand`, Orte `GAPS`; ansehen → zieht sich zurück, zu nah → `omen_hand_damage`),
+  **Dinge im Haus wandern** (`InsideChanges`: Bens Teddy, Buch, Becher; morgens nach unruhigen Nächten `inside_change_*`, nachts
+  „deco_move“ nur ungesehen; E = zurückstellen), **Wald**: Lichter (`Wisp`), fliehende Rehe, kurze Sichtungen von Sucher/Zerfleischer
+  (`Glimpse`: nur Aussehen, schwaches Gegenlicht, weg nach Sekunden oder nach längerem Hinsehen); **Manipulator leuchtet schwach**
+  (`ManipulatorConfig.glow_distance/glow_energy`, Ortswechsel nur ungesehen).
+- Zehn weitere: Lampe pendelt, Klopfen wandert durch die Wände, Spieluhr im Kinderzimmer, Atem + Fingerstriche auf einer Scheibe
+  (`FogPatch`), Schatten huscht am Fenster vorbei, Küchenhahn läuft (`TapGhost`, E zudrehen), Augen unter Bens Bett
+  (`UnderBedEyes`), Vogel prallt ans Fenster, Kleiderschranktür geht auf, neue Kinderzeichnung mit fünfter Gestalt (einmalig,
+  Notiz kinder_bild2). Wecken: gap_hand, knock_walk, music_box, tap_run. Prüfung `RegressTest._t_omens`, Tour-Bilder 88/89.
+
+## Belagerungsnächte à la FNAF (Christian, 13.11.2026)
+- Christians Entscheidungen: alle vier Raum-Aufgaben, Tod möglich, ab Nacht 5 etwa jede 4. Nacht, Babyfon + Monitor im Büro.
+- ThreatDirector: `night_kind` "siege" (ThreatConfig `siege_from_night/every`, `last_siege_day`, `siege_count`, `siege_done_day`,
+  im Spielstand), Ereignis "siege" um `siege_start_hour` startet `SiegeNight` (scripts/systems/siege_night.gd, Kind der Szene,
+  `SiegeNight.current`), Ende `siege_end_hour` → `EventBus.siege_finished`. Kein Schlaf (`siege_tonight`, Bett + `sleep_blocker`),
+  17-Uhr-Hinweis wird zur Warnung. Erste Belagerung `siege_tasks_first` Aufgaben, jede weitere eine mehr; Keller nur, wenn gefunden.
+- Aufgaben (Druck 0..1, Werte `siege_*`): **music** – `MusicBox` (Bens Spieluhr auf der Spielzeugkiste) läuft ab, E aufziehen;
+  sonst Kinderstimmen (Untertitel + `CreatureSounds` "child", falls Aufnahmen da) und Verzerrung (`Player.mind_extra`, ohne
+  Schaden), dann geht man zur Haustür. **attic** – Schübe gegen die Luke (`AtticHatch.bump`), E zuhalten, R zunageln (2 Bretter,
+  nur für die Nacht), Leiter unten = 3× schneller. **cellar** – `CellarBrace` an der zugemauerten Stelle, Wurzeln wachsen, E mit
+  1 Brett abstützen. **window** – Kreatur steht vor einem Fenster (CreatureModel + schwaches Gegenlicht), kratzt; Uhr-LED
+  hineinleuchten (`siege_light_range`) vertreibt sie; Bretter verlangsamen (sie reißt daran).
+- Fehlschläge: 1. = Schaden `siege_hit_damage`; ab 2. „Es ist im Haus“: `siege_hide_seconds` Zeit für Versteck (HideSpot, Keller
+  mit geschlossener Luke, Dachboden mit hochgezogener Leiter – `SiegeNight.is_safe`), sonst Tod; versteckt → zieht ab, Strikes = 1.
+  Draußen länger als `siege_outside_seconds` = Fehlschlag.
+- Übersicht: `Babyfon` (Empfänger auf Stefanies Schreibtisch, Balken Kind/Dach/Keller, läuft mit Batterien auch ohne Strom; Sender in den drei Räumen)
+  und zweiter Monitor `OfficeMonitorStation` (MonitorStation hat jetzt `screen_rot_y`, `chair_feet`, `face_dir`).
+- Prüfung `RegressTest._t_siege` (inkl. Echtzeit-Lauf mit schnellen Werten).
+
+## Belagerung – wer wegläuft, stirbt (Christian 09.12. abends)
+- Christian: „Wer wegläuft, soll quasi sterben. Mehrere Zerfleischer sollen einen jagen … Ein Warnhinweis sagt das dem Spieler.“
+- ThreatDirector: um 15:30 (Abendhinweis) und weit weg (> `FAR_FROM_HOME` 150 m) → Text `away_evening`. Beim Beginn (Ereignis „siege“,
+  `_siege_started_day`) weit weg → `_siege_away_warn` (Text `away_warning`, ThreatConfig `siege_away_grace` 25 s Frist). Schafft man es in
+  der Frist näher als 150 m → normale Belagerung (`_start_siege_night`). Sonst `Mauler.spawn_pack` (`siege_away_maulers` 3, Tempo ×
+  `siege_away_speed`, aus verschiedenen Richtungen, Text `away_pack`). Läuft man mitten in der Belagerung weg: dieselbe Warnung + Frist.
+  Texte data/story/siege_briefing.json `away_*`. Weckt im Zelt (Ereignis „siege“ weckt).
+- Meute = `Mauler.relentless`: kein Licht/Feuer vertreibt, Gebüsch/Zelt/Verstecke draußen helfen nicht, gibt nicht auf, kennt deinen Ort;
+  nur Hütte oder Schuppen sind sicher (dann `away_home` + Belagerung drinnen). Zieht ab, wenn die Belagerung endet oder es Tag wird.
+  Todesgrund `siege_pack` (data/ui/deaths.json). Prüfung `RegressTest._t_siege_away_0912` (auch echter Lauf: erster Treffer nach ~7 s).
+- Variante 2 (Christian 09.12.): Wer beim Planen der Nacht (morgens, `plan_night`) schon weit weg ist (Mehrtagesmarsch/Zelt), bekommt
+  keine Belagerung – sie rutscht auf die nächste Nacht, in der man daheim aufwacht (`last_siege_day` bleibt). Wer daheim aufwacht und
+  dann wegläuft, bekommt Warnung + Meute. Endspurt jetzt auch etwa alle 4 Nächte. Prüfung `RegressTest._t_siege_postpone_0912`.
+
+## Entscheidungen Zeltnacht, Kälte, Sucher
+- Zeltnacht = Psychoterror (Christian): keine Tötung, aber Verletzung + Zelt zerrissen; flicken mit 1 Brett + 3 Nägeln.
+  `TentCamp` (Kind des Zelts): E hineinkriechen, drinnen E schlafen / R hinaus / F Licht (leuchtet nach außen).
+  `ThreatDirector.plan_camp_night` plant `camp_events` Ereignisse („camp“): Schritte ums Zelt, Schatten auf der Plane,
+  Plane eingedrückt, Stimme, Licht von oben, Feuer geht aus, Sucher. Morgens Spuren ums Zelt. Werte: ThreatConfig `camp_*`.
+  Seit 14.11. viel mehr Vorfälle (siehe „Zeltnacht 2.0“).
+- Kälte (Christian: ja): `Survival.warmth` (HUD „Wärme“), Werte `data/survival/survival.tres` (`SurvivalConfig`).
+  Draußen nachts schnell kalt (Höhe, nass nach Waten schneller), Hütte mit Kamin/Ofen wärmt, Zelt halbiert den Verlust,
+  Schlafsack (`sleeping_bag`: 3 Wolle + 1 Schaffell) noch mehr; Lagerfeuer (`campfire`-Bündel, 3 Holz, `Campfire`) wärmt,
+  lockt aber Sucher/Drohne. Kalt = Zittern, weniger Ausdauer; sehr kalt = Schaden; durchgefroren aufwachen = Schaden.
+  Wärmequellen in Gruppe `heat_source` (`heat_at`, `heats_cabin`).
+- Sucher (Christian: bauen): `Seeker`, Werte `data/creatures/seeker.tres` (`SeekerConfig`), wann: ThreatConfig `seeker_*`.
+  Dürr, ~2,7 m, Augenschlitz mit vielen kleinen Lichtern. Erscheint, beobachtet lange, sucht ab; reagiert auf Licht
+  (Uhr, Licht im Zelt, Feuer), Geräusche (`noise_made`) und W-17 (`Inventory "w17"`).
+  Findet er dich: Schlag bzw. Zelt aufreißen (nie unter `min_health`), dann Teleporterblitz. Test: `--night-test=camp`.
+  In Hütte und Schuppen kommt er nicht (`Seeker.outside`, Umweg um die Wände); wer drinnen ist, wird nicht geschlagen.
+- Tests: `--night-test=map` (Rechenzeit, Nachladen), `--night-test=places` (alle Orte, Funde, Mechaniken).
+
+## Zeltnacht 2.0 (Christian 14.11.2026: „umfangreicher und bedrohlicher, Geräusche, Bewegungen, Tiere, Dinge zum Handeln“)
+- Inhalte `data/threat/camp_events.json` (24 Vorfälle: id, weight, wakes, from_night, needs fire|phase2|dictaphone, act).
+  Menge/Werte ThreatConfig: `camp_events` (4,7), `camp_wake_max` 3, `camp_hold_rise/fall/seconds`, `camp_hand_damage`,
+  `camp_still_damage`, `camp_min_health`. ThreatDirector plant Ereignisse „camp:<id>“ (`CampEvents.plan`); nur `wakes` weckt
+  (`first_disturbance`), verschlafene leise Vorfälle entfallen.
+- `CampEvents` (scripts/building/camp_events.gd, Kind von TentCamp): Stimmung (owl_silence, twigs, deer/wisps/glimpse über
+  NightOmens, fox_scream, pebbles, radio_voice, gear_moved → Steinkreis am Morgen, face_door nur beim Hinsehen) und Handeln:
+  sniffer ([F] Licht, sonst Essen weg), zipper/shake ([E] halten, Druckbalken in der Hinweiszeile; sonst Hand greift herein bzw.
+  Zelt bricht = `tear(0)`), breath_still (stillhalten), drone_scan (Licht aus, sonst Signatur + Sucher), mauler_prowl (LED zum
+  Eingang hinaus, Feuer hält ihn fern, sonst Krallenrisse), lure (Kinderstimme; wer >10 m weggeht, dem reißt das Zelt; morgens
+  Kinderfußspuren). Ältere Vorfälle (steps, shadow, press, voice, light, fire_out, seeker) bleiben in TentCamp.
+- Regel bleibt: verletzt, tötet nicht. Nach dem Aufreißen `TentCamp.spared_until` → Zerfleischer greift dort bis zum Morgen nicht an.
+- Prüfung `RegressTest._t_camp_events` (Planung, echtes Zelt, alle Handlungen richtig/falsch, alle Vorfälle einmal).
+
+## Bedrohung à la Resident Evil / Alien Isolation (Christian 23.11.2026)
+- Christians Wahl: Verstecke lernen (komplett), Angst (komplett), Gesundheit härter OHNE Bluten und OHNE Uhr-Akku (Uhr bleibt
+  dauerhaft), nur „Speichern am Bett“, Spannungsbogen enorm und unberechenbar, auch tagsüber nicht sicher.
+- Angst `Fear` (scripts/player/fear.gd, `Player.fear`, Werte data/player/fear.tres `FearConfig`): steigt durch gesehene/gehörte
+  Wesen (Gruppen `threat_groups`), bemerkt werden (Awareness ALERT), Dunkelheit draußen, weit weg nachts, Belagerung, Atem anhalten,
+  Treffer, Schreckmomente `EventBus.fear_spike(amount)` (statt fear_changed direkt). Sinkt am Licht/Feuer und im Versteck.
+  Folgen: Herzschlag, dunkle Ränder (Hud-Shader), Zittern von Händen + LED (`PlayerHands._avoid_walls`), `make_noise` × noise_factor,
+  Atem hörbar ab `breath_betray_from` (Stealth.breath_radius), Rennen/Atemanhalten kosten mehr Puste.
+- Gesundheit (SurvivalConfig „Gesundheit“): `damage_factor` 1,35 auf alle Treffer (take_damage), von selbst nur langsam bis
+  `passive_heal_cap`, Schlaf 3,5/Std., Gesundheit im Spielstand (`Survival.health`; Bein seit 25.11. aus, nach Laden mind.
+  `restore_min_health`; nach einem Tod `Survival.make_survivable`: mind. Wärme/Essen `restore_min_*` – keine Todesschleife). Bein verletzt (`Survival.hurt_leg`: Falle, harter Sturz, schwere Treffer mit `leg_chance`): humpeln,
+  kein Rennen, Hud „Bein verletzt“; Verbandskasten heilt es. Todesgründe fall, hide_found.
+- Speichern: `GameState.bed_save()` nach jedem Schlaf + jeden Morgen (seit 25.11., vorher nur Bett). Beenden/
+  Hauptmenü speichern nicht (Pause zeigt „Zuletzt: Tag X“). `bed_day/bed_hour`. Neues Spiel und Enden sichern weiter.
+  Nach dem Laden mitten in der Nacht holt der ThreatDirector Vergangenes nicht nach (`_skip_past`, außer „siege“).
+- `Dread` (scripts/systems/dread.gd, Kind des ThreatDirectors, `ThreatDirector.dread`), Werte ThreatConfig:
+  **Verstecke lernen** – `ThreatDirector.hide_uses` (Knotenname → Nächte), Chance `hunt_chance` (Nachtart, Benutzungen, Minuten über
+  `hide_safe_seconds`, × (1 + Druck)) → `HideHunt` (scripts/creature/hide_hunt.gd): Schritte bis vors Versteck, schnüffeln (Alt!),
+  rütteln (`HideSpot.rattle`), aufreißen (`HideSpot.force_open`, Chance `tear_chance`: Benutzungen + hörbarer Atem) oder abziehen;
+  wer nicht mehr drin ist, wird geschlagen. Lange versteckt = Schläge gegen Fenster/Türen (`hide_damage_*`). In der Belagerung reißt
+  sie oft benutzte Verstecke auch mit angehaltenem Atem auf. **Stille eskaliert** – wer nachts wach ist und sich kaum bewegt:
+  `still_steps` (Schritte → Kratzen → Klopfen → Rütteln → Dach → sie selbst). **Tagsüber** – `day_incidents` pro Tag (+ Druck):
+  drinnen Klopfen, Diele, Dach, Radio, Gesicht am Fenster (ab `day_window_from_day`); draußen Schritte hinter dir, Stille,
+  Schrei, Gestalt (Apparition forest), selten Zerfleischer (Phase 2, > `day_mauler_min_distance`).
+- Druck `ThreatDirector.menace` (im Spielstand): ruhige Nächte +`menace_rise`, Auftritte −`menace_drop_*`; erhöht Auftrittschance,
+  `break_calm_chance` bricht die erwartete Ruhe, `late_arrival_chance` (kommt spät), `second_wave_chance` (kommt wieder).
+- Bildrate (24.11.): Christian hat RTX 5070 + Samsung C49RG9X (5120×1440, 120 Hz) – nicht der Bildschirm war schuld:
+  `Settings.apply` setzte die volle Auflösung der Grafikstufe und überschrieb die Einsparung des Retro-Filters → 7,4 Mio. Pixel + MSAA.
+  Jetzt EINE Stelle `Settings.apply_render_scale()` (RetroFilter ruft sie): mit Filter Zeilen = `RetroFilter.VIRTUAL_HEIGHT` ×
+  `retro_oversample` (quality_levels: 1.0/1.25/1.5), ohne MSAA/FXAA; ohne Filter `scale` + `msaa` der Stufe.
+  FPS-Anzeige: FPS, CPU/GPU-ms, Bildschirm-Hz, Grafikkarte (`get_video_adapter_name`) und 3D-Auflösung. Prüfung `_t_render_2411`.
+  Danach lief es erst auf der AMD-Grafik im Prozessor (Windows-Grafikeinstellung), mit RTX 10 ms GPU bei 3840×1080 → Tal-Wald
+  (`Forest._add_multimesh`) jetzt in Feldern von `Forest.CHUNK` 36 m (Knoten „Trunks“ usw. = Gruppe mit Feldern), kleine Pflanzen
+  ohne Schatten nur bis `PLANT_RANGE` 60 m; Mondschatten nur ohne Sonne (2 Stufen), Sonnenschatten-Stufen je Grafikstufe
+  (`shadow_splits`), Volumennebel-Raster 64×64 (project.godot). FPS-Anzeige unter der Uhrzeit. GPU-Messung `--night-test=gpu`
+  (`GpuBench`) nur auf echter Grafik aussagekräftig – mit Software-Vulkan (lavapipe) sind die Zahlen wertlos.
+- Prüfung `RegressTest._t_dread_2311`.
+
+## Absturz in der Zeltnacht (Christian 10.12.2026)
+- godot.log endete nach dem Vorfall `drone_scan` mit „Couldn't wait for Vulkan fence (VkResult error -4)“ = Grafiktreiber verloren
+  (RTX 5070, erst Standbild, dann zu). Wie am 27.11. (Blitz) kurz nach einem schnell bewegten Zusatzlicht. Vorsorglich:
+  `CampEvents.sky_spot` (Drohnenlicht über dem Zelt, „Licht von oben“ in TentCamp) ohne Schatten und ohne Volumennebel,
+  Protokollzeile `[Zelt] Drohnenlicht bei …`. Ursache nicht sicher (hier nicht nachstellbar). Prüfung `RegressTest._t_camp_light_1012`.
+
