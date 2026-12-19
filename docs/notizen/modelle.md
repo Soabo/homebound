@@ -103,3 +103,12 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   (alle 6–14 s beim Suchen, sofort beim Fensterleuchten); Organismus `organism_pulse` (Pochen am Knoten), `organism_growth`
   (neue Wucherung, `Patch.fresh`, nicht beim Laden). Hilfen: `SoundBank.play_rec` (false = keine Aufnahme → alter Ersatzklang),
   `SoundBank.attach_loop` + `loop_level` (Schleife hängt am Gegner). Manipulator bleibt bei Hausgeräuschen (Absicht).
+
+## Wunschliste Klänge 19.12.2026 (Christian: „viel mehr Geräusche … der Spieler soll immer etwas Neues hören“)
+- Quelle: `tools/audio/wishlist_2026_12.py` (schreibt `wishlist_2026_12.json` + eine xlsx). 162 Klänge / 523 Dateien, davon 36 Schleifen,
+  59 mit Prio 1; dazu 8 Stimmen. Christian arbeitet sie in einer Claude-Tabelle „Homebound – Sound-Liste für ElevenLabs“ ab
+  (Spalten: Erledigt, Dateiname, Loop, Länge, Prompt, Varianten, Bereich, Prio, Wofür).
+- Dateinamen = künftige Geräusch-ID + Nummer (`manipulator_click_01.mp3` …). NOCH NICHTS davon ist eingebaut: bei Lieferung
+  MAP-Einträge in `sfx.py` (Modus one/loop nach Spalte Loop), Schleifen in `SoundBank.LOOP_IDS`, dann je Bereich anschließen.
+- Neu gegenüber bisher: Manipulator bekommt eigene Klänge (vorher bewusst nur Hausgeräusche – Christian will das jetzt anders).
+- ElevenLabs Sound Effects (Stand 12/2026): Länge bis 30 s, Schalter „Loop“ für nahtlose Schleifen, Prompt bis 450 Zeichen.
