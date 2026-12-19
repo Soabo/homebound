@@ -11,7 +11,7 @@ extends Node
 ## Akku, Ladegerät und Fotos liegen im Spielstand von Supplies („camera“). Werte: data/player/camera.tres.
 
 const CONFIG_PATH := "res://data/player/camera.tres"
-const SUBJECT_GROUPS := {"creature": "creature", "apparition": "creature", "mauler": "mauler", "seeker": "seeker",
+const SUBJECT_GROUPS := {"scurrier": "scurrier", "creature": "creature", "apparition": "creature", "mauler": "mauler", "seeker": "seeker",
 	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism", "schellenbalg": "schellenbalg"}
 
 static var _cfg: CameraConfig
@@ -231,6 +231,8 @@ static func _aim_point(n: Node3D, group: String) -> Vector3:
 			return n.global_position + Vector3(0, CreatureModel.eye_height() * 0.8, 0)
 		"mauler":
 			return n.global_position + Vector3(0, 1.2, 0)
+		"scurrier":
+			return n.global_position + Vector3(0, 0.5, 0)
 		"seeker":
 			return n.global_position + Vector3(0, 2.0, 0)
 		"manipulator":

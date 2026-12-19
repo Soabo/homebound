@@ -21,6 +21,20 @@ a(M, "manipulator_wire", False, 2, 4, 2, "Short electrical crackle and buzzing s
 a(M, "manipulator_caught", False, 2, 4, 1, "Startled wet hiss followed by rapid light skittering of many small limbs across a wooden floor, fleeing, close then fading, no music", "Ertappt: er huscht weg")
 a(M, "manipulator_ceiling", False, 3, 3, 3, "Slow soft creeping across a wooden ceiling from above, light tapping of thin limbs, dust trickling, quiet room, no music", "Er sitzt über einem")
 
+H = "Huscher"   # Christian 19.12.: neuer Gegner, flink auf allen Vieren, sucht nachts eine Lücke ins Haus
+a(H, "scurrier_run_snow", False, 3, 5, 1, "Very fast light four-legged scurrying across crusty snow, rapid pattering of small clawed limbs, a short burst passing from left to right then stopping abruptly, quiet night, no music", "Er rennt ums Haus (Schub, dann Stille)")
+a(H, "scurrier_run_wood", False, 2.5, 5, 1, "Very fast light scurrying of a four-legged creature across a wooden porch, rapid dry claw pattering on planks, short burst that stops abruptly, close, no music", "Er rennt über die Gred und durchs Haus")
+a(H, "scurrier_run_roof", False, 3, 4, 1, "Rapid light scurrying across a wooden shingle roof heard from inside the house, quick claw pattering crossing overhead from one side to the other, muffled, no music", "Er rennt übers Dach")
+a(H, "scurrier_door_try", False, 2.5, 5, 1, "Frantic quick rattling of an old iron door latch and fast scratching at the bottom edge of a wooden door, impatient, stops suddenly, close, no music", "Er rüttelt an der Tür")
+a(H, "scurrier_window_try", False, 2, 5, 1, "Quick frantic claw scratching and tapping on a window frame and glass pane from outside, fast and nervous, stops suddenly, close, no music", "Er probiert ein Fenster")
+a(H, "scurrier_chitter", False, 1.5, 6, 1, "Short rapid dry chittering clicks of an unknown small predator, like fast teeth chatter mixed with a wet throat click, nervous, close, dry, no music", "Sein Laut, wenn er stillsitzt und horcht")
+a(H, "scurrier_sniff_gap", False, 2, 4, 2, "Fast shallow sniffing at a gap under a door, many quick short inhales, eager, very close, no music", "Er wittert an Ritzen")
+a(H, "scurrier_chimney", False, 5, 3, 2, "Something scrambling down inside a brick chimney, claws scraping on stone, soot and grit trickling down, ending with a soft thump, heard from inside the room, no music", "Er kommt durch den kalten Kamin")
+a(H, "scurrier_rummage", False, 3, 4, 2, "Small fast creature knocking things over inside a wooden cabin, a tin cup falls, quick skittering, a chair leg scrapes, hectic, close, no music", "Er wühlt im Haus")
+a(H, "scurrier_attack", False, 1.5, 5, 1, "Sudden sharp inhuman screech with a fast lunge and a wet snapping bite, very short and violent, close, dry, no music", "Er springt einen an")
+a(H, "scurrier_hurt", False, 1.2, 4, 2, "Short high-pitched pained yelp of an inhuman creature followed by rapid scrambling away, close, no music", "Getroffen: er lässt ab")
+a(H, "scurrier_dart", False, 1, 5, 2, "A single very fast whoosh of something small sprinting past through undergrowth, twigs snapping, gone in a second, daytime forest, no music", "Am Tag: huscht zwischen den Bäumen durch")
+
 K = "Kreatur"
 a(K, "creature_sniff", False, 2, 4, 1, "Wet deliberate sniffing of a large unknown animal scenting the air, three short inhales, close, dry, no music", "Sie wittert an Tür und Fenster")
 a(K, "creature_gurgle", False, 3, 4, 2, "Low wet throat gurgle of an inhuman creature at rest, clicking in the throat, slow, close, no music", "Ruhelaut, wenn sie wartet")

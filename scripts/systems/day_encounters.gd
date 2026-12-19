@@ -243,6 +243,7 @@ func force(kind: String, outcome: String = "", follow: bool = false) -> bool:
 		"fleeing_deer": ok = _fleeing_deer(pl)
 		"carcass": ok = _carcass(pl)
 		"call": ok = _call(pl)
+		"scurry": ok = _scurry(pl)
 		_:
 			# die Stelle wird gewürfelt (Baum, Ufer) – ein paar Versuche, bis eine passt
 			for i in 8:
@@ -576,6 +577,34 @@ func _watch_carcass() -> void:
 	if far or (old and not (Unease.current and Unease.current.sees(carcass.global_position + Vector3(0, 0.4, 0), 130.0))):
 		carcass.queue_free()
 		carcass = null
+
+
+## Der Huscher am Tag: nur ein Schatten, der einmal zwischen den Bäumen durchs Bild schießt (Christian 19.12.:
+## „eher als Effekt … man kann ihn ab und zu huschen sehen und bekommt Angst. Wohldosiert“).
+func _scurry(pl: Player) -> bool:
+	var k: Dictionary = _kinds().get("scurry", {})
+	var dr: Array = k.get("distance", [14, 28])
+	var pp := pl.global_position
+	var fwd := -pl.camera.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.05 else Vector3.FORWARD
+	var side := Vector3(-fwd.z, 0, fwd.x) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	for i in 8:
+		var d := _rng.randf_range(float(dr[0]), float(dr[1]))
+		var mid := pp + fwd.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5)) * d
+		var half := float(k.get("length", 14.0)) * 0.5
+		var from := mid - side * half
+		var to := mid + side * half
+		if not _free_spot(from) or not _free_spot(to) or not _free_spot(mid):
+			continue
+		Scurrier.spawn_effect(_scene(), from, to)
+		var fe: Dictionary = data().get("fear", {})
+		if _rng.randf() < float(k.get("fear_chance", fe.get("chance", 0.55))):
+			var a: Array = fe.get("amount", [0.25, 0.6])
+			var amt := _rng.randf_range(float(a[0]), float(a[1]))
+			get_tree().create_timer(_rng.randf_range(0.6, 1.4)).timeout.connect(func() -> void: EventBus.fear_spike.emit(amt))
+		return true
+	return false
 
 
 ## Jemand ruft aus dem Wald – klar und freundlich. Nur mit Aufnahmen (assets/audio/sfx/day_call_01.ogg …).

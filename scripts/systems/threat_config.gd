@@ -153,6 +153,12 @@ extends Resource
 ## Zusätzliche Chance je Terraforming-Stufe (Drohne und Manipulator).
 @export var species_chance_per_stage: float = 0.1
 
+@export_group("Huscher (wann; Verhalten: data/creatures/scurrier.tres)")
+## Ab dieser Nacht kann er kommen (nicht in ruhigen Nächten, nicht in der Belagerung)
+@export var scurrier_from_night: int = 3
+@export var scurrier_chance: float = 0.3
+@export var scurrier_chance_per_stage: float = 0.05
+
 @export_group("Veränderungen draußen nach unruhigen Nächten")
 ## Chance am Morgen nach einer Nacht mit Alien-Aktivität, dass sich draußen etwas verändert hat.
 @export var night_change_chance: float = 0.6

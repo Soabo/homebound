@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1_fear")
-threat_groups = PackedStringArray("creature", "mauler", "seeker", "seeker_arm", "drone", "manipulator", "apparition")
+threat_groups = PackedStringArray("creature", "mauler", "seeker", "seeker_arm", "drone", "manipulator", "apparition", "scurrier")
 seen_range = 28.0
 seen_near = 1.0
 seen_far = 0.35

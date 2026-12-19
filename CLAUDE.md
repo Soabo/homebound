@@ -125,7 +125,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 |---|---|
 | `story.md` | Story-Beschlüsse, W-17, roter Faden/Spuren (`story.json`), Endspurt und 7 Enden, Packliste, Funksprüche, Intro + geführter erster Tag, Durchgang „weiß der Spieler, was zu tun ist“ |
 | `forschung.md` | Analysegerät, Forschung 2.0 (Projekte, Verknüpfungen, Labor, Ausbrüche, Signatur, Werkzeuge), Baupläne |
-| `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit, **Begegnungen am Tag** (`DayEncounters`/`DayFigure`) |
+| `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), **Huscher** (`Scurrier`), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit, **Begegnungen am Tag** (`DayEncounters`/`DayFigure`) |
 | `naechte.md` | Nächtliche Vorkommnisse, Belagerung (auch „wer wegläuft“), Zeltnacht 1 + 2.0, Kälte, Angst/Gesundheit/Verstecke lernen/Druck, Treiber-Absturz Zeltnacht, **Zweifel** (`Unease` + `UneaseMore`: ~60 stille Abweichungen und Töne, Gestalt in der Ferne, Bild-Effekte, Angstindikator) |
 | `huette.md` | Verstecke (1 + 2.0), Fallen, Tiere, Feinschliff Hütte, Büro/Kinderzimmer/Dachboden/Keller, Versorgung + Aufgaben, Stoff/Fackel/Fenster verhängen |
 | `welt.md` | Weltentwicklung/Talverwandlung, große Welt (Terrain, WildForest), Waldwege, Bäume + Tarnung im Gebüsch, Wind/Wetter/Himmel, Bayerischer Wald (Namen, Schnee, Jahreszeit, Landschaft, Waldlerhaus, Klänge, Rauhnächte), lebendige Welt (`LiveWorld`: Schwaden, Schneewehen, Vögel, Gegenlicht, Kopfbewegung; `LiveDetails`: Mücken, Falter, Mäuse, Nebelbänke, Rauch) |
@@ -145,4 +145,6 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber, hier nicht nachstellbar.
 - Im 15-Tage-Durchlauf einmal „Lambda capture … was freed“ (Tag 10 nach dem Neuladen) – Herkunft unbekannt, kein Absturz.
+- Huscher läuft mit Platzhalter-Körper und Ersatzklängen – Christian liefert Modell, Steckbrief-Bild und `scurrier_*`-Klänge (`gegner.md`).
+- Aufhocker: vorgeschlagen, nicht gebaut; Christians Entscheidungen stehen aus (als Nächstes nach dem Huscher).
 - Vertonung fehlt: `ilse_n3_opel`, `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.

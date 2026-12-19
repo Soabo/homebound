@@ -440,6 +440,7 @@ func _t_more() -> void:
 	await _t_live_details_1812()
 	await _t_day_encounters_1812()
 	await _t_odd_things_1812()
+	await _t_scurrier_1912()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
@@ -7075,3 +7076,183 @@ func _t_list_1812_evening() -> void:
 				snowy += 1
 	var patches := _scene().find_children("Patch_*", "", true, false).size()
 	_ok("Wucherungen draußen haben ein eigenes Material, das einschneit (%d Flecken)" % patches, patches == 0 or snowy > 0, str(snowy))
+
+
+## Der Huscher (Christian 19.12.): rennt nachts ums Haus und sucht eine Lücke. Alles zu → er bleibt draußen.
+## Offene Tür → er ist drin, schlägt einmal zu (mittlerer Schaden) und verschwindet wieder. Am Tag nur ein Schatten.
+func _t_scurrier_1912() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep_hour := TimeManager.hour
+	var keep_health := p.health
+	for g: String in ["scurrier", "creature", "mauler", "seeker", "day_figure", "apparition"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	TimeManager.hour = 1.0
+	# Haus dicht machen (Zustand merken)
+	var doors: Array = []
+	var windows: Array = []
+	for e in get_tree().get_nodes_in_group("entry_point"):
+		if not (e is Node3D) or not Cabin.is_inside((e as Node3D).call("inside_point")):
+			continue
+		if e is Door:
+			doors.append([e, (e as Door).is_open, (e as Door).is_locked])
+			(e as Door).set_open(false, true)
+			(e as Door).is_locked = true
+		elif e is CabinWindow:
+			windows.append([e, (e as CabinWindow).barricade])
+			if (e as CabinWindow).is_breached():
+				(e as CabinWindow).barricade = 50.0
+	_ok("Huscher: Haus hat Türen und Fenster als Zugänge", not doors.is_empty() and not windows.is_empty())
+	var fires: Array = []
+	for h in get_tree().get_nodes_in_group("heat_source"):
+		if h is Fireplace or h is CookStove:
+			fires.append([h, h.burn_until])
+	p.global_position = Vector3(0.8, Cabin.FLOOR_Y + 0.1, 2.7)
+	p.velocity = Vector3.ZERO
+	p.health = 100.0
+	await _frames(4)
+	var s := Scurrier.spawn(_scene(), Vector3(20, 0, 12))
+	s.cfg = s.cfg.duplicate()
+	s.cfg.chimney_chance = 0.0
+	s.cfg.unlocked_door_chance = 0.0
+	s.cfg.roof_chance = 0.0
+	s.cfg.still_seconds = Vector2(0.3, 0.8)
+	s._stay = 9999.0
+	await _frames(2)
+	_ok("Huscher: echter Gegner der Nacht, ohne festen Körper", s.is_in_group("scurrier") and s.find_children("*", "CollisionObject3D", true, false).is_empty())
+	_ok("Huscher: steht bei den Angst-Gruppen", "scurrier" in FearConfig.get_default().threat_groups)
+	_ok("Huscher: alles zu – kein Zugang offen", s.open_entries() == 0)
+	# 12 Sekunden zusehen: er muss ums Haus kommen und darf nie hinein
+	var sides := {}
+	var was_inside := false
+	var far := 0.0
+	var probed := false
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 12000 and is_instance_valid(s):
+		await get_tree().create_timer(0.05).timeout
+		if not is_instance_valid(s):
+			break
+		var q := s.global_position
+		was_inside = was_inside or Cabin.is_inside(q)
+		far = maxf(far, Vector2(q.x, q.z).length())
+		if Vector2(q.x, q.z).length() < 13.0:
+			sides[int(floor((atan2(q.z, q.x) + PI) / (TAU / 4.0))) % 4] = true
+		probed = probed or s.state == Scurrier.State.PROBE
+	_ok("Huscher: alles geschlossen → er kommt nicht hinein", is_instance_valid(s) and not was_inside and s.entered_by == "" and s.hits == 0)
+	_ok("Huscher: rennt ums Haus (mindestens drei Seiten in 12 s)", sides.size() >= 3, "Seiten: %d" % sides.size())
+	_ok("Huscher: rüttelt an Zugängen", probed)
+	_ok("Huscher: kein Schaden, solange er draußen ist", is_equal_approx(p.health, 100.0))
+	if not is_instance_valid(s):
+		return
+	# er weicht aus, statt zu verschwinden
+	var before := s.global_position
+	s._dart_cd = 0.0
+	s._dart_away()
+	var last: Vector3 = s._path[s._path.size() - 1] if not s._path.is_empty() else before
+	_ok("Huscher: angeleuchtet/angesehen schießt er auf die andere Hausseite und bleibt da",
+		s.state == Scurrier.State.RUN and Vector2(last.x, last.z).dot(Vector2(before.x, before.z)) < 0.0)
+	# Kamin: mit Feuer zu, kalt offen
+	for f: Array in fires:
+		f[0].burn_until = TimeManager.get_total_hours() + 3.0
+	_ok("Huscher: brennt der Ofen, ist der Kamin versperrt", not s._chimney_open())
+	for f: Array in fires:
+		f[0].burn_until = -1000.0
+	# --- Haustür offen: er findet die Lücke
+	var front: Door = null
+	for d: Array in doors:
+		if (d[0] as Door).outside_point().z > 4.0:
+			front = d[0]
+	if front == null:
+		front = doors[0][0]
+	front.is_locked = false
+	front.set_open(true, true)
+	s.cfg.probe_chance = 1.0
+	s.cfg.sweep_chance = 0.0
+	s.cfg.burst_seconds = Vector2(0.5, 1.5)
+	_ok("Huscher: offene Tür zählt als Lücke", s.open_entries() == 1)
+	t0 = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 40000 and is_instance_valid(s) and s.hits == 0:
+		await get_tree().create_timer(0.05).timeout
+	var dt := (Time.get_ticks_msec() - t0) / 1000.0
+	_ok("Huscher: durch die offene Tür ist er im Haus und schlägt zu", is_instance_valid(s) and s.entered_by == "door" and s.hits == 1, "nach %.1f s" % dt)
+	var lost := 100.0 - p.health
+	_ok("Huscher: mittlerer Schaden (nicht tödlich)", lost >= 10.0 and lost <= 35.0 and not GameState.dead, "verloren: %.1f" % lost)
+	t0 = Time.get_ticks_msec()
+	var out := false
+	while Time.get_ticks_msec() - t0 < 12000 and is_instance_valid(s) and not out:
+		await get_tree().create_timer(0.05).timeout
+		out = is_instance_valid(s) and not Cabin.is_inside(s.global_position) and s.state != Scurrier.State.EXIT
+	_ok("Huscher: nach dem Schlag verschwindet er wieder nach draußen, kein zweiter Schlag",
+		out and is_instance_valid(s) and s.hits == 1 and is_equal_approx(100.0 - p.health, lost))
+	if is_instance_valid(s):
+		s.queue_free()
+	await _frames(2)
+	# --- Kamin (Ausnahme): bei kaltem Ofen kommt er vor dem Ofen heraus
+	front.set_open(false, true)
+	front.is_locked = true
+	var s2 := Scurrier.spawn(_scene(), Vector3(-7.7, 0, -6.2))
+	s2.cfg = s2.cfg.duplicate()
+	await _frames(2)
+	if s2._chimney_open():
+		s2._start_chimney()
+		await get_tree().create_timer(2.2).timeout
+		_ok("Huscher: kalter Ofen – er kommt durch den Kamin ins Haus", s2.entered_by == "chimney" and s2.visible and Cabin.is_inside(s2.global_position))
+	else:
+		_ok("Huscher: Kamin frei bei kaltem Ofen", false, "Restglut?")
+	# Treffer mit der Faust: er lässt ab
+	s2.hits = 0
+	s2.on_melee_hit("fist")
+	_ok("Huscher: ein Treffer und er flieht aus dem Haus", s2.state == Scurrier.State.EXIT)
+	s2.queue_free()
+	await _frames(2)
+	# --- am Tag: nur ein Schatten
+	var de := DayEncounters.current
+	if de:
+		TimeManager.hour = 12.0
+		p.global_position = Vector3(60, Terrain.height_at(60, 70) + 0.2, 70)
+		p.velocity = Vector3.ZERO
+		await _frames(4)
+		var ok := false
+		for i in 6:
+			ok = de.force("scurry")
+			if ok:
+				break
+			p.rotation.y += 1.0
+		var g: Node = null
+		for n in get_tree().get_nodes_in_group("day_figure"):
+			if n is Scurrier:
+				g = n
+		_ok("Huscher am Tag: huscht als Schatten durchs Bild", ok and g != null and (g as Scurrier).effect_only)
+		_ok("Huscher am Tag: kein echter Gegner (keine Gefahr-Gruppe)", g != null and not g.is_in_group("scurrier") and get_tree().get_nodes_in_group("scurrier").is_empty())
+		_ok("Huscher am Tag: steht mit kleinem Gewicht in den Tagbegegnungen", float((DayEncounters.data().get("kinds", {}) as Dictionary).get("scurry", {}).get("weight", 0.0)) > 0.0)
+		await get_tree().create_timer(3.5).timeout
+		var gone := true
+		for n in get_tree().get_nodes_in_group("day_figure"):
+			if n is Scurrier:
+				gone = false
+		_ok("Huscher am Tag: nach Sekunden wieder fort, kein Schaden", gone and is_equal_approx(100.0 - p.health, lost))
+	# nichts wird kommentiert; Threat Director kennt ihn
+	var src := FileAccess.get_file_as_string("res://scripts/creature/scurrier.gd")
+	_ok("Huscher: keine Meldung, kein Gedanke", not src.contains("EventBus.notify") and not src.contains("think("))
+	var td := FileAccess.get_file_as_string("res://scripts/systems/threat_director.gd")
+	_ok("Huscher: Threat Director plant ihn, verhindert Schlaf, schickt ihn im Morgengrauen fort",
+		td.contains('"scurrier")') and td.contains("Scurrier.spawn(scene)") and td.count('"scurrier"') >= 4)
+	var tc := ThreatConfig.new()
+	_ok("Huscher: Wann-Werte liegen beim Threat Director", tc.scurrier_from_night >= 2 and tc.scurrier_chance > 0.0)
+	# aufräumen
+	for d: Array in doors:
+		(d[0] as Door).set_open(d[1], true)
+		(d[0] as Door).is_locked = d[2]
+	for w: Array in windows:
+		(w[0] as CabinWindow).barricade = w[1]
+	for f: Array in fires:
+		f[0].burn_until = f[1]
+	for g2: String in ["scurrier", "day_figure"]:
+		for n in get_tree().get_nodes_in_group(g2):
+			n.queue_free()
+	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO
+	p.health = keep_health
+	TimeManager.hour = keep_hour
+	await _frames(3)

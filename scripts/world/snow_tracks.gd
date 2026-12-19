@@ -8,11 +8,11 @@ extends Node3D
 
 const MAX := 500
 ## Schrittweite je Wesen (× 0,85 m)
-const CREATURE_GROUPS := {"creature": 1.0, "mauler": 1.35, "seeker": 1.7, "changeling": 0.9, "schellenbalg": 1.25}
+const CREATURE_GROUPS := {"creature": 1.0, "mauler": 1.35, "seeker": 1.7, "changeling": 0.9, "schellenbalg": 1.25, "scurrier": 0.55}
 ## Abdruck je Ring: Bild und Länge in Metern (Breite aus dem Bildformat)
 const PRINTS := {"boot": ["boot", 0.31], "creature": ["creature_foot", 0.27], "creature_hand": ["creature_hand", 0.22],
 	"mauler": ["mauler_paw", 0.36], "seeker": ["seeker_foot", 0.44], "changeling": ["creature_hand", 0.25],
-	"schellenbalg": ["hoof", 0.17]}   # Christian 14.12.: der Schellenbalg hinterlässt Hufe
+	"schellenbalg": ["hoof", 0.17], "scurrier": ["creature_hand", 0.16]}   # Christian 14.12.: der Schellenbalg hinterlässt Hufe
 
 static var current: SnowTracks
 

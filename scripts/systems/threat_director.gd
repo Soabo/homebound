@@ -284,6 +284,8 @@ func plan_night(night_day: int) -> void:
 			_add(start + _rng.randf_range(2.0, night_len - 2.5), "manipulator")
 		if Story.phase >= 2 and _rng.randf() < config.mauler_night_chance + config.mauler_chance_per_stage * st:
 			_add(start + _rng.randf_range(0.5, night_len - config.mauler_window_hours), "mauler")
+		if night_day >= config.scurrier_from_night and _rng.randf() < config.scurrier_chance + config.scurrier_chance_per_stage * st:
+			_add(start + _rng.randf_range(1.0, maxf(night_len - 2.0, 1.5)), "scurrier")
 		if night_day >= config.seeker_from_day and _rng.randf() < config.seeker_chance + config.seeker_chance_per_stage * st + config.signature_seeker_bonus * sig:
 			_add(start + _rng.randf_range(1.0, night_len - 2.5), "seeker")
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
@@ -728,7 +730,7 @@ func sleep_blocker() -> String:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if is_instance_valid(creature) and player and (creature as Node3D).global_position.distance_to(player.global_position) < config.no_sleep_creature_distance:
 		return "Da draußen ist etwas. An Schlaf ist nicht zu denken."
-	for g in ["manipulator", "drone", "apparition", "seeker", "mauler"]:
+	for g in ["manipulator", "drone", "apparition", "seeker", "mauler", "scurrier"]:
 		if not get_tree().get_nodes_in_group(g).is_empty():
 			return "Da draußen ist etwas. An Schlaf ist nicht zu denken."
 	return ""
@@ -938,6 +940,11 @@ func _fire(type: String) -> void:
 			CreatureSounds.play_phrase(scene, "breath", _random_forest_point(14.0, 20.0) + Vector3(0, 1.2, 0), -4.0, _rng.randf_range(3.0, 5.0), 30.0)
 		"seeker":
 			Seeker.spawn_for(scene, _seeker_target(player))
+		"scurrier":
+			# der Huscher kommt ans Haus – auch wenn man gerade nicht daheim ist (dann findet er vielleicht eine offene Tür)
+			if get_tree().get_nodes_in_group("scurrier").is_empty():
+				Scurrier.spawn(scene)
+				note_activity("scurrier")
 		"mauler":
 			# Er ist jetzt draußen unterwegs – sobald du hinausgehst, jagt er dich
 			mauler_until = TimeManager.get_total_hours() + config.mauler_window_hours
@@ -1308,7 +1315,7 @@ func _update_menace() -> void:
 func dawn_vanish() -> void:
 	if not is_inside_tree() or TimeManager.is_night():
 		return
-	for g in ["creature", "mauler", "seeker", "manipulator"]:
+	for g in ["creature", "mauler", "seeker", "manipulator", "scurrier"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if not (n is Node3D) or n.is_queued_for_deletion():
 				continue

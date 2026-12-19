@@ -142,5 +142,13 @@
    "Über den Bach kommt er nicht. Feuer, die Kapelle und Totenbretter hält er auf Abstand.",
    "Ein Foto mit Blitz vertreibt ihn für den Rest des Tages."
   ]
+ },
+ "scurrier": {
+  "title": "Der Huscher hat dich im eigenen Haus erwischt.",
+  "tips": [
+   "Er kommt nur durch eine Lücke: abends alle Türen schließen und abschließen, zerbrochene Fenster vernageln.",
+   "Ein Feuer im Ofen versperrt ihm den Kamin.",
+   "Ein Treffer mit Faust oder Axt, und er lässt ab und flieht."
+  ]
  }
 }

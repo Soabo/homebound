@@ -282,3 +282,32 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Angriff am Tag schwächer (`day_attack`): halber Schaden (18), jagt höchstens 60 s, zieht nach 1 Treffer ab, kommt nicht wieder.
   Licht der Uhr vertreibt ihn wie immer.
 - Vorschau: `scenes/dev/day_preview.tscn -- --out=BILD.png`. Prüfung `RegressTest._t_day_encounters_1812`.
+
+
+## Der Huscher (Christian 19.12.2026)
+Christians Wunsch: „ein neues Alien, was in die Kerbe der bestehenden geht … nachts außen besucht … eher flink … die Kreatur auf vier
+Beinen, die schnell umher huscht“. Entscheidungen: (1) Lückensucher; am Tag nur als Effekt („ab und zu huschen sehen und bekommt Angst,
+wohldosiert“). (2) Im Haus greift er an, mittlerer Schaden, dann wieder nach draußen. (3) Christian liefert ein eigenes Modell.
+(4) Kommt vor dem Aufhocker.
+- `Scurrier` (`scripts/creature/scurrier.gd`, Gruppe „scurrier“), Verhalten `ScurrierConfig` → `data/creatures/scurrier.tres`.
+  Wann: `ThreatConfig` Gruppe „Huscher“ (`scurrier_from_night` 3, `scurrier_chance` 0.3, `+0.05` je Talstufe); Ereignis „scurrier“ im
+  Threat Director (nicht in ruhigen Nächten/Belagerung), steht in Schlafsperre und `dawn_vanish`.
+- Ablauf: kommt aus 45 m, rennt in Schüben (2,5–7 s, 7,5 m/s) auf `Scurrier.LOOP` dicht an den Wänden ums Haus (um Büro- und
+  Kinderzimmer-Anbau herum, auf die Gred nur über die Treppe), dazwischen 6–24 s Stille. Nach einem Schub oft an einen Zugang
+  (Gruppe „entry_point“): Offenes zuerst. Offen/zerbrochen → sofort hinein. Tür nur zugedrückt → 50 % je Rütteln, dass er sie
+  aufbekommt. Abgeschlossen/vernagelt → rütteln/kratzen, weiter. Selten übers Dach (nur wenn man drin ist) oder quer über den Hof.
+- Ausnahme, damit „alles zu = sicher“ nicht stimmt: einmal je Besuch 10 % durch den Kamin – nur wenn im Haus nichts brennt und keine
+  Restglut da ist (`_chimney_open`). Er erscheint nach ~1,6 s Kratzen vor dem Ofen.
+- Im Haus: läuft auf Sicht zum Spieler, **ein** Schlag (22), dann hinaus (durch seinen Zugang, sonst macht er sich die Haustür auf)
+  und nach 20–60 s ganz fort. Findet er einen 16 s nicht (Versteck, Keller, nicht daheim): wühlt und geht.
+- Reaktionen: LED oder 0,7 s ansehen → er schießt auf die andere Hausseite (weg ist er nicht – Licht vertreibt ihn NICHT).
+  Faust/Axt (`on_melee_hit`) → lässt sofort ab. Kein fester Körper, keine Meldungen/Gedanken.
+- Am Tag: `DayEncounters` Art „scurry“ (Gewicht 2) → `Scurrier.spawn_effect` rennt einmal 14 m quer durchs Blickfeld (Gruppe
+  „day_figure“, nicht „scurrier“), danach manchmal verzögert der Angstindikator. Greift nie an.
+- Sonst: Angst-Gruppen (`fear.tres`), Foto (`PhotoCamera.SUBJECT_GROUPS`), Steckbrief „Der Huscher“ (Fakten schalten sich über
+  `scurrier_*`-Merker frei), Todestext `deaths.json`, Schneespuren (kleine Handabdrücke), Tablet-Flackern.
+- **Platzhalter:** Körper ist die Kreatur × 0,72 in der Vierbeiner-Haltung (`_build_body`, `_animate`). Christians Modell ersetzt
+  genau diese zwei Funktionen. Bild `assets/bestiary/scurrier.jpg` fehlt noch. Klänge: Ersatz (Schritte „sneak“ dicht hintereinander,
+  rattle, scratch, roof_steps, Kreatur-Laute höher); eigene Aufnahmen `scurrier_*` (12 Zeilen in der Wunschliste) spielt `_own()`
+  von selbst, sobald sie in `sfx.py` eingetragen sind – nur `scurrier_run_snow/_wood`, `_sniff_gap`, `_dart` brauchen dann noch eine Zeile Code.
+- Prüfung: `_t_scurrier_1912` (23 Punkte), Vorschau `scenes/dev/scurrier_preview.tscn`. Nicht im echten Spiel gesehen.

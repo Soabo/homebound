@@ -100,6 +100,138 @@
    "start": 1
   },
   {
+   "bereich": "Huscher",
+   "id": "scurrier_run_snow",
+   "loop": false,
+   "sec": 3,
+   "var": 5,
+   "prio": 1,
+   "prompt": "Very fast light four-legged scurrying across crusty snow, rapid pattering of small clawed limbs, a short burst passing from left to right then stopping abruptly, quiet night, no music",
+   "zweck": "Er rennt ums Haus (Schub, dann Stille)",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_run_wood",
+   "loop": false,
+   "sec": 2.5,
+   "var": 5,
+   "prio": 1,
+   "prompt": "Very fast light scurrying of a four-legged creature across a wooden porch, rapid dry claw pattering on planks, short burst that stops abruptly, close, no music",
+   "zweck": "Er rennt über die Gred und durchs Haus",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_run_roof",
+   "loop": false,
+   "sec": 3,
+   "var": 4,
+   "prio": 1,
+   "prompt": "Rapid light scurrying across a wooden shingle roof heard from inside the house, quick claw pattering crossing overhead from one side to the other, muffled, no music",
+   "zweck": "Er rennt übers Dach",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_door_try",
+   "loop": false,
+   "sec": 2.5,
+   "var": 5,
+   "prio": 1,
+   "prompt": "Frantic quick rattling of an old iron door latch and fast scratching at the bottom edge of a wooden door, impatient, stops suddenly, close, no music",
+   "zweck": "Er rüttelt an der Tür",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_window_try",
+   "loop": false,
+   "sec": 2,
+   "var": 5,
+   "prio": 1,
+   "prompt": "Quick frantic claw scratching and tapping on a window frame and glass pane from outside, fast and nervous, stops suddenly, close, no music",
+   "zweck": "Er probiert ein Fenster",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_chitter",
+   "loop": false,
+   "sec": 1.5,
+   "var": 6,
+   "prio": 1,
+   "prompt": "Short rapid dry chittering clicks of an unknown small predator, like fast teeth chatter mixed with a wet throat click, nervous, close, dry, no music",
+   "zweck": "Sein Laut, wenn er stillsitzt und horcht",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_sniff_gap",
+   "loop": false,
+   "sec": 2,
+   "var": 4,
+   "prio": 2,
+   "prompt": "Fast shallow sniffing at a gap under a door, many quick short inhales, eager, very close, no music",
+   "zweck": "Er wittert an Ritzen",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_chimney",
+   "loop": false,
+   "sec": 5,
+   "var": 3,
+   "prio": 2,
+   "prompt": "Something scrambling down inside a brick chimney, claws scraping on stone, soot and grit trickling down, ending with a soft thump, heard from inside the room, no music",
+   "zweck": "Er kommt durch den kalten Kamin",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_rummage",
+   "loop": false,
+   "sec": 3,
+   "var": 4,
+   "prio": 2,
+   "prompt": "Small fast creature knocking things over inside a wooden cabin, a tin cup falls, quick skittering, a chair leg scrapes, hectic, close, no music",
+   "zweck": "Er wühlt im Haus",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_attack",
+   "loop": false,
+   "sec": 1.5,
+   "var": 5,
+   "prio": 1,
+   "prompt": "Sudden sharp inhuman screech with a fast lunge and a wet snapping bite, very short and violent, close, dry, no music",
+   "zweck": "Er springt einen an",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_hurt",
+   "loop": false,
+   "sec": 1.2,
+   "var": 4,
+   "prio": 2,
+   "prompt": "Short high-pitched pained yelp of an inhuman creature followed by rapid scrambling away, close, no music",
+   "zweck": "Getroffen: er lässt ab",
+   "start": 1
+  },
+  {
+   "bereich": "Huscher",
+   "id": "scurrier_dart",
+   "loop": false,
+   "sec": 1,
+   "var": 5,
+   "prio": 2,
+   "prompt": "A single very fast whoosh of something small sprinting past through undergrowth, twigs snapping, gone in a second, daytime forest, no music",
+   "zweck": "Am Tag: huscht zwischen den Bäumen durch",
+   "start": 1
+  },
+  {
    "bereich": "Kreatur",
    "id": "creature_sniff",
    "loop": false,
