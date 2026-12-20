@@ -55,6 +55,10 @@ static func ensure() -> void:
 		_mountains.append({"pos": _v2(m["pos"]), "r": float(m["r"]), "h": float(m["h"]), "name": m.get("name", "")})
 	for c: Dictionary in _data.get("clearings", []):
 		_clearings.append({"pos": _v2(c["pos"]), "r": float(c["r"])})
+	# Marterl am Wegrand (Christian 20.12.): ringsum keine Bäume
+	var mt: Dictionary = _data.get("marterl", {})
+	for e: Dictionary in mt.get("list", []):
+		_clearings.append({"pos": _v2(e["pos"]), "r": float(mt.get("clear", 2.6))})
 	var land: Dictionary = _data.get("landscape", {})
 	for d: Dictionary in land.get("deadwood", []):
 		_deadwood.append({"name": d.get("name", ""), "pos": _v2(d["pos"]), "r": float(d["r"]), "dead": float(d.get("dead", 0.4)), "young": float(d.get("young", 0.5))})
@@ -147,6 +151,8 @@ static func _meander_trails() -> void:
 		calm.append([_places[id]["pos"], maxf(float(_places[id]["clear"]), float(_places[id]["flat"])) + 8.0])
 	for r: Dictionary in _data.get("rest_spots", []):
 		calm.append([_v2(r["pos"]), 14.0])
+	for e: Dictionary in (_data.get("marterl", {}) as Dictionary).get("list", []):
+		calm.append([_v2(e["on"]), 14.0])   # am Marterl bleibt der Weg, wo er gezeichnet ist
 	for sg: Dictionary in _data.get("signs", []):
 		if sg.has("pos"):
 			calm.append([_v2(sg["pos"]), 10.0])

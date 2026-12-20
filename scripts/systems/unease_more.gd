@@ -9,7 +9,7 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"ground_shadow", "scarecrows", "crt_forest", "door_row", "stairs_nowhere", "lit_window", "lantern_row", "snow_up",
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
-	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel"]
+	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
 	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
@@ -51,6 +51,12 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"ceiling_chair": return _ceiling_chair(u)
 		"rock_on_table": return _rock_on_table(u)
 		"second_opel": return _second_opel(u)
+		"marterl_lost":
+			# ein Marterl, wo keins hingehört: mitten im Wald, schaut zu einem her (Christian 20.12.)
+			var md := _model_thing(u, "marterl_%d" % u._rng.randi_range(1, 3), 16.0, 38.0, "")
+			if not md.is_empty():
+				(md["node"] as Node3D).rotation.y = _face_player(u, (md["node"] as Node3D).global_position)
+			return md
 	return {}
 
 

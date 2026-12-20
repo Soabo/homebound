@@ -444,6 +444,7 @@ func _t_more() -> void:
 	await _t_xmas_2012()
 	await _t_trail_cam_2012()
 	await _t_soundpack_2012()
+	await _t_marterl_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
@@ -7622,3 +7623,63 @@ func _t_soundpack_2012() -> void:
 	_ok("Zerfleischer: hat das Lauer-Knurren als Schleife dabei", m._growl != null and m._growl.stream != null)
 	m.queue_free()
 	await _frames(2)
+
+
+## Marterl (Christian 20.12.): drei Modelle, acht Standorte am Wegrand; schauen zum Weg, stehen frei, sind geweihte Orte,
+## tragen ein Grablicht, das im Advent brennt; als Zweifel-Ding steht eins, wo keins hingehört.
+func _t_marterl_2012() -> void:
+	var mt: Dictionary = WorldMap.data().get("marterl", {})
+	var list: Array = mt.get("list", [])
+	var nodes := get_tree().get_nodes_in_group("marterl")
+	_ok("Marterl: alle %d Standorte gebaut, alle drei Modelle kommen vor" % list.size(), list.size() == 8 and nodes.size() == list.size()
+		and ResourceLoader.exists("res://assets/models/props/marterl_1.glb") and ResourceLoader.exists("res://assets/models/props/marterl_3.glb"), str(nodes.size()))
+	var bad: Array = []
+	for e: Dictionary in list:
+		var n := _scene().find_child("Marterl_" + String(e["id"]), true, false) as Node3D
+		if n == null:
+			bad.append(String(e["id"]) + ": fehlt")
+			continue
+		var q := Vector2(n.global_position.x, n.global_position.z)
+		var td := WorldMap.trail_info(q.x, q.y).x
+		if td < 1.2 or td > 5.0:
+			bad.append("%s: %.1f m vom Weg" % [e["id"], td])
+		if WorldMap.tree_density(q.x, q.y, n.global_position.y) > 0.0:
+			bad.append("%s: Bäume möglich" % e["id"])
+		for tr in Forest.trees:
+			if Vector2(tr.x - q.x, tr.z - q.y).length() < 1.3 + tr.w:
+				bad.append("%s: Baum am Sockel" % e["id"])
+		var g := Terrain.height_at(q.x, q.y)
+		if Terrain.water_level_at(q.x, q.y) > g - 0.3 or WorldMap.bog_factor(q.x, q.y) > 0.2:
+			bad.append("%s: im Wasser/Moor" % e["id"])
+		var hs: Array[float] = []
+		for o: Vector2 in [Vector2(0.6, 0), Vector2(-0.6, 0), Vector2(0, 0.6), Vector2(0, -0.6)]:
+			hs.append(Terrain.height_at(q.x + o.x, q.y + o.y))
+		if hs.max() - hs.min() > 0.5:
+			bad.append("%s: Hang %.2f m" % [e["id"], hs.max() - hs.min()])
+		# Vorderseite zum Weg
+		var on := Vector2(float(e["on"][0]), float(e["on"][1]))
+		var fwd := Vector2(n.global_transform.basis.z.x, n.global_transform.basis.z.z).normalized()
+		if fwd.dot((on - q).normalized()) < 0.9:
+			bad.append("%s: schaut nicht zum Weg" % e["id"])
+		if not n.is_in_group("holy_place") or n.find_child("XmasGlow_grave", true, false) == null:
+			bad.append("%s: nicht geweiht/kein Grablicht" % e["id"])
+		if n.find_children("*", "CollisionShape3D", true, false).is_empty():
+			bad.append("%s: kein fester Körper" % e["id"])
+	_ok("Marterl: stehen frei am Wegrand, eben, schauen zum Weg, geweiht, mit Grablicht", bad.is_empty(), str(bad))
+	var tri := 0
+	for id: String in ["marterl_1", "marterl_2", "marterl_3"]:
+		var mm: Array = VehicleModel.model_mesh(id)
+		if not mm.is_empty() and mm[0] is Mesh:
+			tri += (mm[0] as Mesh).get_faces().size() / 3
+	_ok("Marterl: Modelle klein genug (je 7000 Dreiecke)", tri > 0 and tri <= 21500, str(tri))
+	var kd := TimeManager.day
+	TimeManager.day = 5
+	var gl := XmasGlow.new()
+	gl.kind = "grave"
+	gl.until_stage = 9
+	_ok("Grablicht: vor dem Advent aus, im Advent an", gl.wanted() == "grave_off")
+	TimeManager.day = 20
+	_ok("Grablicht: brennt im Advent", gl.wanted() == "grave_on")
+	gl.free()
+	TimeManager.day = kd
+	_ok("Zweifel: ein Marterl, wo keins hingehört, gehört zu den stillen Dingen", "marterl_lost" in UneaseMore.THINGS)

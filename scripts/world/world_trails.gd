@@ -23,6 +23,7 @@ var _rng := RandomNumberGenerator.new()
 var _mm: Dictionary = {}          ## "art|region" -> [Transform3D…], Farben
 ## Wo Bänke/Pfosten stehen (für Tests)
 static var benches: Array[Vector3] = []
+static var marterl: Array[Vector3] = []
 static var markers: Array[Vector3] = []
 static var bridges: Array[Dictionary] = []
 
@@ -52,6 +53,7 @@ func _ready() -> void:
 		if t.get("kind", "path") != "asphalt":
 			_furnish(t)
 	_flush_multimeshes()
+	_marterl()
 	_board()
 	_schachten_signs()
 	# Rastplätze an den langen Wegen (feste Namen: Feuer und Holz stehen im Spielstand)
@@ -453,6 +455,36 @@ func _view_limit(n: Node) -> void:
 		if c is GeometryInstance3D:
 			(c as GeometryInstance3D).visibility_range_end = _view_range
 		_view_limit(c)
+
+
+## Marterl am Wegrand (Christian 20.12.2026): drei Modelle, Standorte in map.json „marterl“. Schauen zum Weg, sind
+## geweihte Orte (der Schellenbalg bleibt davor stehen) und tragen ein rotes Grablicht, das im Advent brennt.
+func _marterl() -> void:
+	marterl.clear()
+	var mt: Dictionary = WorldMap.data().get("marterl", {})
+	for e: Dictionary in mt.get("list", []):
+		var id := String(e.get("model", "marterl_1"))
+		if not ResourceLoader.exists(String(VehicleModel.cfg(id).get("file", ""))):
+			continue
+		var q := _v(e["pos"])
+		var on := _v(e["on"])
+		var root := Node3D.new()
+		root.name = "Marterl_" + String(e["id"])
+		root.position = Vector3(q.x, Terrain.height_at(q.x, q.y) - 0.05, q.y)
+		root.rotation.y = atan2(on.x - q.x, on.y - q.y)   # Vorderseite (+z) zum Weg
+		add_child(root)
+		VehicleModel.build(root, id)
+		var sz := VehicleModel.size(id)
+		BuildKit.collider_box(root, Vector3(sz.x * 0.7, sz.y, sz.z * 0.7), Vector3(0, sz.y * 0.5, 0))
+		root.add_to_group("holy_place")
+		root.add_to_group("marterl")
+		root.set_meta("holy_radius", float(mt.get("holy_radius", 7.0)))
+		XmasGlow.add(root, "grave", Vector3(0.28, 0.0, sz.z * 0.5 + 0.22), int(mt.get("grave_until_stage", 3)))
+		var keep := _view_range
+		_view_range = float(mt.get("view_range", 190.0))
+		_view_limit(root)
+		_view_range = keep
+		marterl.append(root.position)
 
 
 ## Wanderbank aus zwei Klötzen, Sitzbrett und Rückenlehne; [E] hinsetzen.

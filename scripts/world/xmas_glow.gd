@@ -3,6 +3,7 @@ extends Node3D
 ## Weihnachtslichter an fremden Orten (Christian 20.12.2026): Wer sie anzündet, sieht man nie.
 ## kind "advent": vier Kerzen in einer Reihe (Waldkapelle) – an jedem Adventssonntag brennt eine mehr.
 ## kind "star": Papierstern im Fenster/an der Wand (Imkerei) – leuchtet, bis das Tal zu weit verwandelt ist.
+## kind "grave": rotes Grablicht (an den Marterln) – brennt im Advent, bis das Tal zu weit verwandelt ist; das Glas steht immer da.
 ## Werte: data/xmas/xmas.json „valley“. Wechselt nur, wenn der Spieler weit weg ist (nie vor seinen Augen).
 
 var kind: String = "advent"
@@ -31,10 +32,12 @@ func _ready() -> void:
 func wanted() -> String:
 	var v: Dictionary = Xmas.data().get("valley", {})
 	if TimeManager.day < int(v.get("from_day", 12)):
-		return "none"
+		return "none" if kind != "grave" else "grave_off"
 	var on := WorldState.stage() < until_stage
 	if kind == "advent":
 		return "advent_%d" % (Xmas.advent_count() if on else 0)
+	if kind == "grave":
+		return "grave_on" if on else "grave_off"
 	return "star_on" if on else "star_off"
 
 
@@ -56,6 +59,21 @@ func _apply() -> void:
 		_vis.queue_free()
 	_vis = Node3D.new()
 	add_child(_vis)
+	if kind == "grave":
+		# rotes Glas mit Blechdeckel; im Advent brennt es
+		var lit := _shown == "grave_on"
+		var glass := BuildKit.emissive_mat(Color(0.9, 0.12, 0.06), 1.8) if lit else BuildKit.color_mat(Color(0.45, 0.05, 0.04), 0.3)
+		BuildKit.cylinder(_vis, 0.045, 0.13, Vector3(0, 0.065, 0), glass, false, Vector3.ZERO, -1.0, 8)
+		BuildKit.cylinder(_vis, 0.05, 0.02, Vector3(0, 0.14, 0), BuildKit.color_mat(Color(0.5, 0.42, 0.2), 0.4, 0.7), false, Vector3.ZERO, 0.03, 8)
+		if lit:
+			var gl := OmniLight3D.new()
+			gl.light_color = Color(1.0, 0.25, 0.12)
+			gl.light_energy = 0.45
+			gl.omni_range = 3.5
+			gl.shadow_enabled = false
+			gl.position = Vector3(0, 0.2, 0.05)
+			_vis.add_child(gl)
+		return
 	if _shown == "none":
 		return
 	if kind == "advent":

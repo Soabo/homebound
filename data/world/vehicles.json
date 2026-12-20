@@ -301,5 +301,23 @@
   "file": "res://assets/models/props/tractor_part.glb",
   "height": 1.35,
   "snow": true
+ },
+ "marterl_1": {
+  "file": "res://assets/models/props/marterl_1.glb",
+  "height": 2.15,
+  "snow": true,
+  "_info": "Christian 20.12.: Holz-Marterl mit Bildtafel und Schindeldach (Kauderwelsch-Schrift aus der Textur genommen, tools/clean_marterl_tex.py)"
+ },
+ "marterl_2": {
+  "file": "res://assets/models/props/marterl_2.glb",
+  "height": 1.9,
+  "snow": true,
+  "_info": "Christian 20.12.: Steinmarterl (Bildstock aus Granit) mit leerer Inschrifttafel"
+ },
+ "marterl_3": {
+  "file": "res://assets/models/props/marterl_3.glb",
+  "height": 2.7,
+  "snow": true,
+  "_info": "Christian 20.12.: gemauerter Kapellenbildstock mit Nische und Ziegeldach"
  }
 }

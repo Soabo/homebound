@@ -226,3 +226,19 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - **Tropfen** fallen unter Bäumen, solange es nach Regen nass ist (`drips.from_wetness`); **Sternschnuppe** alle 70–220 s in klaren Nächten.
 - Vorschau: `scenes/dev/live_preview.tscn -- --out=BILD.png [--dusk]`. Prüfung `RegressTest._t_live_details_1812`.
 - Noch Ideen: Maus im Keller/Dachboden, Spinnweben, Fledermäuse in der Dämmerung, Eiszapfen an der Traufe, Krähen auf dem First.
+
+
+## Marterl (Christian 20.12.2026)
+Christian: „In Bayern gibt es einige Marterl … drei verschiedene Objekte … verteile sie in der Spielwelt so, wie du es für angemessen hältst.
+Entferne bei der Textur bitte das KI-Gegagel.“
+- Modelle `assets/models/props/marterl_1..3.glb` (je 7000 Dreiecke, `tools/decimate_static.py`; vehicles.json `marterl_1` Holz-Marterl mit
+  Bildtafel 2,15 m, `marterl_2` Steinmarterl 1,9 m, `marterl_3` gemauerter Kapellenbildstock 2,7 m). Kauderwelsch-Schrift aus den Farbbildern
+  genommen mit `tools/clean_marterl_tex.py EIN AUS 1|2|3` (Stellen je Modell als Rechtecke: Striche zumalen bzw. ganze Schriftbänder mit der
+  Grundfarbe füllen; das Marienbild der Holztafel und das kleine Bild am Bildstock bleiben).
+- Standorte `map.json` „marterl“ (8 Stück, `pos` = Standort, `on` = Wegpunkt, zu dem es schaut): Nordweg kurz vor dem Abzweig Nordost
+  (Bildstock, 110 m nördlich der Hütte), Lagerweg, Ostweg, Grenzsteig, Moorweg, Seeweg, Dorfweg, Hangpfad. `WorldMap`: am Marterl bleibt der Weg
+  gerade (calm) und ringsum stehen keine Bäume (Lichtung r 2,6). Gebaut von `WorldTrails._marterl()` (fester Körper, Gruppen „marterl“ und
+  „holy_place“ mit `holy_radius` 7 → der Schellenbalg bleibt davor stehen, wie an den Totenbrettern).
+- Grablicht: `XmasGlow` kind „grave“ vor jedem Marterl – rotes Glas, brennt im Advent (ab Tag 12), bis das Tal Stufe 3 erreicht.
+- Zweifel: `UneaseMore` „marterl_lost“ – ein Marterl steht mitten im Wald, wo keins hingehört, und schaut zu einem her.
+- Prüfung `_t_marterl_2012`. Nicht in der Welt angesehen (nur die Modelle einzeln).

@@ -235,6 +235,11 @@
     "where": "outside",
     "when": "day",
     "weight": 1.0
+   },
+   "marterl_lost": {
+    "where": "outside",
+    "when": "any",
+    "weight": 1.2
    }
   },
   "sounds": {
