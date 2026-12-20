@@ -12,6 +12,7 @@ static var _cfg: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _owl_t := 25.0
 var _deer_t := 90.0
+var _creak_t: float = 30.0
 var _bird_t := 30.0
 var _bells_done: Dictionary = {}   ## "Tag:Stunde" → schon geläutet
 var _notice_day := -1
@@ -172,7 +173,16 @@ func _process(delta: float) -> void:
 			var iv3: Array = wb.get("interval", [45, 120])
 			_bird_t = _rng.randf_range(float(iv3[0]), float(iv3[1]))
 			var bk := _pick(wb.get("kinds", {"crow": 1}))
-			_around(bk, wb.get("dist", [25, 70]), -6.0, 12.0 if bk == "crow" else 6.0, _rng.randf_range(0.95, 1.05))
+			_around(bk, wb.get("dist", [25, 70]), -6.0, 12.0 if bk in ["crow", "raven_call"] else 6.0, _rng.randf_range(0.95, 1.05))
+	# Stämme ächzen (Soundpack 20.12.): zu jeder Tageszeit, bei Wind öfter
+	_creak_t -= delta
+	if _creak_t <= 0.0:
+		var tc: Dictionary = c.get("tree_creak", {})
+		var iv4: Array = tc.get("interval", [50, 140])
+		var windy := clampf(Wind.current.strength if Wind.current else 0.0, 0.0, 1.0)
+		_creak_t = _rng.randf_range(float(iv4[0]), float(iv4[1])) * (1.0 - 0.5 * windy)
+		if SoundBank.has_recording("tree_creak"):
+			_around("tree_creak", tc.get("dist", [10, 35]), float(tc.get("db", -4.0)), 5.0, _rng.randf_range(0.9, 1.08))
 
 
 ## Kirchenglocken zu festen Stunden (einmal je Stunde und Tag)

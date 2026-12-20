@@ -11,6 +11,7 @@ extends Node3D
 enum State { STALK, WARN, CHARGE, STRIKE, RETREAT, CIRCLE, FLEE, PROWL, LEAVE }
 
 var _last_rustle_pos := Vector3.ZERO
+var _growl: AudioStreamPlayer3D
 var cfg: MaulerConfig
 var state: State = State.STALK
 var hits: int = 0                  ## Treffer in dieser Jagd (für Tests)
@@ -103,6 +104,9 @@ func _ready() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Player
 	_build_model()
 	_steps = SoundBank.attach_loop(self, "mauler_steps", -2.0, 45.0, 0.2)
+	# Knurren, solange er lauert (Soundpack 20.12.); Heulen aus der Ferne, wenn er weit weg auftaucht
+	_growl = SoundBank.attach_loop(self, "mauler_growl_idle", -6.0, 26.0, 0.0)
+	_howl_far.call_deferred()
 	Tasks.flag("mauler_seen")
 
 
@@ -251,6 +255,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	SoundBank.loop_level(_steps, _speed_now / maxf(cfg.charge_speed, 0.1) * 1.3, delta)
+	if _growl:
+		SoundBank.loop_level(_growl, 1.0 if state in [State.STALK, State.PROWL, State.WARN] and _speed_now < 2.5 else 0.0, delta, 1.5)
 	_life += delta
 	_t += delta
 	var to_p := _player.global_position - global_position
@@ -380,9 +386,19 @@ func _process(delta: float) -> void:
 	_animate(delta)
 
 
+func _howl_far() -> void:
+	if _player and is_inside_tree() and global_position.distance_to(_player.global_position) > 30.0 and _rng.randf() < 0.55:
+		SoundBank.play_rec(get_parent(), "mauler_howl_far", global_position + Vector3(0, 1.4, 0), 2.0, 160.0)
+
+
 func _enter(s: State) -> void:
 	if s == State.PROWL:
 		Bestiary.note("mauler_prowled")
+	if s == State.CHARGE:
+		SoundBank.play_rec(get_parent(), "mauler_charge", global_position + Vector3(0, 1.3, 0), 2.0, 60.0)
+	elif s == State.CIRCLE and state == State.RETREAT:
+		# hechelt nach dem Angriff
+		SoundBank.play_rec(get_parent(), "mauler_breath", global_position + Vector3(0, 1.2, 0), -2.0, 28.0)
 	_clip = ""   # Clip neu starten (z. B. jeder Hieb von vorn)
 	state = s
 	_t = 0.0

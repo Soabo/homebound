@@ -348,7 +348,8 @@ func _scan() -> void:
 	_alarm_done = true
 	Bestiary.note("drone_scanned")
 	_spot.light_color = Color(1.0, 0.25, 0.2)
-	SoundBank.play_at(get_parent(), "signal", global_position, 6.0, 2.2)
+	if not SoundBank.play_rec(get_parent(), "drone_lock", global_position, 6.0, 90.0):
+		SoundBank.play_at(get_parent(), "signal", global_position, 6.0, 2.2)
 	EventBus.notify("Der Lichtkegel bleibt auf dir stehen – du wurdest gesehen!" if _aim == null else "Das Licht durchs Fenster bleibt auf dir stehen – du wurdest gesehen!", 3.5)
 	EventBus.noise_made.emit(p, 80.0)
 	var away := (p - Vector3(0, p.y, 0)).normalized() if Vector2(p.x, p.z).length() > 1.0 else Vector3(0, 0, 1)

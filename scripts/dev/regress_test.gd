@@ -443,6 +443,7 @@ func _t_more() -> void:
 	await _t_scurrier_1912()
 	await _t_xmas_2012()
 	await _t_trail_cam_2012()
+	await _t_soundpack_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
@@ -7157,7 +7158,7 @@ func _t_scurrier_1912() -> void:
 	var probed := false
 	var clips_seen := {}
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 22000 and is_instance_valid(s) and (sides.size() < 3 or not probed or Time.get_ticks_msec() - t0 < 10000):
+	while Time.get_ticks_msec() - t0 < 22000 and is_instance_valid(s) and (sides.size() < 3 or not probed or not clips_seen.has("scratch") or Time.get_ticks_msec() - t0 < 10000):
 		await get_tree().create_timer(0.05).timeout
 		if not is_instance_valid(s):
 			break
@@ -7566,3 +7567,58 @@ func _t_trail_cam_2012() -> void:
 	Tasks.flags = keep_flags
 	t.set_state(keep)
 	await _frames(3)
+
+
+## Soundpack 20.12. (Christian: Rauschen entfernen, Aufnahmen abwechslungsreicher machen): alle 26 Klänge da, je Klang doppelt so
+## viele Fassungen wie geliefert, keine zwei gleich lang; Schleifen wiederholen; die Gegner benutzen sie.
+func _t_soundpack_2012() -> void:
+	var want := {"creature_far_call": 8, "creature_sniff": 8, "creature_wall_drag": 8, "creature_whisper": 10, "creature_window_tap": 10,
+		"deer_panic": 8, "drone_lock": 6, "figure_run_far": 8, "manipulator_caught": 8, "manipulator_click": 10, "manipulator_shift": 8,
+		"mauler_breath": 8, "mauler_charge": 6, "mauler_howl_far": 8, "organism_cut": 10, "organism_squelch": 10, "perchta_bell_single": 12,
+		"raven_call": 8, "seeker_arm_reach": 8, "seeker_found": 6, "seeker_scan": 8, "seeker_wall_pass": 8, "tree_creak": 12}
+	var missing: Array = []
+	var same: Array = []
+	for id: String in want:
+		var list := SoundBank.recorded(id)
+		if list.size() != int(want[id]):
+			missing.append("%s %d/%d" % [id, list.size(), int(want[id])])
+			continue
+		var lens := {}
+		for st: AudioStream in list:
+			lens[snappedf(st.get_length(), 0.001)] = true
+		if lens.size() < int(list.size() * 0.8):
+			same.append("%s %d/%d" % [id, lens.size(), list.size()])
+	_ok("Soundpack: alle 23 Einzelklänge mit doppelter Zahl an Fassungen", missing.is_empty(), str(missing))
+	_ok("Soundpack: die Fassungen eines Klangs sind verschieden lang (gestreckt/gestaucht)", same.is_empty(), str(same))
+	var loops_ok := true
+	for id: String in ["manipulator_presence", "mauler_growl_idle", "organism_breath"]:
+		var st := SoundBank.get_sound(id) as AudioStreamOggVorbis
+		loops_ok = loops_ok and st != null and st.loop
+	_ok("Soundpack: die drei Schleifen wiederholen sich", loops_ok)
+	# die Gegner benutzen sie
+	var use := {"res://scripts/creature/creature.gd": ["creature_far_call", "creature_sniff", "creature_wall_drag", "creature_whisper", "creature_window_tap"],
+		"res://scripts/creature/mauler.gd": ["mauler_breath", "mauler_charge", "mauler_growl_idle", "mauler_howl_far"],
+		"res://scripts/creature/seeker.gd": ["seeker_found", "seeker_scan"], "res://scripts/creature/seeker_arm.gd": ["seeker_arm_reach", "seeker_wall_pass"],
+		"res://scripts/creature/manipulator.gd": ["manipulator_caught", "manipulator_click", "manipulator_presence", "manipulator_shift"],
+		"res://scripts/creature/organism.gd": ["organism_breath", "organism_cut", "organism_squelch"], "res://scripts/creature/drone.gd": ["drone_lock"],
+		"res://scripts/creature/schellenbalg.gd": ["perchta_bell_single"], "res://scripts/systems/day_encounters.gd": ["deer_panic"],
+		"res://scripts/creature/day_figure.gd": ["figure_run_far"], "res://scripts/audio/forest_voices.gd": ["tree_creak"]}
+	var unused: Array = []
+	for path: String in use:
+		var src := FileAccess.get_file_as_string(path)
+		for id: String in use[path]:
+			if not src.contains('"%s"' % id):
+				unused.append(id)
+	var amb := FileAccess.get_file_as_string("res://data/audio/ambience.json")
+	_ok("Soundpack: jeder Klang ist angeschlossen", unused.is_empty() and amb.contains("raven_call") and amb.contains("tree_creak"), str(unused))
+	# Zerfleischer knurrt nur, wenn er lauert
+	for n in get_tree().get_nodes_in_group("mauler"):
+		n.queue_free()
+	await _frames(2)
+	var m := Mauler.new()
+	_scene().add_child(m)
+	m.global_position = _player().global_position + Vector3(25, 0, 0)
+	await _frames(3)
+	_ok("Zerfleischer: hat das Lauer-Knurren als Schleife dabei", m._growl != null and m._growl.stream != null)
+	m.queue_free()
+	await _frames(2)

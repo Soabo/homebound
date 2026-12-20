@@ -132,7 +132,12 @@ func _ready() -> void:
 	_hand.add_child(area)
 	Fx.burst(get_parent(), global_position + normal * 0.05, "wood", normal, 1.2)
 	SoundBank.play_at(get_parent(), "wood_crack", global_position, 0.0, 0.85)
-	SoundBank.play_rec(get_parent(), "seeker_chitter", global_position, -6.0, 18.0)
+	# der Arm kommt durch die Wand, dann streckt er sich (Soundpack 20.12.)
+	if not SoundBank.play_rec(get_parent(), "seeker_wall_pass", global_position, 0.0, 28.0):
+		SoundBank.play_rec(get_parent(), "seeker_chitter", global_position, -6.0, 18.0)
+	get_tree().create_timer(1.1).timeout.connect(func() -> void:
+		if is_inside_tree():
+			SoundBank.play_rec(get_parent(), "seeker_arm_reach", hand_position(), -2.0, 22.0))
 	EventBus.screen_shake.emit(0.12)
 
 

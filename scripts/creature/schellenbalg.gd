@@ -101,7 +101,9 @@ func _ready() -> void:
 		"distant":
 			state = State.DISTANT
 			_face(_player.global_position if _player else global_position + Vector3.FORWARD)
-			SoundBank.play_rec(get_parent(), "perchta_bells_far", global_position + Vector3(0, 1.5, 0), cfg.far_bells_db, 160.0)
+			# fern im Wald: mal das Geläut, mal nur ein einzelner Schellenschlag (Soundpack 20.12.)
+			if randf() < 0.5 or not SoundBank.play_rec(get_parent(), "perchta_bell_single", global_position + Vector3(0, 1.5, 0), cfg.far_bells_db + 2.0, 160.0):
+				SoundBank.play_rec(get_parent(), "perchta_bells_far", global_position + Vector3(0, 1.5, 0), cfg.far_bells_db, 160.0)
 		"house":
 			_start_house()
 		"tent":

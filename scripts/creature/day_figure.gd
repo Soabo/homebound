@@ -80,6 +80,7 @@ func _ready() -> void:
 	match mode:
 		"crossing":
 			_clip("run", float(_kind().get("speed", 4.4)))
+			SoundBank.play_rec.call_deferred(get_parent(), "figure_run_far", global_position + Vector3(0, 0.5, 0), 0.0, 90.0)
 		"pacing":
 			_clip("idle")
 		"back_turned":

@@ -112,3 +112,23 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   MAP-Einträge in `sfx.py` (Modus one/loop nach Spalte Loop), Schleifen in `SoundBank.LOOP_IDS`, dann je Bereich anschließen.
 - Neu gegenüber bisher: Manipulator bekommt eigene Klänge (vorher bewusst nur Hausgeräusche – Christian will das jetzt anders).
 - ElevenLabs Sound Effects (Stand 12/2026): Länge bis 30 s, Schalter „Loop“ für nahtlose Schleifen, Prompt bis 450 Zeichen.
+
+- **Soundpack 1 (20.12.2026)** – 101 mp3, 26 Klänge der Liste (Dateinamen = ID + Nummer). Christian: „Manche Sounds haben ein Rauschen … bitte
+  entferne das“ und „Angst, dass viele … zu gleich klingen. Du kannst die Sounddateien gerne selbst verändern (strecken, Höhe, Geschwindigkeit)“.
+  Aufbereitung: `tools/audio/pack_2026_12.py QUELLORDNER [--only=id] [--report]` (für alle weiteren Packs der Liste wiederverwendbar; Schleifen
+  dort in `LOOPS` eintragen und in `SoundBank.LOOP_IDS`).
+  - Rauschen (`denoise`): Rauschstufe = häufigster Pegel ZWISCHEN den Ereignissen (≥ 22 dB unter laut, keine digitale Stille, breitbandig, von
+    Bild zu Bild gleich gefärbt); wird weich abgezogen, laute Stellen bleiben unberührt. 74 von 98 Einzeldateien entrauscht (im Mittel −10 dB
+    an den Rauschstellen, laute Stellen −0,25 dB), 24 hatten keine solche Stufe und blieben. Erster Versuch ohne diese Vorsicht nahm den lauten
+    Stellen fast 3 dB und bis 19 dB Höhen – darum die Schutzregeln.
+  - Abwechslung: je Nummer eigene Tonhöhe/Tempo/Klangfarbe (`BASE`, rubberband: Höhe und Tempo getrennt) und zu jeder Aufnahme eine zweite,
+    entgegengesetzte Fassung (`EXTRA`) → 98 Einzelaufnahmen werden 196 Dateien. Spannen je Klang in `RANGE` (Rufe/Stimmen vorsichtiger).
+    Gemessen (Abstand der Klangfarbe zwischen den Fassungen eines Klangs): im Mittel 0,47 → 0,76. `raven_call_02` und `_03` waren dieselbe Datei.
+  - Angeschlossen: Kreatur (`creature_far_call` beim Kommen 60 %, `_sniff`/`_window_tap` beim Erkunden, `_wall_drag` beim Umrunden,
+    `_whisper` ohne Richtung beim Lichtflackern), Zerfleischer (`mauler_howl_far` beim Auftauchen in der Ferne, `_growl_idle` Schleife beim
+    Lauern, `_charge`, `_breath` nach dem Angriff), Sucher (`seeker_scan`, `_found`; Arm: `_wall_pass`, `_arm_reach`), Drohne (`drone_lock`),
+    Manipulator (`manipulator_presence` leise Schleife, `_shift` + `_click` beim Ortswechsel, `_caught` wenn die Falle zuschnappt – steht
+    draußen am Waldrand, nicht im Haus), Organismus (`organism_breath` Schleife am Knoten, `_cut` beim Hacken, `_squelch` auf einer Wucherung),
+    Schellenbalg (`perchta_bell_single` statt Geläut, wenn er fern steht, 50 %), Tag (`deer_panic`, `figure_run_far`), Wald (`raven_call` bei
+    den Wintervögeln, `tree_creak` eigener Takt in `ambience.json`, bei Wind öfter). Prüfung `_t_soundpack_2012`.
+  - Nicht angehört (geht hier nicht) – Lautstärken sind geschätzt; Feinabgleich über `SoundBank.GAIN`.

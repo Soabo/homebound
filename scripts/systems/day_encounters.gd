@@ -490,6 +490,7 @@ func _fleeing_deer(pl: Player) -> bool:
 	if made == 0:
 		return false
 	SoundBank.play_at(_scene(), "twig", src + Vector3(0, 1, 0), 0.0, 0.8)
+	SoundBank.play_rec(_scene(), "deer_panic", c + Vector3(0, 1, 0), 2.0, 80.0)
 	_maybe_follow("fleeing_deer")
 	return true
 

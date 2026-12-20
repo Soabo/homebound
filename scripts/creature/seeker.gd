@@ -8,6 +8,7 @@ extends Node3D
 
 enum State { ARRIVE, WATCH, SEARCH, INVESTIGATE, STRIKE, LEAVE, HOUSE }
 
+var _scan_snd: float = 4.0
 var _last_rustle_pos := Vector3.ZERO
 var cfg: SeekerConfig
 var target: Vector3          ## Lager oder Hütte
@@ -312,6 +313,11 @@ func _face(p: Vector3, delta: float) -> void:
 
 func _scan_head(delta: float) -> void:
 	_scan += delta
+	# Abtast-Ton, wenn der Kopf die Richtung wechselt (Soundpack 20.12.), selten
+	_scan_snd -= delta
+	if _scan_snd <= 0.0:
+		_scan_snd = _rng.randf_range(7.0, 16.0)
+		SoundBank.play_rec(get_parent(), "seeker_scan", global_position + Vector3(0, 2.3, 0), -6.0, 35.0)
 	_head_yaw = sin(_scan * 0.9) * 0.6
 	_head_roll = sin(_scan * 0.37) * 0.25
 
@@ -422,7 +428,8 @@ func _investigate(pos: Vector3) -> void:
 	_hold = 0.6
 	_eye_mat.emission_energy_multiplier = 3.5
 	_eye_light.light_energy = 1.0
-	CreatureSounds.play(self, "head_snap", global_position + Vector3(0, 2.3, 0), -4.0, 0.8, 30.0)
+	if not SoundBank.play_rec(get_parent(), "seeker_found", global_position + Vector3(0, 2.3, 0), -2.0, 45.0):
+		CreatureSounds.play(self, "head_snap", global_position + Vector3(0, 2.3, 0), -4.0, 0.8, 30.0)
 	_go([_ground(pos)])
 
 

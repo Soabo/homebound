@@ -11,6 +11,7 @@ var _mat: StandardMaterial3D
 var _light: OmniLight3D
 var _t: float = 0.0
 var _pulse: AudioStreamPlayer3D = null  # Pochen des Knotens (Sound_Paket_III)
+var _breath: AudioStreamPlayer3D = null  # der Knoten atmet (Soundpack 20.12.)
 
 
 func _ready() -> void:
@@ -55,6 +56,7 @@ func _ready() -> void:
 	body.add_child(cs)
 	add_child(body)
 	_pulse = SoundBank.attach_loop(self, "organism_pulse", -6.0, 18.0, 0.6)
+	_breath = SoundBank.attach_loop(self, "organism_breath", -8.0, 14.0, 0.5)   # der Knoten atmet (Soundpack 20.12.)
 	_apply_alive()
 	WorldState.changed.connect(_apply_alive)
 
@@ -66,6 +68,8 @@ func _apply_alive() -> void:
 	_mat.emission_energy_multiplier = 0.4 if alive else 0.0
 	if _pulse:
 		SoundBank.loop_level(_pulse, 1.0 if alive else 0.0, 10.0)
+	if _breath:
+		SoundBank.loop_level(_breath, 0.8 if alive else 0.0, 10.0)
 
 
 func _process(delta: float) -> void:
@@ -237,7 +241,8 @@ class Patch extends Interactable:
 
 	func axe_hit(_p: Node) -> void:
 		hp -= 1
-		SoundBank.play_at(_fx_parent(), "chop", global_position + Vector3(0, 0.3, 0), -4.0)
+		if not SoundBank.play_rec(_fx_parent(), "organism_cut", global_position + Vector3(0, 0.3, 0), 0.0, 30.0):
+			SoundBank.play_at(_fx_parent(), "chop", global_position + Vector3(0, 0.3, 0), -4.0)
 		# Partikel bei jedem Schlag, Modell zuckt und schrumpft ein Stück (Christian 12.12.)
 		var at := OrganismNode.hit_point(self, _p, 0.25)
 		Fx.burst(_fx_parent(), at, "growth", at - global_position + Vector3(0, 0.5, 0))
@@ -301,6 +306,7 @@ class Patch extends Interactable:
 					EventBus.player_hurt.emit(4.0)
 					Bestiary.note("organism_hurt")
 					SoundBank.play_ui(_player, "hurt", -6.0, randf_range(0.72, 0.82))
+					SoundBank.play_rec(get_parent(), "organism_squelch", _player.global_position, -4.0, 16.0)
 
 
 ## Wo der Schlag trifft: Punkt auf der Seite zum Spieler, etwas über dem Boden.

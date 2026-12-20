@@ -9,6 +9,7 @@ extends Node3D
 ## manchmal lange, und er ahmt Geräusche deines eigenen Hauses nach (Tür, Lichtschalter, Holzhacken …).
 
 ## Werte (Abstände, Zeiten, Lock-Geräusche) in data/creatures/manipulator.tres
+var _presence: AudioStreamPlayer3D
 var cfg: ManipulatorConfig = ManipulatorConfig.get_default()
 
 var _t: float = 0.0
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_approach = _rng.randf() < cfg.approach_chance
 	# manchmal steht er erst lange still da, bevor er anfängt
 	_silent_until = _rng.randf_range(cfg.silent_start.x, cfg.silent_start.y) if _rng.randf() < cfg.silent_start_chance else 0.0
+	# eigener Grundton (Soundpack 20.12.): sehr leise, nur aus der Nähe – wird mit der Nähe lauter
+	_presence = SoundBank.attach_loop(self, "manipulator_presence", -10.0, 20.0, 1.0)
 	_lure_timer = _rng.randf_range(cfg.first_lure_after.x, cfg.first_lure_after.y)
 	_move_timer = _rng.randf_range(cfg.relocate_interval.x, cfg.relocate_interval.y)
 	_place(_rng.randf() * TAU, _rng.randf_range(cfg.distance.x, cfg.distance.y))
@@ -48,6 +51,9 @@ func _place(angle: float, dist: float) -> void:
 
 ## Ungesehen an eine andere Stelle wechseln – beim Annähern jedes Mal ein Stück näher.
 func _relocate() -> void:
+	# ungesehener Ortswechsel: am alten Platz ein kurzes Verrutschen, am neuen sein Knöchel-Klicken
+	SoundBank.play_rec(get_parent(), "manipulator_shift", global_position + Vector3(0, 1.6, 0), -6.0, 30.0)
+	_click_soon.call_deferred()
 	var a := atan2(global_position.z, global_position.x) + _rng.randf_range(0.6, 1.6) * (1.0 if _rng.randf() < 0.5 else -1.0)
 	var d := Vector2(global_position.x, global_position.z).length()
 	d = maxf(d - _rng.randf_range(cfg.approach_step.x, cfg.approach_step.y), cfg.approach_min_distance) if _approach else _rng.randf_range(cfg.distance.x, cfg.distance.y)
@@ -254,10 +260,19 @@ func _listen(at: Vector3) -> void:
 		SoundBank.play_ui(self, "static", -14.0, 1.8)
 
 
+func _click_soon() -> void:
+	if is_inside_tree() and _rng.randf() < 0.6:
+		SoundBank.play_rec(get_parent(), "manipulator_click", global_position + Vector3(0, 2.2, 0), -6.0, 35.0)
+
+
 func _vanish(ambush: bool) -> void:
 	_gone = true
 	_model.visible = false
-	CreatureSounds.play_phrase(get_parent(), "click", global_position + Vector3(0, 2.5, 0), -4.0, 1.5)
+	if _presence:
+		_presence.stop()
+	# ertappt (Falle schnappt zu) klingt anders als stilles Verschwinden
+	if not SoundBank.play_rec(get_parent(), "manipulator_caught" if ambush else "manipulator_click", global_position + Vector3(0, 2.2, 0), 0.0 if ambush else -4.0, 40.0):
+		CreatureSounds.play_phrase(get_parent(), "click", global_position + Vector3(0, 2.5, 0), -4.0, 1.5)
 	if ambush and _player:
 		# hinter dem Spieler, Richtung Haus abgeschnitten
 		var back := _player.global_transform.basis.z

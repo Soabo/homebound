@@ -89,6 +89,9 @@ func begin(m: String) -> void:
 	global_position = _ground(_spot + dir * 22.0)
 	_go([_spot], cfg.walk_speed)
 	state = State.ARRIVE
+	# Ruf aus der Ferne, bevor sie kommt (Soundpack 20.12.) – nicht jedes Mal, damit er nichts ankündigt, worauf man sich verlassen kann
+	if _rng.randf() < 0.6:
+		SoundBank.play_rec.call_deferred(get_parent(), "creature_far_call", global_position + Vector3(0, 1.8, 0), 2.0, 140.0)
 	# Auf der Jagd bleibt sie nur eine Weile – manchmal die ganze Nacht
 	_leave_at = -1.0
 	if mode == "attack" and _rng.randf() >= cfg.whole_night_chance:
@@ -198,6 +201,9 @@ func _physics_process(delta: float) -> void:
 				else:
 					_start_prowl()
 		State.PROWL:
+			# streicht an der Hauswand entlang (Soundpack 20.12.)
+			if moving and _rng.randf() < delta * 0.12 and Vector2(global_position.x, global_position.z).length() < 13.0:
+				SoundBank.play_rec(get_parent(), "creature_wall_drag", global_position + Vector3(0, 1.2, 0), -2.0, 22.0)
 			if _player_outside() and sees and awareness.alert() and _dist() < cfg.spot_distance_prowl:
 				_spotted()
 			elif not moving:
@@ -221,10 +227,15 @@ func _physics_process(delta: float) -> void:
 			if _hit_timer <= 0.0 and mode == "probe":
 				# Erkundung: sie testet, statt einzubrechen – rüttelt an der Klinke, tastet am Fenster
 				_hit_timer = _rng.randf_range(cfg.probe_interval.x, cfg.probe_interval.y)
-				if _target_entry is Door:
+				var ep: Vector3 = (_target_entry as Node3D).global_position
+				if _rng.randf() < 0.4 and SoundBank.play_rec(get_parent(), "creature_sniff", ep + Vector3(0, 0.3, 0), 0.0, 14.0):
+					pass   # sie wittert nur an der Ritze
+				elif _target_entry is Door:
 					_target_entry.call("rattle")
 				else:
-					SoundBank.play_at(get_parent(), "scratch" if _rng.randf() < 0.5 else "knock", _target_entry.global_position, -2.0)
+					# an die Scheibe klopfen (eigene Aufnahme), sonst Kratzen/Klopfen wie bisher
+					if _rng.randf() < 0.5 or not SoundBank.play_rec(get_parent(), "creature_window_tap", ep, 0.0, 25.0):
+						SoundBank.play_at(get_parent(), "scratch" if _rng.randf() < 0.5 else "knock", ep, -2.0)
 					_target_entry.call("add_handprint")
 			elif _hit_timer <= 0.0:
 				_hit_timer = _rng.randf_range(1.3, 2.0)
@@ -398,6 +409,9 @@ func _mind_and_light(delta: float) -> void:
 		_interfere_cooldown = _rng.randf_range(cfg.flicker_cooldown.x, cfg.flicker_cooldown.y)
 		var black := _rng.randf_range(cfg.blackout_time.x, cfg.blackout_time.y) if _rng.randf() < cfg.blackout_chance else 0.0
 		_player.hands.interfere(_rng.randf_range(cfg.flicker_time.x, cfg.flicker_time.y), black)
+		# manchmal flüstert es dabei im Kopf (ohne Richtung)
+		if _rng.randf() < 0.35 and SoundBank.has_recording("creature_whisper"):
+			SoundBank.play_ui(get_parent(), "creature_whisper", -10.0, _rng.randf_range(0.92, 1.06))
 
 
 func _start_chase() -> void:
