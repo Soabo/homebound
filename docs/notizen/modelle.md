@@ -147,3 +147,25 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
     tiefer („Kehle“). `click_01…08` = Phrasen für `play_phrase`; neu `click_short_01…12` = einzelne Folgen für kurze Laute (Huscher, Türspion
     spielten vorher die ganze 5-s-Aufnahme). Nur neu bauen: `rework_2026_12.py QUELLE --clicks`.
   - Prüfung `_t_sound_rework_2012`. Nicht angehört.
+
+## Christians Modelle vom 20.12.: Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug
+- Wunsch: Geschenk gelb/rot für alle Geschenke (auch Bens im Schlafzimmer), Farben variieren, Bodenplatte der KI weg; Christbaum und
+  Adventskranz ohne Schmuck/Kerzen (die setzt das Spiel); drei Figuren für Wildkamera und Zweifel; Wendt für Zweifel entstellen;
+  Stefanies Gesicht schöner.
+- Dateien: `assets/models/xmas/` (`wreath.glb` 6000, `tree.glb` 30 000 Dreiecke – mit 10 000 sah er zerfetzt aus, `gift_gelb.glb`,
+  `gift_rot.glb` je 2500, Farbbilder `gift_blue/green/red/purple.jpg`), `assets/models/people/` (`wendt`, `stefanie`, `anzug` je 9000).
+  Einträge in `vehicles.json`: `xmas_wreath`, `xmas_tree`, `gift_yellow/blue/green/orange/red/purple`, `person_wendt` (mit `neck` =
+  Halshöhe für den Verdreh-Shader), `person_stefanie` (mit `albedo` = bearbeitetes Bild), `person_suit`.
+- Werkzeuge: `tools/strip_floor.py EIN.glb AUS.glb` (schneidet die flache Bodenplatte unter einem Modell weg),
+  `tools/face_symmetry.py MODELL.glb AUS.jpg [--cx= --half= --brow= --debug=ORDNER]` (Gesicht von vorn abbilden, die bessere Hälfte
+  spiegeln, glätten, zurück auf die Textur; `--cx` = Mitte zwischen den Augen von Hand, sonst schielt das Ergebnis; nur ab den Brauen
+  abwärts, sonst malt der Scheitel ein Dach auf die Stirn). Stefanie: Haut geglättet, Schriftzug am Pulli entfernt, Gesicht ebenmäßig.
+  Achtung: Nach `decimate_static` hat das Modell neue Textur-Koordinaten – face_symmetry immer auf dem fertigen Modell laufen lassen.
+- Einbau: `XmasPiece._model()` (Kranz, Baum, Fichte im Hof, Geschenke; die alten gebauten Formen bleiben als Rückfall),
+  `Cabin` Knoten „Gift“ (grünes Geschenk), `TrailCams.person()` (echte Figuren, beim Gehen/Rennen nur vorgeneigt),
+  `shaders/doubt_figure.gdshader` + `Unease.disfigure(n, neck, twist)` (Kopf verdreht/gestreckt, fahl), Zweifel-Dinge
+  `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost` (`UneaseMore`, Gewichte in `data/threat/unease.json`).
+- Nebenbei behoben: zwei der drei Geschenke unterm Baum lagen auf demselben Fleck (`Xmas`, Bogen vor dem Baum).
+- Vorschau: `scenes/dev/people_preview.tscn -- --out=… [--close] [--face]`. Prüfung `_t_models_2012`.
+- Offen: An Wendts Jackenkragen sitzt noch winzige KI-Pseudoschrift (aus Spielabstand nicht lesbar). Stefanies Gesicht bleibt aus der
+  Nähe grob (Modell hat dort wenig Auflösung) – sie wird nur auf Abstand gezeigt (Wildkamera, Zweifel ab 38 m, abgewandt).

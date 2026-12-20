@@ -826,6 +826,24 @@ func _house_sound() -> bool:
 
 # --- Der Gast auf dem Foto -------------------------------------------------------------------------
 
+## Eine Figur entstellen (Christian 20.12.: Wendt für Zweifel-Momente „ein wenig entstellen“): Kopf verdreht auf dem Hals,
+## blass, Hals gelängt. neck = Halshöhe im Datei-Maß des Modells (vehicles.json „neck“).
+static func disfigure(n: Node3D, neck: float, twist: float = 2.6) -> void:
+	var sh := load("res://shaders/doubt_figure.gdshader") as Shader
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		var base := g.mesh.surface_get_material(0) as BaseMaterial3D
+		if base == null or sh == null:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("albedo_tex", base.albedo_texture)
+		m.set_shader_parameter("neck_y", neck)
+		m.set_shader_parameter("twist", twist)
+		g.material_override = m
+		g.extra_cull_margin = 1.0
+
+
 ## Dunkle Gestalt: menschlich, aber die Arme zu lang, der Kopf zu schief. layer_mask = Sichtebenen (0 = normal).
 static func figure(layer_mask: int = 0) -> Node3D:
 	var n := Node3D.new()

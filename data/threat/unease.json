@@ -240,6 +240,26 @@
     "where": "outside",
     "when": "any",
     "weight": 1.2
+   },
+   "wendt_wrong": {
+    "where": "outside",
+    "when": "any",
+    "weight": 0.9
+   },
+   "stefanie_far": {
+    "where": "outside",
+    "when": "day",
+    "weight": 0.5
+   },
+   "suit_watch": {
+    "where": "outside",
+    "when": "any",
+    "weight": 0.9
+   },
+   "gift_lost": {
+    "where": "outside",
+    "when": "day",
+    "weight": 1.0
    }
   },
   "sounds": {

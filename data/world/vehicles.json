@@ -319,5 +319,16 @@
   "height": 2.7,
   "snow": true,
   "_info": "Christian 20.12.: gemauerter Kapellenbildstock mit Nische und Ziegeldach"
- }
+ },
+ "xmas_wreath": {"file": "res://assets/models/xmas/wreath.glb", "length": 0.36, "snow": false, "_info": "Christian 20.12.: Adventskranz ohne Kerzen (die setzt XmasPiece)"},
+ "xmas_tree": {"file": "res://assets/models/xmas/tree.glb", "height": 1.9, "snow": false, "_info": "Christian 20.12.: Weihnachtsbaum ohne Schmuck (Schmuck/Kerzen: XmasPiece); auch die kleine Fichte im Hof"},
+ "gift_yellow": {"file": "res://assets/models/xmas/gift_gelb.glb", "length": 0.3, "snow": false, "_info": "Christian 20.12.: Geschenke (Bodenplatte entfernt, tools/strip_floor.py); weitere Farben über albedo"},
+ "gift_blue": {"file": "res://assets/models/xmas/gift_gelb.glb", "length": 0.26, "snow": false, "albedo": "res://assets/models/xmas/gift_blue.jpg"},
+ "gift_green": {"file": "res://assets/models/xmas/gift_gelb.glb", "length": 0.3, "snow": false, "albedo": "res://assets/models/xmas/gift_green.jpg"},
+ "gift_orange": {"file": "res://assets/models/xmas/gift_rot.glb", "length": 0.34, "snow": false},
+ "gift_red": {"file": "res://assets/models/xmas/gift_rot.glb", "length": 0.36, "snow": false, "albedo": "res://assets/models/xmas/gift_red.jpg"},
+ "gift_purple": {"file": "res://assets/models/xmas/gift_rot.glb", "length": 0.28, "snow": false, "albedo": "res://assets/models/xmas/gift_purple.jpg"},
+ "person_stefanie": {"file": "res://assets/models/people/stefanie.glb", "height": 1.68, "snow": false, "albedo": "res://assets/models/people/stefanie_face.jpg", "_info": "Christian 20.12.: Stefanie (Haut geglättet, Schriftzug am Pulli entfernt; Gesicht ebenmäßig gemacht mit tools/face_symmetry.py → albedo) – Wildkamera, Zweifel"},
+ "person_wendt": {"file": "res://assets/models/people/wendt.glb", "height": 1.82, "snow": false, "neck": 0.73, "_info": "Christian 20.12.: Förster Georg Wendt – Wildkamera; für Zweifel entstellt (shaders/doubt_figure.gdshader, neck = Halshöhe im Datei-Maß)"},
+ "person_suit": {"file": "res://assets/models/people/anzug.glb", "height": 1.8, "snow": false, "_info": "Christian 20.12.: Mann im Schutzanzug – Wildkamera, Zweifel"}
 }

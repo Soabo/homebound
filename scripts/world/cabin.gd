@@ -1058,11 +1058,21 @@ func _build_bedroom() -> void:
 	wardrobe.eye = HideSpot.EYE
 	wardrobe.position = Vector3(-1.6, y, -3.92)
 	add_child(wardrobe)
-	# Ungeöffnetes Geburtstagsgeschenk (GDD 3.1)
-	BuildKit.box_mm(self, Vector3(-1.62, y, -1.65), Vector3(-1.3, y + 0.28, -1.33), BuildKit.color_mat(Color(0.65, 0.12, 0.14), 0.6), true, "Gift")
-	var ribbon := BuildKit.color_mat(Color(0.95, 0.78, 0.2), 0.4)
-	BuildKit.box_mm(self, Vector3(-1.49, y, -1.66), Vector3(-1.43, y + 0.285, -1.32), ribbon, false)
-	BuildKit.box_mm(self, Vector3(-1.63, y, -1.52), Vector3(-1.29, y + 0.285, -1.46), ribbon, false)
+	# Ungeöffnetes Geburtstagsgeschenk (GDD 3.1) – Christians Geschenk-Modell (20.12.), sonst die alte Kiste
+	if ResourceLoader.exists(String(VehicleModel.cfg("gift_green").get("file", ""))):
+		var gift := Node3D.new()
+		gift.name = "Gift"
+		gift.position = Vector3(-1.46, y, -1.49)
+		gift.rotation_degrees.y = 18.0
+		add_child(gift)
+		VehicleModel.build(gift, "gift_green", false)
+		BuildKit.collider_box(gift, Vector3(0.3, 0.2, 0.3), Vector3(0, 0.1, 0))
+	else:
+		BuildKit.box_mm(self, Vector3(-1.62, y, -1.65), Vector3(-1.3, y + 0.28, -1.33), BuildKit.color_mat(Color(0.65, 0.12, 0.14), 0.6), true, "Gift")
+		var ribbon := BuildKit.color_mat(Color(0.95, 0.78, 0.2), 0.4)
+		BuildKit.box_mm(self, Vector3(-1.49, y, -1.66), Vector3(-1.43, y + 0.285, -1.32), ribbon, false)
+		BuildKit.box_mm(self, Vector3(-1.63, y, -1.52), Vector3(-1.29, y + 0.285, -1.46), ribbon, false)
+		BuildKit.sphere(self, 0.05, Vector3(-1.46, y + 0.3, -1.49), ribbon, Vector3(1.2, 0.6, 1.2), 6)
 	# Bens Geschenk „Für Papa“ – nur ansehen, geöffnet wird es erst im Ende „Gehört“ (Christian 25.11.)
 	var gift_look := PlaceInspect.new()
 	gift_look.name = "GiftLook"
@@ -1071,7 +1081,6 @@ func _build_bedroom() -> void:
 	gift_look.area_size = Vector3(0.45, 0.4, 0.45)
 	gift_look.position = Vector3(-1.46, y + 0.15, -1.49)
 	add_child(gift_look)
-	BuildKit.sphere(self, 0.05, Vector3(-1.46, y + 0.3, -1.49), ribbon, Vector3(1.2, 0.6, 1.2), 6)
 	# Kleiderhaken mit Jacke
 	var hz := -1.0 - INT_T * 0.5
 	BuildKit.box_mm(self, Vector3(-5.6, y + 1.6, hz - 0.03), Vector3(-4.6, y + 1.7, hz), m_wood_dark, false)

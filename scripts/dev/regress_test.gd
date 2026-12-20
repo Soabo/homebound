@@ -445,6 +445,7 @@ func _t_more() -> void:
 	await _t_trail_cam_2012()
 	await _t_soundpack_2012()
 	await _t_marterl_2012()
+	await _t_models_2012()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -7684,6 +7685,69 @@ func _t_marterl_2012() -> void:
 	gl.free()
 	TimeManager.day = kd
 	_ok("Zweifel: ein Marterl, wo keins hingehört, gehört zu den stillen Dingen", "marterl_lost" in UneaseMore.THINGS)
+
+
+## Christians Modelle vom 20.12.: Geschenke (ohne Bodenplatte, mehrere Farben), Kranz, Christbaum, Wendt, Stefanie, Schutzanzug
+func _t_models_2012() -> void:
+	var bad: Array = []
+	for id: String in ["xmas_wreath", "xmas_tree", "gift_yellow", "gift_blue", "gift_green", "gift_orange", "gift_red", "gift_purple", "person_wendt", "person_stefanie", "person_suit"]:
+		var c := VehicleModel.cfg(id)
+		if not ResourceLoader.exists(String(c.get("file", ""))) or (c.has("albedo") and not ResourceLoader.exists(String(c["albedo"]))):
+			bad.append(id)
+	_ok("Neue Modelle: alle Dateien da (auch die umgefärbten Geschenke)", bad.is_empty(), str(bad))
+	# Bodenplatte weg: das Geschenk ist nicht mehr breiter als hoch mal 2 und beginnt am Boden
+	var holder := Node3D.new()
+	_scene().add_child(holder)
+	VehicleModel.build(holder, "gift_red", false)
+	var box := AABB()
+	var first := true
+	for mi in holder.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		var b := holder.global_transform.affine_inverse() * g.global_transform * g.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	_ok("Geschenk: keine Bodenplatte mehr (Kanten %.2f x %.2f x %.2f m), steht auf dem Boden" % [box.size.x, box.size.y, box.size.z],
+		not first and box.size.x < 0.45 and box.size.z < 0.45 and box.size.y > 0.12 and absf(box.position.y) < 0.03)
+	holder.free()
+	var gift := _scene().find_child("Gift", true, false) as Node3D
+	var gm := gift.find_children("*", "MeshInstance3D", true, false) if gift else []
+	_ok("Schlafzimmer: Bens Geschenk ist das neue Modell", gm.size() >= 1 and (gm[0] as MeshInstance3D).mesh is ArrayMesh)
+	for look: String in ["wendt", "stefanie", "suit"]:
+		var pn := TrailCams.person(0, look, "run")
+		var meshes := pn.find_children("*", "MeshInstance3D", true, false)
+		_ok("Wildkamera: %s ist Christians Figur" % look, meshes.size() >= 1 and meshes.size() <= 3 and (meshes[0] as MeshInstance3D).mesh is ArrayMesh, str(meshes.size()))
+		pn.free()
+	var wn := Node3D.new()
+	_scene().add_child(wn)
+	VehicleModel.build(wn, "person_wendt", false)
+	Unease.disfigure(wn, 0.73)
+	var sm := 0
+	for mi in wn.find_children("*", "MeshInstance3D", true, false):
+		if (mi as MeshInstance3D).material_override is ShaderMaterial:
+			sm += 1
+	_ok("Zweifel: der entstellte Wendt bekommt den Verdreh-Shader", sm >= 1)
+	wn.free()
+	var u := Unease.current
+	var data: Dictionary = (Unease.data().get("kinds", {}) as Dictionary).get("things", {})
+	for kind: String in ["wendt_wrong", "stefanie_far", "suit_watch", "gift_lost"]:
+		_ok("Zweifel: %s ist eingetragen (Liste und Daten)" % kind, kind in UneaseMore.THINGS and data.has(kind))
+	var d := UneaseMore.make(u, "gift_lost")
+	_ok("Zweifel: ein Geschenk im Wald lässt sich aufstellen", not d.is_empty() and d.get("node") is Node3D)
+	if not d.is_empty():
+		(d["node"] as Node3D).queue_free()
+	# Geschenke unterm Baum liegen nicht mehr aufeinander
+	var x := Xmas.current
+	var ps: Array = []
+	for i in 3:
+		var pc := x.piece("gift", i)
+		if pc:
+			ps.append(pc.global_position)
+	var close := false
+	for i in ps.size():
+		for j in i:
+			if (ps[i] as Vector3).distance_to(ps[j]) < 0.38:
+				close = true
+	_ok("Weihnachten: die drei Geschenke liegen nebeneinander, nicht ineinander", ps.size() == 3 and not close, str(ps))
 
 
 ## Alte Klänge überarbeitet (Christian 20.12.): mehr Fassungen je Klang, Klicken der Kreatur neu gebaut (Folgen mit Pausen),

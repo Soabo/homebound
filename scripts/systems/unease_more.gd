@@ -9,7 +9,8 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"ground_shadow", "scarecrows", "crt_forest", "door_row", "stairs_nowhere", "lit_window", "lantern_row", "snow_up",
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
-	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost"]
+	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost",
+	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
 	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
@@ -51,6 +52,29 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"ceiling_chair": return _ceiling_chair(u)
 		"rock_on_table": return _rock_on_table(u)
 		"second_opel": return _second_opel(u)
+		"wendt_wrong":
+			# Wendt steht zwischen den Stämmen, den Rücken zu einem – und sieht einen trotzdem an (Christian 20.12.)
+			var wd := _model_thing(u, "person_wendt", 28.0, 55.0, "")
+			if not wd.is_empty():
+				var wn := wd["node"] as Node3D
+				wn.rotation.y = _face_player(u, wn.global_position) + PI
+				Unease.disfigure(wn, float(VehicleModel.cfg("person_wendt").get("neck", 0.66)), u._rng.randf_range(2.5, 3.1) * (1.0 if u._rng.randf() < 0.5 else -1.0))
+			return wd
+		"stefanie_far":
+			# Stefanie, weit weg am Waldrand, abgewandt
+			var sd := _model_thing(u, "person_stefanie", 38.0, 62.0, "")
+			if not sd.is_empty():
+				(sd["node"] as Node3D).rotation.y = _face_player(u, (sd["node"] as Node3D).global_position) + PI + u._rng.randf_range(-0.4, 0.4)
+			return sd
+		"suit_watch":
+			# ein Mann im Schutzanzug steht im Wald und schaut her
+			var zd := _model_thing(u, "person_suit", 30.0, 55.0, "")
+			if not zd.is_empty():
+				(zd["node"] as Node3D).rotation.y = _face_player(u, (zd["node"] as Node3D).global_position)
+			return zd
+		"gift_lost":
+			# ein eingepacktes Geschenk liegt im Wald
+			return _model_thing(u, ["gift_red", "gift_blue", "gift_yellow", "gift_green", "gift_purple"][u._rng.randi() % 5], 9.0, 22.0, "")
 		"marterl_lost":
 			# ein Marterl, wo keins hingehört: mitten im Wald, schaut zu einem her (Christian 20.12.)
 			var md := _model_thing(u, "marterl_%d" % u._rng.randi_range(1, 3), 16.0, 38.0, "")

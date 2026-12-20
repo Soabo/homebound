@@ -197,3 +197,5 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Nachtrag 18.12. (Christian: „Bau beides ein“): `second_opel` (der eigene Opel steht mitten im Wald – nur > 120 m von der Hütte,
   damit man den echten am Tor nicht gleichzeitig sieht) und Ton `child_far` (Kinderlachen 38–70 m weit zwischen den Bäumen, nur
   am Tag, Aufnahme `CreatureSounds` „child“, ohne Text – anders als in der Belagerungsnacht).
+
+- 20.12. (abends): Christians neue Modelle eingebaut (Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug; Zweifel `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost`) – Einzelheiten in `modelle.md`, Abschnitt „Christians Modelle vom 20.12.“.

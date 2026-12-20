@@ -153,11 +153,13 @@ func _wreath() -> void:
 	if not m.out:
 		return
 	_box(Vector3(0.36, 0.22, 0.36), Vector3(0, 0.1, 0))
-	var green := BuildKit.color_mat(Color(0.1, 0.22, 0.12), 1.0)
-	# Kranz aus kurzen Tannenbüscheln
-	for i in 18:
-		var a := TAU * i / 18.0
-		BuildKit.sphere(_vis, 0.034, Vector3(cos(a) * 0.115, 0.03 + 0.006 * (i % 3), sin(a) * 0.115), green, Vector3(1.25, 0.8, 1.0 + 0.2 * (i % 2)), 6)
+	var has_model := _model("xmas_wreath")
+	if not has_model:
+		var green := BuildKit.color_mat(Color(0.1, 0.22, 0.12), 1.0)
+		# Kranz aus kurzen Tannenbüscheln
+		for i in 18:
+			var a := TAU * i / 18.0
+			BuildKit.sphere(_vis, 0.034, Vector3(cos(a) * 0.115, 0.03 + 0.006 * (i % 3), sin(a) * 0.115), green, Vector3(1.25, 0.8, 1.0 + 0.2 * (i % 2)), 6)
 	var ribbon := BuildKit.color_mat(Color(0.55, 0.08, 0.08), 0.7)
 	var wax := BuildKit.color_mat(Color(0.62, 0.1, 0.1), 0.6)
 	var burning := m.wreath_burning()
@@ -168,7 +170,8 @@ func _wreath() -> void:
 		# brannte schon: etwas kürzer
 		var h := 0.085 - 0.012 * float(maxi(Xmas.advent_count() - i, 0)) if i < 4 else 0.085
 		BuildKit.cylinder(_vis, 0.014, h, p + Vector3(0, h * 0.5, 0), wax, false, Vector3.ZERO, -1.0, 8)
-		BuildKit.box(_vis, Vector3(0.05, 0.012, 0.004), p + Vector3(cos(a) * 0.03, 0.0, sin(a) * 0.03), ribbon, false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
+		if not has_model:
+			BuildKit.box(_vis, Vector3(0.05, 0.012, 0.004), p + Vector3(cos(a) * 0.03, 0.0, sin(a) * 0.03), ribbon, false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
 		if i < burning:
 			_flame(p + Vector3(0, h + 0.012, 0), 0.38 if i == 0 else 0.16)
 	_remember_lights()
@@ -204,7 +207,21 @@ func _calendar() -> void:
 			_vis.add_child(lb)
 
 
+## Christians Modell (vehicles.json) unter _vis stellen. false = Datei fehlt → der Aufrufer baut den Notbehelf.
+func _model(id: String, yaw: float = 0.0, pos: Vector3 = Vector3.ZERO) -> bool:
+	if not ResourceLoader.exists(String(VehicleModel.cfg(id).get("file", ""))):
+		return false
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation.y = yaw
+	_vis.add_child(holder)
+	VehicleModel.build(holder, id, false)
+	return true
+
+
 func _fir_shape(h: float, lit: bool) -> void:
+	if _model("xmas_tree"):
+		return
 	var needle := BuildKit.color_mat(Color(0.07, 0.17, 0.1), 1.0)
 	needle.vertex_color_use_as_albedo = true
 	BuildKit.cylinder(_vis, 0.035, h * 0.3, Vector3(0, h * 0.15, 0), BuildKit.color_mat(Color(0.25, 0.17, 0.1), 1.0), false, Vector3.ZERO, 0.03, 8)
@@ -310,6 +327,8 @@ func _gift() -> void:
 		BuildKit.box(_vis, s * Vector3(0.9, 0.85, 0.9), Vector3(0, s.y * 0.43, 0), BuildKit.color_mat(Color(0.5, 0.4, 0.28), 1.0), false, Vector3(0, 12, 0))
 		return
 	_box(s + Vector3(0.06, 0.06, 0.06), Vector3(0, s.y * 0.5, 0))
+	if _model(["gift_red", "gift_blue", "gift_yellow"][index % 3], deg_to_rad(15.0 - 20.0 * index)):
+		return
 	BuildKit.box(_vis, s, Vector3(0, s.y * 0.5, 0), BuildKit.color_mat(c[0], 0.8), false, Vector3(0, 15.0 - 20.0 * index, 0))
 	BuildKit.box(_vis, Vector3(s.x + 0.004, s.y + 0.004, 0.025), Vector3(0, s.y * 0.5, 0), BuildKit.color_mat(c[1], 0.5), false, Vector3(0, 15.0 - 20.0 * index, 0))
 	BuildKit.box(_vis, Vector3(0.025, s.y + 0.004, s.z + 0.004), Vector3(0, s.y * 0.5, 0), BuildKit.color_mat(c[1], 0.5), false, Vector3(0, 15.0 - 20.0 * index, 0))

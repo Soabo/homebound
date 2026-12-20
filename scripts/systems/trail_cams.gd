@@ -385,6 +385,17 @@ static func _layers(n: Node, mask: int, transparency: float = 0.0) -> void:
 ## look: wendt (Jacke, Hut, Rucksack) | stefanie (langer Mantel, Haar) | suit (Schutzanzug, Haube) | plain
 ## pose: stand | walk | run. Blick nach +z.
 static func person(mask: int, look: String, pose: String) -> Node3D:
+	# Christians Figuren (20.12.): Wendt, Stefanie, Mann im Schutzanzug – stehen fest in ihrer Haltung, darum beim Gehen/Rennen
+	# nur vorgeneigt (das Verwischen macht `stage`)
+	var mid := String({"wendt": "person_wendt", "stefanie": "person_stefanie", "suit": "person_suit"}.get(look, ""))
+	if mid != "" and ResourceLoader.exists(String(VehicleModel.cfg(mid).get("file", ""))):
+		var mroot := Node3D.new()
+		var lean := Node3D.new()
+		mroot.add_child(lean)
+		VehicleModel.build(lean, mid, false)
+		lean.rotation_degrees.x = {"stand": 0.0, "walk": 3.0, "run": 13.0}.get(pose, 0.0) as float
+		_layers(mroot, mask)
+		return mroot
 	var root := Node3D.new()
 	var tone := {"wendt": 0.3, "stefanie": 0.6, "suit": 0.78, "plain": 0.34}.get(look, 0.3) as float
 	var cloth := StandardMaterial3D.new()

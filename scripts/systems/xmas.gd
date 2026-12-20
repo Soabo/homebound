@@ -114,7 +114,8 @@ func _build() -> void:
 	var gl: Array = d["gifts"]["list"]
 	for i in gl.size():
 		var a := -0.9 + i * 0.9
-		_add("gift", Vector3(float(sp[0]) + cos(a) * 0.62, y, float(sp[2]) - 0.25 - absf(sin(a)) * 0.45), i)
+		# im Bogen vor dem Baum (vorher lagen das erste und das dritte auf demselben Fleck)
+		_add("gift", Vector3(float(sp[0]) + sin(a) * 0.62, y, float(sp[2]) - 0.3 - cos(a) * 0.45), i)
 	var b: Array = d["nikolaus"]["boots_pos"]
 	_add("boots", Vector3(b[0], y, b[2]))
 	_add("porch", Vector3(-4.75, y + 1.25, Cabin.HALF_Z + 0.16))

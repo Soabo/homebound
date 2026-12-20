@@ -135,3 +135,5 @@ Thomasnacht 36, Heiligabend 39.
 - Nicht gebaut (standen nur auf der Ideenliste): Plätzchen backen, Barbarazweige, Räuchern, Thomasnacht als eigene schwere Nacht, Lichter am Rasthaus.
   Christian liefert drei Marterl-Modelle – als Zweifel-Dinge bzw. mit Adventslicht einbauen.
 - Prüfung `_t_xmas_2012`, Vorschau `cabin_preview -- --xmas [--odd]`.
+
+- 20.12. (abends): Christians neue Modelle eingebaut (Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug; Zweifel `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost`) – Einzelheiten in `modelle.md`, Abschnitt „Christians Modelle vom 20.12.“.

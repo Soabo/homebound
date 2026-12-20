@@ -144,3 +144,5 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
   See (drei Mann mit Kiste, dann etwas vor der Linse). Merker `wendt_card`, `wendt_card_N`, `trail_stefanie` … (noch an keine Aufgabe/Spur gehängt).
 - Offen/Ideen: Batterien, Infrarotblitz lockt an, Kamera morgens zerstört/verdreht, Funk-Wildkamera als Bauplan, Bilder im Tablet-Archiv.
 - Prüfung `_t_trail_cam_2012`, Vorschau `scenes/dev/trail_preview.tscn` (`--kinds=`).
+
+- 20.12. (abends): Christians neue Modelle eingebaut (Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug; Zweifel `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost`) – Einzelheiten in `modelle.md`, Abschnitt „Christians Modelle vom 20.12.“.
