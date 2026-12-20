@@ -445,6 +445,7 @@ func _t_more() -> void:
 	await _t_trail_cam_2012()
 	await _t_soundpack_2012()
 	await _t_marterl_2012()
+	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
@@ -7683,3 +7684,34 @@ func _t_marterl_2012() -> void:
 	gl.free()
 	TimeManager.day = kd
 	_ok("Zweifel: ein Marterl, wo keins hingehört, gehört zu den stillen Dingen", "marterl_lost" in UneaseMore.THINGS)
+
+
+## Alte Klänge überarbeitet (Christian 20.12.): mehr Fassungen je Klang, Klicken der Kreatur neu gebaut (Folgen mit Pausen),
+## Schleifen und Musik unverändert.
+func _t_sound_rework_2012() -> void:
+	var more := {"door_open": 8, "knock": 4, "twig": 8, "thud": 8, "scratch": 8, "owl": 8, "crow": 8, "pickup": 3, "chop": 3, "mauler_roar": 6, "seeker_chitter": 8}
+	var bad: Array = []
+	for id: String in more:
+		if SoundBank.recorded(id).size() != int(more[id]):
+			bad.append("%s %d/%d" % [id, SoundBank.recorded(id).size(), int(more[id])])
+	_ok("Alte Klänge: doppelt so viele Fassungen (Einzelne: drei)", bad.is_empty(), str(bad))
+	var same: Array = []
+	for id: String in ["music_box", "church_bell", "menu_click", "hurt"]:
+		pass
+	_ok("Alte Klänge: Musik, Glocken, Menüklick, Stimme unverändert in der Zahl",
+		SoundBank.recorded("music_box").size() == 3 and SoundBank.recorded("church_bell").size() == 3 and SoundBank.recorded("menu_click").size() == 1 and SoundBank.recorded("hurt").size() == 4, str(same))
+	var loop_ok := true
+	for id: String in ["wind", "fire", "generator", "mauler_steps"]:
+		var st := SoundBank.get_sound(id) as AudioStreamOggVorbis
+		loop_ok = loop_ok and st != null and st.loop
+	_ok("Alte Klänge: Schleifen wiederholen weiter", loop_ok)
+	_ok("Kreatur: Schrei, Schmerz, Zucken, Kopfrucken je 8 Fassungen",
+		CreatureSounds.variants("shriek").size() == 8 and CreatureSounds.variants("pain").size() == 8 and CreatureSounds.variants("recoil").size() == 8 and CreatureSounds.variants("head_snap").size() == 8)
+	var cl := CreatureSounds.variants("click")
+	var cs := CreatureSounds.variants("click_short")
+	var short_ok := cs.size() == 12
+	for st: AudioStream in cs:
+		short_ok = short_ok and st.get_length() < 1.6
+	_ok("Kreatur: Klicken neu – 8 Phrasen und 12 kurze Folgen (keine länger als 1,6 s)", cl.size() == 8 and short_ok, "%d / %d" % [cl.size(), cs.size()])
+	var src := FileAccess.get_file_as_string("res://scripts/creature/scurrier.gd") + FileAccess.get_file_as_string("res://scripts/interaction/peephole.gd")
+	_ok("Kurze Klick-Laute spielen keine ganze Phrase mehr", not src.contains('CreatureSounds.play(get_parent(), "click",') and not src.contains('CreatureSounds.play(scene, "click",') and src.contains("click_short"))

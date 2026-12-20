@@ -241,7 +241,7 @@ func _start_scare() -> void:
 			_creature_at(_ground_ahead(4.2), true)
 		"back":
 			_parts = _creature_at(_ground_ahead(0.9), false)
-			CreatureSounds.play(scene, "click", global_position + _out_dir(), -8.0)
+			CreatureSounds.play(scene, "click_short", global_position + _out_dir(), -8.0)
 		"dark":
 			CreatureSounds.play(scene, "breath", global_position + _out_dir() * 0.3, 0.0, 0.85)
 		"far":

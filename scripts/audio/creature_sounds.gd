@@ -50,7 +50,8 @@ static func _player(parent: Node, stream: AudioStream, pos: Vector3, volume_db: 
 	return p
 
 
-## Kurzer Laut: shriek, pain, recoil, head_snap, step
+## Kurzer Laut: shriek, pain, recoil, head_snap, step, click_short (eine einzelne Klickfolge – das Klicken wurde am 20.12.
+## aus den alten Dauer-Rasseln neu gebaut: Folgen mit Pausen statt gleichmäßigem Rattern, tools/audio/rework_2026_12.py)
 static func play(parent: Node, kind: String, pos: Vector3, volume_db: float = 0.0, pitch: float = 1.0, max_distance: float = 60.0) -> void:
 	var stream := pick(kind)
 	if stream == null:

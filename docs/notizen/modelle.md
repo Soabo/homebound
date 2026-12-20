@@ -132,3 +132,18 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
     Schellenbalg (`perchta_bell_single` statt Geläut, wenn er fern steht, 50 %), Tag (`deer_panic`, `figure_run_far`), Wald (`raven_call` bei
     den Wintervögeln, `tree_creak` eigener Takt in `ambience.json`, bei Wind öfter). Prüfung `_t_soundpack_2012`.
   - Nicht angehört (geht hier nicht) – Lautstärken sind geschätzt; Feinabgleich über `SoundBank.GAIN`.
+
+- **Alte Klänge überarbeitet (20.12.2026)** – Christian: „Überarbeite auch diese auf gleiche Weise … Gerade die Kreatur klingt noch seltsam mit
+  ihrem Klicken.“ Werkzeug `tools/audio/rework_2026_12.py QUELLE` (Quelle = Stand davor, weil die Rohaufnahmen nicht im Repo liegen:
+  `git archive 30b4795 assets/audio/sfx assets/audio/creature | tar -x -C /tmp/oldsnd`; NICHT auf die schon überarbeiteten Dateien anwenden).
+  - 197 Aufnahmen (63 Klänge in `sfx/`, dazu Schrei/Schmerz/Zucken/Kopfrucken/Atmen der Kreatur) → 407 Dateien: entrauscht wie im Soundpack
+    (77 hatten Rauschen), je Nummer eigene Tonhöhe/Tempo/Klangfarbe, zu jeder eine zweite Fassung (Einzelklänge: zwei dazu). Stimmen/Tierrufe
+    vorsichtiger (`VOICES`). Die Lautstärke jeder Datei bleibt wie vorher (`SoundBank.GAIN` passt weiter).
+  - Unverändert: Schleifen (`LOOP_IDS`), `music_box`, Glocken, `sting_*`, Menü-/Schalterklicks, `hurt` (Stimme des Spielers), Lieder, Schritte,
+    Stimmen, `player/`.
+  - **Klicken der Kreatur neu gebaut**: Die vier alten Aufnahmen waren 5 s Dauer-Rasseln (rund 10 Klicks je Sekunde, gleichmäßig wie eine
+    Ratsche), aus denen zufällige Ausschnitte liefen. Jetzt: 209 Einzelklicks herausgeschnitten und zu Folgen gesetzt (schneller werdend,
+    langsamer werdend, Triller, Doppelklick, Stottern), Pausen 0,3–1,25 s, je Folge eigene Tonlage, darunter leise dieselbe Folge eine Oktave
+    tiefer („Kehle“). `click_01…08` = Phrasen für `play_phrase`; neu `click_short_01…12` = einzelne Folgen für kurze Laute (Huscher, Türspion
+    spielten vorher die ganze 5-s-Aufnahme). Nur neu bauen: `rework_2026_12.py QUELLE --clicks`.
+  - Prüfung `_t_sound_rework_2012`. Nicht angehört.

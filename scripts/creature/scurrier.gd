@@ -642,7 +642,7 @@ func _dart_away() -> void:
 	_go(pts, cfg.dart_speed)
 	_burst = 6.0
 	_enter(State.RUN)
-	CreatureSounds.play(get_parent(), "click", _chest(), -4.0, 1.6)
+	CreatureSounds.play(get_parent(), "click_short", _chest(), -4.0, 1.5)
 
 
 ## Faust oder Axt: er lässt ab und flieht aus dem Haus.
@@ -767,7 +767,7 @@ func _sounds(delta: float) -> void:
 		_voice_cd = _rng.randf_range(5.0, 16.0)
 		if state == State.STILL and _rng.randf() < 0.5:
 			if not _own("scurrier_chitter", _chest(), -3.0):
-				CreatureSounds.play(get_parent(), "click", _chest(), -8.0, 1.7)
+				CreatureSounds.play(get_parent(), "click_short", _chest(), -8.0, 1.6)
 
 
 ## Eigene Aufnahme des Huschers spielen, wenn Christian sie geliefert hat (Liste „Huscher“ in tools/audio/wishlist_2026_12.py).
