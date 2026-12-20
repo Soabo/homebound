@@ -119,3 +119,20 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Screenshot-Tour (Software-Vulkan, ~2–3 Min. pro Bild, sprengt im Workspace oft den Speicher – lieber die Vorschau-Szenen):
   `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver vulkan --resolution 1280x720 -- --screenshot-tour=/pfad/ordner`
 - Export-Vorlagen kommen aus `Godot_v4.7.2-stable_export_templates.tpz` (GitHub) nach `~/.local/share/godot/export_templates/4.7.2.stable/`.
+
+## Durchfallende Rückfall-Prüfungen aufgeräumt (Christian 20.12.: „Bitte prüfe die Ursache und behebe es“)
+Im Gesamtlauf fielen 7 von ~1220 Prüfungen durch. Ergebnis der Suche: kein Fehler im Spiel, alle Ursachen lagen in den Prüfungen
+selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was die Prüfung davor hinterließ.
+- `_t_stealth` „Fenster: durchs Glas sichtbar“: Das „Auge“ der Prüfung saß 1,6 m über der Fenstermitte – seit das Vordach fest ist
+  (17.12.), mitten im Dach. Jetzt Augenhöhe über dem Boden.
+- `_t_bug_marker_1812` „Teile im Blick“ und `_t_wishes_0812` „Augen blitzen“: drehten die Kamera mit `camera.look_at`. Seit der
+  Kopfbewegung (19.12., `player.gd` stellt `camera.rotation` in jedem Bild neu) hält das nicht – die Prüfung schaute geradeaus.
+  Neu: Helfer `_aim(p, ziel)` / `_look(p, ziel)` (Körper dreht, Kopf nickt). Augenreflex sucht sich zusätzlich eine freie Richtung.
+- `_t_schellenbalg_1412` „hält er Abstand“: bewegte den Spieler um 1/60 Sprint je Bild; ohne Bildschirm laufen viel mehr Bilder je
+  Sekunde, der Spieler „rannte“ also um ein Vielfaches zu schnell. Jetzt nach echter Bilddauer.
+- `_t_siege_postpone_0912`: stellte den Spieler auf den Platz zurück, den die Prüfung davor hinterlassen hatte (manchmal weit weg).
+- `_t_unease_1812` Echo-Schritte und Vögel, `_t_changeling` „rückt näher“: feste Wartezeiten bzw. Uhrzeit/Wetter der Vorprüfung.
+  Jetzt wird auf das Ereignis gewartet und Tag/Wetter gesetzt.
+- Gesamtlauf danach: 1233 Prüfungen, 1 Fehler – `ilse_n3_opel` (Aufnahme fehlt wirklich, Christian liefert sie).
+- Merksätze für neue Prüfungen: Spieler immer selbst hinstellen (nie auf „keep“ der Vorprüfung bauen), Blick über `_aim`,
+  nie Bilder zählen statt Zeit, auf Ereignisse warten statt fester Sekunden.

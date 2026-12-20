@@ -111,6 +111,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
   Schwellen höher als ~10 cm brauchen eine Rampe. Nach jedem Ortsumbau den Orts-Prüfer laufen lassen.
 - Sperren an Funden/Geräten (`locked_until`, Phasen) immer mit `--night-test=story` gegenprüfen – eine Sperre hat am 17.12. die
   Hauptgeschichte verriegelt. Analysen, die `link_w17` braucht, dürfen kein `alien`-Experiment haben.
+- Prüfungen: Blick des Spielers nur über `_aim`/`_look` (Kamera wird jedes Bild neu gestellt), Spieler selbst hinstellen, Zeit statt Bilder zählen.
 - Parse-Fehler in einem Test-Skript hängen den Lauf bis zum Zeitlimit auf: neue Skripte erst kurz mit `timeout 60` starten.
 - Gruppe „nature_ambience“ enthält auch Wildlife (NatureAmbience über den Knotennamen holen). Shader-Globale zur Laufzeit über
   `Wind.current` lesen.
@@ -147,5 +148,5 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 - Im 15-Tage-Durchlauf einmal „Lambda capture … was freed“ (Tag 10 nach dem Neuladen) – Herkunft unbekannt, kein Absturz.
 - Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
 - Aufhocker: vorgeschlagen, nicht gebaut; Christians Entscheidungen stehen aus (als Nächstes nach dem Huscher).
-- Gesamtlauf der Rückfall-Prüfungen (20.12.): 3 Prüfungen fallen auch ohne die Änderungen des Tages durch – `_t_stealth` „Fenster: durchs Glas sichtbar“, `_t_schellenbalg_1412` „hält er Abstand“, `_t_bug_marker_1812` „Teile im Blick“; dazu wechselnd eine aus `_t_unease_1812`. Ursache noch nicht gesucht.
+- Gesamtlauf der Rückfall-Prüfungen (20.12. abends): 1233 Prüfungen, nur noch `ilse_n3_opel` (Aufnahme fehlt) fällt durch (`technik.md`).
 - Vertonung fehlt: `ilse_n3_opel`, `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.

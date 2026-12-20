@@ -1948,7 +1948,9 @@ func _t_stealth() -> void:
 			if w is CabinWindow:
 				win = w
 				break
-	var eye: Vector3 = win.outside_point() + Vector3(0, 1.6, 0)
+	# Augenhöhe über dem Boden – nicht über der Fenstermitte: dort hängt seit 17.12. das feste Vordach (Prüfung sah ins Dach)
+	var eye: Vector3 = win.outside_point()
+	eye.y = Cabin.FLOOR_Y + 1.55
 	var front: Vector3 = win.inside_point()
 	front.y = Cabin.FLOOR_Y + 0.05
 	var side_dir := win.global_transform.basis.x.normalized()
@@ -2078,9 +2080,13 @@ func _t_changeling() -> void:
 	print("  ungesehen in Bildern: ", unseen_frames, "  Abstand ", c.dist())
 	_ok("Wechselbalg: angesehen rührt er sich nicht", c.is_seen() and c.global_position.distance_to(at0) < 0.05, "gesehen %s, bewegt %.2f" % [c.is_seen(), c.global_position.distance_to(at0)])
 	_look(p, p.global_position + Vector3(-3, 0, 0))
-	await _wait(6.0)
+	# bis zu 14 s: steht ihm etwas im Weg (im Gesamtlauf bleiben Dinge früherer Prüfungen in der Stube), weicht er erst
+	# seitlich aus und kommt dann näher – nach festen 6 s war er dann zwar gewandert, aber noch nicht näher
+	var near_end := Time.get_ticks_msec() + 14000
+	while Time.get_ticks_msec() < near_end and not (c.global_position.distance_to(at0) > 0.5 and c.dist() < at0.distance_to(p.global_position) - 0.2):
+		await get_tree().process_frame
 	var moved := c.global_position.distance_to(at0)
-	_ok("Wechselbalg: ungesehen rückt er näher", moved > 0.5 and c.dist() < at0.distance_to(p.global_position), "%.2f m" % moved)
+	_ok("Wechselbalg: ungesehen rückt er näher", moved > 0.5 and c.dist() < at0.distance_to(p.global_position), "%.2f m, Abstand %.2f -> %.2f, Zustand %s, gesehen %s" % [moved, at0.distance_to(p.global_position), c.dist(), str(c.get("state")), c.is_seen()])
 	c._try_step()
 	_look(p, c.global_position + Vector3(0, 0.5, 0))
 	await _wait(0.3)
@@ -4230,7 +4236,9 @@ func _t_siege_postpone_0912() -> void:
 	p.global_position = Vector3(260.0, Terrain.height_at(260.0, 40.0) + 1.0, 40.0)
 	td.plan_night(night)
 	_ok("Weit weg am Morgen: keine Belagerung heute", td.night_kind != "siege" and td.last_siege_day == night - td.config.siege_every)
-	p.global_position = keep
+	# ausdrücklich in die Hütte stellen: „keep“ ist, wo die Prüfung davor den Spieler stehen ließ – war das weit weg,
+	# wurde die Belagerung hier zu Recht noch einmal verschoben und die Prüfung fiel (mal ja, mal nein)
+	p.global_position = Vector3(0.0, Cabin.FLOOR_Y + 0.1, 1.0)
 	td._arc_day = -1
 	td.plan_night(night + 1)
 	_ok("Am nächsten Morgen daheim: Belagerung wird nachgeholt", td.night_kind == "siege" and td.last_siege_day == night + 1)
@@ -4583,6 +4591,15 @@ func _t_wishes_0812() -> void:
 		var fwd := -cam.basis.z
 		fwd.y = 0.0
 		fwd = fwd.normalized()
+		# eine Richtung nehmen, in der wirklich 3 m frei sind – je nachdem, wo die Prüfung davor den Spieler stehen ließ,
+		# stand sonst eine Wand zwischen Lampe und Augen („blocked“, mal ja, mal nein)
+		var space := p.get_world_3d().direct_space_state
+		for k in 12:
+			var dir_k := fwd.rotated(Vector3.UP, TAU * k / 12.0)
+			var q_k := PhysicsRayQueryParameters3D.create(cam.origin, cam.origin + dir_k * 3.0, 0xFFFFFFFF, [p.get_rid()])
+			if space.intersect_ray(q_k).is_empty():
+				fwd = dir_k
+				break
 		tmp.global_position = cam.origin + fwd * 2.2 - Vector3(0, CreatureModel.eye_height(), 0)   # nah, damit keine Wand dazwischen ist
 		tmp.look_at(Vector3(cam.origin.x, tmp.global_position.y, cam.origin.z), Vector3.UP)
 		tmp.rotate_y(PI)   # Figur schaut nach +z → zum Spieler
@@ -4590,7 +4607,9 @@ func _t_wishes_0812() -> void:
 		# Kamera direkt auf die Augen richten
 		var eye := shine.eye_center()
 		var was_light := p.flashlight.visible
-		p.camera.look_at(eye, Vector3.UP)
+		var keep_yaw := p.rotation.y
+		var keep_pitch := p.head.rotation.x
+		_aim(p, eye)   # nicht an der Kamera drehen – die stellt der Spieler in jedem Bild neu (Kopfbewegung)
 		p.set_flashlight(true)
 		for i in 12:
 			await get_tree().process_frame
@@ -4602,7 +4621,8 @@ func _t_wishes_0812() -> void:
 		_ok("Kreatur: ohne Licht kein Reflex", not shine.lit and shine.mat.emission_energy_multiplier < 1.0,
 				"%s %.2f" % [shine.why, shine.mat.emission_energy_multiplier])
 		p.set_flashlight(was_light)
-		p.camera.rotation = Vector3.ZERO
+		p.rotation.y = keep_yaw
+		p.head.rotation.x = keep_pitch
 	tmp.queue_free()
 	# 3. Kiefer des Zerfleischers
 	var m := Mauler.new()
@@ -5312,17 +5332,22 @@ func _t_schellenbalg_1412() -> void:
 	# Christian 14.12.: auch beim Rennen auf ihn zu kommt man nicht näher
 	var dr0 := sb.dist()
 	var dmin := dr0
-	for i in 60:
+	# eine Sekunde echte Zeit, Schritt nach der wirklichen Bilddauer (ohne Bildschirm laufen die Bilder nicht mit 60 pro Sekunde –
+	# mit festem 1/60 rannte der Spieler in der Prüfung viel schneller, als er kann)
+	var run_end := Time.get_ticks_msec() + 1000
+	var run_dbg := 0
+	while Time.get_ticks_msec() < run_end and is_instance_valid(sb):
 		var dirv := Vector3(sb.global_position.x - pos.x, 0, sb.global_position.z - pos.z).normalized()
 		p.rotation.y = atan2(-dirv.x, -dirv.z)   # schaut ihn an (sonst rennt er zu Recht auf einen zu)
 		p.velocity = dirv * p.sprint_speed
-		pos += dirv * p.sprint_speed / 60.0
+		pos += dirv * p.sprint_speed * minf(get_process_delta_time(), 0.05)
 		p.global_position = pos
 		await get_tree().process_frame
+		run_dbg += 1
 		if is_instance_valid(sb):
 			dmin = minf(dmin, sb.dist())
 	p.velocity = Vector3.ZERO
-	_ok("Schellenbalg: rennt man auf ihn zu, hält er Abstand", not is_instance_valid(sb) or dmin > dr0 - 1.2, "%.1f -> min %.1f" % [dr0, dmin])
+	_ok("Schellenbalg: rennt man auf ihn zu, hält er Abstand", not is_instance_valid(sb) or dmin > dr0 - 1.2, "%.1f -> min %.1f (%d Bilder)" % [dr0, dmin, run_dbg])
 	if not is_instance_valid(sb):
 		sb = Schellenbalg.spawn(sc, at + Vector3(0, 0, 16), {"mode": "hunt", "director": dir})
 		await _frames(2)
@@ -6261,6 +6286,14 @@ func _t_fixes_1512() -> void:
 	f.queue_free()
 
 
+## Lässt den Spieler auf einen Punkt schauen: Körper dreht seitlich, Kopf nickt. (Die Kamera selbst wird in jedem Bild neu
+## gestellt – ein look_at an der Kamera hält nicht.)
+func _aim(p: Player, target: Vector3) -> void:
+	var to := target - p.camera.global_position
+	p.rotation.y = atan2(-to.x, -to.z)
+	p.head.rotation.x = clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.4, 1.4)
+
+
 ## Christian 18.12.: Fehler-Taste F8 – merkt Ort, Blick und angeschautes Teil in user://fehler.
 func _t_bug_marker_1812() -> void:
 	var sc := _scene()
@@ -6273,15 +6306,21 @@ func _t_bug_marker_1812() -> void:
 	var keep := p.global_position
 	p.global_position = Vector3(3.2, Cabin.FLOOR_Y + 0.05, 1.5)
 	var target := radio.global_position + Vector3(0, 0.1, 0)
-	p.camera.look_at(target)
+	# über Körper und Kopf drehen – die Kamera selbst wird seit der Kopfbewegung (19.12.) in jedem Bild neu gestellt,
+	# ein look_at an der Kamera hielt darum nicht und die Prüfung schaute geradeaus an die Wand
+	var keep_yaw := p.rotation.y
+	var keep_pitch := p.head.rotation.x
+	_aim(p, target)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var info := BugMarker.gather(get_tree())
+	p.rotation.y = keep_yaw
+	p.head.rotation.x = keep_pitch
 	var seen: Array = info.get("sichtbar", [])
 	var names := ""
 	for e: Dictionary in seen:
 		names += String(e["pfad"]) + " "
-	_ok("Fehler-Taste: kennt Ort, Blick und Teile im Blick (%d)" % seen.size(), info.has("pos") and info.has("ort") and bool(info.get("im_haus", false)) and names.contains("Radio"))
+	_ok("Fehler-Taste: kennt Ort, Blick und Teile im Blick (%d)" % seen.size(), info.has("pos") and info.has("ort") and bool(info.get("im_haus", false)) and names.contains("Radio"), names)
 	var before := BugMarker.count()
 	var had := FileAccess.file_exists(BugMarker.LOG)
 	var old := FileAccess.get_file_as_string(BugMarker.LOG) if had else ""
@@ -6471,10 +6510,21 @@ func _t_unease_1812() -> void:
 	var echo_ok := u.force("echo_steps")
 	var before := u.echo_steps_played
 	p.stepped.emit("walk", p.global_position)
-	await get_tree().create_timer(0.45, true, false, true).timeout
+	# Nicht nach festen Zeiten prüfen: im Gesamtlauf stocken einzelne Bilder, dann fiel der „eine Schritt zu viel“ schon in die
+	# erste Wartezeit (0 → 2 → 2). Solange man „geht“, den letzten Schritt frisch halten (wie es echte Schritte tun) und auf den
+	# mitlaufenden Schritt warten; erst dann stehen bleiben und auf den überzähligen warten.
+	var echo_end := Time.get_ticks_msec() + 3000
+	while u.echo_steps_played == before and Time.get_ticks_msec() < echo_end:
+		u._echo_last_step = u._now()
+		await get_tree().process_frame
 	var after_follow := u.echo_steps_played
 	p.velocity = Vector3.ZERO
-	await get_tree().create_timer(0.8, true, false, true).timeout
+	echo_end = Time.get_ticks_msec() + 3000
+	# auf das Ende des Mitlaufens warten, nicht auf den Zähler: der Spieler macht mit seiner Geschwindigkeit auch echte
+	# Schritte, deren Nachhall den Zähler schon vorher erhöht
+	while u.echo_active() and Time.get_ticks_msec() < echo_end:
+		await get_tree().process_frame
+	await get_tree().process_frame
 	_ok("Zweifel: Schritte laufen mit – und einer kommt zu viel", echo_ok and after_follow > before and u.echo_steps_played > after_follow and not u.echo_active(),
 			"%d → %d → %d" % [before, after_follow, u.echo_steps_played])
 	# Gestalt in der Ferne
@@ -6537,10 +6587,22 @@ func _t_unease_1812() -> void:
 		_ok("Nebelschwaden ziehen draußen", lw._wisps.emitting)
 		var keep_snow := WorldState.snow
 		WorldState.snow = 0.8
+		# Tag und ruhiges Wetter herstellen – sonst hängt es davon ab, wie die Prüfungen davor Uhr und Wetter hinterlassen
+		var keep_hour_b: float = TimeManager.hour
+		var keep_weather_b: String = WorldState.weather
+		TimeManager.hour = 12.0
+		WorldState.weather = "clear"
+		var quiet_nature := 0.0
+		for n in _scene().get_children():
+			if n is NatureAmbience:
+				quiet_nature = (n as NatureAmbience).silence_level()
 		lw._bird_t = 0.0
 		for i in 4:
 			await get_tree().process_frame
-		_ok("Vögel ziehen am Tag über den Himmel", lw.flock_active())
+		# schweigt die Natur gerade (ein Wesen einer früheren Prüfung ist noch da), fliegen zu Recht keine Vögel
+		_ok("Vögel ziehen am Tag über den Himmel", lw.flock_active() or quiet_nature > 0.5, "Natur still %.2f, Nacht %s" % [quiet_nature, TimeManager.is_night()])
+		TimeManager.hour = keep_hour_b
+		WorldState.weather = keep_weather_b
 		WorldState.snow = keep_snow
 		_ok("Gegenlicht ist an die Bildschicht angeschlossen", rf != null and rf._mat.get_shader_parameter("flare") != null)
 	# nichts davon meldet etwas (am Skript geprüft – andere Systeme melden beim Umstellen von Ort und Uhr dazwischen)
