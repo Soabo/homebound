@@ -295,6 +295,11 @@
     "where": "outside",
     "weight": 1.5
    },
+   "carol_far": {
+    "where": "any",
+    "when": "night",
+    "weight": 1.6
+   },
    "child_far": {
     "where": "outside",
     "when": "day",

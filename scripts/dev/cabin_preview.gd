@@ -53,6 +53,25 @@ func _ready() -> void:
 			if a.get_slice("=", 1) == "theft":
 				(cabin.get_node("StorageChest") as StorageChest).items = {"food": 6}
 			hi.apply(a.get_slice("=", 1))
+	if "--xmas" in OS.get_cmdline_user_args():   # Weihnachten: alles aufgebaut, Heiligabend (Christian 20.12.)
+		TimeManager.day = 39
+		var xm := Xmas.new()
+		xm.auto = false
+		add_child(xm)
+		xm.out = true
+		xm.wreath_lit = 4
+		xm.cal_opened = range(1, 20)
+		xm.cal_odd = {"21": ""}
+		xm.tree_stage = 2
+		xm.ornaments = 6
+		xm.tree_lit = true
+		xm.boots = 1
+		xm.porch_on = true
+		xm.gifts_opened = [1]
+		if "--odd" in OS.get_cmdline_user_args():
+			xm.wreath_fifth = true
+			xm.tree_odd = true
+		xm.refresh()
 	if "--truck" in OS.get_cmdline_user_args():   # Christians Auto auf dem Hof (Opel, 15.12.)
 		var tr := EscapeTruck.new()
 		tr.position = EscapeTruck.HOME

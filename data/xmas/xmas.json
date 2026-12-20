@@ -1,0 +1,222 @@
+{
+ "_info": "Weihnachten (Christian 20.12.2026): Advent liegt mitten im Spiel (Tag 1 = Mo 16.11.; 1. Advent Tag 14, Nikolaus Tag 21, Heiligabend Tag 39). System Xmas (scripts/systems/xmas.gd), Stücke XmasPiece, Lichter draußen XmasGlow. Alle Tage als Spieltag. Texte der Kinder und Geschenke: von Christian freigegeben („passt, brauchst du mir nicht zeigen“).",
+ "out_from_day": 12,
+ "hint_day": 14,
+ "hint_text": "Erster Advent. Die Sachen liegen in der Truhe auf dem Dachboden.",
+ "out_text": "Der Adventskranz. Der Kalender, den Stefanie letztes Jahr noch befüllt hat. Die Lichterkette für die Gred. Ich trage alles hinunter.",
+ "advent_days": [
+  14,
+  21,
+  28,
+  35
+ ],
+ "wreath": {
+  "pos": [
+   -0.27,
+   0.76,
+   2.05
+  ],
+  "calm": true,
+  "odd_from_day": 16,
+  "odd_extra_chance": 0.16,
+  "odd_fifth_chance": 0.05,
+  "burn_out_hour": 2.0
+ },
+ "calendar": {
+  "pos": [
+   -3.5,
+   1.5,
+   -0.93
+  ],
+  "first_day": 16,
+  "odd_from_door": 4,
+  "odd_open_chance": 0.2,
+  "odd_extra_chance": 0.35,
+  "odd_extra": [
+   "Dazu eine einzelne Fichtennadel. Sie ist nass.",
+   "Dazu ein zweiter Zettel, leer, in der Mitte durchgedrückt wie von einem Fingernagel.",
+   "Das Papier ist kalt, als käme es von draußen.",
+   "Dazu ein Stück Goldfolie, glatt gestrichen.",
+   "Dazu ein Haar. Lang, hell, drahtig."
+  ],
+  "doors": [
+   {
+    "text": "Stefanies Schrift: »1. Dezember. Heute backen wir. Keine Ausrede, Christian.«",
+    "item": "honey"
+   },
+   {
+    "text": "Bens Großbuchstaben: »PAPA DU MUST MIT MIR SCHLITTEN FAHRN«"
+   },
+   {
+    "text": "Ein Gutschein, mit Lineal gezogen: »1x Ausschlafen für Papa. Gilt nur sonntags. Lena«"
+   },
+   {
+    "text": "Stefanie: »Barbaratag. Zweige schneiden nicht vergessen. Kirsche, nicht Fichte.«"
+   },
+   {
+    "text": "Ein Schokotaler in Goldfolie, weiß angelaufen."
+   },
+   {
+    "text": "Ein gemalter Nikolaus. Ben hat ihm an jeder Hand sechs Finger gemalt."
+   },
+   {
+    "text": "Stefanie: »Für die zweite Kerze. S.«",
+    "item": "matches"
+   },
+   {
+    "text": "Lena: »Was ist grün und klopft an die Tür? Ein Klopfsalat.«"
+   },
+   {
+    "text": "Stefanie: »Wenn du das liest, bin ich wahrscheinlich gerade oben und suche die Lichterkette. Hilf mir.«"
+   },
+   {
+    "text": "Ein Milchzahn in Watte. »FÜR PAPA ZUM AUFHEBEN«"
+   },
+   {
+    "text": "Stefanie: »Falls der Strom wieder weg ist.«",
+    "item": "candles",
+    "count": 2
+   },
+   {
+    "text": "Lena: »Ich wünsche mir einen Hund. Oder dass Ben nicht mehr in mein Zimmer kommt. Am liebsten beides.«"
+   },
+   {
+    "text": "Stefanie: »Heute ist Luzia. Meine Oma hat gesagt, da soll man nach dem Dunkelwerden nicht mehr aus dem Fenster schauen. Wir machen es trotzdem.«"
+   },
+   {
+    "text": "Stefanie: »Für Bens Taschenlampe. Nicht für die Fernbedienung.«",
+    "item": "aa_batteries",
+    "count": 2
+   },
+   {
+    "text": "Ben: »ICH HAB DICH LIB«"
+   },
+   {
+    "text": "Ein gepresstes Kleeblatt. Lena hat »echt gefunden, nicht gekauft« dazugeschrieben."
+   },
+   {
+    "text": "Stefanie: »Noch eine Woche. Dein Geschenk ist längst da. Du findest es nie.«"
+   },
+   {
+    "text": "Ein Pflaster mit Dinosauriern.",
+    "item": "bandage"
+   },
+   {
+    "text": "Eine Zeichnung von Ben: die Hütte, vier Strichmännchen. Im Wald daneben ein fünftes."
+   },
+   {
+    "text": "Lena: »Papa, du arbeitest zu viel. Das ist kein Wunsch, das ist eine Feststellung.«"
+   },
+   {
+    "text": "Stefanie: »Längste Nacht. Ab morgen wird es wieder heller. Versprochen.«"
+   },
+   {
+    "text": "Ein Lebkuchen in Zellophan. »Notfall-Lebkuchen«, Lenas Schrift.",
+    "item": "food"
+   },
+   {
+    "text": "Ben: »MORGEN!!!«"
+   },
+   {
+    "text": "Stefanie: »Frohe Weihnachten, mein Lieber. Egal, was dieses Jahr war – wir sind da.«"
+   }
+  ]
+ },
+ "tree": {
+  "from_day": 28,
+  "fir_pos": [
+   17.5,
+   13.0
+  ],
+  "spot": [
+   -1.45,
+   0.0,
+   3.85
+  ],
+  "height": 1.85,
+  "ornament_steps": [
+   "Die roten Kugeln. Stefanies Großmutter hat sie aus Zwiesel mitgebracht.",
+   "Bens Stern aus Salzteig. Eine Zacke fehlt seit dem ersten Jahr.",
+   "Strohsterne. Lena hat jeden auf der Rückseite mit Bleistift nummeriert.",
+   "Der gläserne Vogel mit dem Federschwanz. Er hing immer ganz oben, wo keiner hinkommt.",
+   "Lametta. Stefanie hat es gehasst. Ich hänge es trotzdem hin.",
+   "Die Spitze. Sie sitzt schief. Sie saß immer schief."
+  ],
+  "cut_text": "Die kleine Fichte am Zaun. Gerade gewachsen. Die nehme ich.",
+  "need_axe_text": "Dafür brauche ich die Axt.",
+  "place_text": "Sie steht. Es riecht nach Harz.",
+  "odd_from_day": 30,
+  "odd_ornament_chance": 0.14,
+  "odd_lights_chance": 0.1,
+  "hint_text": "Dritter Advent. Stefanie hat den Baum immer selbst ausgesucht. Am Zaun hinter dem Schuppen steht eine kleine Fichte."
+ },
+ "gifts": {
+  "day": 39,
+  "appear_text": "",
+  "list": [
+   {
+    "label": "Für Lena",
+    "text": "Ein Fernglas. Sie wollte Vögel zählen.",
+    "item": "binoculars"
+   },
+   {
+    "label": "Für Ben",
+    "text": "Eine Stirnlampe. Die Batterien liegen dabei.",
+    "item": "aa_batteries",
+    "count": 2
+   },
+   {
+    "label": "Für Papa – von uns dreien",
+    "text": "Ein Fotoalbum. Auf der ersten Seite: wir vier vor der Hütte. Ich klappe es wieder zu."
+   }
+  ]
+ },
+ "porch_lights": {
+  "from": [
+   -5.6,
+   2.06,
+   6.5
+  ],
+  "to": [
+   1.2,
+   2.06,
+   6.5
+  ],
+  "bulbs": 24
+ },
+ "nikolaus": {
+  "day": 20,
+  "boots_pos": [
+   -2.2,
+   0.0,
+   4.85
+  ],
+  "items": [
+   [
+    "honey",
+    1
+   ],
+   [
+    "food",
+    1
+   ],
+   [
+    "candles",
+    2
+   ]
+  ],
+  "take_text": "Meine alten Stiefel. Nüsse, ein Glas Honig, Kerzen, Fichtenzweige.",
+  "bell_chance": 0.5,
+  "bell_text": "Ganz unten eine Schelle."
+ },
+ "carolers": {
+  "from_day": 14,
+  "until_day": 45
+ },
+ "valley": {
+  "_info": "Lichter draußen: until_stage = ab dieser Talstufe sind sie aus",
+  "from_day": 12,
+  "imkerei_until_stage": 2,
+  "chapel_until_stage": 4
+ }
+}

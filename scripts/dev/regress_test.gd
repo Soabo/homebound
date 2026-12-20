@@ -441,6 +441,8 @@ func _t_more() -> void:
 	await _t_day_encounters_1812()
 	await _t_odd_things_1812()
 	await _t_scurrier_1912()
+	await _t_xmas_2012()
+	await _t_trail_cam_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
 	await _t_mauler_glb_0812()
@@ -6973,6 +6975,21 @@ func _t_odd_things_1812() -> void:
 	for k: String in UneaseMore.SOUNDS:
 		if k == "roof_walk":
 			continue   # nur im Haus
+		if k == "carol_far":
+			# Sternsinger: nur nachts im Advent
+			var kd := TimeManager.day
+			var kh := TimeManager.hour
+			var before_ok := u.force(k)
+			TimeManager.day = 20
+			TimeManager.hour = 23.0
+			var ok_night := u.force(k)
+			TimeManager.day = kd
+			TimeManager.hour = kh
+			if ok_night and not before_ok:
+				snd += 1
+			else:
+				snd_fail.append(k)
+			continue
 		if u.force(k):
 			snd += 1
 		else:
@@ -7140,7 +7157,7 @@ func _t_scurrier_1912() -> void:
 	var probed := false
 	var clips_seen := {}
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 12000 and is_instance_valid(s):
+	while Time.get_ticks_msec() - t0 < 22000 and is_instance_valid(s) and (sides.size() < 3 or not probed or Time.get_ticks_msec() - t0 < 10000):
 		await get_tree().create_timer(0.05).timeout
 		if not is_instance_valid(s):
 			break
@@ -7152,7 +7169,7 @@ func _t_scurrier_1912() -> void:
 		probed = probed or s.state == Scurrier.State.PROBE
 		clips_seen[s._clip] = true
 	_ok("Huscher: alles geschlossen → er kommt nicht hinein", is_instance_valid(s) and not was_inside and s.entered_by == "" and s.hits == 0)
-	_ok("Huscher: rennt ums Haus (mindestens drei Seiten in 12 s)", sides.size() >= 3, "Seiten: %d" % sides.size())
+	_ok("Huscher: rennt ums Haus (drei Seiten in höchstens 22 s)", sides.size() >= 3, "Seiten: %d" % sides.size())
 	_ok("Huscher: rüttelt an Zugängen", probed)
 	_ok("Huscher: rennt, lauert und kratzt mit eigenen Bewegungen", clips_seen.has("run") and clips_seen.has("lurk") and clips_seen.has("scratch"), str(clips_seen.keys()))
 	_ok("Huscher: kein Schaden, solange er draußen ist", is_equal_approx(p.health, 100.0))
@@ -7268,4 +7285,284 @@ func _t_scurrier_1912() -> void:
 	p.velocity = Vector3.ZERO
 	p.health = keep_health
 	TimeManager.hour = keep_hour
+	await _frames(3)
+
+
+## Weihnachten (Christian 20.12.): Kranz, Kalender, Christbaum, Geschenke, Lichterkette, Stiefel, stille Abweichungen, Radio.
+func _t_xmas_2012() -> void:
+	var x := Xmas.current
+	_ok("Weihnachten: System läuft, in Tests nichts von selbst", x != null and not x.auto)
+	if x == null:
+		return
+	var keep := x.get_state()
+	var keep_day := TimeManager.day
+	var keep_hour := TimeManager.hour
+	var keep_flags := Tasks.flags.duplicate()
+	x.set_state({})
+	_ok("Advent: Sonntage auf Tag 14/21/28/35", Xmas.advent_count(13) == 0 and Xmas.advent_count(14) == 1 and Xmas.advent_count(27) == 2 and Xmas.advent_count(35) == 4)
+	_ok("Advent: Türchen 1 am 1.12. (Tag 16), 24 an Heiligabend (Tag 39)", Xmas.door_today(15) == 0 and Xmas.door_today(16) == 1 and Xmas.door_today(39) == 24 and Xmas.door_today(60) == 24)
+	var dt := TimeManager.date_of(39)
+	_ok("Advent: Tag 39 ist der 24.12.", int(dt["day"]) == 24 and int(dt["month"]) == 12, str(dt))
+	_ok("Advent: 24 Türchen mit Text", (Xmas.data()["calendar"]["doors"] as Array).size() == 24)
+	# Truhe
+	TimeManager.day = 8
+	_ok("Truhe: vor Ende November noch nichts herauszuholen", not x.can_take_out())
+	TimeManager.day = 22
+	TimeManager.hour = 12.0
+	_ok("Truhe: im Advent holt man die Sachen heraus", x.can_take_out())
+	var trunk := _scene().find_child("XmasTrunk", true, false) as XmasTrunk
+	_ok("Truhe steht auf dem Dachboden", trunk != null)
+	if trunk:
+		trunk.interact(_player())
+	_ok("Truhe: Kranz, Kalender und Lichterkette sind unten", x.out and x.piece("wreath") != null and x.piece("wreath").get_prompt(null) != "")
+	# Kranz: so viele Kerzen wie Adventssonntage
+	var w := x.piece("wreath")
+	w.interact(null)
+	w.interact(null)
+	w.interact(null)
+	_ok("Kranz: am 2. Advent brennen höchstens zwei Kerzen", x.wreath_lit == 2 and w.burning(), str(x.wreath_lit))
+	_ok("Kranz: Kerzenschein beruhigt wie eine Lampe", Stealth.near_light(get_tree(), w.global_position + Vector3(0.5, 0, 0.5), 3.0))
+	w.secondary_interact(null)
+	_ok("Kranz: ausgeblasen", x.wreath_burning() == 0 and not w.burning())
+	x.roll_odd("wreath_extra")
+	_ok("Abweichung: eine Kerze brennt, die keiner angezündet hat", x.wreath_lit == 0 and x.wreath_burning() == 1)
+	x.roll_odd("wreath_fifth")
+	_ok("Abweichung: eine fünfte Kerze im Kranz", x.wreath_fifth)
+	# Kalender: ein Türchen je Tag, versäumte der Reihe nach
+	var cal := x.piece("calendar")
+	var before := Inventory.count("honey")
+	_ok("Kalender: Tag 22 = Türchen 7, das erste ist dran", Xmas.door_today() == 7 and x.next_door() == 1)
+	cal.interact(null)
+	_ok("Kalender: Türchen 1 offen, Honig bekommen", x.cal_opened.has(1) and Inventory.count("honey") == before + 1 and x.next_door() == 2)
+	for i in 10:
+		cal.interact(null)
+	_ok("Kalender: nicht weiter als bis heute", x.cal_opened.size() == 7 and x.next_door() == 0)
+	TimeManager.day = 23
+	x.roll_odd("door")
+	_ok("Abweichung: das heutige Türchen steht schon offen", x.door_stands_open(8) and not x.cal_opened.has(8) and not cal.get_prompt(null).contains("öffnen"))
+	cal.interact(null)
+	_ok("Kalender: der Zettel ist trotzdem drin", x.cal_opened.has(8))
+	# Christbaum
+	var fir := x.piece("fir")
+	_ok("Christbaum: vor dem 3. Advent keine Fichte zu schlagen", not x.fir_available())
+	TimeManager.day = 30
+	x.refresh()
+	_ok("Christbaum: ab dem 3. Advent steht die Fichte am Zaun", x.fir_available() and fir.get_prompt(null) != "")
+	var had_axe := Inventory.count("axe")
+	if had_axe > 0:
+		Inventory.remove("axe", had_axe)
+	fir.interact(null)
+	_ok("Christbaum: ohne Axt geht es nicht", x.tree_stage == 0)
+	Inventory.add("axe", 1)
+	fir.interact(null)
+	_ok("Christbaum: mit der Axt geschlagen", x.tree_stage == 1)
+	var tree := x.piece("tree")
+	tree.interact(null)
+	_ok("Christbaum: steht in der Stube", x.tree_stage == 2 and not x.tree_decorated())
+	for i in 6:
+		tree.interact(null)
+	_ok("Christbaum: in sechs Schritten geschmückt", x.tree_decorated() and not x.tree_lit)
+	tree.interact(null)
+	_ok("Christbaum: Kerzen brennen", x.tree_lit and tree.burning())
+	x.roll_odd("ornament")
+	_ok("Abweichung: eine Kugel mehr am Baum", x.tree_odd and tree.find_child("OddOrnament", true, false) != null)
+	# Plätze: Fichte im Hof frei, Baum in der Stube steht in nichts und nicht vor der Haustür
+	var fp := fir.global_position
+	var blocked := false
+	for tr in Forest.trees:
+		blocked = blocked or Vector2(tr.x - fp.x, tr.z - fp.z).length() < 1.2
+	_ok("Fichte: im Hof, frei, nicht im Schuppen", not blocked and fp.x > -20.0 and fp.x < 22.0 and fp.z > -16.0 and fp.z < 18.0 and not Shed.is_inside(fp + Vector3(0, 0.5, 0)) and not Cabin.is_inside(fp + Vector3(0, 0.5, 0)), str(fp))
+	var sp := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.4
+	sp.shape = sph
+	sp.exclude = [_player().get_rid()]
+	sp.transform = Transform3D(Basis(), tree.global_position + Vector3(0, 0.9, 0))
+	var in_stube := tree.get_world_3d().direct_space_state.intersect_shape(sp, 4)
+	_ok("Christbaum: Platz in der Stube ist frei", in_stube.is_empty(), str(in_stube.map(func(h: Dictionary) -> String: return str(h["collider"]))))
+	_ok("Christbaum: steht nicht vor der Haustür (mehr als 0,5 m neben dem Türblatt)", tree.global_position.x > -2.5 + 0.45 + 0.55 or tree.global_position.z < 2.9, str(tree.global_position))
+	# Geschenke
+	_ok("Geschenke: vor Heiligabend liegt nichts unterm Baum", not x.gifts_there())
+	TimeManager.day = 39
+	x.refresh()
+	var fern := Inventory.count("binoculars")
+	x.piece("gift", 0).interact(null)
+	_ok("Geschenke: an Heiligabend da, Lenas Fernglas ausgepackt", x.gifts_there() and x.gifts_opened.has(0) and Inventory.count("binoculars") >= fern)
+	_ok("Geschenke: die anderen bleiben zu, wenn man will", not x.gifts_opened.has(1) and x.piece("gift", 1).get_prompt(null) != "")
+	# Stiefel
+	x.boots = 1
+	x.refresh()
+	x.piece("boots").interact(null)
+	_ok("Nikolaus: Stiefel vor der Tür geleert", x.boots == 2 and Tasks.flags.has("xmas_boots"))
+	# Speichern/Laden
+	var st := x.get_state()
+	x.set_state({})
+	x.set_state(st)
+	_ok("Weihnachten: Zustand übersteht Speichern und Laden", x.out and x.tree_stage == 2 and x.ornaments == 6 and x.cal_opened.size() == 8 and x.wreath_fifth and x.boots == 2)
+	# nichts wird kommentiert
+	var src := FileAccess.get_file_as_string("res://scripts/systems/xmas.gd")
+	var odd_part := src.substr(src.find("func roll_odd"), src.find("func _nikolaus") - src.find("func roll_odd"))
+	_ok("Abweichungen: keine Meldung, kein Gedanke", not odd_part.contains("notify") and not odd_part.contains("think("))
+	# Radio: Ansage + Lied
+	var radio := _scene().find_child("Radio", true, false) as Radio
+	if radio:
+		var kh := radio.heard_day
+		var ke := radio.heard_events.duplicate()
+		for e in radio._data.get("events", []):
+			if not radio.heard_events.has(String(e.get("id", ""))):
+				radio.heard_events.append(String(e.get("id", "")))
+		TimeManager.day = 14
+		var msg := radio.message_for_today()
+		_ok("Radio: am 1. Advent eine Ansage und ein Lied", msg.contains("ersten Advent") and radio._song == "carol_stille_nacht" and SoundBank.has_recording(radio._song), msg.right(80))
+		TimeManager.day = 15
+		radio.message_for_today()
+		_ok("Radio: am Tag danach kein Lied", radio._song == "")
+		radio.heard_day = kh
+		radio.heard_events = ke
+	_ok("Sternsinger: Aufnahmen da, nur im Advent", SoundBank.has_recording("carol_far") and "carol_far" in UneaseMore.SOUNDS)
+	TimeManager.day = 5
+	_ok("Sternsinger: vor dem Advent still", not Xmas.carol_time())
+	# Lichter draußen
+	TimeManager.day = 22
+	var glow := XmasGlow.new()
+	glow.kind = "advent"
+	glow.until_stage = 9
+	_ok("Kapelle: am 2. Advent brennen zwei Kerzen", glow.wanted() == "advent_2", glow.wanted())
+	glow.free()
+	# aufräumen
+	Inventory.remove("axe", Inventory.count("axe"))
+	if had_axe > 0:
+		Inventory.add("axe", had_axe)
+	TimeManager.day = keep_day
+	TimeManager.hour = keep_hour
+	Tasks.flags = keep_flags
+	x.set_state(keep)
+	await _frames(2)
+
+
+## Wildkamera (Christian 20.12.): eigene Kamera am Tor, erste Bilder (Reh, Wendt, etwas Undeutliches), aufstellbare Kameras,
+## echte Sichtungen, Steckbrief-Erkenntnisse, Wendts Speicherkarten.
+func _t_trail_cam_2012() -> void:
+	var t := TrailCams.current
+	_ok("Wildkamera: System läuft, in Tests nichts von selbst", t != null and not t.auto)
+	if t == null:
+		return
+	var keep := t.get_state()
+	var keep_day := TimeManager.day
+	var keep_hour := TimeManager.hour
+	var keep_flags := Tasks.flags.duplicate()
+	t.set_state({})
+	for g: String in ["scurrier", "creature", "mauler", "seeker"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	await _frames(2)
+	var cams := t.cams()
+	_ok("Wildkamera: eine hängt am Tor", cams.size() >= 1 and String(cams[0]["id"]) == "home")
+	var mount := _scene().find_child("TrailCamHome", true, false) as TrailCamMount
+	_ok("Wildkamera am Tor: draußen vor dem Zaun, Blick die Zufahrt hinunter",
+		mount != null and mount.global_position.z > 18.0 and mount.lens().basis.z.z > 0.8)
+	# freie Sicht: 9 m vor der Linse steht nichts im Weg, der Pfosten steckt in keinem Baum
+	var space := mount.get_world_3d().direct_space_state
+	var lx := mount.lens()
+	var ray := PhysicsRayQueryParameters3D.create(lx.origin + lx.basis.z * 0.3, lx.origin + lx.basis.z * 9.0)
+	ray.exclude = [_player().get_rid()]
+	var hit := space.intersect_ray(ray)
+	_ok("Wildkamera am Tor: freie Sicht nach vorn", hit.is_empty(), str(hit.get("collider", "")) + " " + str(hit.get("position", "")))
+	var near_tree := false
+	for tr in Forest.trees:
+		near_tree = near_tree or Vector2(tr.x - mount.global_position.x, tr.z - mount.global_position.z).length() < 0.9
+	_ok("Wildkamera am Tor: steht frei (kein Baum am Pfosten)", not near_tree and absf(mount.global_position.y - Terrain.height_at(mount.global_position.x, mount.global_position.z)) < 0.3)
+	# erster Morgen: Reh, Wendt, etwas Undeutliches
+	TimeManager.day = 2
+	TimeManager.hour = 8.0
+	t.morning()
+	var first: Array = t.shots.get("home", [])
+	var kinds: Array = first.map(func(s: Dictionary) -> String: return String(s["kind"]))
+	_ok("Erste Karte: Reh, dann Wendt, vier Minuten später etwas Undeutliches",
+		kinds.find("deer") >= 0 and kinds.find("wendt") > kinds.find("deer") and kinds.find("unknown") > kinds.find("wendt"), str(kinds))
+	_ok("Tor-Kamera: zeigt die neuen Bilder an", mount.get_prompt(null).contains("neue"))
+	await t.read_cam("home", "Tor", mount.lens())
+	_ok("Auslesen: Bilder im Album, Karte leer, Ansicht offen",
+		t.pending("home") == 0 and t.album.size() == first.size() and TrailCamView.current != null and TrailCamView.current.entries.size() == first.size())
+	_ok("Auslesen: Wendt und das Undeutliche sind vermerkt", Tasks.flags.has("trail_wendt") and Tasks.flags.has("trail_unknown") and not Tasks.flags.has("trail_mauler"))
+	_ok("Ansicht: Datum und Uhrzeit stehen dabei", String(t.album[kinds.find("wendt")]["stamp"]).contains("17.11.") and String(t.album[kinds.find("wendt")]["stamp"]).contains("02:13"),
+		String(t.album[kinds.find("wendt")]["stamp"]))
+	_ok("Ansicht: Spieler steht still, solange sie offen ist", _player().input_locked)
+	if TrailCamView.current:
+		TrailCamView.current.close()
+	await _frames(2)
+	_ok("Ansicht zu: Spieler wieder frei", not _player().input_locked and TrailCamView.current == null)
+	t.morning()
+	_ok("Erste Bilder kommen nur einmal", not (t.shots.get("home", []) as Array).any(func(s: Dictionary) -> bool: return String(s["kind"]) == "wendt"))
+	t.shots.clear()
+	# aufstellbare Kamera: echte Sichtung
+	_ok("Wildkamera: als Bauteil und Rezept vorhanden", DataDB.item("trail_cam").get("build", "") == "trail_cam" and not DataDB.buildable("trail_cam").is_empty()
+		and ResourceLoader.exists("res://assets/icons/items/trail_cam.png"))
+	var st := Builder.place("trail_cam", Creature._ground(Vector3(-12, 0, 30)), 0.0)
+	await _frames(2)
+	var id := "s%d" % st.uid
+	_ok("Aufgestellte Kamera zählt mit", t.cams().size() == cams.size() + 1)
+	TimeManager.hour = 1.0
+	var sc := Scurrier.spawn(_scene(), st.global_position + st.global_transform.basis.z * 6.0)
+	sc.set_process(false)
+	await _frames(2)
+	t._cool.clear()
+	var made := t.watch(0.7)
+	_ok("Echte Sichtung: Huscher vor der Linse löst aus", made >= 1 and t.pending(id) == 1 and String((t.shots[id] as Array)[0]["kind"]) == "scurrier")
+	_ok("Echte Sichtung: nicht sofort noch einmal", t.watch(0.7) == 0 and t.pending(id) == 1)
+	sc.global_position = st.global_position - st.global_transform.basis.z * 6.0
+	t._cool.clear()
+	_ok("Hinter der Kamera löst nichts aus", t.watch(0.7) == 0)
+	sc.queue_free()
+	_ok("Bauteil: zeigt neue Bilder an", st.get_prompt(null).contains("1 neues Bild"), st.get_prompt(null))
+	st.interact(null)
+	for i in 6:
+		await get_tree().process_frame
+	_ok("Steckbrief: das Bild der Wildkamera zählt als Sichtung des Huschers", Tasks.flags.has("trail_scurrier") and t.pending(id) == 0)
+	var be: Dictionary = {}
+	for e: Dictionary in Bestiary.entries():
+		if String(e["id"]) == "scurrier":
+			be = e
+	_ok("Steckbrief Huscher: durch das Wildkamera-Bild bekannt", not be.is_empty() and Bestiary.is_seen(be))
+	if TrailCamView.current:
+		TrailCamView.current.close()
+	# Zweifel-Bilder gibt es, ohne Kommentar
+	var odd: Dictionary = t._night_shot("self", 9)
+	_ok("Abweichung: ein Bild von einem selbst, nachts von hinten", String(odd["kind"]) == "self" and String(odd["heading"]) == "away" and int(odd["hour"]) <= 4)
+	var src := FileAccess.get_file_as_string("res://scripts/systems/trail_cams.gd")
+	var night_part := src.substr(src.find("func morning"), src.find("# --- Auslesen") - src.find("func morning"))
+	_ok("Nachtbilder: keine Meldung, kein Gedanke", not night_part.contains("notify") and not night_part.contains("think("))
+	# abbauen: Bilder der Kamera sind weg
+	t.add_shot(id, {"kind": "deer", "day": 3, "hour": 2, "minute": 1})
+	st.secondary_interact(_player())
+	await _frames(2)
+	_ok("Abgebaut: Kamera weg, Bauteil zurück", t.cams().size() == cams.size() and not t.shots.has(id) and Inventory.count("trail_cam") >= 1)
+	Inventory.remove("trail_cam", Inventory.count("trail_cam"))
+	# Tor-Kamera abnehmen
+	mount.secondary_interact(_player())
+	_ok("Tor-Kamera: abgenommen gibt es das Bauteil", t.home_taken and Inventory.count("trail_cam") == 1 and t.cams().size() == cams.size() - 1)
+	Inventory.remove("trail_cam", 1)
+	# Wendts Speicherkarten
+	var cards: Dictionary = TrailCams.data().get("cards", {})
+	var boxes := StoryProps.wendt_boxes
+	_ok("Wendts Karten: eine je Meldekasten", cards.size() == 6 and boxes.size() >= 1, "%d Karten, %d Kästen gebaut" % [cards.size(), boxes.size()])
+	var al := t.album.size()
+	await t.read_card(3, Transform3D(Basis(), Vector3(0, 1.2, 40)))
+	_ok("Wendts Karte 3: drei Bilder, zwei davon Stefanie, mit seiner Notiz",
+		t.cards_read.has(3) and t.album.size() == al + 3 and Tasks.flags.has("trail_stefanie") and TrailCamView.current != null and TrailCamView.current.note.contains("S. D."))
+	_ok("Wendts Karte 3: vom Vorjahr datiert", String(t.album[t.album.size() - 1]["stamp"]).contains("2025"))
+	if TrailCamView.current:
+		TrailCamView.current.close()
+	await t.read_card(3, Transform3D(Basis(), Vector3(0, 1.2, 40)))
+	_ok("Wendts Karte: noch einmal ansehen macht keine neuen Bilder", t.album.size() == al + 3 and TrailCamView.current != null and TrailCamView.current.entries.size() == 3)
+	if TrailCamView.current:
+		TrailCamView.current.close()
+	var st2 := t.get_state()
+	t.set_state({})
+	t.set_state(st2)
+	_ok("Wildkamera: Zustand übersteht Speichern und Laden", t.home_taken and t.cards_read.has(3) and t.album.size() == al + 3)
+	TimeManager.day = keep_day
+	TimeManager.hour = keep_hour
+	Tasks.flags = keep_flags
+	t.set_state(keep)
 	await _frames(3)

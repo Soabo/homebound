@@ -273,6 +273,13 @@ func _wendt_box(b: Dictionary) -> void:
 	note.anchor = Vector3(0, 1.22, 0.05)
 	note.hide_paper = true
 	root.add_child(note)
+	# Speicherkarte aus seiner Wildkamera, seitlich am Pfosten (Christian 20.12.)
+	if (TrailCams.data().get("cards", {}) as Dictionary).has(str(int(b["nr"]))):
+		var card := WendtCard.new()
+		card.name = "Card"
+		card.nr = int(b["nr"])
+		card.position = Vector3(0.068, 1.02, -0.08)
+		root.add_child(card)
 	wendt_boxes[int(b["nr"])] = root.position
 	# Zwei rot markierte Pfähle am Weg davor (in beide Richtungen)
 	for k: float in [-16.0, 16.0]:

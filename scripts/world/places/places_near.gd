@@ -220,6 +220,8 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 					Vector3(cos(a) * 12.0, 0, sin(a) * 12.0), 0.003, 4)
 			BuildKit.sphere(h, 0.022, Vector3(sx * 0.28 + cos(a) * 0.06, ay + 1.5, -iz + 0.62 + sin(a) * 0.06), PlaceDetail.col(Color(0.5, 0.32, 0.3), 1.0), Vector3(1, 0.7, 1), 6)
 	PlaceKit.loot(h, "Candles", "candles", 4, Vector3(0.62, ay + 0.97, -iz + 0.68), "candles")
+	# Advent (Christian 20.12.): vier Kerzen vorn auf dem Altar – an jedem Adventssonntag brennt eine mehr
+	XmasGlow.add(h, "advent", Vector3(0, ay + 0.97, -iz + 0.82), int(Xmas.data().get("valley", {}).get("chapel_until_stage", 4)))
 	PlaceKit.loot(h, "Matches", "matches", 1, Vector3(-0.62, ay + 0.97, -iz + 0.7), "box")
 	# Ewiges Licht (rote Ampel) an der Kette
 	var lamp := Node3D.new()
@@ -733,6 +735,8 @@ static func _imkerei(root: Node3D) -> void:
 	sign.position = Vector3(-1.4, 2.0, 2.09)
 	h.add_child(sign)
 	BuildKit.box(h, Vector3(1.6, 0.55, 0.03), Vector3(-1.4, 2.0, 2.07), PlaceKit.mat("wood_h"), false)
+	# Advent (Christian 20.12.): Papierstern an der Front – leuchtet, bis das Tal zu weit verwandelt ist
+	XmasGlow.add(h, "star", Vector3(1.9, 2.0, 2.12), int(Xmas.data().get("valley", {}).get("imkerei_until_stage", 2)))
 	# Bienenkästen (Magazinbeuten auf Böcken), zwei Reihen, pastellfarben – zwei stehen offen, graues Geflecht quillt heraus
 	const HIVE_COLS := [Color(0.86, 0.82, 0.68), Color(0.85, 0.68, 0.25), Color(0.45, 0.62, 0.72), Color(0.62, 0.72, 0.5)]
 	for row in 2:

@@ -78,6 +78,13 @@
      "when": [
       "link:link_scent"
      ]
+    },
+    {
+     "kind": "info",
+     "text": "Auf den Wildkamera-Bildern steht sie oft minutenlang still vor der Linse.",
+     "when": [
+      "flag:trail_creature"
+     ]
     }
    ],
    "photo": "Auf dem Foto glänzen ihre Augen im Blitz wie nasses Glas. Der Blitz hat sie kurz geblendet."
@@ -150,6 +157,13 @@
      "text": "Der Blendaufsatz macht den LED-Kegel weiter und breiter.",
      "when": [
       "link:link_blind"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Die Wildkamera zeigt: Er kommt immer wieder über denselben Wechsel.",
+     "when": [
+      "flag:trail_mauler"
      ]
     }
    ],
@@ -224,6 +238,13 @@
      "text": "Die Dämpfertasche verbirgt fremde Funde vor ihm.",
      "when": [
       "link:link_pouch"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Auf dem Wildkamera-Bild reicht er bis über den Bildrand hinaus.",
+     "when": [
+      "flag:trail_seeker"
      ]
     }
    ],
@@ -404,6 +425,13 @@
      "when": [
       "link:link_voice"
      ]
+    },
+    {
+     "kind": "info",
+     "text": "Die Wildkamera hat ihn draußen aufgenommen – er kommt von außen ins Haus.",
+     "when": [
+      "flag:trail_manipulator"
+     ]
     }
    ],
    "photo": "Das Foto ist verwackelt. Nur der helle Schlitz ist scharf – als hätte er stillgehalten, um gesehen zu werden."
@@ -569,6 +597,13 @@
      "when": [
       "sent:an_perchten_bell"
      ]
+    },
+    {
+     "kind": "info",
+     "text": "Im Infrarot der Wildkamera ist unter dem Fell keine Wärme zu sehen.",
+     "when": [
+      "flag:trail_schellenbalg"
+     ]
     }
    ],
    "photo": "Im Blitz sieht man keine Percht. Unter dem Fell: zu viele Arme, ein Grinsen bis zu den Ohren."
@@ -634,6 +669,13 @@
      "text": "Er läuft auch übers Dach.",
      "when": [
       "flag:scurrier_roof"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Die Wildkamera erwischt ihn, wo die Handkamera zu langsam ist: ein verwischter Streifen, dicht am Boden, vier Gliedmaßen.",
+     "when": [
+      "flag:trail_scurrier"
      ]
     }
    ],

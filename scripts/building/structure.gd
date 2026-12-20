@@ -89,7 +89,7 @@ func _ready() -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = size if is_obstacle or type in ["motion_light", "strobe_light", "resonance_sensor", "signal_jammer", "growth_barrier", "drone_decoy", "light_lure"] else Vector3(size.x, 0.3, 0.4)
+	shape.size = size if is_obstacle or type in ["trail_cam", "motion_light", "strobe_light", "resonance_sensor", "signal_jammer", "growth_barrier", "drone_decoy", "light_lure"] else Vector3(size.x, 0.3, 0.4)
 	cs.shape = shape
 	cs.position = Vector3(0, shape.size.y * 0.5, 0)
 	body.add_child(cs)
@@ -172,6 +172,10 @@ func _build_visual() -> void:
 			BuildKit.box(self, Vector3(3.0, 0.006, 0.006), Vector3(0, 0.3, 0), wire, false)
 			for i in 5:
 				BuildKit.cylinder(self, 0.035, 0.1, Vector3(-1.0 + i * 0.5, 0.22, 0), can, false, Vector3(rng.randf_range(-15, 15), 0, 0), -1.0, 8)
+		"trail_cam":
+			# Wildkamera (Christian 20.12.): kurzer Pfahl, Gehäuse in Tarnfarbe, Blick nach vorn (+z)
+			BuildKit.cylinder(self, 0.045, 1.2, Vector3(0, 0.6, 0), Look.photo_mat(BuildKit.tex_mat("logs", 0.8), "logs", 1.0, Color(0.6, 0.52, 0.44)), false, Vector3.ZERO, 0.04, 8)
+			TrailCamMount.build_camera(self, Vector3(0, 1.05, 0.05))
 		"motion_light":
 			# Christian 15.12.: „schwebende Scheinwerfer“ – der dünne graue Mast verschwand im Nebel. Jetzt ein Holzpfosten
 			# mit Betonfuß, Kabel und Schaltkasten, dunkles Lampengehäuse.
@@ -482,6 +486,9 @@ func get_prompt(_player: Node) -> String:
 		if bool(Builder.record(uid).get("caught", false)):
 			return "Schlinge: ein Hase hat sich verfangen  [E] mitnehmen"
 		return "Kleintierschlinge – nichts gefangen  [E] nachsehen"
+	if type == "trail_cam" and TrailCams.current:
+		var np := TrailCams.current.pending("s%d" % uid)
+		return "[E] Wildkamera – Karte auslesen (%d neue%s)" % [np, "s Bild" if np == 1 else " Bilder"] if np > 0 else "[E] Wildkamera – Bilder ansehen"
 	if type == "bear_trap":
 		return "Bärenfalle – gespannt  (%d%%)" % int(health / max_health * 100.0) if armed \
 				else "[E] Bärenfalle spannen  (%d%%)" % int(health / max_health * 100.0)
@@ -494,6 +501,12 @@ func interact(_player: Node) -> void:
 		return
 	if type == "campfire" and fire:
 		fire.interact()
+		return
+	if type == "trail_cam" and TrailCams.current:
+		var tc := TrailCams.current
+		for c: Dictionary in tc.cams():
+			if c["node"] == self:
+				tc.read_cam(String(c["id"]), String(c["name"]), c["xf"])
 		return
 	if type == "bear_trap" and not armed:
 		_rearm()
@@ -584,6 +597,8 @@ func _destroy(loud: bool) -> void:
 		SoundBank.play_at(get_parent(), "bang" if type == "stone_wall" else "fence_break", global_position + Vector3(0, 0.5, 0), 2.0)
 		var kind := "stone" if type == "stone_wall" else ("metal" if type in ["bear_trap", "can_alarm"] else "wood")
 		Fx.burst(get_parent(), global_position + Vector3(0, 0.5, 0), kind, Vector3.UP, 1.6)
+	if type == "trail_cam" and TrailCams.current:
+		TrailCams.current.forget("s%d" % uid)
 	Builder.remove(uid)
 	queue_free()
 

@@ -11,7 +11,7 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
 	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
-	"roof_walk", "deer_bark_close", "child_far"]
+	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
 
 static func make(u: Unease, kind: String) -> Dictionary:
@@ -111,6 +111,13 @@ static func sound(u: Unease, kind: String) -> bool:
 			# am helllichten Tag geht jemand übers Dach
 			for i in u._rng.randi_range(3, 6):
 				_later(u, float(i) * 0.7, "roof_steps", Vector3(-4.0 + float(i) * 1.6, Cabin.WALL_TOP + 1.2, 0.0), 2.0, 10.0)
+		"carol_far":
+			# Advent (Christian 20.12.): nachts singt jemand weit weg im Wald Weihnachtslieder, wo kein Dorf ist
+			if not Xmas.carol_time() or not TimeManager.is_night():
+				return false
+			var cp := pp + Vector3(cos(a), 0.0, sin(a)) * u._rng.randf_range(70.0, 120.0)
+			cp.y = Terrain.height_at(cp.x, cp.z) + 1.4
+			SoundBank.play_at(u._scene(), "carol_far", cp, 4.0 if not inside else 8.0, 1.0, 28.0)
 		"child_far":
 			# Kinderlachen, weit weg zwischen den Bäumen (Christian 18.12.: „bau beides ein“) – ohne Text, ohne Gedanken
 			if inside or TimeManager.is_night():

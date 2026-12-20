@@ -19,6 +19,8 @@ func _ready() -> void:
 
 
 func get_prompt(_p: Node) -> String:
+	if Xmas.current and Xmas.current.can_take_out():
+		return "[E] Alte Truhe – Weihnachtssachen herausholen"
 	if Research.notes.has("stef_mappe"):
 		return "Alte Truhe – Weihnachtssachen"
 	return "[E] Alte Truhe öffnen"
@@ -26,6 +28,11 @@ func get_prompt(_p: Node) -> String:
 
 func interact(_p: Node) -> void:
 	SoundBank.play_at(self, "door_open", global_position + Vector3(0, 0.4, 0), -10.0, 0.7)
+	# Advent (Christian 20.12.): Kranz, Kalender und Lichterkette hinuntertragen
+	if Xmas.current and Xmas.current.can_take_out():
+		Xmas.current.take_out()
+		if Story.phase < 4:
+			return
 	if Research.notes.has("stef_mappe"):
 		EventBus.notify("Die Krippe liegt wieder obenauf. Die Mappe habe ich bei mir behalten.", 3.0)
 		return

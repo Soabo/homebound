@@ -37,6 +37,8 @@ func _ready() -> void:
 	add_child(Surveillance.new())
 	add_child(Tutorial.new())
 	add_child(Unease.new())      # Zweifel: stille Abweichungen, Töne, Gestalt in der Ferne (Christian 18.12.)
+	add_child(TrailCams.new())   # Wildkameras: Bilder der Nacht, Wendts Speicherkarten (Christian 20.12.)
+	add_child(Xmas.new())        # Weihnachten: Kranz, Kalender, Christbaum, Lichter (Christian 20.12.)
 	add_child(DayEncounters.new())   # Begegnungen am Tag: meist nur Schreck, selten Ernst (Christian 18.12.)
 	add_child(BugMarker.new())   # F8: Fehler merken (Bild + Ort + angeschautes Teil)
 

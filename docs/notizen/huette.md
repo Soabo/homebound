@@ -103,3 +103,35 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Vorschau: hands_preview `--item=torch --lit=1`, model_preview `--scrap=clothes_bag,tarp,jacket`, cabin_preview `--open=WindowLiving` (verhängt).
   Prüfung `RegressTest._t_cloth_1212`.
 
+
+
+## Weihnachten (Christian 20.12.2026)
+Christians Wunsch: „Das Spiel spielt kurz vor Weihnachten … an jedem Adventstag irgendwo eine Kerze mehr … sei kreativ.“ Freigegeben:
+Kranz, Kalender, Christbaum, Lichter draußen, stille Abweichungen, Nikolausabend, „und die Radioansagen und die Lieder“. Texte der Kinder und
+Geschenke: „passt, brauchst du mir nicht zeigen“. Kalender: Tag 1 = Mo 16.11. → 1. Advent Tag 14, Nikolaus Tag 21, 3. Advent 28, 4. Advent 35,
+Thomasnacht 36, Heiligabend 39.
+- `Xmas` (scripts/systems/xmas.gd, Kind von main, speichert unter „xmas“), alle Werte und Texte `data/xmas/xmas.json`. Stücke zum Anfassen:
+  `XmasPiece` (kind wreath|calendar|tree|fir|gift|boots|porch – nur Aussehen + Tasten, Regeln in Xmas). In Tests `auto = false`.
+- **Truhe** (`XmasTrunk`): ab Tag 12 „[E] Weihnachtssachen herausholen“ → `Xmas.take_out()` (Merker xmas_out). Ab Phase 4 kommt im selben Griff
+  wie bisher Stefanies Mappe. Hinweis-Gedanke am 1. Advent daheim (einmal).
+- **Adventskranz** auf dem Esstisch: E zündet eine Kerze an, höchstens so viele wie Adventssonntage waren; R bläst aus; über Nacht brennen sie
+  herunter. Kerzenschein beruhigt wie Lampe/Ofen (Gruppe „cozy_light“, `Stealth.near_light`).
+- **Adventskalender** an der Nordwand neben der Kinderzeichnung: 24 Säckchen, ab 1.12. (Tag 16) eins je Tag, versäumte der Reihe nach.
+  Zettel von Stefanie, Lena, Ben; sieben geben etwas (Honig, Streichhölzer, Kerzen, Batterien, Verband, Konserve).
+- **Christbaum**: ab 3. Advent steht eine kleine Fichte im Hof (`tree.fir_pos`, hinter dem Schuppen) → mit Axt schlagen → in der Stube aufstellen
+  (`tree.spot`, rechts neben der Haustür) → sechs Schritte schmücken (je eine Erinnerung) → Kerzen an/aus (beruhigt). Hinweis-Gedanke am 3. Advent.
+- **Geschenke**: ab Heiligabend liegen drei vom letzten Jahr unterm Baum (nur wenn er steht). Auspacken ist freiwillig (Fernglas, Batterien, Album).
+- **Lichterkette an der Gred**: Steckdose links der Haustür, E an/aus, braucht Strom.
+- **Nikolausabend** (Tag 20, ab 22 Uhr): der Schellenbalg kommt ans Haus (`ThreatDirector.percht.spawn_now("house")`, wenn man daheim ist);
+  am Morgen stehen Stiefel neben der Haustür (Honig, Konserve, Kerzen, 50 % Perchtenschelle).
+- **Stille Abweichungen** (`Xmas.roll_odd`, einmal je Tag, nur wenn der Spieler schläft oder nicht in der Stube ist; nie Meldung/Gedanke):
+  eine Kerze brennt, die keiner angezündet hat / eine fünfte Kerze im Kranz / das heutige Säckchen steht schon offen (Zettel ist drin, manchmal
+  liegt etwas dabei) / eine fast schwarze Kugel mehr am Baum / Baumkerzen brennen von selbst.
+- **Draußen** (`XmasGlow`, scripts/world/xmas_glow.gd): Waldkapelle – vier Kerzen vorn auf dem Altar, je Adventssonntag brennt eine mehr (bis
+  Talstufe 4); Imkerei – Papierstern an der Front (bis Talstufe 2). Wechseln nur, wenn der Spieler weiter als 45 m weg ist.
+- **Radio** (`radio.json` „advent“, `Radio._song`): an Tag 13/14/20/21/28/35/36/39/40 eine Zusatz-Ansage und danach ein Lied.
+  Lieder selbst gespielt (gemeinfreie Melodien: Stille Nacht, O Tannenbaum, Morgen kommt der Weihnachtsmann) mit `tools/audio/carols.py`
+  → `carol_<lied>_01.ogg` (Mittelwellen-Klang). **Sternsinger**: Unease-Ton `carol_far` (nachts im Advent, 70–120 m weit, gesummt, `carol_far_01…03`).
+- Nicht gebaut (standen nur auf der Ideenliste): Plätzchen backen, Barbarazweige, Räuchern, Thomasnacht als eigene schwere Nacht, Lichter am Rasthaus.
+  Christian liefert drei Marterl-Modelle – als Zweifel-Dinge bzw. mit Adventslicht einbauen.
+- Prüfung `_t_xmas_2012`, Vorschau `cabin_preview -- --xmas [--odd]`.

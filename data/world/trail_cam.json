@@ -1,0 +1,277 @@
+{
+ "_info": "Wildkamera (Christian 20.12.2026). System TrailCams (scripts/systems/trail_cams.gd), Ansicht TrailCamView. Eigene Kamera am Tor (home), weitere als Bauteil „trail_cam“ (überall aufstellbar, Rezept an der Werkbank). Jede Nacht entstehen Bilder: echte Sichtungen (Wesen vor der Linse), dazu Wild, Leerauslösungen, was nachts am Haus war – und selten etwas, das nicht sein kann. Die Bilder werden beim Auslesen von der Kamera aus aufgenommen (Wesen stehen nur für diese Aufnahme da). Tage = Spieltage (Tag 1 = 16.11.). cards = Wendts Speicherkarten an seinen Meldekästen (nr wie map.json wendt_boxes).",
+ "home": {
+  "pos": [
+   -5.4,
+   19.6
+  ],
+  "look_at": [
+   -2.6,
+   27.5
+  ],
+  "name": "Tor"
+ },
+ "home_hint_day": 2,
+ "home_hint_text": "Die Wildkamera am Tor. Die Karte habe ich seit Wochen nicht ausgelesen.",
+ "photo_size": [
+  640,
+  480
+ ],
+ "fov": 58,
+ "range": 15.0,
+ "cone_deg": 34,
+ "live_cooldown_seconds": 35,
+ "max_per_night": 6,
+ "album_max": 60,
+ "animals": {
+  "chance": 0.6,
+  "kinds": [
+   "deer",
+   "deer",
+   "fox",
+   "fox",
+   "deer"
+  ],
+  "until_stage": 3
+ },
+ "empty_chance": 0.22,
+ "house_radius": 60,
+ "house_kind_chance": 0.5,
+ "odd": {
+  "from_day": 6,
+  "chance": 0.08,
+  "kinds": [
+   "self",
+   "figure",
+   "lens",
+   "figure_close"
+  ]
+ },
+ "intro": [
+  {
+   "kind": "deer",
+   "day": 1,
+   "hour": 21,
+   "minute": 42,
+   "dist": 6.5,
+   "side": -0.25,
+   "heading": "cross"
+  },
+  {
+   "kind": "wendt",
+   "day": 2,
+   "hour": 2,
+   "minute": 13,
+   "dist": 4.2,
+   "side": 0.1,
+   "heading": "toward"
+  },
+  {
+   "kind": "unknown",
+   "day": 2,
+   "hour": 2,
+   "minute": 17,
+   "dist": 8.0,
+   "side": 0.5,
+   "heading": "cross"
+  }
+ ],
+ "heights": {
+  "deer": 1.25,
+  "fox": 0.42,
+  "creature": 1.4,
+  "mauler": 1.55,
+  "seeker": 2.5,
+  "scurrier": 0.95,
+  "manipulator": 2.9,
+  "schellenbalg": 2.15
+ },
+ "models": {
+  "deer": "res://assets/models/animals/deer.glb",
+  "fox": "res://assets/models/animals/fox.glb",
+  "creature": "res://assets/models/creature/creature.glb",
+  "mauler": "res://assets/models/mauler/mauler.glb",
+  "seeker": "res://assets/models/seeker/seeker.glb",
+  "scurrier": "res://assets/models/scurrier/scurrier.glb",
+  "manipulator": "res://assets/models/manipulator/manipulator.glb",
+  "schellenbalg": "res://assets/models/schellenbalg/schellenbalg.glb"
+ },
+ "bestiary_kinds": [
+  "creature",
+  "mauler",
+  "seeker",
+  "scurrier",
+  "manipulator",
+  "schellenbalg"
+ ],
+ "cards": {
+  "1": {
+   "label": "KP 1 Kapelle. »Kerzen brennen wieder. Nicht von mir.«",
+   "shots": [
+    {
+     "kind": "wendt_walk",
+     "date": "28.10.2026",
+     "hour": 17,
+     "minute": 42,
+     "dist": 5.0,
+     "side": -0.1,
+     "heading": "cross"
+    },
+    {
+     "kind": "company",
+     "date": "02.11.2026",
+     "hour": 23,
+     "minute": 10,
+     "dist": 8.0,
+     "side": 0.15,
+     "heading": "cross"
+    },
+    {
+     "kind": "empty",
+     "date": "02.11.2026",
+     "hour": 23,
+     "minute": 14
+    }
+   ]
+  },
+  "2": {
+   "label": "KP 2 Friedhof. »Steht jede Nacht da. Bewegt sich nicht.«",
+   "shots": [
+    {
+     "kind": "deer",
+     "date": "14.10.2026",
+     "hour": 6,
+     "minute": 2,
+     "dist": 7.0,
+     "side": 0.2,
+     "heading": "cross"
+    },
+    {
+     "kind": "figure",
+     "date": "05.11.2026",
+     "hour": 3,
+     "minute": 33,
+     "dist": 12.0,
+     "side": -0.2,
+     "heading": "toward"
+    },
+    {
+     "kind": "figure",
+     "date": "05.11.2026",
+     "hour": 3,
+     "minute": 34,
+     "dist": 6.0,
+     "side": -0.12,
+     "heading": "toward"
+    }
+   ]
+  },
+  "3": {
+   "label": "KP 3 Imkerei. »S. D. – wieder allein unterwegs. Melden?«",
+   "shots": [
+    {
+     "kind": "fox",
+     "date": "07.11.2025",
+     "hour": 22,
+     "minute": 51,
+     "dist": 4.5,
+     "side": 0.1,
+     "heading": "cross"
+    },
+    {
+     "kind": "stefanie",
+     "date": "09.11.2025",
+     "hour": 16,
+     "minute": 5,
+     "dist": 5.5,
+     "side": -0.05,
+     "heading": "cross"
+    },
+    {
+     "kind": "stefanie",
+     "date": "09.11.2025",
+     "hour": 16,
+     "minute": 6,
+     "dist": 4.0,
+     "side": 0.3,
+     "heading": "toward"
+    }
+   ]
+  },
+  "4": {
+   "label": "KP 4 Windwurf. »Kein Tier.«",
+   "shots": [
+    {
+     "kind": "creature",
+     "date": "10.11.2026",
+     "hour": 2,
+     "minute": 20,
+     "dist": 11.0,
+     "side": 0.3,
+     "heading": "toward"
+    },
+    {
+     "kind": "creature",
+     "date": "10.11.2026",
+     "hour": 2,
+     "minute": 21,
+     "dist": 1.6,
+     "side": 0.05,
+     "heading": "toward"
+    }
+   ]
+  },
+  "5": {
+   "label": "KP 5 Spiegel. »Ich gehe da nicht mehr hin.«",
+   "shots": [
+    {
+     "kind": "wendt_walk",
+     "date": "13.11.2026",
+     "hour": 15,
+     "minute": 58,
+     "dist": 4.5,
+     "side": 0.15,
+     "heading": "away"
+    },
+    {
+     "kind": "unknown",
+     "date": "13.11.2026",
+     "hour": 16,
+     "minute": 1,
+     "dist": 8.5,
+     "side": -0.5,
+     "heading": "cross"
+    }
+   ]
+  },
+  "6": {
+   "label": "KP 6 See. »Sie holen etwas heraus. Drei Mann, eine Kiste.«",
+   "shots": [
+    {
+     "kind": "company",
+     "date": "15.11.2026",
+     "hour": 1,
+     "minute": 5,
+     "dist": 9.0,
+     "side": -0.1,
+     "heading": "cross"
+    },
+    {
+     "kind": "company",
+     "date": "15.11.2026",
+     "hour": 1,
+     "minute": 6,
+     "dist": 6.5,
+     "side": 0.25,
+     "heading": "cross"
+    },
+    {
+     "kind": "lens",
+     "date": "15.11.2026",
+     "hour": 1,
+     "minute": 9
+    }
+   ]
+  }
+ }
+}

@@ -25,6 +25,7 @@ var heard_day: int = 0
 ## Meldungen zum Spielfortschritt (radio.json „events“), die schon gespielt wurden
 var heard_events: Array = []
 var _msg_key := ""
+var _song := ""                  ## Lied zur heutigen Ansage (Advent), sonst leer
 var _led: StandardMaterial3D
 var _led_light: OmniLight3D
 var _was_new: bool = false
@@ -241,6 +242,7 @@ func _pending_event() -> Dictionary:
 ## Die Nachricht des heutigen Tages (Absturz-Hinweis, solange die Absturzstelle unbekannt ist).
 func message_for_today() -> String:
 	var d := TimeManager.day
+	_song = ""
 	# Fortschritts-Meldung hat Vorrang (einmalig)
 	var ev := _pending_event()
 	if not ev.is_empty():
@@ -252,8 +254,15 @@ func message_for_today() -> String:
 	if hint and (d == 1 or not days.has(str(d))):
 		_msg_key = "crash_hint"
 		return String(_data["crash_hint"])
+	# Advent (Christian 20.12.): an diesen Tagen kommt eine Ansage dazu, danach ein Lied
+	var adv: Dictionary = (_data.get("advent", {}) as Dictionary).get(str(d), {})
+	_song = String(adv.get("song", ""))
+	var adv_text := ("  " + String(adv["text"])) if adv.has("text") else ""
 	if days.has(str(d)):
-		return String(days[str(d)]) + (("  Dann wieder: " + String(_data["crash_hint"])) if hint else "")
+		return String(days[str(d)]) + adv_text + (("  Dann wieder: " + String(_data["crash_hint"])) if hint else "")
+	if adv_text != "":
+		_msg_key = "advent_%d" % d
+		return adv_text.strip_edges()
 	# danach je Story-Phase eine eigene Liste
 	var by_phase: Dictionary = _data.get("later_by_phase", {})
 	var later: Array = by_phase.get(str(clampi(Story.phase, 1, 5)), _data.get("later", []))
@@ -316,6 +325,14 @@ func set_on(v: bool, night_event: bool = false) -> void:
 		# Christian 14.12.: Kommt eine echte Ansage, schweigt das allgemeine Funkrauschen.
 		if _voice_len > 0.0:
 			_player3d.stop()
+		elif _song != "" and not night_event and SoundBank.has_recording(_song):
+			# Weihnachtslied nach der Ansage (ohne Sprachaufnahme läuft es gleich unter dem Text)
+			var st := SoundBank.get_sound(_song)
+			_player3d.stream = st
+			_player3d.volume_db = -3.0
+			_player3d.play()
+			_voice_len = minf(st.get_length(), float(_data.get("song_seconds", 40.0)))
+			Tasks.flag("radio_carol")
 		_fade_out_later(_play_id)
 	else:
 		_player3d.stop()

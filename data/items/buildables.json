@@ -66,6 +66,13 @@
       0.2
     ]
   },
+  "trail_cam": {
+    "name": "Wildkamera",
+    "health": 30,
+    "obstacle": false,
+    "size": [0.3, 1.3, 0.3],
+    "anywhere": true
+  },
   "motion_light": {
     "name": "Bewegungsmelder-Leuchte",
     "health": 40,

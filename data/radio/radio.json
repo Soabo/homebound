@@ -169,5 +169,45 @@
    "Das Funkgerät schaltet sich ein. Der tiefe Ton der Säulen – und darin, ganz leise, eine Frau, die deinen Namen ruft.",
    "Das Funkgerät geht an. Eine Stimme, die wie deine klingt: „Komm runter. Zum Brunnen. Es ist warm hier.“"
   ]
+ },
+ "song_seconds": 40,
+ "advent": {
+  "_info": "Advent (Christian 20.12.): Spieltag → Zusatz zur Tagesnachricht und ein Lied danach (assets/audio/sfx/carol_*.ogg, tools/audio/carols.py). Tag 14 = 1. Advent (29.11.), 21 = 2. Advent/Nikolaus, 28 = 3. Advent, 35 = 4. Advent, 39 = Heiligabend.",
+  "13": {
+   "text": "Waldfunk Ostbayern: „…morgen ist der erste Advent. Der Christkindlmarkt in Freyung bleibt wegen der Sperrungen im Nationalpark geschlossen. Für alle, die trotzdem eine Kerze anzünden …“",
+   "song": "carol_o_tannenbaum"
+  },
+  "14": {
+   "text": "Waldfunk Ostbayern: „…einen gesegneten ersten Advent wünscht Ihnen Ihr Waldfunk. Bleiben Sie daheim, wenn es dunkel wird.“",
+   "song": "carol_stille_nacht"
+  },
+  "20": {
+   "text": "Waldfunk Ostbayern: „…die Rauhpercht'n haben ihren Nikolausumzug abgesagt. Wer heute Nacht trotzdem Schellen hört: Das sind nicht unsere.“",
+   "song": "carol_weihnachtsmann"
+  },
+  "21": {
+   "text": "Waldfunk Ostbayern: „…zweiter Advent, Nikolaustag. In Mauth hat der Nikolaus die Kinder dieses Jahr in der Turnhalle besucht, nicht an den Haustüren …“",
+   "song": "carol_o_tannenbaum"
+  },
+  "28": {
+   "text": "Waldfunk Ostbayern: „…dritter Advent. Das Forstamt gibt heuer keine Christbäume aus dem Staatswald ab. Wer einen eigenen hat, schlägt ihn bei Tag.“",
+   "song": "carol_weihnachtsmann"
+  },
+  "35": {
+   "text": "Waldfunk Ostbayern: „…vierter Advent. Die Christmette in Finsterau findet am Nachmittag statt, bei Tageslicht. Der Pfarrer bittet um Verständnis.“",
+   "song": "carol_stille_nacht"
+  },
+  "36": {
+   "text": "Waldfunk Ostbayern: „…Thomasnacht, die längste des Jahres. Die Alten sagen, man soll heute nichts auf der Leine hängen lassen. Wir sagen: Sperren Sie ab.“",
+   "song": "carol_o_tannenbaum"
+  },
+  "39": {
+   "text": "Waldfunk Ostbayern: „…Heiligabend. Wir senden die ganze Nacht durch. Wenn Sie allein sind: Sie sind es heute nicht.“",
+   "song": "carol_stille_nacht"
+  },
+  "40": {
+   "text": "Waldfunk Ostbayern: „…frohe Weihnachten, wo immer Sie uns noch hören.“",
+   "song": "carol_stille_nacht"
+  }
  }
 }

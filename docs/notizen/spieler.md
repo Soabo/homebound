@@ -114,3 +114,33 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Liste für Christian (Texte Bairisch, Anleitung, Musik-Prompts): https://claude.ai/artifact/QpRfkqHjpPGhucg3xQMEhQ
 - Prüfung `RegressTest._t_bestiary_camera_0812`.
 
+
+
+## Wildkamera (Christian 20.12.2026)
+Christians Wunsch: „relativ am Anfang … Bilder, wo Wendt wegläuft. Dann ein zweites Bild von einem Zerfleischer. Ganz schemenhaft“ – und danach
+weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bilder, dann Wendts Speicherkarten; das Wesen auf dem ersten Bild
+„quasi gar nicht erkennbar, aber man soll sehen, dass es nicht gerade ein Wolf war“.
+- `TrailCams` (scripts/systems/trail_cams.gd, Kind von main, speichert unter „trail_cams“), Werte `data/world/trail_cam.json`.
+- **Eigene Kamera am Tor** (`TrailCamMount`, Pfosten links vor dem Tor, Blick die Zufahrt hinunter). E = Karte auslesen, R halten = abnehmen
+  (gibt Bauteil `trail_cam`). Hinweis-Gedanke ab Tag 2 beim Hinausgehen. Am ersten Morgen (Tag 2) liegen drei Bilder darauf (`intro`):
+  Reh 21:42, Wendt rennt auf die Kamera zu 02:13, vier Minuten später etwas Großes, Verwischtes am Bildrand (`unknown` = Zerfleischer-Modell,
+  5 halb durchsichtige Kopien versetzt, 1,3-fach). Passt zum Radio: Wendt wird an Tag 4 vermisst gemeldet.
+- **Weitere Kameras**: Bauteil `trail_cam` (Structure, überall aufstellbar, Rezept Werkbank: 1 Schrott, 2 AA, 1 Elektronik, kein Bauplan nötig).
+- **Was nachts entsteht** (`shots` je Kamera): echte Sichtungen (`watch`: Wesen der Gruppen creature/mauler/seeker/scurrier/manipulator/
+  schellenbalg im Kegel 34°, bis 15 m, 35 s Pause je Kamera); am Morgen (`morning`) dazu Wild (Reh/Fuchs, bis Talstufe 3), Leerauslösungen,
+  was nachts am Haus war (Kameras im 60-m-Umkreis, 50 %), ab Tag 6 selten (8 %) Zweifel-Bilder: man selbst von hinten, eine schwarze Gestalt
+  (fern/nah), etwas direkt vor der Linse. Nichts davon wird kommentiert.
+- **Bilder entstehen erst beim Auslesen** (`render`): SubViewport mit eigener Kamera an der Linse, eigene Umgebung (schwarz, viel Umgebungslicht,
+  wenig Belichtung, dichter schwarzer Nebel → wirkt auch am hellen Tag wie Infrarot-Blitz), das Motiv wird nur für diese Aufnahme auf die Ebene
+  `Surveillance.PHANTOM_LAYER` gestellt (`stage`, sieht der Spieler nicht). Modelle aus den glb-Dateien (`models`, Höhe `heights`, `_fit` misst an
+  den Knochen), Menschen aus einfachen Formen mit Gelenken (`person`: wendt|stefanie|suit|plain × stand|walk|run). Ohne Grafik (Tests) kein Bild.
+- **Ansicht** `TrailCamView` (CanvasLayer, Shader `trail_ir.gdshader`: schwarzweiß, Korn, dunkle Ecken; unten Kamera, Datum, Uhrzeit; A/D blättern,
+  E schließt; Spieler steht still). Dateien `wild_*.jpg` im Foto-Ordner des Spielstands, Album höchstens 60.
+- **Steckbrief**: ein Bild zählt als Sichtung (setzt den seen-Merker des Wesens) und `trail_<id>` schaltet je eine Erkenntnis frei.
+- **Wendts Speicherkarten** (Schritt 2): `WendtCard` klebt seitlich an jedem seiner sechs Meldekästen (`StoryProps`). E = ins Tablet stecken →
+  `read_card`: zwei bis drei ältere Bilder, vom Kasten aus über den Weg aufgenommen, mit Wendts Beschriftung als Kopfzeile. Motive
+  (`cards`): Kapelle (Wendt, drei Leute in Schutzanzügen), Friedhof (Gestalt, zweimal, näher), Imkerei (Stefanie, November des Vorjahrs –
+  „S. D. – wieder allein unterwegs. Melden?“), Windwurf (Kreatur fern, dann direkt vor der Linse), Spiegel (Wendt, etwas Verwischtes),
+  See (drei Mann mit Kiste, dann etwas vor der Linse). Merker `wendt_card`, `wendt_card_N`, `trail_stefanie` … (noch an keine Aufgabe/Spur gehängt).
+- Offen/Ideen: Batterien, Infrarotblitz lockt an, Kamera morgens zerstört/verdreht, Funk-Wildkamera als Bauplan, Bilder im Tablet-Archiv.
+- Prüfung `_t_trail_cam_2012`, Vorschau `scenes/dev/trail_preview.tscn` (`--kinds=`).

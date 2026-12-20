@@ -109,6 +109,10 @@ static func near_light(tree: SceneTree, p: Vector3, radius: float = -1.0) -> boo
 	for f in tree.get_nodes_in_group("campfire"):
 		if f.has_method("burning") and f.call("burning") and (f as Node3D).global_position.distance_to(p) < r:
 			return true
+	# Kerzenschein: Adventskranz, Christbaum (Christian 20.12.)
+	for f in tree.get_nodes_in_group("cozy_light"):
+		if bool(f.call("burning")) and (f as Node3D).global_position.distance_to(p) < r:
+			return true
 	for f in tree.get_nodes_in_group("heat_source"):
 		if f is Fireplace and float(f.call("strength")) > 0.2 and (f as Node3D).global_position.distance_to(p) < r:
 			return true

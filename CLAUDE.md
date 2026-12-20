@@ -127,10 +127,10 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 | `forschung.md` | Analysegerät, Forschung 2.0 (Projekte, Verknüpfungen, Labor, Ausbrüche, Signatur, Werkzeuge), Baupläne |
 | `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), **Huscher** (`Scurrier`), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit, **Begegnungen am Tag** (`DayEncounters`/`DayFigure`) |
 | `naechte.md` | Nächtliche Vorkommnisse, Belagerung (auch „wer wegläuft“), Zeltnacht 1 + 2.0, Kälte, Angst/Gesundheit/Verstecke lernen/Druck, Treiber-Absturz Zeltnacht, **Zweifel** (`Unease` + `UneaseMore`: ~60 stille Abweichungen und Töne, Gestalt in der Ferne, Bild-Effekte, Angstindikator) |
-| `huette.md` | Verstecke (1 + 2.0), Fallen, Tiere, Feinschliff Hütte, Büro/Kinderzimmer/Dachboden/Keller, Versorgung + Aufgaben, Stoff/Fackel/Fenster verhängen |
+| `huette.md` | Verstecke (1 + 2.0), Fallen, Tiere, Feinschliff Hütte, Büro/Kinderzimmer/Dachboden/Keller, Versorgung + Aufgaben, Stoff/Fackel/Fenster verhängen, **Weihnachten** (`Xmas`: Kranz, Kalender, Christbaum, Radio-Lieder) |
 | `welt.md` | Weltentwicklung/Talverwandlung, große Welt (Terrain, WildForest), Waldwege, Bäume + Tarnung im Gebüsch, Wind/Wetter/Himmel, Bayerischer Wald (Namen, Schnee, Jahreszeit, Landschaft, Waldlerhaus, Klänge, Rauhnächte), lebendige Welt (`LiveWorld`: Schwaden, Schneewehen, Vögel, Gegenlicht, Kopfbewegung; `LiveDetails`: Mücken, Falter, Mäuse, Nebelbänke, Rauch) |
 | `orte.md` | Baukasten `PlaceDetail`/`PlaceKit`, alle neu gebauten Orte (Kapelle, Messstelle, Klause, Kontrollpunkt, Rasthaus, Ferienlager, Außenstelle, Lusenschutzhaus, Tunnel, Wetterwarte, Wal, Grenze, Orte 1–9) |
-| `spieler.md` | Hände + Hand-Gegenstände, Schleichen, Aufgaben auf der Uhr, Stefanies Kamera, Speichern + Hauptmenü + Einstellungen, Steckbriefe, Stimmen (`Voice`), Musik |
+| `spieler.md` | Hände + Hand-Gegenstände, Schleichen, Aufgaben auf der Uhr, Stefanies Kamera, Speichern + Hauptmenü + Einstellungen, Steckbriefe, Stimmen (`Voice`), Musik, **Wildkamera** (`TrailCams`, Wendts Speicherkarten) |
 | `modelle.md` | Fahrzeuge, Funkgerät, Tiere, Axt, Drohne, Opel, Rinden, weitere Modelle (`vehicles.json`), Klänge und ihre Aufbereitung (`tools/audio/*`) |
 | `technik.md` | Alle Test-Arten, behobene Fehler im 15-Tage-Durchlauf, Bildrate (Zählwerk, Sichtweiten, Detailstufen), Fehler-Taste F8, Orts-Prüfer, Durchspiel-Roboter + seine Funde, Sperre Säulen/Höhlenknoten |
 | `listen-2026-11.md` | Christians gemischte Listen 12.11.–29.11. (u. a. Grafikstil klar, Foto-Texturen, Bauen aus der Hand, Türspion, Kochen, Holzlager, Bildrate/Auflösung, Tablet-Nachrichten, Babyfon 2.0) |
@@ -138,7 +138,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 
 Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – die Listen-Dateien enthalten viel Verstreutes.
 
-## Offen (Stand 18.12.2026)
+## Offen (Stand 20.12.2026)
 - Orts-Prüfer: erst Säulen, Hochsitz, Höhle, Funkmast, Granitbruch durchgesehen – die übrigen ~25 Orte stehen aus.
 - Bildrate: Vorschläge 1 (Sichtverdeckung Hütte/Schuppen), 4 (Kleinteile zusammenfassen), 6 (schwere Modelle verkleinern) – Christian hat noch nicht entschieden.
 - Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
@@ -146,5 +146,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber, hier nicht nachstellbar.
 - Im 15-Tage-Durchlauf einmal „Lambda capture … was freed“ (Tag 10 nach dem Neuladen) – Herkunft unbekannt, kein Absturz.
 - Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
+- Christian liefert drei Marterl-Modelle (als Zweifel-Dinge und mit Adventslicht einbauen, `huette.md` „Weihnachten“).
 - Aufhocker: vorgeschlagen, nicht gebaut; Christians Entscheidungen stehen aus (als Nächstes nach dem Huscher).
+- Gesamtlauf der Rückfall-Prüfungen (20.12.): 3 Prüfungen fallen auch ohne die Änderungen des Tages durch – `_t_stealth` „Fenster: durchs Glas sichtbar“, `_t_schellenbalg_1412` „hält er Abstand“, `_t_bug_marker_1812` „Teile im Blick“; dazu wechselnd eine aus `_t_unease_1812`. Ursache noch nicht gesucht.
 - Vertonung fehlt: `ilse_n3_opel`, `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.

@@ -213,6 +213,17 @@
       "blueprint": "bp_motion"
     },
     {
+      "id": "trail_cam",
+      "needs": {
+        "scrap": 1,
+        "aa_batteries": 2,
+        "electronics": 1
+      },
+      "gives": {
+        "trail_cam": 1
+      }
+    },
+    {
       "id": "analyzer_improvised",
       "name": "Funkgerät zum Analysegerät umbauen",
       "needs": {
