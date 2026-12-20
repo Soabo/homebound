@@ -306,8 +306,21 @@ wohldosiert“). (2) Im Haus greift er an, mittlerer Schaden, dann wieder nach d
   „day_figure“, nicht „scurrier“), danach manchmal verzögert der Angstindikator. Greift nie an.
 - Sonst: Angst-Gruppen (`fear.tres`), Foto (`PhotoCamera.SUBJECT_GROUPS`), Steckbrief „Der Huscher“ (Fakten schalten sich über
   `scurrier_*`-Merker frei), Todestext `deaths.json`, Schneespuren (kleine Handabdrücke), Tablet-Flackern.
-- **Platzhalter:** Körper ist die Kreatur × 0,72 in der Vierbeiner-Haltung (`_build_body`, `_animate`). Christians Modell ersetzt
-  genau diese zwei Funktionen. Bild `assets/bestiary/scurrier.jpg` fehlt noch. Klänge: Ersatz (Schritte „sneak“ dicht hintereinander,
-  rattle, scratch, roof_steps, Kreatur-Laute höher); eigene Aufnahmen `scurrier_*` (12 Zeilen in der Wunschliste) spielt `_own()`
-  von selbst, sobald sie in `sfx.py` eingetragen sind – nur `scurrier_run_snow/_wood`, `_sniff_gap`, `_dart` brauchen dann noch eine Zeile Code.
-- Prüfung: `_t_scurrier_1912` (23 Punkte), Vorschau `scenes/dev/scurrier_preview.tscn`. Nicht im echten Spiel gesehen.
+- **Modell (Christian 20.12.):** `assets/models/scurrier/scurrier.glb` – 40 000 Dreiecke, mit Textur, Vierbeiner-Skelett „Authored_*“
+  (50 Knochen; Hände/Füße hängen an eigenen Wurzelknochen `Authored_IK…/FF…`), Gesicht +z, 1,74 m in der Datei → `model_height` 0,95 m.
+  Die Datei hat nur EINE Bewegung („Alpaca · Gallop_Jump“, 1,75 s, auf der Stelle, als Schleife brauchbar: ein Satz mit 0,55 m hohem Sprung).
+  Christian: „Bei den Vierbeinern kann ich nicht so viele Animationen mitliefern … vielleicht kannst du ihm bessere und mehr verpassen“.
+  `ScurrierModel` (`scripts/creature/scurrier_model.gd`) schneidet daraus einmal vier Bewegungen (Bibliothek „h“):
+  `run` (ganzer Satz, Sprunghöhe auf `run_lift` 0,3 gestaucht – alle fünf Wurzelknochen sinken gemeinsam, Füße am Boden bleiben dort;
+  Tempo = Geschwindigkeit / `run_stride` 3,4 m), `lurk` (Duck-Haltung bei t = 1,5 s, pendelt leicht = Atmen, Kopf ruckt ±48° um die
+  Hochachse – `_head_snaps` rechnet die Weltdrehung in die Hals-/Kopfknochen um), `scratch` (vorn aufgerichtet, t 0,47↔0,56 im Wechsel),
+  `pounce` (t 0,2→0,95 in 0,42 s, einmal). `Scurrier._animate` wählt: bewegt → run, am Zugang → scratch, sonst lurk; Angriff = pounce,
+  der Treffer fällt bei 60 % des Sprungs (`_land_hit`). Material-Kopie ohne Metall-Textur (sonst glänzt er wie Blech).
+  Fehlt die Datei: Notbehelf Kreatur × 0,72 wie zuvor. Weitere Clips, falls Christian welche bekommt: Trab/Schleichen, Schnüffeln am Boden.
+- Steckbrief-Bild: `tools/bestiary_card.py QUELLE.jpg assets/bestiary/<id>` stellt ein KI-Bild auf weißem Grund frei und setzt es wie die
+  anderen auf dunklen Grund (768×1024) + `<id>_unknown.jpg` (Umriss; im Spiel zeigt Unbekanntes weiter den Umriss der Kreatur).
+- Klänge: weiter Ersatz (Schritte „sneak“ dicht hintereinander, rattle, scratch, roof_steps, Kreatur-Laute höher); eigene Aufnahmen
+  `scurrier_*` (12 Zeilen in der Wunschliste) spielt `_own()` von selbst, sobald sie in `sfx.py` eingetragen sind – nur
+  `scurrier_run_snow/_wood`, `_sniff_gap`, `_dart` brauchen dann noch eine Zeile Code.
+- Prüfung: `_t_scurrier_1912` (27 Punkte), Vorschau `scenes/dev/scurrier_preview.tscn` (`--clips=run:0.3,lurk:0.6,… --yaw=`),
+  Steckbrief `ui_preview --what=bestiary --beast=scurrier`. Nicht im echten Spiel gesehen.

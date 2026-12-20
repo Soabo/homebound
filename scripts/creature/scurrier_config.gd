@@ -2,7 +2,19 @@ class_name ScurrierConfig
 extends Resource
 ## Verhalten des Huschers (Christian 19.12.2026). Wann er kommt: ThreatConfig „Huscher“. Werte: data/creatures/scurrier.tres
 
-@export_group("Aussehen (Platzhalter, bis Christians Modell da ist)")
+@export_group("Modell (Christians Huscher, 20.12.)")
+## Scheitelhöhe in der Ruhehaltung (geduckt auf allen Vieren)
+@export var model_height: float = 0.95
+@export var skin_roughness: float = 0.55
+## Anteil der Sprunghöhe der Vorlage, der beim Rennen bleibt (0 = flach, 1 = hoher Satz)
+@export var run_lift: float = 0.3
+## So viel Weg macht ein Satz der Lauf-Bewegung (m) – daraus ergibt sich ihr Tempo
+@export var run_stride: float = 3.4
+@export var lurk_seconds: float = 3.6
+@export var lurk_head_deg: float = 48.0
+@export var pounce_seconds: float = 0.42
+@export var pounce_lift: float = 0.55
+## Größe des Notbehelfs (Kreatur auf allen Vieren), falls die Modelldatei fehlt
 @export var body_scale: float = 0.72
 
 @export_group("Tempo")

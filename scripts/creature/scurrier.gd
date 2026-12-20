@@ -4,7 +4,8 @@ extends Node3D
 ## über die Gred und übers Dach, rüttelt an allem – und sucht eine Lücke. Wer alles geschlossen hat, hört ihn nur.
 ## Ist ein Zugang offen (oder eine Tür nicht abgeschlossen, oder selten: der Ofen kalt), ist er in Sekunden im Haus,
 ## schlägt einmal zu (mittlerer Schaden) und verschwindet wieder nach draußen.
-## Kein fester Körper. Körper ist bis zu Christians Modell die Kreatur auf allen Vieren, kleiner (`_build_body`).
+## Kein fester Körper. Körper: Christians Modell (`ScurrierModel`, 20.12.) mit vier daraus geschnittenen Bewegungen;
+## fehlt die Datei, die Kreatur auf allen Vieren als Notbehelf.
 ## Verhalten: data/creatures/scurrier.tres (ScurrierConfig). Wann: ThreatConfig „Huscher“.
 
 enum State { ARRIVE, RUN, STILL, PROBE, ROOF, SWEEP, ENTER, INSIDE, EXIT, LEAVE }
@@ -40,6 +41,10 @@ var _phase: float = 0.0
 var _moving: bool = false
 var _parts: Dictionary = {}
 var _rig: CreatureRig
+var _anim: AnimationPlayer           ## vom echten Modell (sonst null → Notbehelf)
+var _clip: String = ""
+var _pounce_t: float = 0.0
+var _pounce_hit: bool = true
 var _inside_t: float = 0.0
 var _goal_inside := Vector3.INF
 var _strike_cd: float = 0.0
@@ -92,18 +97,34 @@ func _ready() -> void:
 	_go([_loop[_nearest_loop(global_position)]], cfg.run_speed)
 
 
-## Platzhalter-Körper: die Kreatur, kleiner, dauerhaft auf allen Vieren. Christians Modell ersetzt das hier.
 func _build_body() -> void:
 	var holder := Node3D.new()
 	holder.name = "Body"
-	holder.scale = Vector3.ONE * cfg.body_scale
 	add_child(holder)
+	var got := ScurrierModel.build(holder, cfg)
+	_anim = got.get("anim") as AnimationPlayer
+	if _anim:
+		_play("lurk", 1.0)
+		return
+	# Notbehelf ohne Modelldatei: die Kreatur, kleiner, dauerhaft auf allen Vieren
+	for c in holder.get_children():
+		c.queue_free()
+	holder.scale = Vector3.ONE * cfg.body_scale
 	_parts = Creature.build_model(holder)
 	_rig = _parts.get("rig") as CreatureRig
 	if _rig:
 		_rig.clip_weight = 0.0
 	for c in find_children("*", "CollisionObject3D", true, false):
 		c.queue_free()
+
+
+func _play(clip: String, speed: float) -> void:
+	if _anim == null:
+		return
+	if _clip != clip:
+		_clip = clip
+		_anim.play("h/" + clip, 0.06 if clip == "pounce" else 0.12)
+	_anim.speed_scale = speed
 
 
 ## Laufweg an das anpassen, was im Hof steht: Punkte, an denen etwas im Weg ist, rücken nach außen.
@@ -463,6 +484,17 @@ func _inside(delta: float) -> void:
 		visible = true
 		SoundBank.play_at(get_parent(), "thud", global_position, 0.0, 1.3, 8.0)
 	var pp := _player.global_position
+	if _pounce_t > 0.0:
+		_pounce_t -= delta
+		_face(pp, delta, 14.0)
+		# im Sprung ein Stück auf den Spieler zu
+		var gap := pp - global_position
+		gap.y = 0.0
+		if gap.length() > 0.7:
+			global_position += gap.normalized() * minf(2.5 * delta, gap.length() - 0.7)
+		if not _pounce_hit and _pounce_t <= cfg.pounce_seconds * 0.4:
+			_land_hit()
+		return
 	var here := Cabin.is_inside(pp) and not _player.is_hidden()
 	if _inside_t > cfg.inside_seconds or hits >= cfg.hits:
 		_start_exit()
@@ -497,8 +529,17 @@ func _inside(delta: float) -> void:
 	_move(d.normalized(), cfg.inside_speed, delta)
 
 
+## Angriff: erst duckt er sich und springt, der Treffer fällt mitten im Sprung.
 func _strike() -> void:
 	_strike_cd = 1.4
+	_pounce_t = cfg.pounce_seconds
+	_pounce_hit = false
+	_clip = ""
+	_play("pounce", 1.0)
+
+
+func _land_hit() -> void:
+	_pounce_hit = true
 	hits += 1
 	Tasks.flag("scurrier_struck")
 	_player.take_damage(cfg.hit_damage, global_position, "scurrier")
@@ -666,6 +707,17 @@ func _face_dir(d: Vector3, delta: float, rate: float) -> void:
 
 ## Auf allen Vieren (wie die Kreatur im Kriechgang, nur viel schneller); im Stand geduckt und zuckend.
 func _animate(delta: float) -> void:
+	if _anim:
+		if _pounce_t > 0.0:
+			return
+		if _moving:
+			var v := _speed if state != State.INSIDE else cfg.inside_speed
+			_play("run", ScurrierModel.clip_length("run") * v / maxf(cfg.run_stride, 0.5))
+		elif state == State.PROBE:
+			_play("scratch", 1.0)
+		else:
+			_play("lurk", 1.0)
+		return
 	if _moving:
 		_phase += delta * 17.0
 	var swing := sin(_phase) * (30.0 if _moving else 0.0)

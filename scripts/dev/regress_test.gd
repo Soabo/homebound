@@ -4626,7 +4626,7 @@ func _t_bestiary_camera_0812() -> void:
 	var p := _player()
 	# Steckbriefe: Daten und Bilder
 	var es: Array = Bestiary.entries()
-	_ok("Steckbriefe: 8 Gegner", es.size() == 8, str(es.size()))
+	_ok("Steckbriefe: 9 Gegner", es.size() == 9, str(es.size()))
 	var pics := true
 	var facts_ok := true
 	for e: Dictionary in es:
@@ -7121,6 +7121,16 @@ func _t_scurrier_1912() -> void:
 	s._stay = 9999.0
 	await _frames(2)
 	_ok("Huscher: echter Gegner der Nacht, ohne festen Körper", s.is_in_group("scurrier") and s.find_children("*", "CollisionObject3D", true, false).is_empty())
+	# Christians Modell (20.12.) mit den vier daraus geschnittenen Bewegungen
+	var lib := ScurrierModel._lib
+	_ok("Huscher: echtes Modell geladen, Bewegungen run/lurk/scratch/pounce da",
+		s._anim != null and lib != null and lib.has_animation("run") and lib.has_animation("lurk") and lib.has_animation("scratch") and lib.has_animation("pounce"))
+	var top := 0.0
+	for mi in s.find_children("*", "MeshInstance3D", true, false):
+		var bb := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+		top = maxf(top, bb.end.y - s.global_position.y)
+	_ok("Huscher: etwa hüfthoch", top > 0.7 and top < 1.25, "Höhe %.2f" % top)
+	_ok("Huscher: Steckbrief-Bilder da (bekannt + Umriss)", ResourceLoader.exists("res://assets/bestiary/scurrier.jpg") and ResourceLoader.exists("res://assets/bestiary/scurrier_unknown.jpg"))
 	_ok("Huscher: steht bei den Angst-Gruppen", "scurrier" in FearConfig.get_default().threat_groups)
 	_ok("Huscher: alles zu – kein Zugang offen", s.open_entries() == 0)
 	# 12 Sekunden zusehen: er muss ums Haus kommen und darf nie hinein
@@ -7128,6 +7138,7 @@ func _t_scurrier_1912() -> void:
 	var was_inside := false
 	var far := 0.0
 	var probed := false
+	var clips_seen := {}
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 12000 and is_instance_valid(s):
 		await get_tree().create_timer(0.05).timeout
@@ -7139,9 +7150,11 @@ func _t_scurrier_1912() -> void:
 		if Vector2(q.x, q.z).length() < 13.0:
 			sides[int(floor((atan2(q.z, q.x) + PI) / (TAU / 4.0))) % 4] = true
 		probed = probed or s.state == Scurrier.State.PROBE
+		clips_seen[s._clip] = true
 	_ok("Huscher: alles geschlossen → er kommt nicht hinein", is_instance_valid(s) and not was_inside and s.entered_by == "" and s.hits == 0)
 	_ok("Huscher: rennt ums Haus (mindestens drei Seiten in 12 s)", sides.size() >= 3, "Seiten: %d" % sides.size())
 	_ok("Huscher: rüttelt an Zugängen", probed)
+	_ok("Huscher: rennt, lauert und kratzt mit eigenen Bewegungen", clips_seen.has("run") and clips_seen.has("lurk") and clips_seen.has("scratch"), str(clips_seen.keys()))
 	_ok("Huscher: kein Schaden, solange er draußen ist", is_equal_approx(p.health, 100.0))
 	if not is_instance_valid(s):
 		return

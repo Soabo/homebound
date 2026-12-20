@@ -21,29 +21,46 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 	BuildKit.box(self, Vector3(40, 0.2, 40), Vector3(0, -0.1, 0), BuildKit.color_mat(Color(0.8, 0.82, 0.85), 1.0), false)
-	BuildKit.box(self, Vector3(0.08, 1.8, 0.08), Vector3(0, 0.9, -0.6), BuildKit.color_mat(Color(0.7, 0.2, 0.2), 1.0), false)
+	BuildKit.box(self, Vector3(0.06, 1.8, 0.06), Vector3(-0.75, 0.9, -0.3), BuildKit.color_mat(Color(0.7, 0.2, 0.2), 1.0), false)
+	# --clips=run:0.2,run:0.6,lurk:0.3,… (Clip:Anteil der Länge); --yaw=Grad
+	var clips := "run:0.05,run:0.3,run:0.55,run:0.8,lurk:0.0,lurk:0.3,scratch:0.0,scratch:0.5,pounce:0.35,pounce:0.75,pounce:1.0"
+	var yaw := 70.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--clips="): clips = a.get_slice("=", 1)
+		if a.begins_with("--yaw="): yaw = float(a.get_slice("=", 1))
 	var list: Array[Scurrier] = []
-	for i in 3:
+	var parts := clips.split(",")
+	for i in parts.size():
 		var s := Scurrier.new()
 		s.effect_only = true
 		add_child(s)
 		s.set_process(false)
-		s.position = Vector3(-2.2 + i * 2.2, 0, 0)
-		s.rotation.y = [1.2, -0.5, PI * 0.5][i]
-		s._moving = i != 1
-		s._phase = [0.9, 0.0, 2.6][i]
+		s.position = Vector3((i - (parts.size() - 1) * 0.5) * 1.5, 0, 0)
+		s.rotation_degrees.y = yaw
+		var cl := parts[i].get_slice(":", 0)
+		if s._anim:
+			s._anim.stop()
+			s._anim.play("h/" + cl, 0.0)
+			s._anim.seek(ScurrierModel.clip_length(cl) * float(parts[i].get_slice(":", 1)), true)
+			s._anim.pause()
+		var lb := Label3D.new()
+		lb.text = parts[i]
+		lb.font_size = 40
+		lb.modulate = Color(0.1, 0.1, 0.1)
+		lb.position = s.position + Vector3(0, 1.75, 0)
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		add_child(lb)
 		list.append(s)
+	var span := parts.size() * 1.5
 	var cam := Camera3D.new()
-	cam.fov = 45.0
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = span + 0.6
 	add_child(cam)
-	cam.global_position = Vector3(0.5, 1.3, 5.6)
-	cam.look_at(Vector3(0, 0.5, 0))
+	cam.global_position = Vector3(0, 2.2, 12.0)
+	cam.look_at(Vector3(0, 0.75, 0))
 	cam.current = true
 	for f in 25:
-		for s in list:
-			var ph := s._phase
-			s._animate(0.0)
-			s._phase = ph
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
 	get_tree().quit()

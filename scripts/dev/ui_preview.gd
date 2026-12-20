@@ -29,16 +29,20 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(out)
 		get_tree().quit()
 		return
+	var beast := "mauler"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--beast="): beast = a.get_slice("=", 1)
 	if what == "bestiary":
 		# Tablet-Reiter „Steckbriefe“ mit ein paar Erkenntnissen
-		for fl in ["creature_seen", "creature_repelled", "hidden", "mauler_seen", "mauler_repelled", "mauler_hit", "photo_mauler", "seeker_seen"]:
+		for fl in ["creature_seen", "creature_repelled", "hidden", "mauler_seen", "mauler_repelled", "mauler_hit", "photo_mauler", "seeker_seen",
+				"scurrier_seen", "scurrier_inside", "scurrier_struck", "scurrier_lit"]:
 			Tasks.flags[fl] = 1
 		var tm := TabletMenu.new()
 		add_child(tm)
 		await get_tree().process_frame
 		tm._root.visible = true
 		tm._tab = "bestiary"
-		tm._beast = "mauler"
+		tm._beast = beast
 		tm._refresh()
 		for i in 30:
 			await get_tree().process_frame
