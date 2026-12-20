@@ -48,6 +48,8 @@ static func build(parent: Node, model: String) -> Node3D:
 		"watering_can": _watering_can(n)
 		"hammer": _hammer(n)
 		"torch": _torch(n)
+		"bandage": _bandage(n)
+		"medkit": _medkit(n)
 		_: n.set_meta("grip", 0.0)
 	return n
 
@@ -516,6 +518,46 @@ static func _ration(n: Node3D) -> void:
 	n.set_meta("tilt", Vector3(-10, 12, 0))
 	n.set_meta("base", Vector3(0, -0.07, 0))
 	n.set_meta("lie", 0.02)
+
+
+## Verbandrolle (Christian 20.12.): aufgerollte Mullbinde mit loser Lasche und einer Sicherheitsnadel.
+static func _bandage(n: Node3D) -> void:
+	var gauze := BuildKit.color_mat(Color(0.9, 0.88, 0.82), 0.95)
+	var edge := BuildKit.color_mat(Color(0.78, 0.75, 0.68), 0.95)
+	BuildKit.cylinder(n, 0.027, 0.07, Vector3.ZERO, gauze, false, Vector3.ZERO, -1.0, 14)
+	for y: float in [-0.036, 0.036]:
+		BuildKit.cylinder(n, 0.0272, 0.002, Vector3(0, y, 0), edge, false, Vector3.ZERO, -1.0, 14)
+		BuildKit.cylinder(n, 0.006, 0.0025, Vector3(0, y, 0), BuildKit.color_mat(Color(0.3, 0.28, 0.25), 0.9), false, Vector3.ZERO, -1.0, 8)
+	# lose Lasche, hängt vorn herunter
+	BuildKit.box(n, Vector3(0.002, 0.066, 0.03), Vector3(0.028, 0.0, 0.012), gauze, false, Vector3(0, -20, 0))
+	BuildKit.box(n, Vector3(0.002, 0.066, 0.022), Vector3(0.033, -0.004, 0.034), gauze, false, Vector3(6, -48, 0))
+	BuildKit.box(n, Vector3(0.003, 0.004, 0.022), Vector3(0.0285, 0.012, 0.004), _steel(), false, Vector3(0, -20, 0))
+	n.set_meta("grip", 0.027)
+	n.set_meta("tight", 0.85)
+	n.set_meta("tilt", Vector3(0, 20, 0))
+	n.set_meta("base", Vector3(0, -0.036, 0))
+
+
+## Verbandskasten: kleine rote Blechdose mit weißem Kreuz, Scharnier und Schnappverschluss.
+static func _medkit(n: Node3D) -> void:
+	var red := BuildKit.color_mat(Color(0.62, 0.08, 0.07), 0.5, 0.2)
+	var dark := BuildKit.color_mat(Color(0.4, 0.05, 0.05), 0.6, 0.2)
+	var white := BuildKit.color_mat(Color(0.92, 0.9, 0.86), 0.7)
+	BuildKit.box(n, Vector3(0.15, 0.1, 0.05), Vector3(0, 0.03, 0), red, false)
+	BuildKit.box(n, Vector3(0.152, 0.004, 0.052), Vector3(0, 0.05, 0), dark, false)     # Deckelfuge
+	for sgn: float in [-1.0, 1.0]:                                                      # Kreuz auf beiden Seiten
+		BuildKit.box(n, Vector3(0.05, 0.016, 0.001), Vector3(0, 0.02, sgn * 0.0256), white, false)
+		BuildKit.box(n, Vector3(0.016, 0.05, 0.001), Vector3(0, 0.02, sgn * 0.0256), white, false)
+	BuildKit.box(n, Vector3(0.022, 0.014, 0.004), Vector3(0, 0.05, 0.027), _steel(), false)   # Schnapper
+	# Tragegriff oben
+	BuildKit.box(n, Vector3(0.06, 0.006, 0.008), Vector3(0, 0.094, 0), _steel(1.0, 0.5), false)
+	for sx: float in [-0.03, 0.03]:
+		BuildKit.box(n, Vector3(0.006, 0.014, 0.008), Vector3(sx, 0.087, 0), _steel(1.0, 0.5), false)
+	n.set_meta("grip", 0.026)
+	n.set_meta("tight", 0.75)
+	n.set_meta("up", 0.0)
+	n.set_meta("tilt", Vector3(0, 14, 0))
+	n.set_meta("base", Vector3(0, -0.02, 0))
 
 
 # --- Gemüse, Fleisch, Fremdfrucht ---------------------------------------------

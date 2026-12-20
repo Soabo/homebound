@@ -13,6 +13,8 @@ var _marker_every := {0: 55.0, 1: 85.0}
 var _bench_every := 270.0
 var _polter_every := 210.0
 var _step_slope := 0.2
+var _barrier_open_deg := 72.0
+var _bridge_dig := 0.9   ## so weit reicht jedes Stegende zusätzlich ins Ufer
 var _view_range := 170.0
 var _board_pos := Vector2(-8.5, 22.0)
 
@@ -38,6 +40,8 @@ func _ready() -> void:
 	_bench_every = float(kit.get("bench_every", 270.0))
 	_polter_every = float(kit.get("polter_every", 210.0))
 	_step_slope = float(kit.get("step_slope", 0.2))
+	_barrier_open_deg = float(kit.get("barrier_open_deg", 72.0))
+	_bridge_dig = float(kit.get("bridge_dig", 0.9))
 	_view_range = float(kit.get("view_range", 170.0))
 	if kit.has("board_pos"):
 		_board_pos = Vector2(float(kit["board_pos"][0]), float(kit["board_pos"][1]))
@@ -204,6 +208,16 @@ func _deck_mat() -> Material:
 	return _deck
 
 
+## Tiefste Bodenhöhe unter einem Stegende (Mitte, beide Ecken, je auch 0,5 m weiter innen).
+static func _end_ground(p: Vector2, dir: Vector2, w: float) -> float:
+	var right := Vector2(-dir.y, dir.x)
+	var low := INF
+	for sx: float in [-0.5, 0.0, 0.5]:
+		var q := p + right * (w * sx)
+		low = minf(low, Terrain.height_at(q.x, q.y))
+	return low - 0.03
+
+
 func _bridge(at: Vector2, dir: Vector2, width: float, kind: int) -> void:
 	var water := Terrain.stream_bed_height(at.y) + Terrain.WATER_LEVEL
 	var w := clampf(width, 1.3, 6.0)
@@ -213,10 +227,15 @@ func _bridge(at: Vector2, dir: Vector2, width: float, kind: int) -> void:
 	if kind >= 2:
 		sa = maxf(sa, 7.0)
 		sb = maxf(sb, 7.0)
+	# Christian 20.12.: Der Anfang jedes Stegs soll ganz im Boden stecken. Vorher zählte nur die Höhe in der Wegmitte –
+	# fiel das Ufer zur Seite ab, hing eine Ecke in der Luft. Jetzt: ein Stück weiter ins Ufer und auf die Höhe der
+	# TIEFSTEN Stelle unter dem Stegende (Mitte und beide Ecken) – die anderen stecken dann im Boden.
+	sa += _bridge_dig
+	sb += _bridge_dig
 	var pa := at - dir * sa
 	var pb := at + dir * sb
-	var ha := maxf(Terrain.height_at(pa.x, pa.y), water + 0.3) + 0.06
-	var hb := maxf(Terrain.height_at(pb.x, pb.y), water + 0.3) + 0.06
+	var ha := maxf(_end_ground(pa, dir, w), water + 0.3)
+	var hb := maxf(_end_ground(pb, dir, w), water + 0.3)
 	var length := sa + sb
 	var mid := (pa + pb) * 0.5
 	var root := StaticBody3D.new()
@@ -226,7 +245,7 @@ func _bridge(at: Vector2, dir: Vector2, width: float, kind: int) -> void:
 	root.transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.y)) * Basis(Vector3.RIGHT, -pitch),
 			Vector3(mid.x, (ha + hb) * 0.5, mid.y))
 	add_child(root)
-	bridges.append({"pos": Vector3(at.x, water, at.y), "length": length, "a": Vector3(pa.x, ha, pa.y), "b": Vector3(pb.x, hb, pb.y)})
+	bridges.append({"pos": Vector3(at.x, water, at.y), "length": length, "a": Vector3(pa.x, ha, pa.y), "b": Vector3(pb.x, hb, pb.y), "w": w, "dir": dir, "water": water})
 	var span := length / cos(pitch)
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
@@ -562,8 +581,13 @@ func _polter(q: Vector2, dir: Vector2) -> void:
 ## Schranke am Beginn eines Fahrwegs (offen, zur Seite geschwenkt).
 func _barrier(q: Vector2, dir: Vector2, hw: float) -> void:
 	var right := Vector2(-dir.y, dir.x)
+	# die Seite nehmen, auf der der Boden nicht über den Weg ansteigt (20.12.: Pfosten stand in der Böschung)
+	var road_h := Terrain.height_at(q.x, q.y)
 	var base := q + right * (hw + 0.5)
-	var g := Terrain.height_at(base.x, base.y)
+	var other := q - right * (hw + 0.5)
+	if Terrain.height_at(base.x, base.y) - road_h > Terrain.height_at(other.x, other.y) - road_h + 0.15:
+		base = other
+	var g := minf(Terrain.height_at(base.x, base.y), road_h + 0.25)
 	var root := Node3D.new()
 	root.name = "Barrier_%d_%d" % [int(q.x), int(q.y)]
 	root.position = Vector3(base.x, g, base.y)
@@ -573,14 +597,19 @@ func _barrier(q: Vector2, dir: Vector2, hw: float) -> void:
 	var red := BuildKit.color_mat(Color(0.7, 0.1, 0.08), 0.6)
 	var white := BuildKit.color_mat(Color(0.85, 0.85, 0.82), 0.6)
 	BuildKit.box(root, Vector3(0.14, 1.0, 0.14), Vector3(0, 0.5, 0), metal, true)
-	# Schlagbaum offen: liegt am Wegrand in Laufrichtung, vorn auf einer Gabel
+	# Schlagbaum offen: steht hochgeklappt am Pfosten (Christian 20.12.: liegend zeigte er „immer noch“ in den Hügel –
+	# an einem Hangweg steigt der Boden immer irgendwohin an; hochgeklappt kann er nirgends hineinragen)
+	var arm := Node3D.new()
+	arm.name = "Arm"
+	arm.position = Vector3(0, 0.95, 0)
+	arm.rotation.x = -deg_to_rad(float(_barrier_open_deg))
+	root.add_child(arm)
 	var len := hw * 2.0 + 0.8
 	var seg := 0.4
 	var n := int(len / seg)
 	for i in n:
-		BuildKit.box(root, Vector3(0.08, 0.08, seg), Vector3(0, 0.95, 0.2 + seg * (i + 0.5)), red if i % 2 == 0 else white, false)
-	BuildKit.box(root, Vector3(0.06, 0.9, 0.06), Vector3(0, 0.45, len - 0.1), metal, false)
-	BuildKit.box(root, Vector3(0.2, 0.25, 0.25), Vector3(0, 0.95, -0.2), metal, false)
+		BuildKit.box(arm, Vector3(0.08, 0.08, seg), Vector3(0, 0, 0.2 + seg * (i + 0.5)), red if i % 2 == 0 else white, false)
+	BuildKit.box(arm, Vector3(0.2, 0.25, 0.25), Vector3(0, 0, -0.2), metal, false)
 	_view_limit(root)
 
 

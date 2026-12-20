@@ -243,7 +243,8 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 	BuildKit.box(h, Vector3(0.12, 0.95, 0.12), Vector3(-0.95, y + 0.475, iz - 0.12), PlaceKit.mat("stone"), false)
 	var lect := Node3D.new()
 	lect.position = Vector3(-1.45, y, iz - 0.75)
-	lect.rotation_degrees.y = 60.0
+	# Christian 20.12.: Das Buch soll in den Raum schauen – die tiefe Lesekante zeigt jetzt zur Raummitte (vorher zur Wand)
+	lect.rotation_degrees.y = rad_to_deg(atan2(lect.position.x, lect.position.z))
 	h.add_child(lect)
 	BuildKit.box(lect, Vector3(0.1, 1.05, 0.1), Vector3(0, 0.525, 0), PlaceKit.mat("furn"), true)
 	BuildKit.box(lect, Vector3(0.5, 0.03, 0.38), Vector3(0, 1.1, 0), PlaceKit.mat("furn"), false, Vector3(-18, 0, 0))
@@ -300,7 +301,7 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 	for k in 4:
 		PlaceDetail.picture(h, Vector3(ix - 0.02, y + 1.0 + (k % 2) * 0.3, -iz + 0.45 + (k / 2) * 0.3), Vector2(0.18, 0.22), -90.0, Color(0.5, 0.4, 0.25),
 				[Color(0.6, 0.55, 0.42), Color(0.45, 0.38, 0.28)])
-	var hymn := PlaceDetail.sign(h, "84\n312\n—\n27", Vector3(-ix + 0.02, y + 1.8, -iz + 1.6), Vector2(0.3, 0.55), 90.0, Color(0.18, 0.12, 0.08), Color(0.9, 0.86, 0.75), 46)
+	var hymn := PlaceDetail.sign(h, "84\n312\n—\n27", Vector3(-ix + 0.02, y + 1.75, -0.28), Vector2(0.3, 0.55), 90.0, Color(0.18, 0.12, 0.08), Color(0.9, 0.86, 0.75), 46)   # 20.12.: hing quer vor dem Fenster – jetzt an der Wand zwischen den Kreuzwegbildern
 	hymn.name = "HymnBoard"
 	# Spinnweben, Laub an der Tür, ein umgekippter Strauß
 	PlaceDetail.cobweb(h, Vector3(-ix, ceil_y - 0.1, -iz), Vector3(1, 0, 0), Vector3(0, 0, 1), 0.45)
@@ -402,7 +403,8 @@ static func _kapelle_grounds(root: Node3D) -> void:
 		for sx: float in [-1.0, 1.0]:
 			HandKit.tube(g, HandKit.arc(Vector3(sx * 0.18, 0.88, 0.0), 0.08, 0, 300, 8, Vector3.RIGHT * sx, Vector3.UP), 0.008, iron, 4)
 		HandKit.tube(g, HandKit.arc(Vector3(0, 0.88, 0), 0.14, 0, 360, 14, Vector3.RIGHT, Vector3.UP), 0.008, iron, 4)
-		PlaceDetail.sign(g, String(GRAVES[i]), Vector3(0, 0.62, 0.025), Vector2(0.26, 0.2), 0.0, Color(0.85, 0.82, 0.72), Color(0.1, 0.08, 0.06), 12)
+		# Christian 20.12.: Tafeln um 180° – man liest sie vom Fußende des Grabes aus, über den Hügel hinweg
+		PlaceDetail.sign(g, String(GRAVES[i]), Vector3(0, 0.62, -0.025), Vector2(0.26, 0.2), 180.0, Color(0.85, 0.82, 0.72), Color(0.1, 0.08, 0.06), 12)
 		BuildKit.box(g, Vector3(0.06, 0.06, 0.04), Vector3(0, 1.2, 0), iron, false)
 		# Tannenzweige und Grablicht
 		for k in 4:
@@ -595,6 +597,26 @@ static func _friedhof_details(root: Node3D, rng: RandomNumberGenerator) -> void:
 ## Revier-Täfelchen (von überall her). In der Mitte ein geschnitzter Stumpf mit dem Zeichen, ringsum Geweihe mit den
 ## Spitzen nach außen. An einem Hochsitz hängt eine zerrissene Lodenjacke mit Hut, Krähen sitzen auf den Dächern,
 ## eine kaputte Wildkamera am Pfahl zeigt auf den Kreis.
+## Wie weit ein Hochsitz (stehend oder umgekippt) von seinem Fußpunkt aus in eine Richtung reicht (Ortskoordinaten, waagrecht).
+static func _reach(root: Node3D, stand: Node3D, dirv: Vector2) -> float:
+	var far := 1.2
+	for mi in stand.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		# Kette der Verschiebungen/Drehungen bis zum Ort von Hand (der Ort hängt beim Bauen noch nicht im Baum)
+		var t := Transform3D.IDENTITY
+		var n: Node = g
+		while n != null and n != root:
+			if n is Node3D:
+				t = (n as Node3D).transform * t
+			n = n.get_parent()
+		var box := g.get_aabb()
+		for k in 8:
+			var c := t * (box.position + box.size * Vector3(k & 1, (k >> 1) & 1, (k >> 2) & 1))
+			if c.y - stand.position.y < 2.4:   # nur was in Kopfhöhe oder darunter im Weg ist
+				far = maxf(far, (Vector2(c.x, c.z) - Vector2(stand.position.x, stand.position.z)).dot(dirv))
+	return minf(far, 6.5)
+
+
 static func _friedhof_story(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var mud := PlaceDetail.col(Color(0.17, 0.13, 0.1), 1.0)
 	var wood := PlaceKit.mat("wood_old")
@@ -624,12 +646,14 @@ static func _friedhof_story(root: Node3D, rng: RandomNumberGenerator) -> void:
 		BuildKit.sphere(anc, 0.22, Vector3(0, -0.3, 0), concrete, Vector3(1.0, 1.2, 0.9), 7)
 		# Revier-Täfelchen an der Leiter (blechernes Schild mit Nummer und Ort)
 		# Christian 17.12.: schwebten an umgekippten Hochsitzen – jetzt jedes auf einem eigenen Pflock vor dem Hochsitz
-		var side_v := Vector2(-out.y, out.x)
-		var sp := p + out * rng.randf_range(2.0, 2.6) + side_v * rng.randf_range(-0.8, 0.8)
+		# Christian 20.12.: standen teils IM Hochsitz und zeigten hinein. Jetzt: auf der Seite zur Ortsmitte, so weit vor dem
+		# Hochsitz, wie der (auch umgekippt) wirklich reicht, Schrift zur Mitte.
+		var inw := -out
+		var sp := p + inw * (_reach(root, stand, inw) + 0.9)
 		var post := Node3D.new()
 		post.name = "RevierPost_%d" % i
 		post.position = PlaceKit.on_ground(root, sp.x, sp.y, -0.15)
-		post.rotation = Vector3(rng.randf_range(-0.06, 0.06), atan2(out.x, out.y), rng.randf_range(-0.08, 0.08))
+		post.rotation = Vector3(rng.randf_range(-0.04, 0.04), atan2(inw.x, inw.y), rng.randf_range(-0.05, 0.05))
 		root.add_child(post)
 		BuildKit.cylinder(post, 0.045, 1.25, Vector3(0, 0.62, 0), wood, true, Vector3.ZERO, 0.04, 7)
 		BuildKit.cylinder(post, 0.048, 0.02, Vector3(0, 1.245, 0), BuildKit.log_end_mat(), false, Vector3.ZERO, -1.0, 7)
@@ -648,7 +672,8 @@ static func _friedhof_story(root: Node3D, rng: RandomNumberGenerator) -> void:
 	root.add_child(stump)
 	var bark := PlaceKit.mat("bark")
 	BuildKit.cylinder(stump, 0.42, 0.75, Vector3(0, 0.37, 0), bark, true, Vector3.ZERO, 0.46, 12)
-	BuildKit.cylinder(stump, 0.4, 0.02, Vector3(0, 0.755, 0), BuildKit.log_end_mat(), false, Vector3.ZERO, -1.0, 16)
+	# ein einziges Ringbild über die ganze Schnittfläche (20.12.: war gekachelt – sieben kleine Scheiben nebeneinander)
+	BuildKit.cylinder(stump, 0.4, 0.02, Vector3(0, 0.755, 0), BuildKit.log_end_mat(0.82), false, Vector3.ZERO, -1.0, 16)
 	var burnt := PlaceDetail.col(Color(0.05, 0.04, 0.035), 1.0)
 	HandKit.tube(stump, HandKit.arc(Vector3(0, 0.768, 0), 0.25, 0, 300, 18, Vector3.RIGHT, Vector3.BACK, 0.25), 0.018, burnt, 5)
 	HandKit.tube(stump, HandKit.arc(Vector3(0, 0.768, 0), 0.13, 40, 340, 12, Vector3.RIGHT, Vector3.BACK), 0.016, burnt, 5)

@@ -24,6 +24,16 @@ static var _cached: FearConfig
 ## Korn in dunklen Bildteilen („die Dunkelheit arbeitet“): Stärke nachts und am Tag
 @export var dark_grain_night: float = 0.6
 @export var dark_grain_day: float = 0.0
+## Augen gewöhnen sich ans Dunkel (Christian 20.12.): Ohne eigenes Licht und fern von Lampen/Feuer sieht man nach und nach
+## wieder Umrisse. Sekunden bis zur vollen Gewöhnung / bis sie durch Licht wieder weg ist.
+@export var dark_adapt_seconds: float = 28.0
+@export var dark_adapt_lose_seconds: float = 1.5
+## So viel Grundlicht kommt bei voller Gewöhnung dazu (0,1 = Umrisse, 0,3 = fast Dämmerung) – drinnen und unter Tage eigene Werte
+@export var dark_adapt_light: float = 0.11
+@export var dark_adapt_light_indoor: float = 0.16
+@export var dark_adapt_light_underground: float = 0.07
+## Zusätzlich hellt das ganze Bild um diesen Anteil auf
+@export var dark_adapt_exposure: float = 0.3
 
 static func get_default() -> FearConfig:
 	if _cached == null:

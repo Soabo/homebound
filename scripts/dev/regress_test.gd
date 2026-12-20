@@ -446,6 +446,7 @@ func _t_more() -> void:
 	await _t_soundpack_2012()
 	await _t_marterl_2012()
 	await _t_models_2012()
+	await _t_list_2012b()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -1206,8 +1207,10 @@ func _t_trails() -> void:
 	for b: Dictionary in WorldTrails.bridges:
 		for k: String in ["a", "b"]:
 			var e: Vector3 = b[k]
-			if absf(e.y - Terrain.height_at(e.x, e.z)) > 0.25:
-				bad.append("%s %s" % [k, e])
+			# seit 20.12. stecken die Enden im Boden (Höhe der tiefsten Ecke): nicht über dem Boden, höchstens 1 m darunter
+			var over := e.y - Terrain.height_at(e.x, e.z)
+			if (over > 0.08 and e.y > float(b["water"]) + 0.31) or over < -1.0:
+				bad.append("%s %s %.2f" % [k, e, over])
 		if (b["a"] as Vector3).y < (b["pos"] as Vector3).y + 0.25:
 			bad.append("zu tief %s" % b["pos"])
 	_ok("Stege liegen auf beiden Ufern auf (nicht unten im Bach)", bad.is_empty(), str(bad))
@@ -2129,6 +2132,13 @@ func _t_changeling() -> void:
 	await _frames(2)
 	g._start_grab()
 	_ok("Wechselbalg: packt zu – du hängst fest", Changeling.grabbing == g and p.grabbed_by == g and g._stand.visible)
+	# 20.12.: Losreißen gelingt nur in 30 % der Fälle – erst der Pechfall (nichts hilft), dann der Glücksfall
+	g._can_break = false
+	g.struggle_hit("axe")
+	g._struggle = 2.0
+	await _frames(3)
+	_ok("Wechselbalg: im Pechfall hilft weder Axt noch Zerren (Balken rutscht zurück)", Changeling.grabbing == g and is_instance_valid(g) and g._struggle < 1.0, "Balken %.2f" % (g._struggle if is_instance_valid(g) else -1.0))
+	g._can_break = true
 	g.struggle_hit("axe")
 	await _frames(3)
 	_ok("Wechselbalg: Axthieb befreit", Changeling.grabbing == null and p.grabbed_by == null and not is_instance_valid(g))
@@ -2136,6 +2146,7 @@ func _t_changeling() -> void:
 	var g2 := Changeling.spawn(_scene(), "lamp", p.global_position + Vector3(1.0, 0, 0), {"mode": "night", "can_grab": true})
 	await _frames(2)
 	g2._start_grab()
+	g2._can_break = true
 	Input.action_press("interact")
 	await _wait(cfg.grab_seconds - 0.5)
 	Input.action_release("interact")
@@ -6647,21 +6658,26 @@ func _t_live_details_1812() -> void:
 	_ok("Mücken: nicht nachts", not d.gnats_allowed(true, 0.1))
 	TimeManager.hour = 12.0
 	# Maus
-	var made := d.spawn_mouse(true)
-	_ok("Maus huscht vor dem Spieler über den Boden", made and d.mice_count() == 1)
+	# bis zu 5 Versuche (der Ort wird gewürfelt und kann 8-mal hintereinander verstellt sein); eine zweite Maus von vorher stört nicht
+	var made := false
+	for attempt in 5:
+		made = d.spawn_mouse(true)
+		if made:
+			break
+	_ok("Maus huscht vor dem Spieler über den Boden", made and d.mice_count() >= 1)
 	if made:
-		var mn: Node3D = d._mice[0]["node"]
+		var mn: Node3D = d._mice[d._mice.size() - 1]["node"]
 		var start := mn.global_position
 		_ok("Maus: kein fester Körper", mn.find_children("*", "CollisionObject3D", true, false).is_empty())
 		for i in 40:
 			await get_tree().process_frame
-		_ok("Maus bewegt sich", d.mice_count() == 0 or mn.global_position.distance_to(start) > 0.05)
-		if d.mice_count() > 0:
+		_ok("Maus bewegt sich", not is_instance_valid(mn) or mn.global_position.distance_to(start) > 0.05)
+		if is_instance_valid(mn):
 			p.global_position = mn.global_position + Vector3(0.6, 0.2, 0)
 			var away0 := 0.6
 			for i in 30:
 				await get_tree().process_frame
-			_ok("Maus flieht, wenn man zu nah kommt", d.mice_count() == 0 or mn.global_position.distance_to(p.global_position) > away0)
+			_ok("Maus flieht, wenn man zu nah kommt", not is_instance_valid(mn) or mn.global_position.distance_to(p.global_position) > away0)
 	# kleine Vögel
 	var nb := d.spawn_birds(true)
 	_ok("Kleine Vögel wechseln von Baum zu Baum", nb >= 1 and d.birds_count() == nb, str(nb))
@@ -7104,7 +7120,7 @@ func _t_list_1812_evening() -> void:
 	var box := sill.get_aabb() if sill else AABB()
 	var lo := sill.position.x + box.position.x if sill else 0.0
 	var hi := lo + box.size.x
-	_ok("Haustür: Schwelle reicht unter beide Türpfosten (kein Loch aufs Fundament)", sill != null and lo <= -4.2 and hi >= -2.8, "%.2f … %.2f" % [lo, hi])
+	_ok("Haustür: Schwelle reicht unter beide Türpfosten (kein Loch aufs Fundament)", sill != null and lo <= Cabin.front_door_x() - 0.1 and hi >= Cabin.front_door_x() + Cabin.FRONT_DOOR_W + 0.1, "%.2f … %.2f" % [lo, hi])
 	# Holzstapel: Text nur am Fadenkreuz
 	var src := FileAccess.get_file_as_string("res://scripts/interaction/resource_node.gd")
 	var i0 := src.find("func interact")
@@ -7747,6 +7763,205 @@ func _t_marterl_2012() -> void:
 	gl.free()
 	TimeManager.day = kd
 	_ok("Zweifel: ein Marterl, wo keins hingehört, gehört zu den stillen Dingen", "marterl_lost" in UneaseMore.THINGS)
+
+
+## Christians Liste 20.12. abends (F8-Protokoll mit 20 Punkten + Wünsche im Chat)
+func _t_list_2012b() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var sc := _scene()
+	# Türschwelle: liegt unter der ganzen Türöffnung (Tür hängt bei −3,5 und geht nach rechts auf)
+	var sill := sc.get_node_or_null("Cabin/DoorSill") as MeshInstance3D
+	var hole := false
+	for x: float in [-3.45, -3.0, -2.7, -2.55]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 1.2, Cabin.HALF_Z + 0.02), Vector3(x, 0.2, Cabin.HALF_Z + 0.02))
+		var h := p.get_world_3d().direct_space_state.intersect_ray(q)
+		if h.is_empty() or absf((h.position as Vector3).y - Cabin.FLOOR_Y) > 0.03:
+			hole = true
+	_ok("Haustür: unter der ganzen Öffnung liegt die Schwelle auf Dielenhöhe (kein Loch mehr rechts)", sill != null and not hole)
+	# Spießbarrikade: Blut färbt nicht mehr das gemeinsame Holz
+	var wood := BuildKit.tex_mat("logs", 0.5, Color(1.1, 1.0, 0.9))
+	var before_col := wood.albedo_color
+	var st := Structure.new()
+	st.type = "spike_barricade"
+	sc.add_child(st)
+	st.global_position = Vector3(8, 0, 12)
+	await get_tree().process_frame
+	var parts0 := st.find_children("*", "MeshInstance3D", true, false).size()
+	st.bloody()
+	_ok("Spießbarrikade: Blut lässt das Holz Holz (leuchtet nicht mehr grün wie die Bauvorschau)",
+		wood.albedo_color.is_equal_approx(before_col) and not wood.emission_enabled and st.find_children("*", "MeshInstance3D", true, false).size() > parts0)
+	for n in sc.get_children():
+		if String(n.name).begins_with("BloodSpike_"):
+			n.queue_free()
+	st.queue_free()
+	# Bild bleibt nach einer Begegnung nicht „verschoben“
+	var rf: Node = get_tree().get_first_node_in_group("retro_filter")
+	p.mind = 0.0
+	p.mind_extra = 0.0
+	p._mind_shown = 0.004
+	if rf:
+		rf.call("set_mind", 0.004)
+	p._update_mind(0.016)
+	var left := float(rf.get("_mat").get_shader_parameter("mind")) if rf else -1.0
+	_ok("Bild: der letzte Rest der Verzerrung wird gelöscht (blieb dauerhaft mit Farbsäumen stehen)", is_zero_approx(left), str(left))
+	# Becher, Zeichnung
+	var ic: InsideChanges = null
+	for n in sc.find_children("*", "", true, false):
+		if n is InsideChanges:
+			ic = n
+			break
+	_ok("Becher: liegt umgekippt AUF dem Boden", ic != null and (InsideChanges.SPOTS["mug"][1][0] as Vector3).y > Cabin.FLOOR_Y + 0.03)
+	if ic:
+		ic._make_drawing()
+		var dr := ic.get_node_or_null("KidsDrawing2") as ResearchNote
+		var wreath := Xmas.current.piece("wreath", 0) if Xmas.current else null
+		_ok("Zeichnung: liegt auf dem Schreibtisch beim Monitor, nicht mehr im Adventskranz",
+			dr != null and dr.anchor.x > 1.2 and dr.anchor.x < 1.9 and dr.anchor.z > 3.0 and dr.anchor.z < 3.4
+			and (wreath == null or wreath.global_position.distance_to(dr.anchor) > 1.0))
+		if not ic.drawing_shown and dr:
+			dr.queue_free()
+			ic._drawing = null
+	# Hochstand-Friedhof: Schilder vor dem Hochsitz, zur Mitte
+	var fr := sc.get_node_or_null("Places/friedhof") as Node3D
+	if fr:
+		var bad: Array = []
+		for i in 12:
+			var stand := fr.get_node_or_null("Stand_%d" % i) as Node3D
+			var post := fr.get_node_or_null("RevierPost_%d" % i) as Node3D
+			if stand == null or post == null:
+				continue
+			var sp := Vector2(stand.position.x, stand.position.z)
+			var pp := Vector2(post.position.x, post.position.z)
+			var face := Vector2(post.transform.basis.z.x, post.transform.basis.z.z)
+			if pp.length() >= sp.length() - 0.8 or face.dot(-pp.normalized()) < 0.9:
+				bad.append(i)
+		_ok("Hochstand-Friedhof: jedes Schild steht vor seinem Hochsitz und schaut zur Mitte", bad.is_empty(), str(bad))
+		var ring := fr.get_node_or_null("CarvedStump")
+		var top_ok := false
+		if ring:
+			for g in ring.get_children():
+				if g is MeshInstance3D and (g as MeshInstance3D).mesh.surface_get_material(0) == BuildKit.log_end_mat(0.82):
+					top_ok = true
+		_ok("Hochstand-Friedhof: Stumpf hat EIN Ringbild über die ganze Schnittfläche", top_ok)
+	else:
+		_ok("Hochstand-Friedhof ist da", false)
+	# Stege stecken an beiden Enden im Boden
+	var hang: Array = []
+	for b: Dictionary in WorldTrails.bridges:
+		var dir: Vector2 = b["dir"]
+		var right := Vector2(-dir.y, dir.x)
+		for e: String in ["a", "b"]:
+			var end: Vector3 = b[e]
+			if end.y <= float(b["water"]) + 0.31:
+				continue   # Mindesthöhe über dem Wasser geht vor
+			for sx: float in [-0.5, 0.0, 0.5]:
+				var q := Vector2(end.x, end.z) + right * (float(b["w"]) * sx)
+				if Terrain.height_at(q.x, q.y) < end.y - 0.04:
+					hang.append("%s %s" % [str(Vector2(end.x, end.z).round()), e])
+	_ok("Stege: kein Ende hängt mehr in der Luft (%d Stege)" % WorldTrails.bridges.size(), hang.is_empty(), str(hang))
+	# Schranken hochgeklappt
+	var arms := 0
+	var flat := 0
+	for n in sc.find_children("Barrier_*", "Node3D", true, false):
+		var arm := n.get_node_or_null("Arm") as Node3D
+		arms += 1
+		if arm == null or arm.rotation.x > -deg_to_rad(50.0):
+			flat += 1
+	_ok("Schranken: Schlagbaum steht hochgeklappt (%d)" % arms, flat == 0)
+	# Tunnel
+	var grows := 0.0
+	for tx: float in [868.0, 880.0, 896.0, 906.0]:
+		grows = maxf(grows, WorldMap.tree_density(tx, -290.0, Terrain.height_at(tx, -290.0)))
+	_ok("Tunnel: im Einschnitt wächst kein Wald mehr", not WorldMap.cut_at(Vector2(896, -290)).is_empty() and is_zero_approx(grows), str(grows))
+	var tn := sc.get_node_or_null("Places/tunnel") as Node3D
+	if tn:
+		var board := tn.get_node_or_null("ProjectBoard")
+		var lab: Label3D = null
+		if board:
+			for l in board.find_children("*", "Label3D", true, false):
+				if String((l as Label3D).text).begins_with("INFRA"):
+					lab = l
+		_ok("Tunnel: Schrift des Bauschilds passt auf die Tafel (kleiner, nur von vorn)", lab != null and lab.font_size < 30 and not lab.double_sided
+			and lab.get_aabb().size.y <= 1.95, str(lab.get_aabb().size) if lab else "")
+		var growth := tn.get_node_or_null("Tube/Growth")
+		_ok("Tunnel: Geflecht am Ende und Lore haben einen festen Körper", growth != null and not growth.find_children("*", "CollisionShape3D", true, false).is_empty())
+	# Kapelle
+	var kp := sc.get_node_or_null("Places/kapelle") as Node3D
+	if kp:
+		var hy := kp.find_child("HymnBoard", true, false) as Node3D
+		_ok("Kapelle: Liedtafel hängt an der Wand zwischen den Fenstern", hy != null and absf(hy.position.z + 0.28) < 0.05)
+	# Dunkelheit
+	var env := DayNightEnvironment.current
+	var keep_hour: float = TimeManager.hour
+	TimeManager.hour = 1.0
+	p.global_position = Vector3(60.0, Terrain.height_at(60.0, 60.0) + 0.2, 60.0)
+	var was_light := p.flashlight.visible
+	p.set_flashlight(false)
+	env.dark_adapt = 0.0
+	await _wait(1.2)
+	var grown := env.dark_adapt
+	p.set_flashlight(true)
+	await _wait(0.5)
+	_ok("Dunkelheit: ohne Licht gewöhnen sich die Augen langsam, mit Licht ist es sofort wieder weg", grown > 0.02 and grown < 0.2 and env.dark_adapt < grown,
+		"%.3f → %.3f" % [grown, env.dark_adapt])
+	p.set_flashlight(was_light)
+	TimeManager.hour = keep_hour
+	# Klänge
+	_ok("Wegbeamen: sechs neue Klänge", SoundBank.recorded("beam_out").size() == 6)
+	var sbc := load("res://data/creatures/schellenbalg.tres") as SchellenbalgConfig
+	_ok("Schellenbalg: Dauergeläut beim Gehen aus, einzelne Schellen mit Abstand", sbc.bells_loop_level <= 0.05 and sbc.bells_step_seconds.x >= 1.5 and sbc.bells_stop_gap >= 6.0)
+	# Verband in der Hand
+	var ok_hand := true
+	for id: String in ["bandage", "medkit"]:
+		var holder := Node3D.new()
+		sc.add_child(holder)
+		var m := HandItems.build(holder, HandItems.model_of(id))
+		ok_hand = ok_hand and String(DataDB.item(id).get("hand", "")) == "heal" and m.find_children("*", "MeshInstance3D", true, false).size() >= 4
+		holder.free()
+	_ok("Verband und Verbandskasten: lassen sich in die Hand nehmen (eigenes Modell)", ok_hand and PlayerHands.REST.has("heal"))
+	# Kamera: Erscheinungen zählen nicht
+	_ok("Kamera: nur echte Wesen kommen aufs Bild (Erscheinungen nicht)", not PhotoCamera.SUBJECT_GROUPS.has("apparition") and "apparition" in PhotoCamera.ILLUSION_GROUPS)
+	# Karte: Namen erst nach und nach
+	var some := ""
+	for id: String in WorldMap.places():
+		if not Tasks.flags.has("visit_" + id) and not Tasks.flags.has("known_" + id):
+			some = id
+			break
+	_ok("Karte: es gibt noch unbekannte Orte (ohne Namen)", some != "")
+	# Belagerungstag: Warnung beim Weggehen
+	var td := ThreatDirector
+	var keep_kind: String = td.night_kind
+	var keep_done: int = td.siege_done_day
+	var keep_stage: int = td._leave_stage
+	TimeManager.hour = 11.0
+	td.night_kind = "siege"
+	td.siege_done_day = -99
+	td._leave_stage = 0
+	p.global_position = Vector3(0.0, Terrain.height_at(0.0, 60.0) + 0.2, 60.0)
+	td._check_siege_leaving()
+	var near_stage := td._leave_stage
+	p.global_position = Vector3(0.0, Terrain.height_at(0.0, 170.0) + 0.2, 170.0)
+	td._check_siege_leaving()
+	_ok("Belagerungstag: wer sich 160 m entfernt, wird gewarnt (nicht schon bei 60 m)", near_stage == 0 and td._leave_stage == 1)
+	td.night_kind = keep_kind
+	td.siege_done_day = keep_done
+	td._leave_stage = keep_stage
+	TimeManager.hour = keep_hour
+	# Meute im Tunnel kommt durch die Röhre
+	var pack := Mauler.spawn_pack(sc, Vector3(896.0, Terrain.height_at(896.0, -290.0), -290.0), 3, 1.0)
+	var in_tube := 0
+	for m in pack:
+		var mp := (m as Node3D).global_position
+		if absf(mp.z + 290.0) < 3.5 and mp.x < 896.0:
+			in_tube += 1
+		(m as Node).queue_free()
+	_ok("Belagerung im Tunnel: die Meute kommt durch die Röhre vom Portal her", in_tube == 3, str(in_tube))
+	# Wechselbalg: Losreißen nur manchmal
+	var cc := load("res://data/creatures/changeling.tres") as ChangelingConfig
+	_ok("Wechselbalg: Losreißen gelingt nur in 30 % der Fälle", is_equal_approx(cc.break_free_chance, 0.3) and cc.struggle_fail_cap < 1.0)
+	p.global_position = keep
+	await get_tree().process_frame
 
 
 ## Christians Modelle vom 20.12.: Geschenke (ohne Bodenplatte, mehrere Farben), Kranz, Christbaum, Wendt, Stefanie, Schutzanzug

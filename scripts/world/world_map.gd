@@ -93,6 +93,14 @@ static func ensure() -> void:
 	for c: Dictionary in _data.get("cuts", []):
 		_cuts.append({"pos": _v2(c["pos"]), "half": _v2(c["half"]), "yaw": deg_to_rad(float(c.get("yaw", 0.0))), "place": c.get("place", ""),
 			"drop": float(c.get("floor_drop", 0.0))})   # floor_drop: Boden tiefer als die Ortsfläche (Stollen im Granitbruch)
+		# Christian 20.12.: Im Tunnel wuchsen Bäume, Büsche und Farn (der Wald pflanzt auf den Boden – und der liegt im
+		# Einschnitt auf der Tunnelsohle). Darum den ganzen Einschnitt wie eine Lichtung freihalten.
+		var ch := _v2(c["half"])
+		var cdir := Vector2(1, 0).rotated(deg_to_rad(float(c.get("yaw", 0.0))))
+		var cs := -ch.x
+		while cs <= ch.x + 0.01:
+			_clearings.append({"pos": _v2(c["pos"]) + cdir * cs, "r": ch.y + 2.0})
+			cs += 3.0
 	# Formen ins Raster einsortieren (Einflussradius)
 	_meander_trails()
 	_basin_ramps()
@@ -769,3 +777,18 @@ static func meadow(x: float, z: float) -> float:
 		if cr > 0.0:
 			m = maxf(m, 1.0 - smoothstep(cr * 0.6, cr * 1.05, (p["pos"] as Vector2).distance_to(q)))
 	return m
+
+
+## Steht q in einem Tunnel-Einschnitt? Liefert {dir: Laufrichtung zum Portal hin (Vector2), pos, half} oder {}.
+## (Christian 20.12.: Im Tunnel kam die Meute der Belagerungsnacht nie an – sie stand oben auf dem Berg.)
+static func cut_at(q: Vector2) -> Dictionary:
+	ensure()
+	for c: Dictionary in _cuts:
+		var rel := (q - (c["pos"] as Vector2)).rotated(-float(c["yaw"]))
+		var hf: Vector2 = c["half"]
+		if absf(rel.x) < hf.x + 1.0 and absf(rel.y) < hf.y + 1.0:
+			var axis := Vector2(1, 0).rotated(float(c["yaw"]))
+			var place_pos: Vector2 = (_places[c["place"]] as Dictionary)["pos"]
+			var to_portal := axis if (place_pos - (c["pos"] as Vector2)).dot(axis) > 0.0 else -axis
+			return {"dir": to_portal, "pos": c["pos"], "half": hf}
+	return {}

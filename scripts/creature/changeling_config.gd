@@ -76,6 +76,10 @@ static func get_default() -> ChangelingConfig:
 @export var struggle_fall: float = 0.08
 @export var struggle_led_factor: float = 2.0
 @export var struggle_fist: float = 0.25
+## Christian 20.12.: Nur in diesem Anteil der Fälle kann man sich überhaupt losreißen (sonst schleppt er einen immer in den Wald).
+@export var break_free_chance: float = 0.3
+## Wenn es nicht gelingen kann: so weit füllt sich der Balken höchstens, bevor sein Griff nachfasst
+@export var struggle_fail_cap: float = 0.9
 ## Zug Richtung Wald (m/s), solange er dich hält
 @export var pull_speed: float = 0.9
 ## Aufwachen: so weit von der Hütte (Meter), so viel Schaden (nie unter abduct_min_health), so viel Wärme weg

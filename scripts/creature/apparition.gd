@@ -226,6 +226,9 @@ func _vanish(with_flash: bool) -> void:
 	queue_free()
 
 
+static var _last_beam: int = -9
+
+
 ## Kurzer Teleporterblitz: grelles, kaltes Licht, ein schrumpfender Leuchtkörper, ein elektrisches Knistern.
 static func flash(parent: Node, pos: Vector3, scare: bool = false) -> void:
 	if scare:
@@ -249,8 +252,18 @@ static func flash(parent: Node, pos: Vector3, scare: bool = false) -> void:
 	tw.tween_property(light, "light_energy", 0.0, 0.35).set_ease(Tween.EASE_IN)
 	tw.tween_property(core, "scale", Vector3(0.02, 2.6, 0.02), 0.22).set_ease(Tween.EASE_IN)
 	tw.chain().tween_callback(root.queue_free)
-	SoundBank.play_at(parent, "static", pos, 0.0, 2.2)
-	SoundBank.play_at(parent, "signal", pos, -4.0, 2.6)
+	# Christian 20.12.: immer derselbe Klang → sechs ganz verschiedene (tools/audio/beam_out.py), nie zweimal derselbe
+	# hintereinander; der alte Rausch-/Signalton bleibt als eine von sieben Möglichkeiten und als Rückfall.
+	var beams := SoundBank.recorded("beam_out")
+	var pick := randi() % (beams.size() + 1) if not beams.is_empty() else -1
+	if pick == _last_beam:
+		pick = (pick + 1) % (beams.size() + 1)
+	_last_beam = pick
+	if pick >= 0 and pick < beams.size():
+		SoundBank.play_stream_at(parent, beams[pick], pos, 2.0, randf_range(0.92, 1.08), 6.0)
+	else:
+		SoundBank.play_at(parent, "static", pos, 0.0, 2.2)
+		SoundBank.play_at(parent, "signal", pos, -4.0, 2.6)
 	if scare:
 		SoundBank.play_ui(parent, "sting_creature", -4.0)
 	EventBus.screen_shake.emit(0.12)

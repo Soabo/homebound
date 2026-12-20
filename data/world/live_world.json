@@ -1,6 +1,6 @@
 {
  "_info": "Lebendige Welt (Christian 18.12.2026): Auch wenn man stillsteht, soll sich im Bild etwas bewegen. Alles hier ist billig (wenige Teilchen um den Spieler, eine Bildschicht). 0 = aus.",
- "head_idle": {"_info": "Winkel in Grad: der Blick hebt und senkt sich mit dem Atem und schwankt langsam", "breath_deg": 0.16, "drift_deg": 0.28, "fear_extra": 1.0},
+ "head_idle": {"_info": "Winkel in Grad: der Blick hebt und senkt sich mit dem Atem und schwankt langsam", "breath_deg": 0.26, "drift_deg": 0.46, "fear_extra": 1.0},
  "wisps": {"amount": 26, "size_m": 7.0, "alpha": 0.16, "day_share": 0.6, "speed": 0.7},
  "snow_drift": {"amount": 80, "from_snow": 0.22, "from_wind": 0.3, "speed": [2.4, 5.0]},
  "branch_snow": {"every_seconds": [3, 9], "from_snow": 0.3, "distance": [7, 24], "height": [5, 9]},

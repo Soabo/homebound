@@ -120,5 +120,10 @@ static func get_default() -> SchellenbalgConfig:
 @export_group("Töne")
 @export var bells_db: float = 2.0
 @export var bells_max_distance: float = 90.0
+## Sparsames Geläut (Christian 20.12.): Anteil des Dauergeläuts beim Gehen (0 = aus), Abstand der einzelnen Schellen beim
+## Gehen (Sekunden von–bis), Mindestabstand zwischen zwei „Stehenbleib“-Klingeln
+@export var bells_loop_level: float = 0.0
+@export var bells_step_seconds: Vector2 = Vector2(1.7, 3.4)
+@export var bells_stop_gap: float = 9.0
 @export var steps_db: float = -4.0
 @export var far_bells_db: float = -2.0

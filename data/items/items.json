@@ -590,6 +590,8 @@
     "weight": 0.8,
     "stack": 4,
     "category": "Nahrung",
+    "hand": "heal",
+    "hand_model": "medkit",
     "use": {
       "heal": 45
     }
@@ -611,6 +613,8 @@
     "weight": 0.1,
     "stack": 8,
     "category": "Nahrung",
+    "hand": "heal",
+    "hand_model": "bandage",
     "use": {
       "heal": 18
     }

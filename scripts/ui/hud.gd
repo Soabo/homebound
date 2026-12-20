@@ -506,7 +506,7 @@ func _build_monitor(root: Control) -> void:
 	hint.text = "A / D  Kamera wechseln        E / Esc  Monitor verlassen"
 	_static_player = AudioStreamPlayer.new()
 	_static_player.stream = SoundBank.get_sound("static")
-	_static_player.volume_db = -20.0
+	_static_player.volume_db = -30.0
 	add_child(_static_player)
 	_hum_player = AudioStreamPlayer.new()
 	_hum_player.stream = SoundBank.get_sound("monitor_hum")
@@ -580,7 +580,7 @@ func _update_monitor(_delta: float) -> void:
 	_monitor_mat.set_shader_parameter("dark", 0.0 if power else 1.0)
 	_monitor_mat.set_shader_parameter("no_signal", 0.0 if cam_ok else 1.0)
 	_monitor_mat.set_shader_parameter("glitch", 1.0 if sv.is_glitching() and power else 0.0)
-	_static_player.volume_db = -80.0 if not power else (-6.0 if sv.is_glitching() else -22.0)
+	_static_player.volume_db = -80.0 if not power else (-15.5 if sv.is_glitching() else -31.5)   # Christian 20.12.: Rauschen höchstens ein Drittel so laut (−9,5 dB)
 	var blink := "REC" if fmod(Time.get_ticks_msec() / 1000.0, 1.0) < 0.5 else "      "
 	_monitor_label.text = "%s   CAM %d – %s        Tag %d  %s" % [blink, sv.active_index + 1, sv.active_name(), TimeManager.day, TimeManager.get_clock_text()]
 	if not power:

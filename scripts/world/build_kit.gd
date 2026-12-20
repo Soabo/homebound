@@ -123,8 +123,9 @@ static func localize_materials(n: Node) -> void:
 
 
 ## Jahresringe: Textur über normale UVs (Deckfläche des Zylinders).
-static func log_end_mat() -> StandardMaterial3D:
-	var key := "log_end"
+## Stirnholz mit Jahresringen. diameter = Durchmesser des Stamms, auf den EIN Ringbild passen soll (Standard: Scheit 0,32 m).
+static func log_end_mat(diameter: float = 0.32) -> StandardMaterial3D:
+	var key := "log_end_%.2f" % diameter
 	if _materials.has(key):
 		return _materials[key]
 	var m := StandardMaterial3D.new()
@@ -132,7 +133,7 @@ static func log_end_mat() -> StandardMaterial3D:
 	m.texture_filter = Look.tex_filter()
 	m.uv1_triplanar = true
 	m.uv1_world_triplanar = false
-	m.uv1_scale = Vector3(1.0 / 0.32, 1.0 / 0.32, 1.0 / 0.32)
+	m.uv1_scale = Vector3(1.0 / diameter, 1.0 / diameter, 1.0 / diameter)
 	m.uv1_offset = Vector3(0.5, 0.5, 0.5)
 	m.roughness = 0.9
 	_materials[key] = m

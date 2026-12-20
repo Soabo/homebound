@@ -25,6 +25,7 @@ func _ready() -> void:
 	name = "MapScreen"
 	layer = 20
 	add_to_group("map_screen")
+	EventBus.flag_set.connect(func(_n: String) -> void: learn_targets())
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
@@ -193,6 +194,15 @@ func _to_world(s: Vector2) -> Vector2:
 	return _center - Vector2(half, half) + (s - r.position) / r.size.x * half * 2.0
 
 
+## Orte, die eine Spur gerade als Ziel nennt, bleiben ab da mit Namen bekannt (auch wenn die Karte zu ist).
+static func learn_targets() -> void:
+	var all := WorldMap.places()
+	for t: Dictionary in Story.map_targets():
+		for id: String in all:
+			if not Tasks.flags.has("known_" + id) and (t["pos"] as Vector2).distance_to(all[id]["pos"]) < 1.0:
+				Tasks.flag("known_" + id)
+
+
 func _place_marks() -> void:
 	for c in _marks.get_children():
 		c.queue_free()
@@ -260,8 +270,14 @@ func _place_marks() -> void:
 			circled = true
 		if not full and not seen and not circled:
 			continue   # alte Einsatzkarte: unbekannte Orte fehlen
+		# Christian 20.12.: Namen muss man sich verdienen. Ein Ort bekommt seinen Namen erst, wenn man dort war, wenn eine
+		# Spur/ein Hinweis ihn nennt (dann bleibt er bekannt) oder W-17 dort ausgeschlagen hat. Bis dahin steht auf der
+		# Wanderkarte nur ein Punkt mit Fragezeichen.
+		if circled and not Tasks.flags.has("known_" + id):
+			Tasks.flag("known_" + id)
+		var named := seen or circled or Tasks.flags.has("known_" + id)
 		var l := Label.new()
-		l.text = "● " + String(p["name"])
+		l.text = "● " + String(p["name"]) if named else "● ?"
 		l.add_theme_font_size_override("font_size", 14)
 		l.add_theme_color_override("font_color", Color(1.0, 0.95, 0.8) if seen else Color(0.75, 0.75, 0.75, 0.75))
 		l.add_theme_color_override("font_outline_color", Color(0, 0, 0))

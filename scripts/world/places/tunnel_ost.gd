@@ -116,6 +116,8 @@ static func _tube(root: Node3D, floor_y: float) -> Node3D:
 	wall.name = "Growth"
 	wall.position = Vector3(LENGTH - 2.0, 0, 0)
 	tube.add_child(wall)
+	# fester Körper: durch das Geflecht kommt man nicht (20.12.: man lief durch alles hindurch)
+	BuildKit.collider_box(wall, Vector3(1.6, 5.4, R * 2.0), Vector3(0.2, 2.7, 0))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4444
 	for i in 30:
@@ -165,6 +167,7 @@ static func _tube(root: Node3D, floor_y: float) -> Node3D:
 static func _lore(n: Node3D, mat: Material) -> void:
 	var dark := PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.5, 0.5)
 	BuildKit.box(n, Vector3(1.4, 0.16, 1.1), Vector3(0, 0.3, 0), dark, false)
+	BuildKit.collider_box(n, Vector3(1.6, 1.1, 1.1), Vector3(0, 0.6, 0))   # 20.12.: man lief durch die Lore
 	BuildKit.lathe(n, PackedVector2Array([Vector2(0, 0), Vector2(0.55, 0), Vector2(0.7, 0.7), Vector2(0.66, 0.7), Vector2(0.52, 0.04), Vector2(0, 0.04)]), Vector3(0, 0.38, 0), mat, 4).scale = Vector3(1.2, 1, 0.9)
 	for sx: float in [-0.5, 0.5]:
 		for sz: float in [-0.6, 0.6]:
@@ -419,11 +422,34 @@ static func _machines(root: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 441
 	BuildKit.sphere(root, 4.0, PlaceKit.on_ground(root, hp.x, hp.y, -1.6), PlaceDetail.col(Color(0.45, 0.43, 0.4), 1.0), Vector3(1.4, 0.65, 1.0), 14)
+	# fester Körper in Hügelform (20.12.: man lief durch den Haufen): Kuppe als gewölbte Hülle, man kann hinaufsteigen
+	var heap_body := StaticBody3D.new()
+	heap_body.name = "HeapBody"
+	heap_body.position = PlaceKit.on_ground(root, hp.x, hp.y, 0.0)
+	root.add_child(heap_body)
+	var hull := PackedVector3Array()
+	for ring: float in [0.0, 0.35, 0.6, 0.8, 0.93, 1.0]:
+		var hy := -1.6 + 2.6 * sqrt(1.0 - ring * ring)
+		if hy < -0.3:
+			continue
+		for k in 12:
+			var ha := TAU * k / 12.0
+			hull.append(Vector3(cos(ha) * 5.6 * ring, hy, sin(ha) * 4.0 * ring))
+	var heap_shape := ConvexPolygonShape3D.new()
+	heap_shape.points = hull
+	var heap_cs := CollisionShape3D.new()
+	heap_cs.shape = heap_shape
+	heap_body.add_child(heap_cs)
 	for k in 30:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.0, 5.0)
 		var q := hp + Vector2(cos(a) * d * 1.3, sin(a) * d)
-		BuildKit.sphere(root, rng.randf_range(0.15, 0.45), PlaceKit.on_ground(root, q.x, q.y, 0.1 + maxf(0.0, 2.2 - d * 0.45)), PlaceKit.mat("rock"), Vector3(1.2, 0.8, 1.0), 6)
+		# Höhe der Haufen-Oberfläche an dieser Stelle (Christian 20.12.: die Brocken schwebten bis 1,5 m über dem Haufen –
+		# die alte Formel rechnete mit einem viel höheren Kegel, als der flache Hügel ist)
+		var rel := Vector2((q.x - hp.x) / 5.6, (q.y - hp.y) / 4.0)
+		var top := -1.6 + 2.6 * sqrt(maxf(1.0 - rel.length_squared(), 0.0))
+		var rr := rng.randf_range(0.15, 0.45)
+		BuildKit.sphere(root, rr, PlaceKit.on_ground(root, q.x, q.y, maxf(top, 0.0) + rr * 0.25), PlaceKit.mat("rock"), Vector3(1.2, 0.8, 1.0), 6)
 	# gestapelte Ausbaubögen auf Kanthölzern
 	var ap := PlaceKit.on_ground(root, -10.0, -4.0)
 	var steel := PlaceDetail.col(Color(0.35, 0.3, 0.26), 0.6, 0.6)

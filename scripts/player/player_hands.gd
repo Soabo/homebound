@@ -33,6 +33,7 @@ const REST := {
 	"tin_snips": {"pos": Vector3(0.245, -0.255, -0.38), "rot": Vector3(-6, 18, -6), "wrist": Vector3(-30, 0, -80)},
 	"food": {"pos": Vector3(0.24, -0.225, -0.4), "rot": Vector3(6, 14, 0), "wrist": Vector3(0, 0, -90)},
 	"water": {"pos": Vector3(0.24, -0.225, -0.4), "rot": Vector3(6, 14, 0), "wrist": Vector3(0, 0, -90)},
+	"heal": {"pos": Vector3(0.24, -0.235, -0.4), "rot": Vector3(6, 14, 0), "wrist": Vector3(0, 0, -90)},
 	"dictaphone": {"pos": Vector3(0.22, -0.225, -0.38), "rot": Vector3(10, 16, 0), "wrist": Vector3(0, 0, -90)},
 	"camera": {"pos": Vector3(0.18, -0.19, -0.35), "rot": Vector3(6, 10, 0), "wrist": Vector3(0, 0, -90)},
 	"watering_can": {"pos": Vector3(0.275, -0.2, -0.4), "rot": Vector3(5, 10, 0), "wrist": Vector3(0, 0, -90)},
@@ -41,6 +42,7 @@ const REST := {
 ## Dauer der Benutzen-Animationen in Sekunden
 const DRINK_TIME := 1.9
 const EAT_TIME := 1.6
+const HEAL_TIME := 2.4   ## Verband anlegen / Verbandskasten benutzen
 const POUR_TIME := 2.0
 const FILL_TIME := 2.3
 
@@ -706,6 +708,15 @@ func _primary() -> void:
 		"food":
 			_start_action("eat", EAT_TIME)
 			_cooldown = EAT_TIME + 0.1
+		"heal":
+			# Verband / Verbandskasten (Christian 20.12.): Linksklick verbindet. Wer gesund ist, verschwendet nichts.
+			if player.health >= 99.5 and not Survival.leg_hurt():
+				if _hint_cooldown <= 0.0:
+					_hint_cooldown = 2.5
+					EventBus.notify("Du bist nicht verletzt.", 2.0)
+				return
+			_start_action("heal", HEAL_TIME)
+			_cooldown = HEAL_TIME + 0.1
 		"camera":
 			# Alte Digitalkamera: Foto mit Blitz (PhotoCamera)
 			if PhotoCamera.ready_to_shoot():
@@ -1245,6 +1256,16 @@ func _pose_right(delta: float) -> void:
 				if p >= 0.6 and not _action_hit_done:
 					_action_hit_done = true
 					_use_equipped()
+			"heal":
+				# zur linken Seite an den Unterarm führen, dreimal herumwickeln, festziehen, zurück
+				var f := _bell(p, 0.08, 0.3, 0.8, 0.97)
+				var wrap := sin(maxf(p - 0.3, 0.0) * TAU * 3.0) * _bell(p, 0.3, 0.36, 0.74, 0.8)
+				pos = pos.lerp(Vector3(0.02, -0.27, -0.3), f) + Vector3(0.03, 0.022, 0.0) * wrap
+				rot = rot.lerp(Vector3(18, 48, 24), f) + Vector3(0, 10, 12) * wrap
+				if p >= 0.72 and not _action_hit_done:
+					_action_hit_done = true
+					_use_equipped()
+					SoundBank.play_ui(player, "rustle", -12.0, 1.3)
 			"pour":
 				# Kanne anheben und nach vorn kippen; solange die Maustaste gehalten wird, läuft es weiter
 				if p > 0.6 and p < 0.7 and Input.is_action_pressed("attack") and delta > 0.0 and _pour_wet \

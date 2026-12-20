@@ -23,6 +23,8 @@
   ],
   "note": "belagerung_regeln",
   "ok": "Verstanden",
+  "leave_warning": "Halt. Heute Nacht kommen sie zur Hütte – die Kratzer am Fenster. Wenn ich jetzt weggehe und es bis zum Abend nicht zurück schaffe, überlebe ich das nicht. Ich muss hierbleiben und die Hütte vorbereiten.",
+  "leave_again": "Ich entferne mich immer weiter. Heute Nacht ist Belagerung – ich muss vor der Dämmerung wieder an der Hütte sein.",
   "away_evening": "Ich bin zu weit von der Hütte weg. Heute Nacht kommen sie – wer dann draußen ist, überlebt das nicht. Sofort zurück!",
   "away_warning": "Sie sind da. Ich bin zu weit weg von der Hütte – ich höre sie im Wald, überall. Noch %d Sekunden, dann haben sie mich. LAUF HEIM!",
   "away_pack": "Zu spät. Kreischen aus allen Richtungen. Sie jagen mich – und diesmal hält sie kein Licht auf.",

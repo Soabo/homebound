@@ -423,10 +423,18 @@ func bloody() -> void:
 	if _bloodied or _spike_mat == null:
 		return
 	_bloodied = true
-	_spike_mat.albedo_color = Color(0.55, 0.95, 0.45)
-	_spike_mat.emission_enabled = true
-	_spike_mat.emission = Color(0.25, 0.8, 0.2)
-	_spike_mat.emission_energy_multiplier = 0.4
+	# Christian 20.12.: Die ganze Barrikade leuchtete grün „wie beim Aufbauen“. Ursache: Hier wurde das Holz-Material
+	# umgefärbt – das teilen sich aber ALLE Spießbarrikaden (und der abgebrochene Spieß daneben). Jetzt bleibt das Holz
+	# Holz; das Blut sind dunkle, kaum glimmende Schlieren an ein paar Spitzen.
+	var smear := _blood_mat()
+	var side := 1.0 if randf() < 0.5 else -1.0
+	var first := randi() % 3
+	for k in 3 + randi() % 2:
+		var x := -0.75 + float(first + k) * 0.3
+		for t: float in [0.58, 0.42, 0.25]:
+			var along := Vector3(0, cos(deg_to_rad(50.0)), sin(deg_to_rad(50.0)) * side)
+			var at_tip := Vector3(x, 0.55, side * 0.18) + along * t
+			BuildKit.sphere(self, 0.03 + (0.6 - t) * 0.035, at_tip, smear, Vector3(1.0, 1.9, 1.0), 6).rotation_degrees.x = side * 50.0
 	var p := ItemPickup.new()
 	p.name = "BloodSpike_%d_%d" % [uid, TimeManager.day]
 	p.item_id = "alien_blood"
@@ -439,10 +447,21 @@ func bloody() -> void:
 	var v := Node3D.new()
 	p.add_child(v)
 	var wood := BuildKit.tex_mat("logs", 0.5, Color(1.1, 1.0, 0.9))
-	var blood := BuildKit.emissive_mat(Color(0.35, 0.9, 0.25), 0.5)
+	var blood := _blood_mat()
 	BuildKit.cylinder(v, 0.04, 0.45, Vector3(0, 0.04, 0), wood, false, Vector3(0, randf_range(0, 180), 88), 0.0, 6)
 	BuildKit.sphere(v, 0.035, Vector3(0.2, 0.045, 0), blood, Vector3(1.6, 0.6, 1.0), 6)
 	BuildKit.sphere(v, 0.05, Vector3(0.12, 0.005, 0.03), blood, Vector3(1.4, 0.15, 1.0), 6)
+
+
+## Fremdes Blut: dunkles, nasses Grün, das im Dunkeln nur ganz schwach glimmt (Stärke in buildables.json, spike_barricade).
+func _blood_mat() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.1, 0.26, 0.08)
+	m.roughness = 0.25
+	m.emission_enabled = true
+	m.emission = Color(0.2, 0.75, 0.15)
+	m.emission_energy_multiplier = float(DataDB.buildable("spike_barricade").get("blood_glow", 0.06))
+	return m
 
 
 ## Leuchtet das Bauteil gerade (für Drohnen, die von grellem Licht geblendet werden)?

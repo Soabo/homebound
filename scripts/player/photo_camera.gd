@@ -11,7 +11,10 @@ extends Node
 ## Akku, Ladegerät und Fotos liegen im Spielstand von Supplies („camera“). Werte: data/player/camera.tres.
 
 const CONFIG_PATH := "res://data/player/camera.tres"
-const SUBJECT_GROUPS := {"scurrier": "scurrier", "creature": "creature", "apparition": "creature", "mauler": "mauler", "seeker": "seeker",
+## Christian 20.12.: Nur was wirklich da ist, kommt aufs Bild. Erscheinungen (die Kreatur, die im Blitz verschwindet, sobald man
+## hinsieht; Gestalten am Tag) zählen nicht als Foto UND sind auf dem Bild nicht zu sehen – die Stelle ist leer.
+const ILLUSION_GROUPS := ["apparition", "day_figure"]
+const SUBJECT_GROUPS := {"scurrier": "scurrier", "creature": "creature", "mauler": "mauler", "seeker": "seeker",
 	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism", "schellenbalg": "schellenbalg"}
 
 static var _cfg: CameraConfig
@@ -207,8 +210,21 @@ static func shoot(player: Player, parent: Node) -> Array:
 				subjects.append(id)
 			if d <= c.flash_range and node.has_method("on_camera_flash"):
 				node.call("on_camera_flash", origin)
+	# Erscheinungen: der Blitz vertreibt sie wie bisher, aufs Bild kommen sie nicht
+	var hidden: Array = []
+	for g: String in ILLUSION_GROUPS:
+		for n in parent.get_tree().get_nodes_in_group(g):
+			if not (n is Node3D) or hidden.has(n) or n.is_in_group("creature") and not n.is_in_group("apparition"):
+				continue
+			var node := n as Node3D
+			if node.visible:
+				hidden.append(node)
+			var d := node.global_position.distance_to(origin)
+			if g == "apparition" and d <= c.flash_range and node.has_method("on_camera_flash") \
+					and fwd.dot((_aim_point(node, "apparition") - origin).normalized()) > cos(deg_to_rad(c.photo_cone_deg)):
+				node.call("on_camera_flash", origin)
 	# Bild rechnen (eigene Kamera: sieht die wahre Gestalt des Wechselbalgs, keine Hände)
-	_capture(cam, parent, subjects)
+	_capture(cam, parent, subjects, hidden)
 	for id: String in subjects:
 		Bestiary.note("photo_" + id)
 	if subjects.is_empty():
@@ -246,7 +262,7 @@ static func _aim_point(n: Node3D, group: String) -> Vector3:
 	return n.global_position
 
 
-static func _capture(cam: Camera3D, parent: Node, subjects: Array) -> void:
+static func _capture(cam: Camera3D, parent: Node, subjects: Array, hidden: Array = []) -> void:
 	var c := cfg()
 	var vp := SubViewport.new()
 	vp.size = c.photo_size
@@ -263,7 +279,13 @@ static func _capture(cam: Camera3D, parent: Node, subjects: Array) -> void:
 	pc.current = true
 	# Manchmal steht auf dem Bild jemand, der nicht da war (nur diese Kamera sieht ihn)
 	var guest: Node3D = Unease.current.photo_guest(cam, subjects) if Unease.current else null
+	for h in hidden:
+		if is_instance_valid(h):
+			(h as Node3D).visible = false
 	await RenderingServer.frame_post_draw
+	for h in hidden:
+		if is_instance_valid(h) and not (h as Node).is_queued_for_deletion():
+			(h as Node3D).visible = true
 	if is_instance_valid(guest):
 		guest.queue_free()
 	if not is_instance_valid(vp):

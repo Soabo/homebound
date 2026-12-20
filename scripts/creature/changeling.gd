@@ -61,6 +61,7 @@ var _last_step_msec := -100000
 var _stop_pending := false
 var _grab_t := -1.0
 var _struggle := 0.0
+var _can_break := true          ## wird beim Zupacken gewürfelt (ChangelingConfig.break_free_chance)
 
 
 static func data() -> Dictionary:
@@ -575,6 +576,9 @@ func _start_grab() -> void:
 	grabbing = self
 	_grab_t = 0.0
 	_struggle = 0.0
+	# Christian 20.12.: Losreißen gelingt nur in etwa 30 % der Fälle – egal womit (E, Schlagen, Axt, Licht). Das wird beim
+	# Zupacken ausgewürfelt; in den anderen Fällen füllt sich der Balken fast und rutscht wieder weg.
+	_can_break = _rng.randf() < cfg.break_free_chance
 	_stop_move()
 	_mask.visible = false
 	_true.visible = false
@@ -615,6 +619,11 @@ func _update_grab(delta: float) -> void:
 	var cam := _player.camera.global_transform
 	var to := (global_position + Vector3(0, 1.5, 0)) - cam.origin
 	var led := _player.light_shining() and (-cam.basis.z).dot(to.normalized()) > cos(deg_to_rad(28.0))
+	if not _can_break:
+		_struggle = minf(_struggle, cfg.struggle_fail_cap)
+		if _struggle >= cfg.struggle_fail_cap - 0.01:
+			_struggle -= _rng.randf_range(0.15, 0.3)   # sein Griff fasst nach
+			EventBus.screen_shake.emit(0.25)
 	if _struggle >= 1.0:
 		_free()
 		return
@@ -626,7 +635,7 @@ func _update_grab(delta: float) -> void:
 		_struggle = maxf(_struggle - cfg.struggle_fall * delta, 0.0)
 	var bar := "▮".repeat(int(_struggle * 10.0)) + "▯".repeat(10 - int(clampf(_struggle, 0.0, 1.0) * 10.0))
 	EventBus.interaction_prompt_changed.emit(text("grabbed") + "   " + bar)
-	if _struggle >= 1.0:
+	if _struggle >= 1.0 and _can_break:
 		_free()
 	elif _grab_t >= cfg.grab_seconds:
 		_abduct()
@@ -634,9 +643,11 @@ func _update_grab(delta: float) -> void:
 
 ## Treffer während er dich hält: Axt = sofort frei, sonst ein Stoß.
 func struggle_hit(kind: String) -> void:
-	if kind == "axe":
+	if kind == "axe" and _can_break:
 		_struggle = 1.0
 		_free.call_deferred()
+	elif kind == "axe":
+		_struggle += cfg.struggle_fist * 1.5
 	else:
 		_struggle += cfg.struggle_fist
 

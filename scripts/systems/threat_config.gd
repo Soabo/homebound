@@ -86,6 +86,8 @@ extends Resource
 @export var siege_outside_seconds: float = 8.0
 ## Belagerung, aber man ist weit weg (> 150 m, Christian 09.12.: „wer wegläuft, soll quasi sterben“): Warnung, dann so viele
 ## Sekunden Zeit, heimzukommen – sonst jagt einen eine Meute Zerfleischer, die sich von nichts vertreiben lässt
+## Am Tag einer Belagerung: ab dieser Entfernung von der Hütte (m) kommt die Warnung „bleib daheim“ (Christian 20.12.)
+@export var siege_leave_warn_m: float = 160.0
 @export var siege_away_grace: float = 25.0
 @export var siege_away_maulers: int = 3
 ## Tempo der Meute (× Zerfleischer-Werte), damit Wegrennen nicht reicht

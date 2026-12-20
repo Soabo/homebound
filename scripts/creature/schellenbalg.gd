@@ -37,6 +37,8 @@ var _torch: Node3D
 var _torch_light: OmniLight3D
 var _flame_parts: Array[MeshInstance3D] = []
 var _bells: AudioStreamPlayer3D
+var _bell_t: float = 0.6       ## bis zur nächsten einzelnen Schelle beim Gehen
+var _stop_gap: float = 0.0     ## Sperre für das Klingeln beim Stehenbleiben
 var _steps: AudioStreamPlayer3D
 var _t := 0.0
 var _alive := 0.0
@@ -860,11 +862,22 @@ func _move_dir(dir: Vector3, speed: float, delta: float, face := true) -> void:
 
 func _update_sounds(delta: float) -> void:
 	var on := 1.0 if _moving else 0.0
-	SoundBank.loop_level(_bells, on, delta, 6.0)
+	# Christian 20.12.: Ums Haus klang das Dauergeläut „wie ein Maschinengewehr“ und überlappte mit den Schluss-Klingeln.
+	# Jetzt sparsam: das Dauergeläut ist (fast) aus, stattdessen fällt beim Gehen nur alle paar Schritte EINE Schelle;
+	# das Klingeln beim Stehenbleiben kommt höchstens alle `bells_stop_gap` Sekunden.
+	SoundBank.loop_level(_bells, on * cfg.bells_loop_level, delta, 6.0)
 	SoundBank.loop_level(_steps, on if WorldState.snow > 0.05 else 0.0, delta, 6.0)
+	_stop_gap -= delta
+	if _moving:
+		_bell_t -= delta
+		if _bell_t <= 0.0:
+			_bell_t = _rng.randf_range(cfg.bells_step_seconds.x, cfg.bells_step_seconds.y)
+			SoundBank.play_rec(get_parent(), "perchta_bell_single", _center(), cfg.bells_db - 6.0, cfg.bells_max_distance)
 	# bleibt er plötzlich stehen, verstummen die Schellen mit einem letzten Klingeln
-	if _was_moving and not _moving and state != State.LEAVE:
-		SoundBank.play_rec(get_parent(), "perchta_bells_stop", _center(), cfg.bells_db - 2.0, 60.0)
+	if _was_moving and not _moving and state != State.LEAVE and _stop_gap <= 0.0:
+		_stop_gap = cfg.bells_stop_gap
+		_bell_t = cfg.bells_step_seconds.x
+		SoundBank.play_rec(get_parent(), "perchta_bells_stop", _center(), cfg.bells_db - 4.0, 60.0)
 	_deep_t -= delta
 	if _deep_t <= 0.0:
 		_deep_t = _rng.randf_range(14.0, 30.0)

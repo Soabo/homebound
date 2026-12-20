@@ -63,7 +63,7 @@ void fragment() {
 		w += vec2(sin(TIME * 23.0), cos(TIME * 19.0)) * 0.004 * m * step(0.8, fract(TIME * 0.9));
 		vec2 u = uv + w;
 		// Farbsäume und ein nachziehendes Doppelbild
-		float ca = 0.012 * m + 0.002;
+		float ca = 0.012 * m + 0.002 * smoothstep(0.0, 0.15, mind);   // Grundsaum blendet mit ein (sprang sonst bei kleinstem Rest voll an)
 		vec2 dir = normalize(SCREEN_UV - 0.5 + vec2(0.0001));
 		c.r = textureLod(screen_tex, u + dir * ca, 0.0).r;
 		c.g = textureLod(screen_tex, u, 0.0).g;

@@ -29,6 +29,7 @@ var _flash: float = 0.0
 var _flash_dir := Vector3(1, 0.3, 0)
 var _adapt: float = 1.0          ## Augen-Anpassung: Faktor auf die Belichtung
 var _was_indoor: bool = false
+var dark_adapt: float = 0.0     ## 0..1: wie weit sich die Augen ans Dunkel gewöhnt haben
 var _cloud_img: Image
 var _wind_time: float = 0.0
 ## Wie viel vom Mond gerade frei ist (0 = hinter Wolken), für Licht und Tests
@@ -268,14 +269,29 @@ func _apply(h: float, delta: float) -> void:
 	env.ambient_light_energy = lerpf(lerpf(0.02, 0.07, moon_up * moon_clear), 0.6 - clouds * 0.15, day) * lerpf(1.0, 0.85, _indoor) + _flash * 0.4
 	# Schnee wirft nachts das wenige Licht zurück: draußen etwas heller
 	env.ambient_light_energy += WorldState.snow * lerpf(0.04 + 0.1 * moon_up * moon_clear, 0.08, day) * (1.0 - _indoor)
-	if _player_underground():
+	var underground := _player_underground()
+	if underground:
 		env.ambient_light_energy = 0.015
 		sun.light_energy = 0.0
 		moon.light_energy = 0.0
+	# Augen gewöhnen sich ans Dunkel (Christian 20.12.): ohne eigenes Licht kommen langsam die Umrisse wieder
+	var fc := FearConfig.get_default()
+	var pl_a := get_tree().get_first_node_in_group("player") as Player
+	var dark_now := pl_a != null and (day < 0.25 or underground) and not pl_a.light_shining() \
+			and not Stealth.near_light(get_tree(), pl_a.global_position) and _flash < 0.05
+	if dark_now:
+		dark_adapt = minf(dark_adapt + delta / maxf(fc.dark_adapt_seconds, 0.1), 1.0)
+	else:
+		dark_adapt = maxf(dark_adapt - delta / maxf(fc.dark_adapt_lose_seconds, 0.1), 0.0)
+	var eased := dark_adapt * dark_adapt * (3.0 - 2.0 * dark_adapt)
+	env.ambient_light_energy += eased * (fc.dark_adapt_light_underground if underground else fc.dark_adapt_light) * (1.0 - _indoor * (0.0 if underground else 1.0))
 	# Grundlicht in der Hütte folgt dem Tageslicht – nachts bleibt es drinnen dunkel.
 	for probe in get_tree().get_nodes_in_group("interior_probe"):
-		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03, 1.0, day) * (1.0 - clouds * 0.3)
+		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03, 1.0, day) * (1.0 - clouds * 0.3) + eased * fc.dark_adapt_light_indoor
 	env.ambient_light_color = Color(0.05, 0.06, 0.09).lerp(Color(0.55, 0.52, 0.46), day)
+	# gewöhnte Augen: das Grundlicht kommt dann aus einem fahlen Blaugrau statt aus dem (schwarzen) Nachthimmel
+	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.42, 0.47, 0.6), eased * (1.0 - day))
+	env.ambient_light_sky_contribution = lerpf(0.55, 0.12, eased * (1.0 - day))
 	env.background_energy_multiplier = 1.0
 	env.fog_light_color = Color(0.015, 0.02, 0.03).lerp(Color(0.62, 0.68, 0.74).lerp(grey, clouds * 0.5), day).lerp(SUNSET_HORIZON * 0.7, low_sun * 0.4)
 
@@ -319,7 +335,7 @@ func _apply(h: float, delta: float) -> void:
 			_adapt = 0.55
 		_was_indoor = indoor
 	_adapt = move_toward(_adapt, 1.0, delta * 0.9)
-	env.tonemap_exposure = Settings.brightness * _adapt
+	env.tonemap_exposure = Settings.brightness * _adapt * (1.0 + dark_adapt * dark_adapt * (3.0 - 2.0 * dark_adapt) * FearConfig.get_default().dark_adapt_exposure)
 
 
 ## Wie dicht die Wolken in einer Himmelsrichtung sind (0..1) – dieselbe Rechnung wie im Himmels-Shader.

@@ -359,7 +359,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and horizontal > 0.3:
 		var before := sin(_bob_time)
 		_bob_time += delta * horizontal * 2.2
-		bob = sin(_bob_time) * 0.035 * clampf(horizontal / walk_speed, 0.0, 1.5)
+		bob = sin(_bob_time) * 0.046 * clampf(horizontal / walk_speed, 0.0, 1.5)
 		# Humpeln: auf dem kranken Bein sackt man tiefer ein
 		if Survival.leg_hurt() and sin(_bob_time * 0.5) < 0.0:
 			bob = -absf(bob) * 2.6
@@ -368,7 +368,7 @@ func _physics_process(delta: float) -> void:
 			_footstep(horizontal, crouching, slow)
 	head.position.y = lerpf(head.position.y, _height - EYE_OFFSET + bob, clampf(delta * 12.0, 0.0, 1.0))
 	# Leichtes Wiegen beim Gehen (Kopf neigt sich mit jedem Schritt ein wenig zur Seite)
-	var sway := cos(_bob_time * 0.5) * (0.02 if Survival.leg_hurt() else 0.006) * clampf(horizontal / walk_speed, 0.0, 1.5)
+	var sway := cos(_bob_time * 0.5) * (0.02 if Survival.leg_hurt() else 0.009) * clampf(horizontal / walk_speed, 0.0, 1.5)
 	camera.rotation.z = lerpf(camera.rotation.z, sway, clampf(delta * 6.0, 0.0, 1.0))
 	_update_lean(delta)
 
@@ -628,7 +628,9 @@ func _update_mind(delta: float) -> void:
 		ca.dof_blur_near_distance = 18.0
 		ca.dof_blur_near_transition = 10.0
 		ca.dof_blur_amount = 0.12 * _zoom
-	if absf(shown - _mind_shown) > 0.005:
+	# Christian 20.12.: Das Bild blieb nach einer Begegnung dauerhaft „verschoben“ (Farbsäume). Der letzte kleine Rest
+	# (unter 0,005) wurde nie an den Bildfilter gemeldet – der Filter blieb dann auf z. B. 0,004 stehen. Null wird jetzt immer gemeldet.
+	if absf(shown - _mind_shown) > 0.005 or (shown <= 0.0 and _mind_shown != 0.0):
 		_mind_shown = shown
 		get_tree().call_group("retro_filter", "set_mind", shown)
 	if _mind_audio == null:

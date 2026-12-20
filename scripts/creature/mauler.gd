@@ -78,6 +78,12 @@ static func spawn_pack(scene: Node, player_pos: Vector3, n: int, speed: float) -
 		m.cfg.charge_warning *= 0.6
 		var a := TAU * float(i) / float(n) + m._rng.randf_range(-0.4, 0.4)
 		var q := player_pos + Vector3(cos(a), 0, sin(a)) * m._rng.randf_range(28.0, 40.0)
+		# Im Tunnel/Stollen: Rings um den Spieler ist Berg – dort oben kämen sie nie an. Sie kommen durch die Röhre, vom Portal her.
+		var cut := WorldMap.cut_at(Vector2(player_pos.x, player_pos.z))
+		if not cut.is_empty():
+			var along: Vector2 = cut["dir"]
+			var dd := 20.0 + 7.0 * float(i)
+			q = player_pos + Vector3(along.x, 0, along.y) * dd + Vector3(-along.y, 0, along.x) * m._rng.randf_range(-1.2, 1.2)
 		m.global_position = _ground(q)
 		m.awareness.value = 1.0   # wissen genau, wo man ist
 		m._enter(State.STALK)

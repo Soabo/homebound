@@ -111,6 +111,8 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
   Schwellen höher als ~10 cm brauchen eine Rampe. Nach jedem Ortsumbau den Orts-Prüfer laufen lassen.
 - Sperren an Funden/Geräten (`locked_until`, Phasen) immer mit `--night-test=story` gegenprüfen – eine Sperre hat am 17.12. die
   Hauptgeschichte verriegelt. Analysen, die `link_w17` braucht, dürfen kein `alien`-Experiment haben.
+- Materialien aus `BuildKit.tex_mat/color_mat` sind geteilt: nie umfärben (alle Spießbarrikaden wurden grün) – erst `duplicate()`.
+- Haustür: Öffnung x −3,5 … −2,5 (`Cabin.front_door_x()`), nicht um −3,5 herum.
 - Prüfungen: Blick des Spielers nur über `_aim`/`_look` (Kamera wird jedes Bild neu gestellt), Spieler selbst hinstellen, Zeit statt Bilder zählen.
 - Parse-Fehler in einem Test-Skript hängen den Lauf bis zum Zeitlimit auf: neue Skripte erst kurz mit `timeout 60` starten.
 - Gruppe „nature_ambience“ enthält auch Wildlife (NatureAmbience über den Knotennamen holen). Shader-Globale zur Laufzeit über
@@ -135,18 +137,17 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 | `modelle.md` | Fahrzeuge, Funkgerät, Tiere, Axt, Drohne, Opel, Rinden, weitere Modelle (`vehicles.json`), **Figuren + Weihnachtsmodelle** (Wendt, Stefanie, Schutzanzug, Geschenke; `strip_floor`, `face_symmetry`), Klänge und ihre Aufbereitung (`tools/audio/*`) |
 | `technik.md` | Alle Test-Arten, behobene Fehler im 15-Tage-Durchlauf, Bildrate (Zählwerk, Sichtweiten, Detailstufen), Fehler-Taste F8, Orts-Prüfer, Durchspiel-Roboter + seine Funde, Sperre Säulen/Höhlenknoten |
 | `listen-2026-11.md` | Christians gemischte Listen 12.11.–29.11. (u. a. Grafikstil klar, Foto-Texturen, Bauen aus der Hand, Türspion, Kochen, Holzlager, Bildrate/Auflösung, Tablet-Nachrichten, Babyfon 2.0) |
-| `listen-2026-12.md` | Christians gemischte Listen 09.12.–18.12. (u. a. Felsen/Totholz-Modelle, Karte, Weckgrenzen, offene Haustür, Analysegerät als eigenes Ziel, Menüs, Vogelscheuche, Forschungsfunken) |
+| `listen-2026-12.md` | Christians gemischte Listen 09.12.–20.12. (u. a. 20.12.: Dunkel-Gewöhnung, Karte deckt Namen auf, Belagerungs-Warnung, Verband in der Hand, Felsen/Totholz-Modelle, Karte, Weckgrenzen, offene Haustür, Analysegerät als eigenes Ziel, Menüs, Vogelscheuche, Forschungsfunken) |
 
 Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – die Listen-Dateien enthalten viel Verstreutes.
 
 ## Offen (Stand 20.12.2026)
+- Compounds sollen sich lohnen (20.12.): nur Ideen besprochen. „Jemand lag im Bett“: Modell zerwühlte Decke erbeten.
 - Orts-Prüfer: erst Säulen, Hochsitz, Höhle, Funkmast, Granitbruch durchgesehen – die übrigen ~25 Orte stehen aus.
-- Bildrate: Vorschläge 1 (Sichtverdeckung Hütte/Schuppen), 4 (Kleinteile zusammenfassen), 6 (schwere Modelle verkleinern) – Christian hat noch nicht entschieden.
+- Bildrate: Christian meldet 21–25 FPS IN der Hütte (20.12.) → Vorschlag 1 als Nächstes bauen. Vorschläge 1 (Sichtverdeckung Hütte/Schuppen), 4 (Kleinteile zusammenfassen), 6 (schwere Modelle verkleinern) – Christian hat noch nicht entschieden.
 - Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
-- Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber, hier nicht nachstellbar.
-- Im 15-Tage-Durchlauf einmal „Lambda capture … was freed“ (Tag 10 nach dem Neuladen) – Herkunft unbekannt, kein Absturz.
+- Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).
 - Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
 - Aufhocker: vorgeschlagen, nicht gebaut; Christians Entscheidungen stehen aus (als Nächstes nach dem Huscher).
-- Gesamtlauf der Rückfall-Prüfungen (20.12. abends): 1233 Prüfungen, nur noch `ilse_n3_opel` (Aufnahme fehlt) fällt durch (`technik.md`).
-- Vertonung fehlt: `ilse_n3_opel`, `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.
+- Vertonung fehlt: `ilse_n3_opel` (einzige durchfallende Rückfall-Prüfung), `radio_crash_hint`, Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.

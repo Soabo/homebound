@@ -29,7 +29,7 @@ const SPOTS := {
 	],
 	"mug": [
 		[Vector3(-3.86, Y + 0.44, 1.55), 0.0, 0.0],         # Couchtisch
-		[Vector3(-1.6, Y, 0.6), 0.0, 90.0],                # umgekippt auf dem Boden
+		[Vector3(-1.6, Y + 0.04, 0.6), 0.0, 90.0],         # umgekippt auf dem Boden (4 cm hoch = Becherradius; lag sonst halb in den Dielen)
 		[Vector3(0.0, Y + 0.76, 2.35), 0.0, 0.0],          # auf dem gegenüber gedeckten Platz
 		[Vector3(-5.55, Y + 0.12, -3.9), 0.0, 0.0],        # neben dem Bett
 	],
@@ -147,7 +147,7 @@ func put_back(id: String) -> void:
 	SoundBank.play_at(get_parent(), "place", _props[id].global_position, -8.0)
 
 
-## Neue Kinderzeichnung auf dem Esstisch (einmalig).
+## Neue Kinderzeichnung auf dem Schreibtisch beim Monitor (einmalig).
 func show_drawing() -> void:
 	if drawing_shown:
 		return
@@ -161,7 +161,8 @@ func _make_drawing() -> void:
 	var n := ResearchNote.new()
 	n.name = "KidsDrawing2"
 	n.note_id = "kinder_bild2"
-	n.anchor = Vector3(-0.15, Y + 0.765, 2.05)
+	# Christian 20.12.: lag auf dem Esstisch im Adventskranz – jetzt auf dem Schreibtisch beim Monitor, am freien Nordende
+	n.anchor = Vector3(1.52, Y + 0.765, 3.2)
 	add_child(n)
 	_drawing = n
 

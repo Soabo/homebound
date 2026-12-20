@@ -316,6 +316,13 @@ func _build_radio_corner(y: float) -> void:
 	BuildKit.box(self, Vector3(0.15, 0.01, 0.2), Vector3(x0 + 0.62, y + 0.765, zf - 0.13), BuildKit.color_mat(Color(0.9, 0.88, 0.8)), false, Vector3(0, 12, 0))
 
 
+const FRONT_DOOR_W := 1.0
+
+## Linke Kante der Haustür-Öffnung (Angel). Tür, Zarge und Schwelle rechnen alle von hier.
+static func front_door_x() -> float:
+	return -3.5
+
+
 func _door_trim(pos: Vector3, rot_y: float, w: float, h: float, wall_t: float) -> void:
 	var n := Node3D.new()
 	n.position = pos
@@ -419,7 +426,11 @@ func _build_porch() -> void:
 	# Türschwelle (Christian 28.11.): Eichenbalken füllt die Lücke zwischen Dielen (bis z 4,4) und Gred (ab z 4,7)
 	var sill_mat: Material = m_floor
 	# 18.12.: bis unter beide Türpfosten (vorher 2 cm zu kurz gedacht – neben dem rechten Pfosten sah man durch ein Loch aufs Fundament)
-	BuildKit.box_mm(self, Vector3(-4.24, FLOOR_Y - 0.12, HALF_Z - 0.14), Vector3(-2.76, FLOOR_Y, z0 + 0.02), sill_mat, true, "DoorSill")
+	# 20.12.: DAS war der Grund, warum das Loch nie wegging: Die Tür hängt bei x −3,5 und geht nach RECHTS auf – die Öffnung
+	# reicht von −3,5 bis −2,5. Die Schwelle lag aber um −3,5 herum (−4,24 … −2,76): rechts blieben 26 cm offen.
+	# Jetzt aus der Türlage gerechnet, 14 cm unter beide Pfosten.
+	var door_x0 := front_door_x()
+	BuildKit.box_mm(self, Vector3(door_x0 - 0.14, FLOOR_Y - 0.12, HALF_Z - 0.14), Vector3(door_x0 + FRONT_DOOR_W + 0.14, FLOOR_Y, z0 + 0.02), sill_mat, true, "DoorSill")
 	BuildKit.box_mm(self, Vector3(-5.6, 0, z0), Vector3(1.2, FLOOR_Y - 0.08, 6.5), m_stone, true)
 	# Treppe: sichtbare Stufen, darunter eine unsichtbare Rampe zum Hochlaufen
 	BuildKit.box_mm(self, Vector3(-4.0, 0, 6.6), Vector3(-2.0, 0.3, 7.05), deck, false)
@@ -498,16 +509,16 @@ func _build_openings() -> void:
 	front_door = Door.new()
 	front_door.name = "FrontDoor"
 	front_door.door_name = "Haustür"
-	front_door.width = 1.0
+	front_door.width = FRONT_DOOR_W
 	front_door.height = 2.08
 	front_door.thickness = 0.07
 	front_door.lockable = true
 	front_door.open_sign = 1.0
-	front_door.position = Vector3(-3.5, FLOOR_Y, HALF_Z)
+	front_door.position = Vector3(front_door_x(), FLOOR_Y, HALF_Z)
 	add_child(front_door)
 	front_door.make_entry()
 	front_door.add_peephole()
-	_door_trim(Vector3(-3.0, FLOOR_Y, HALF_Z), 0.0, 1.0, 2.1, 0.36)
+	_door_trim(Vector3(front_door_x() + FRONT_DOOR_W * 0.5, FLOOR_Y, HALF_Z), 0.0, FRONT_DOOR_W, 2.1, 0.36)
 
 	# Fenster (GDD 18.2: zwei zerstörbare Fenster im Wohnbereich – Schaden folgt später)
 	_window("WindowLiving", Vector3(0.0, FLOOR_Y + 0.9, HALF_Z), 0.0, 1.3, 1.1)

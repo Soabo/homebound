@@ -19,7 +19,8 @@
       1.0,
       0.8
     ],
-    "hurts": true
+    "hurts": true,
+    "blood_glow": 0.06
   },
   "stone_wall": {
     "name": "Steinwall",

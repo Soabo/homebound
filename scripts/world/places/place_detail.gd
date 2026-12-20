@@ -487,6 +487,21 @@ static func sign(parent: Node3D, text: String, pos: Vector3, size: Vector2, rot_
 	l.outline_size = 0
 	l.width = size.x / l.pixel_size * 0.92
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# Christian 20.12. (Bauschild am Tunnel): Schrift lief unten über die Tafel hinaus und „schwebte“. Passt der Text nicht
+	# auf die Tafel, wird die Schrift so weit verkleinert, bis alle Zeilen Platz haben. Und: nur von vorn sichtbar.
+	if font > 0:
+		var longest := 1
+		for ln: String in text.split("\n"):
+			longest = maxi(longest, ln.length())
+		for k in 12:
+			var per_line := maxf(l.width / (float(l.font_size) * 0.5), 1.0)   # Zeichen je Zeile, grob
+			var lines := 0
+			for ln: String in text.split("\n"):
+				lines += maxi(1, int(ceil(float(ln.length()) / per_line)))
+			if float(lines) * float(l.font_size) * 1.3 * l.pixel_size <= size.y * 0.9:
+				break
+			l.font_size = int(float(l.font_size) * 0.9)
+	l.double_sided = false
 	l.position = Vector3(0, 0, 0.009)
 	l.shaded = true   # Christian 15.12.: Schrift leuchtete nachts – Schilder sind bemalt, nicht beleuchtet
 	n.add_child(l)

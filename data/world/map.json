@@ -146,7 +146,7 @@
     {"note": "wendt_kp5", "place": "spiegel", "nr": 5},
     {"note": "wendt_kp6", "place": "see", "nr": 6}
   ],
-  "trail_kit": {"marker_every_path": 55, "marker_every_track": 85, "bench_every": 270, "polter_every": 210, "step_slope": 0.2, "view_range": 170, "board_pos": [-8.5, 22], "meander": {"path": 6.0, "track": 3.5, "asphalt": 0.0}},
+  "trail_kit": {"marker_every_path": 55, "marker_every_track": 85, "bench_every": 270, "polter_every": 210, "step_slope": 0.2, "barrier_open_deg": 72, "bridge_dig": 0.9, "view_range": 170, "board_pos": [-8.5, 22], "meander": {"path": 6.0, "track": 3.5, "asphalt": 0.0}},
   "rest_spots": [
     {"id": "nord_35", "name": "Rastplatz Nordweg", "pos": [60.9, -344.5], "face": [-0.998, -0.06]},
     {"id": "nord_70", "name": "Rastplatz Nordweg", "pos": [-21.7, -661.3], "face": [-0.894, 0.447]},

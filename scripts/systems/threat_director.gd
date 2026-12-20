@@ -464,6 +464,7 @@ func _process(delta: float) -> void:
 	_check_evening()
 	_check_siege_morning()
 	_check_siege_away(delta)
+	_check_siege_leaving()
 	_check_forest_stalker(delta)
 	_check_mauler(delta)
 	_check_night_roam(delta)
@@ -525,6 +526,31 @@ func _check_siege_morning() -> void:
 	_siege_hint_day = TimeManager.day
 	EventBus.notify(String(siege_briefing().get("morning", "")), 8.0)
 	SoundBank.play_ui(self, "sting_dusk", -10.0, 0.8)
+
+
+var _leave_stage: int = 0   ## 0 = daheim, 1 = erste Warnung kam, 2 = zweite (weit weg)
+
+
+## Christian 20.12.: Wer am Tag einer Belagerung von der Hütte weggeht, wird gleich gewarnt (nicht erst abends, wenn es
+## für den Rückweg zu spät ist). Erste Warnung ab `siege_leave_warn_m`, eine zweite ab dem Dreifachen; wer wieder
+## näher als die halbe Strecke herankommt, bekommt die Warnung beim nächsten Weggehen erneut.
+func _check_siege_leaving() -> void:
+	if not GameState.in_game() or GameState.dead or EventBus.sleeping or TimeManager.is_night() or not siege_planned():
+		_leave_stage = 0
+		return
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return
+	var d := Vector2(p.global_position.x, p.global_position.z).length()
+	if d < config.siege_leave_warn_m * 0.5:
+		_leave_stage = 0
+	elif d > config.siege_leave_warn_m and _leave_stage == 0:
+		_leave_stage = 1
+		EventBus.notify(String(siege_briefing().get("leave_warning", "")), 9.0)
+		SoundBank.play_ui(self, "sting_dusk", -6.0, 0.9)
+	elif d > config.siege_leave_warn_m * 3.0 and _leave_stage == 1:
+		_leave_stage = 2
+		EventBus.notify(String(siege_briefing().get("leave_again", "")), 7.0)
 
 
 ## Zeile auf der Uhr-Aufgabenliste (J), solange heute Nacht eine Belagerung ansteht.
