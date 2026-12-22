@@ -85,25 +85,13 @@ static func poster_board(root: Node3D, n: String, pos: Vector3, rot_y: float) ->
 	return b
 
 
-## Holzlarve mit Hörnern und Fellbart (Deko, Christian 13.12.: nicht anziehbar). Vorderseite +z.
-static func larve(parent: Node3D, pos: Vector3, rot := Vector3.ZERO, s: float = 1.0) -> Node3D:
-	var m := Node3D.new()
-	m.position = pos
-	m.rotation_degrees = rot
-	m.scale = Vector3.ONE * s
-	parent.add_child(m)
-	var wood := PlaceDetail.col(Color(0.42, 0.26, 0.15), 0.7)
-	var dark := PlaceDetail.col(Color(0.08, 0.06, 0.05), 0.9)
-	var horn := PlaceDetail.col(Color(0.62, 0.52, 0.38), 0.5)
-	var fur := BuildKit.tex_mat("fabric", 0.3, Color(0.35, 0.27, 0.2), 1.0)
-	BuildKit.sphere(m, 0.15, Vector3(0, 0, 0), wood, Vector3(1.0, 1.3, 0.55), 10)
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.sphere(m, 0.03, Vector3(sx * 0.055, 0.04, 0.075), dark, Vector3(1.3, 0.8, 0.4), 6)
-		HandKit.loft(m, PackedVector3Array([Vector3(sx * 0.08, 0.14, -0.02), Vector3(sx * 0.17, 0.26, -0.06), Vector3(sx * 0.24, 0.33, 0.02), Vector3(sx * 0.26, 0.42, 0.08)]),
-				PackedVector2Array([Vector2(0.03, 0.03), Vector2(0.024, 0.024), Vector2(0.016, 0.016), Vector2(0.005, 0.005)]), horn, 8)
-	BuildKit.box(m, Vector3(0.12, 0.035, 0.03), Vector3(0, -0.08, 0.07), dark, false)
-	BuildKit.box(m, Vector3(0.2, 0.18, 0.06), Vector3(0, -0.2, 0.0), fur, false, Vector3(8, 0, 0))
-	return m
+## Perchtenlarve (Christians Modelle 22.12., nur die vordere Kopfhälfte – tools/pack_2212.py). Rückseite flach bei z = 0,
+## Gesicht nach +z, 75 cm hoch, Ursprung = Mitte. kind: 0 = braune Teufelslarve, 1 = weiße Zottellarve. Deko, nicht anziehbar.
+static func larve(parent: Node3D, pos: Vector3, rot := Vector3.ZERO, s: float = 1.0, kind: int = 0) -> Node3D:
+	var n := PropMeshes.part(parent, "perchta_mask_%d" % (kind % 2 + 1), 0.375 * s, pos, rot)
+	n.name = "Larve"
+	(n.get_child(0) as Node3D).position.z = 0.05 * 0.375 * s
+	return n
 
 
 ## Kuhschelle (für Funde und Deko)
@@ -172,7 +160,7 @@ static func _kreuzbuche(root: Node3D) -> void:
 	var stick := HandItems.build(tv, "torch")
 	stick.rotation_degrees = Vector3(0, 40, 88)
 	stick.position = Vector3(0, 0.03, 0)
-	larve(root, PlaceKit.on_ground(root, -1.9, -1.6, 0.06), Vector3(-80, 70, 0), 0.9)
+	larve(root, PlaceKit.on_ground(root, -1.9, -1.6, 0.03), Vector3(-86, 70, 0), 0.9, 0)
 	var paper := Node3D.new()
 	paper.position = PlaceKit.on_ground(root, 1.9, -1.2, 0.01)
 	root.add_child(paper)
@@ -192,14 +180,14 @@ static func _vereinsheim(root: Node3D) -> void:
 	var wall_z := -2.85
 	var wood := PlaceKit.mat("wood_old")
 	BuildKit.box(h, Vector3(5.6, 0.14, 0.05), Vector3(-0.6, 2.0, wall_z + 0.03), wood, false)
-	BuildKit.box(h, Vector3(5.6, 0.12, 0.05), Vector3(-0.6, 1.12, wall_z + 0.03), wood, false)   # zweite Leiste für die Schellengürtel
+	BuildKit.box(h, Vector3(4.9, 0.12, 0.05), Vector3(-0.98, 1.12, wall_z + 0.03), wood, false)   # zweite Leiste für die Schellengürtel
 	for i in 6:
 		var x := -2.9 + i * 0.92
-		BuildKit.cylinder(h, 0.015, 0.12, Vector3(x, 1.85, wall_z + 0.1), PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.6, 0.7), false, Vector3(90, 0, 0), -1.0, 6)
 		if i == 5:
+			BuildKit.cylinder(h, 0.015, 0.12, Vector3(x, 1.85, wall_z + 0.1), PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.6, 0.7), false, Vector3(90, 0, 0), -1.0, 6)
 			PlaceDetail.sign(h, "XARE", Vector3(x, 2.0, wall_z + 0.065), Vector2(0.34, 0.1), 0.0, Color(0.85, 0.8, 0.65), Color(0.1, 0.08, 0.06), 26, false)
 			continue
-		larve(h, Vector3(x, 1.62, wall_z + 0.14), Vector3(0, 0, (i - 2) * 3.0), 1.0)
+		larve(h, Vector3(x, 1.6, wall_z + 0.06), Vector3(0, 0, [1.5, -2.0, 0.5, 2.5, -1.0][i]), [1.0, 0.94, 0.97, 1.0, 0.92][i], i)
 		# Schellengürtel darunter
 		for k in 3:
 			bell(h, Vector3(x - 0.12 + k * 0.12, 0.95, wall_z + 0.08), Vector3(0, 0, 180), 0.9)
@@ -225,7 +213,7 @@ static func _vereinsheim(root: Node3D) -> void:
 	bell(h, Vector3(1.2, 0.78, 0.35), Vector3(0, 0, 90), 1.0)
 	PlaceDetail.candle(h, Vector3(1.4, 0.78, 0.0), 0.12, false)
 	BuildKit.box(h, Vector3(1.6, 0.85, 0.6), Vector3(2.8, 0.425, -2.4), PlaceKit.mat("table"), true)
-	larve(h, Vector3(2.6, 0.92, -2.4), Vector3(-75, 10, 0), 0.9)   # halb geschnitzt
+	larve(h, Vector3(2.45, 0.87, -2.4), Vector3(-89, 80, 0), 0.85, 1)   # liegt zum Ausbessern auf der Werkbank
 	PlaceDetail.clutter(h, Vector3(3.2, 0.86, -2.4), Vector2(0.5, 0.4), 77, 3, ["tools"])
 	var tl := PlaceKit.loot(h, "Torches", "torch", 2, Vector3(-3.2, 0.06, 2.2), "none")
 	for k in 2:
@@ -237,7 +225,7 @@ static func _vereinsheim(root: Node3D) -> void:
 		st.position = Vector3(0, 0.03 + k * 0.035, k * 0.06)
 	PlaceKit.loot(h, "Rags", "cloth_dirty", 3, Vector3(-2.4, 0.06, 2.4), "rags", 1)
 	PlaceKit.loot(h, "Food", "food", 1, Vector3(3.0, 0.9, -2.2), "cans")
-	PlaceDetail.lamp(h, Vector3(0.6, 2.7, 0.2), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.45)
+	PlaceDetail.lamp(h, Vector3(0.6, 2.7, 0.2), "hanging_farm", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.45)
 	PlaceDetail.litter(root, Vector3(0, 0, 3.5), 5.0, 471, 14, ["leaf", "twig", "paper"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
 
 
@@ -304,7 +292,6 @@ static func _beech_limb(tree: Node3D, from: Vector3, dir: Vector3, len: float, r
 ## Am Stamm: Holzkreuz mit Wetterdach (daher der Name), eingeritztes Herz, Xares Foto in einer Klarsichthülle,
 ## Grablichter und gefrorene Blumen von seiner Mutter.
 static func _kreuzbuche_shrine(root: Node3D, tree: Node3D) -> void:
-	var cw := PlaceKit.mat("wood_old")
 	var front := Vector3(0.2, 0, 1.0).normalized()   # Seite zur Lichtung
 	var yaw := rad_to_deg(atan2(front.x, front.z))
 	var shrine := Node3D.new()
@@ -312,12 +299,10 @@ static func _kreuzbuche_shrine(root: Node3D, tree: Node3D) -> void:
 	shrine.position = front * 0.44 + Vector3(0, 1.75, 0)
 	shrine.rotation_degrees.y = yaw
 	tree.add_child(shrine)
-	BuildKit.box(shrine, Vector3(0.34, 0.62, 0.03), Vector3(0, 0, 0.0), cw, false)
-	BuildKit.box(shrine, Vector3(0.44, 0.03, 0.16), Vector3(0, 0.33, 0.06), PlaceKit.mat("shingles"), false, Vector3(-14, 0, 0))
-	BuildKit.box(shrine, Vector3(0.04, 0.4, 0.03), Vector3(0, 0.02, 0.03), PlaceDetail.col(Color(0.25, 0.16, 0.1)), false)
-	BuildKit.box(shrine, Vector3(0.22, 0.04, 0.03), Vector3(0, 0.1, 0.03), PlaceDetail.col(Color(0.25, 0.16, 0.1)), false)
-	BuildKit.box(shrine, Vector3(0.03, 0.11, 0.02), Vector3(0, 0.05, 0.05), PlaceDetail.col(Color(0.78, 0.68, 0.5)), false)
-	PlaceDetail.sign(shrine, "Herr, gib ihm\ndie ewige Ruh", Vector3(0, -0.22, 0.02), Vector2(0.28, 0.1), 0.0, Color(0.8, 0.75, 0.6), Color(0.2, 0.12, 0.08), 14)
+	# Christians kleines Marterl (22.12.), am Stamm befestigt, darunter das Täfelchen
+	var mt := VehicleModel.build(shrine, "marterl_small")
+	mt.position = Vector3(0, -0.45, VehicleModel.size("marterl_small").z * 0.5 - 0.02)
+	PlaceDetail.sign(shrine, "Herr, gib ihm\ndie ewige Ruh", Vector3(0, -0.56, 0.02), Vector2(0.28, 0.1), 0.0, Color(0.8, 0.75, 0.6), Color(0.2, 0.12, 0.08), 14)
 	# Foto in der Klarsichthülle, mit Reißnägeln
 	var photo := Node3D.new()
 	photo.position = front.rotated(Vector3.UP, 0.55) * 0.47 + Vector3(0, 1.45, 0)

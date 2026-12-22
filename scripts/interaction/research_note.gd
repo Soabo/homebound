@@ -25,7 +25,10 @@ func _ready() -> void:
 	BuildKit.box(self, Vector3(0.21, 0.004, 0.28), anchor + Vector3(0, 0.03, 0), paper, false, Vector3(3, 25, -2))
 	for k in 5:
 		BuildKit.box(self, Vector3(0.15, 0.001, 0.006), anchor + Vector3(0.0, 0.034, -0.08 + k * 0.035), BuildKit.color_mat(Color(0.2, 0.2, 0.25)), false, Vector3(3, 25, -2))
-	BuildKit.sphere(self, 0.07, anchor + Vector3(0.06, 0.06, 0.08), BuildKit.tex_mat("stone", 0.3), Vector3(1.2, 0.7, 1.0), 7)
+	# beschwert mit Christians Steinchen (22.12.), je Notiz anders gedreht und etwas anders groß
+	var h := absi(note_id.hash())
+	var r := 0.062 + float(h % 5) * 0.005
+	PropMeshes.pebble(self, r, anchor + Vector3(0.05, 0.034 + r * 0.6, 0.07), Vector3(0, float(h % 360), 0))
 
 
 func get_prompt(_player: Node) -> String:

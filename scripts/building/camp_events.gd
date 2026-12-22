@@ -541,7 +541,6 @@ func morning(scene: Node) -> void:
 		EventBus.notify("Draußen ist etwas anders. Ich sehe lieber zweimal hin.", 4.0)
 	if bool(rec.get("gear_moved", false)):
 		rec["gear_moved"] = false
-		var stones := BuildKit.tex_mat("stone", 0.4)
 		var root := Node3D.new()
 		root.name = "StoneCircle_%d" % TimeManager.day
 		scene.add_child(root)
@@ -550,7 +549,7 @@ func morning(scene: Node) -> void:
 			var a := TAU * i / 9.0
 			var p := Vector3(cos(a) * 3.2, 0.0, sin(a) * 3.2)
 			p.y = Terrain.height_at(camp.global_position.x + p.x, camp.global_position.z + p.z) - camp.global_position.y + 0.06
-			BuildKit.sphere(root, 0.12, p, stones, Vector3(1.2, 0.7, 1.0), 6)
+			PropMeshes.pebble(root, 0.13, p, Vector3(0, i * 77.0, 0))
 		EventBus.notify("Um das Zelt liegen Steine. Ein sauberer Kreis. Gestern Abend war der noch nicht da.", 5.0)
 	if bool(rec.get("small_steps", false)):
 		rec["small_steps"] = false

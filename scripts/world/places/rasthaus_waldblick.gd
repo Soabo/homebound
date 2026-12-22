@@ -465,7 +465,7 @@ static func _restaurant_inside(h: Node3D) -> void:
 	BuildKit.box(h, Vector3(0.4, 0.8, 0.18), coat + Vector3(0.1, 1.3, 0.05), PlaceDetail.col(Color(0.15, 0.2, 0.3), 0.9), false, Vector3(0, 0, 6))
 	# Lampen: Hängelampen über den Tischen (aus)
 	for tp: Vector3 in tables:
-		PlaceDetail.lamp(h, Vector3(tp.x, H - 0.5, tp.z), "hanging", false)
+		PlaceDetail.lamp(h, Vector3(tp.x, H - 0.8, tp.z), "hanging_farm", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.8)
 	PlaceDetail.cobweb(h, Vector3(-8.85, H - 0.05, -4.85), Vector3(1, 0, 0), Vector3(0, 0, 1), 0.4)
 
 

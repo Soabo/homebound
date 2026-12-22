@@ -241,3 +241,100 @@ static func _tint(n: Node, f: float) -> void:
 				mi.set_surface_override_material(i, c)
 	for ch in n.get_children():
 		_tint(ch, f)
+
+
+## Teil eines Modells in Datei-Koordinaten einsetzen (nicht mittig gerückt wie VehicleModel.build) – für Modelle aus mehreren
+## Teilen (Lampenkopf, Lehne + Unterteil des Bürostuhls), die denselben Ursprung haben.
+static func part(parent: Node3D, file: String, scl: float, pos := Vector3.ZERO, rot_deg := Vector3.ZERO) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation_degrees = rot_deg
+	parent.add_child(n)
+	var sc := load("res://assets/models/props/%s.glb" % file) as PackedScene
+	if sc == null:
+		push_warning("PropMeshes: Modell fehlt: " + file)
+		return n
+	var m := sc.instantiate() as Node3D
+	m.scale = Vector3.ONE * scl
+	n.add_child(m)
+	return n
+
+
+## Christians Steinchen (22.12.): Netz mit eigenem Aussehen, Mitte im Ursprung, halbe Länge 1, halbe Höhe 0,66.
+static func pebble_mesh() -> Mesh:
+	if _cache.has("pebble"):
+		return _cache["pebble"]
+	var mesh: Mesh = null
+	var scn := (load("res://assets/models/props/pebble.glb") as PackedScene).instantiate()
+	var mis := scn.find_children("*", "MeshInstance3D", true, false)
+	if not mis.is_empty():
+		mesh = (mis[0] as MeshInstance3D).mesh
+	scn.free()
+	_cache["pebble"] = mesh
+	return mesh
+
+
+## Ein Steinchen (halbe Länge r) an Ort pos.
+static func pebble(parent: Node, r: float, pos: Vector3, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = pebble_mesh()
+	mi.scale = Vector3.ONE * r
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	parent.add_child(mi)
+	return mi
+
+
+# --- Hängelampen (Christians Modelle 22.12.) ---------------------------------------------------------
+
+## farm = Bauernlampe aus Holz, plain = grüner Blechschirm. s = Maßstab, head = Höhe des Kopfs, top = Höhe der Rosette (Meter).
+const PENDANTS := {
+	"farm": {"s": 0.526, "head": 0.456, "top": 0.068, "bulb_y": 0.155, "bulb_r": 0.034, "bulb_h": 2.0},
+	"plain": {"s": 0.545, "head": 0.277, "top": 0.049, "bulb_y": 0.056, "bulb_r": 0.056, "bulb_h": 1.0},
+}
+const CHAIN_PITCH := 0.034
+
+
+## Hängelampe: Ursprung = Decke, Unterkante des Lampenkopfs bei y = -length. Die Kette dazwischen hat so viele Glieder, wie nötig.
+## bulb = Leuchtmaterial der Birne (sitzt über der Birne des Modells, damit sie an- und ausgehen kann).
+static func pendant(parent: Node3D, kind: String, length: float, bulb: Material) -> Node3D:
+	var d: Dictionary = PENDANTS[kind]
+	var s := float(d["s"])
+	var n := Node3D.new()
+	n.name = "Pendant"
+	parent.add_child(n)
+	var len := maxf(length, float(d["head"]) + float(d["top"]) * 0.5)
+	part(n, "lamp_%s_top" % kind, s, Vector3(0, -0.99 * s, 0)).name = "Top"
+	part(n, "lamp_%s_head" % kind, s, Vector3(0, -len + 0.997 * s, 0)).name = "Head"
+	BuildKit.sphere(n, float(d["bulb_r"]), Vector3(0, -len + float(d["bulb_y"]), 0), bulb, Vector3(1.0, float(d["bulb_h"]), 1.0), 10)
+	var gap := len - float(d["head"]) - float(d["top"]) + 0.02
+	var count := int(ceilf(gap / CHAIN_PITCH))
+	if count > 0:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _chain_link()
+		mm.instance_count = count
+		for k in count:
+			mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, PI * 0.5 * (k % 2) + 0.3),
+					Vector3(0, -float(d["top"]) + 0.01 - (k + 0.5) * gap / count, 0)))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Chain"
+		mi.multimesh = mm
+		mi.material_override = BuildKit.color_mat(Color(0.16, 0.13, 0.11), 0.55, 0.7)
+		n.add_child(mi)
+	return n
+
+
+## Ein Kettenglied (länglicher Ring, 5 cm).
+static func _chain_link() -> Mesh:
+	if _cache.has("chain"):
+		return _cache["chain"]
+	var pts := PackedVector3Array()
+	for i in 13:
+		var a := TAU * i / 12.0
+		pts.append(Vector3(cos(a) * 0.011, sin(a) * 0.011 + (0.011 if sin(a) >= 0.0 else -0.011), 0))
+	var tmp := Node3D.new()
+	HandKit.tube(tmp, pts, 0.0032, null, 5)
+	_cache["chain"] = (tmp.get_child(0) as MeshInstance3D).mesh
+	tmp.free()
+	return _cache["chain"]

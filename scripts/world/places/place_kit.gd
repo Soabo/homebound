@@ -140,7 +140,11 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 		p.add_child(v)
 		p.visuals.append(v)
 		return v
+	if p.item_id == "nails":
+		look = "nails"
 	match look:
+		"nails":
+			VehicleModel.build(piece.call(), "nail_box", false)   # Christians Nagelkiste (22.12.)
 		"none":
 			pass   # Aussehen baut der Ort selbst (22.12.: bis dahin stand über solchen Funden eine graue Holzkiste)
 		"crate":

@@ -448,6 +448,7 @@ func _t_more() -> void:
 	await _t_models_2012()
 	await _t_list_2012b()
 	await _t_places_2212()
+	await _t_models_2212()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -2036,7 +2037,7 @@ func _t_changeling() -> void:
 			var r := Node3D.new()
 			_scene().add_child(r)
 			var info := ChangelingModel.build(r, k, sub)
-			if float(info.get("height", 0.0)) > 0.4 and r.find_children("*", "MeshInstance3D", true, false).size() >= 3:
+			if float(info.get("height", 0.0)) > 0.4 and r.find_children("*", "MeshInstance3D", true, false).size() >= 2:
 				built += 1
 			else:
 				print("  Tarnung zu klein: ", k, " ", sub, " ", info)
@@ -8193,3 +8194,83 @@ func _t_sound_rework_2012() -> void:
 	_ok("Kreatur: Klicken neu – 8 Phrasen und 12 kurze Folgen (keine länger als 1,6 s)", cl.size() == 8 and short_ok, "%d / %d" % [cl.size(), cs.size()])
 	var src := FileAccess.get_file_as_string("res://scripts/creature/scurrier.gd") + FileAccess.get_file_as_string("res://scripts/interaction/peephole.gd")
 	_ok("Kurze Klick-Laute spielen keine ganze Phrase mehr", not src.contains('CreatureSounds.play(get_parent(), "click",') and not src.contains('CreatureSounds.play(scene, "click",') and src.contains("click_short"))
+
+
+## Christians Modelle vom 22.12.: Grabsteine, Hängelampen, kleines Marterl, Nagelkiste, Larven, Steinchen, Auspuff, Bürostuhl.
+func _t_models_2212() -> void:
+	var sc := _scene()
+	var p := _player()
+	var keep := p.global_position
+	var keep_yaw := p.rotation.y
+	# Nagelkiste: vor der Werkbank stehend anvisieren -> Kiste, daneben -> Herstellen
+	var cab := sc.get_node("Cabin") as Node3D
+	var nb := cab.get_node_or_null("NailBox") as ItemPickup
+	p.global_position = cab.to_global(Vector3(4.35, Cabin.FLOOR_Y + 0.05, 0.7))
+	p.velocity = Vector3.ZERO
+	var seen := []
+	for target: Vector3 in [Vector3(5.42, 1.43, 1.2), Vector3(5.32, 1.42, 1.13), Vector3(5.52, 1.46, 1.27), Vector3(5.4, 1.42, 0.3)]:
+		for i in 6:
+			_aim(p, cab.to_global(target))
+			await get_tree().physics_frame
+			await get_tree().process_frame
+		seen.append(String(p.current_interactable.name) if p.current_interactable else "-")
+	_ok("Nagelkiste: Anvisieren nimmt die Kiste, daneben öffnet die Werkbank", seen == ["NailBox", "NailBox", "NailBox", "WorkbenchStation"], str(seen))
+	_ok("Nagelkiste: Christians Modell, 24 Nägel", nb != null and nb.find_child("Model", true, false) != null and nb.amount == 24, str(nb.amount) if nb else "fehlt")
+	p.global_position = keep
+	p.rotation.y = keep_yaw
+	# Lampen in der Hütte: Bauernlampe in den Wohnräumen, Blechschirm in Bad, Vorrat, Werkstatt; Birne geht mit an und aus
+	var farm := 0
+	var plain := 0
+	for l: Lamp in get_tree().get_nodes_in_group("lamp").filter(func(n: Node) -> bool: return n is Lamp and n.get_parent() == cab):
+		if l.get_node_or_null("Pendant/Chain") == null:
+			continue
+		if l.style == "farm":
+			farm += 1
+		else:
+			plain += 1
+	_ok("Hütte: 3 Bauernlampen, 3 Blechlampen an Ketten", farm == 3 and plain == 3, "%d / %d" % [farm, plain])
+	# Kapelle: fünf Grabsteine mit Inschrift, Feldkreuz mit dem kleinen Marterl
+	var kap := sc.get_node_or_null("Places/kapelle") as Node3D
+	var stones := 0
+	for i in 5:
+		var st := kap.find_child("Gravestone_%d" % i, true, false) if kap else null
+		if st and st.has_node("Model") and st.has_node("Inscription"):
+			stones += 1
+	_ok("Kapelle: fünf Grabsteine mit Inschrift, Marterl am Feldkreuz", stones == 5 and kap.get_node_or_null("FieldCross/Model") != null, str(stones))
+	_ok("Kreuzbuche: kleines Marterl am Stamm", sc.get_node_or_null("Places/kreuzbuche/Beech/Shrine/Model") != null)
+	# Vereinsheim: fünf Larven an der Wand, flach an der Wand, eine auf der Werkbank
+	var club := sc.get_node_or_null("Places/vereinsheim/Clubhouse") as Node3D
+	var wall := 0
+	var deep := 0
+	for m in club.find_children("Larve*", "Node3D", true, false) if club else []:
+		if (m as Node3D).position.y > 1.2:
+			wall += 1
+			for g in (m as Node3D).find_children("*", "MeshInstance3D", true, false):
+				var bx: AABB = club.global_transform.affine_inverse() * (g as MeshInstance3D).global_transform * (g as MeshInstance3D).get_aabb()
+				if bx.position.z < -2.94:
+					deep += 1
+	_ok("Vereinsheim: fünf halbierte Larven hängen an der Wand (stecken nicht darin)", wall == 5 and deep == 0, "%d, tief %d" % [wall, deep])
+	# Steinchen: auf den Notizen und schwebend an der fremden Struktur
+	var with := 0
+	var notes := sc.find_children("*", "ResearchNote", true, false).filter(func(n: Node) -> bool: return not (n as ResearchNote).hide_paper)
+	for n in notes:
+		for c in n.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh == PropMeshes.pebble_mesh():
+				with += 1
+	_ok("Steinchen: beschwert jede Notiz", with == notes.size() and with > 10, "%d von %d" % [with, notes.size()])
+	# Größe der Netze
+	var tri := {}
+	for f: String in ["grave_1", "grave_2", "grave_3", "marterl_small", "nail_box", "pebble", "exhaust", "perchta_mask_1", "perchta_mask_2",
+			"lamp_farm_head", "lamp_plain_head", "office_chair_base", "office_chair_back"]:
+		var inst := (load("res://assets/models/props/%s.glb" % f) as PackedScene).instantiate()
+		for g in inst.find_children("*", "MeshInstance3D", true, false):
+			tri[f] = int(tri.get(f, 0)) + (g as MeshInstance3D).mesh.get_faces().size() / 3
+		inst.free()
+	_ok("Modelle klein genug (höchstens 6000 Dreiecke, Steinchen 400)", tri.size() == 13 and tri.values().max() <= 6000 and int(tri["pebble"]) <= 400, str(tri))
+	for sub: bool in [true, false]:
+		var hold := Node3D.new()
+		sc.add_child(hold)
+		ChangelingModel.build(hold, "office_chair", sub)
+		_ok("Wechselbalg als Bürostuhl nutzt dasselbe Modell (%s)" % ("fein" if sub else "deutlich"), hold.find_children("*", "MeshInstance3D", true, false).size() == 2)
+		hold.queue_free()
+	await get_tree().process_frame

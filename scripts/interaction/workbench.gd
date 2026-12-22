@@ -10,7 +10,7 @@ func _ready() -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(0.7, 0.25, 2.2)
+	shape.size = Vector3(0.7, 0.25, 1.8)   # endet vor der Nagelkiste am rechten Rand
 	cs.shape = shape
 	cs.position = anchor + Vector3(0, 0.1, -0.2)
 	body.add_child(cs)

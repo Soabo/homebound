@@ -42,6 +42,23 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
 		get_tree().quit()
 		return
+	if args.has("changeling"):
+		# Tarnung des Wechselbalgs neben dem Original, z. B. --changeling=office_chair: echt | feiner Fehler | deutlicher Fehler
+		PlaceDetail.office_chair(self, Vector3(-1.4, 0, 0), 180.0)
+		for i in 2:
+			var ch := Node3D.new()
+			ch.position = Vector3(i * 1.4, 0, 0)
+			add_child(ch)
+			ChangelingModel.build(ch, String(args["changeling"]), i == 0)
+		var c5 := Camera3D.new()
+		add_child(c5)
+		c5.position = Vector3(1.6, 1.5, 3.2)
+		c5.look_at(Vector3(0, 0.55, 0))
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/model.png")))
+		get_tree().quit()
+		return
 	if args.has("tent"):
 		# Iglu-Zelt (TentModel): intakt links, zerrissen rechts; --tent=inside = Blick von innen zum Eingang
 		var sz := Vector3(2.15, 1.3, 2.2)

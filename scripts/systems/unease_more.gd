@@ -321,7 +321,6 @@ static func _stone_tower(u: Unease) -> Dictionary:
 		return {}
 	var n := Node3D.new()
 	n.name = "DoubtStoneTower"
-	var mat := PlaceKit.mat("stone")
 	var y := 0.0
 	var count := u._rng.randi_range(5, 11)
 	var lean := Vector3(u._rng.randf_range(-0.06, 0.06), 0, u._rng.randf_range(-0.06, 0.06))
@@ -331,9 +330,8 @@ static func _stone_tower(u: Unease) -> Dictionary:
 		if i == count - 1 and u._rng.randf() < 0.4:
 			s = 0.42
 		var mi := MeshInstance3D.new()
-		mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
-		mi.material_override = mat
-		mi.scale = Vector3(s, s * 0.55, s)
+		mi.mesh = PropMeshes.pebble_mesh()   # Christians Steinchen (22.12.)
+		mi.scale = Vector3(s, s * 0.67, s)
 		y += s * 0.44
 		mi.position = Vector3(lean.x * float(i) * float(i) * 0.15, y, lean.z * float(i) * float(i) * 0.15)
 		mi.rotation.y = u._rng.randf() * TAU
@@ -350,16 +348,15 @@ static func _stone_ring(u: Unease) -> Dictionary:
 		return {}
 	var n := Node3D.new()
 	n.name = "DoubtStoneRing"
-	var mat := PlaceKit.mat("stone")
 	var count := u._rng.randi_range(7, 16)
 	var r := u._rng.randf_range(0.9, 2.2)
 	for i in count:
 		var a := TAU * float(i) / float(count)
 		var mi := MeshInstance3D.new()
-		mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
-		mi.material_override = mat
+		mi.mesh = PropMeshes.pebble_mesh()
 		var s := u._rng.randf_range(0.07, 0.16)
 		mi.scale = Vector3(s, s, s)
+		mi.rotation = Vector3(u._rng.randf() * TAU, u._rng.randf() * TAU, 0)
 		mi.position = Vector3(cos(a) * r, u._rng.randf_range(-0.05, 0.05), sin(a) * r)
 		n.add_child(mi)
 	var at := p + Vector3(0, u._rng.randf_range(0.9, 1.6), 0)
@@ -380,7 +377,6 @@ static func _hanging(u: Unease, what: String) -> Dictionary:
 	n.name = "DoubtHanging_" + what
 	var cord := BuildKit.color_mat(Color(0.12, 0.1, 0.08), 1.0)
 	var bark := PlaceKit.mat("wood_old")
-	var stone := PlaceKit.mat("stone")
 	var count := u._rng.randi_range(3, 6) if what == "coats" else u._rng.randi_range(5, 13)
 	var row := what == "coats" or u._rng.randf() < 0.3
 	var top := 7.5
@@ -401,8 +397,7 @@ static func _hanging(u: Unease, what: String) -> Dictionary:
 					return {}
 			"stones":
 				var mi := MeshInstance3D.new()
-				mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
-				mi.material_override = stone
+				mi.mesh = PropMeshes.pebble_mesh()
 				var s := u._rng.randf_range(0.06, 0.14)
 				mi.scale = Vector3(s, s, s)
 				mi.position = off + Vector3(0, h - s * 0.6, 0)
@@ -989,12 +984,11 @@ static func _rock_on_table(u: Unease) -> Dictionary:
 		return {}
 	var mi := MeshInstance3D.new()
 	mi.name = "DoubtTableRock"
-	mi.mesh = PropMeshes.rock(0.8, u._rng.randi() % maxi(1, PropMeshes.rock_variants()))
-	mi.material_override = PlaceKit.mat("stone")
-	var s := u._rng.randf_range(0.14, 0.26)
-	mi.scale = Vector3(s, s * 0.7, s)
+	mi.mesh = PropMeshes.pebble_mesh()
+	var s := u._rng.randf_range(0.13, 0.22)
+	mi.scale = Vector3(s, s, s)
 	u._scene().add_child(mi)
-	mi.global_position = at + Vector3(0, s * 0.5, 0)
+	mi.global_position = at + Vector3(0, s * 0.62, 0)
 	var t := _thing(mi, at + Vector3(0, 0.15, 0), u, 5.0, 35.0, 0.0)
 	t["patient"] = true
 	return t

@@ -674,10 +674,9 @@ func _floating_rock() -> Dictionary:
 		return {}
 	var mi := MeshInstance3D.new()
 	mi.name = "DoubtRock"
-	mi.mesh = PropMeshes.rock(0.8, _rng.randi() % maxi(1, PropMeshes.rock_variants()))
-	mi.material_override = PlaceKit.mat("stone")
-	var s := _rng.randf_range(0.45, 0.8)
-	mi.scale = Vector3(s, s * 0.8, s)
+	mi.mesh = PropMeshes.pebble_mesh()   # Christians Steinchen (22.12.), hier so groß wie ein Brocken
+	var s := _rng.randf_range(0.4, 0.75)
+	mi.scale = Vector3(s, s, s)
 	mi.rotation = Vector3(_rng.randf() * 0.5, _rng.randf() * TAU, _rng.randf() * 0.5)
 	var at := p + Vector3(0, _rng.randf_range(1.1, 1.7), 0)
 	_place(mi, at, true)

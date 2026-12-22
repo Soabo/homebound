@@ -7,7 +7,7 @@ extends Node3D
 @export var energy: float = 1.3
 @export var light_range: float = 7.0
 @export var casts_shadow: bool = true
-## "ceiling" hängt von der Decke, "wall" sitzt an der Wand (Leuchte zeigt nach +z).
+## "ceiling" hängt von der Decke (Blechschirm), "farm" = Bauernlampe an der Decke, "wall" sitzt an der Wand (Leuchte zeigt nach +z).
 @export var style: String = "ceiling"
 
 var is_on: bool = false
@@ -50,9 +50,8 @@ func _ready() -> void:
 		BuildKit.sphere(self, 0.055, Vector3(0, -0.14, 0), _bulb_mat)
 		light_pos = Vector3(0, -0.22, 0)
 	else:
-		BuildKit.box(self, Vector3(0.01, 0.5, 0.01), Vector3(0, -0.25, 0), metal, false)
-		BuildKit.cylinder(self, 0.22, 0.16, Vector3(0, -0.56, 0), metal, false, Vector3.ZERO, 0.06)
-		BuildKit.sphere(self, 0.06, Vector3(0, -0.62, 0), _bulb_mat)
+		# Christians Hängelampen (22.12.): "farm" = Bauernlampe (Stube, Esstisch, Schlafzimmer), sonst grüner Blechschirm
+		PropMeshes.pendant(self, "farm" if style == "farm" else "plain", 0.68, _bulb_mat)
 		light_pos = Vector3(0, -0.72, 0)
 	light = OmniLight3D.new()
 	light.position = light_pos

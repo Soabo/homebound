@@ -169,3 +169,20 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Vorschau: `scenes/dev/people_preview.tscn -- --out=… [--close] [--face]`. Prüfung `_t_models_2012`.
 - Offen: An Wendts Jackenkragen sitzt noch winzige KI-Pseudoschrift (aus Spielabstand nicht lesbar). Stefanies Gesicht bleibt aus der
   Nähe grob (Modell hat dort wenig Auflösung) – sie wird nur auf Abstand gezeigt (Wildkamera, Zweifel ab 38 m, abgewandt).
+
+## Christians Modelle vom 22.12.: Grabsteine, Lampen, kleines Marterl, Nagelkiste, Perchtenmasken, Steinchen, Auspuff, Bürostuhl
+- Wunsch: die selbstgebauten Gegenstücke ersetzen; Steinchen für die schwebenden Steine und als Beschwerer auf Notizen; Perchtenmasken
+  halbieren und im Vereinsheim an die Wand; Nagelkiste weiter an den rechten Rand der Werkbank (man traf sonst das Herstellen).
+- Aufbereitung in einem Werkzeug: `python3 tools/pack_2212.py QUELLORDNER [name,…]` (sauberer Schnitt `clip`, Masken `mask`: Hinterkopf weg,
+  nach hinten ragende Hörner flach an die Wand gelegt; Verkleinern über `decimate_static.py`; Bilder 2048 → 1024/512).
+- `PropMeshes.part` (Modellteil in Datei-Koordinaten), `PropMeshes.pebble/pebble_mesh`, `PropMeshes.pendant(parent, "farm"|"plain", Länge, Birne)`:
+  Kopf + Rosette aus dem Modell, Kette aus so vielen Gliedern wie nötig (sonst müsste man sie strecken). Birne = eigene Kugel, damit sie leuchten kann.
+- Bauernlampe (`Lamp.style "farm"`, `PlaceDetail.lamp "hanging_farm"`): Stube, Esstisch, Schlafzimmer, Rasthaus-Gaststube, Vereinsheim.
+  Grüner Blechschirm (`"ceiling"`, `"hanging"`): Vorrat, Bad, Werkstatt, alle übrigen Orte.
+- Grabsteine: `PlacesNear._kapelle_grounds` (`STONES`: Modell, Höhe, Ort der Inschrift), der Engel steht am Kindergrab. Frisches Grab bleibt Holzkreuz.
+- Kleines Marterl: Bildstock an der Kreuzbuche, Feldkreuz an der Kapelle. Larven: `PlacesPercht.larve(…, kind)`, Rückseite bei z = 0.
+- Nagelkiste: `Cabin` „NailBox“ bei z 1,2; Feld der `Workbench` endet bei z 0,95. Auch alle anderen Nägel-Funde (`PlaceKit.loot`).
+- Steinchen: `ResearchNote`, `AlienStructure` (Kiesel), `Terraformer` (Stufe 4), Zweifel-Dinge (Brocken, Turm, Kranz, hängende, Tisch), Steinkreis am Zelt.
+- Bürostuhl aus zwei Teilen (Unterteil/Lehne), auch im Büro der Hütte; der Wechselbalg tarnt sich mit demselben Modell und verdrehter Lehne
+  (`model_preview --changeling=office_chair`). Reines Schwarz der Textur leicht aufgehellt.
+- Prüfung `_t_models_2212`.

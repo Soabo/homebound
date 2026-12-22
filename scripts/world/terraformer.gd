@@ -110,14 +110,13 @@ func _build_pale_trees() -> void:
 
 func _build_floaters() -> void:
 	var l := _layer("Floaters")
-	var stone := BuildKit.tex_mat("stone", 0.5)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 404
 	for k in 9:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(4.0, 12.0)
 		var p := _at(AlienStructure.SITE + Vector3(cos(a) * d, 0, sin(a) * d), rng.randf_range(0.8, 3.0))
-		var rock := BuildKit.sphere(l, rng.randf_range(0.2, 0.55), p, stone, Vector3(1.2, 0.8, 1.0), 7)
+		var rock := PropMeshes.pebble(l, rng.randf_range(0.24, 0.62), p, Vector3(k * 47.0, k * 83.0, k * 31.0))   # Christians Steinchen (22.12.)
 		rock.set_meta("base_y", p.y)
 		rock.set_meta("phase", rng.randf() * TAU)
 		_floaters.append(rock)

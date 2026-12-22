@@ -534,7 +534,7 @@ func _build_impact() -> void:
 	var tp := _p(-9.0, 4.2, 0.0)
 	BuildKit.sphere(self, 0.9, tp + Vector3(0, 0.05, 0), tarp, Vector3(1.4, 0.45, 1.0), 10)
 	for k in 4:
-		BuildKit.sphere(self, 0.12, tp + Vector3(cos(k * 1.6) * 1.1, 0.1, sin(k * 1.6) * 0.75), PlaceKit.mat("stone"), Vector3(1.2, 0.7, 1.0), 6)
+		PropMeshes.pebble(self, 0.13, tp + Vector3(cos(k * 1.6) * 1.1, 0.1, sin(k * 1.6) * 0.75), Vector3(0, k * 77.0, 0))
 	var flag := PlaceDetail.col(Color(1.0, 0.4, 0.05), 0.7)
 	for k in 12:
 		var a := rng.randf() * TAU

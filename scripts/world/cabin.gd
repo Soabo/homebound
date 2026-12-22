@@ -710,11 +710,11 @@ func _build_fireplace() -> void:
 # --- Licht --------------------------------------------------------------
 
 func _build_lights() -> void:
-	var living := _lamp(Vector3(-2.2, WALL_TOP - 0.24, 1.75), 1.5, 8.5, true)
-	var dining := _lamp(Vector3(-0.2, WALL_TOP, 3.0), 0.9, 5.0, false)
+	var living := _lamp(Vector3(-2.2, WALL_TOP - 0.24, 1.75), 1.5, 8.5, true, "farm")
+	var dining := _lamp(Vector3(-0.2, WALL_TOP, 3.0), 0.9, 5.0, false, "farm")
 	var lantern_a := _lantern(Vector3(-HALF_X + CLAD + 0.02, FLOOR_Y + 1.85, 0.68), 90.0)
 	var lantern_b := _lantern(Vector3(-HALF_X + CLAD + 0.02, FLOOR_Y + 1.85, 2.9), 90.0)
-	var bedroom := _lamp(Vector3(-3.5, WALL_TOP, -2.75), 1.0, 5.5, true)
+	var bedroom := _lamp(Vector3(-3.5, WALL_TOP, -2.75), 1.0, 5.5, true, "farm")
 	var storage := _lamp(Vector3(0.5, WALL_TOP, -2.75), 0.8, 4.0, false)
 	var tech := _lamp(Vector3(4.0, WALL_TOP, -2.75), 1.0, 5.0, true)
 	var workshop := _lamp(Vector3(4.0, WALL_TOP, 1.75), 1.3, 6.5, true)
@@ -1459,15 +1459,20 @@ func _build_workshop() -> void:
 	bench.name = "WorkbenchStation"
 	bench.anchor = Vector3(5.5, y + 0.92, 0.25)
 	add_child(bench)
-	# Kiste mit Nägeln
-	var nails := _crate_pickup("NailBox", "nails", 24, 12, Vector3(5.6, y + 0.92, 1.05), Vector3(0.25, 0.14, 0.3), "nails", Vector3(-1, 0, 0))
-	var heap := Node3D.new()
-	nails.add_child(heap)
-	var nail_mat := BuildKit.color_mat(Color(0.45, 0.45, 0.47), 0.5, 0.6)
-	for k in 18:
-		BuildKit.box(heap, Vector3(0.006, 0.006, 0.07), Vector3(5.6 + _rng.randf_range(-0.09, 0.09), y + 1.07 + _rng.randf_range(0.0, 0.015), 1.05 + _rng.randf_range(-0.12, 0.12)),
-				nail_mat, false, Vector3(_rng.randf_range(-20, 20), _rng.randf() * 180.0, 0))
-	nails.visuals.append(heap)
+	# Nagelkiste (Christians Modell 22.12.) ganz am rechten Rand der Werkbank. Das Feld der Werkbank (Workbench) endet davor
+	# bei z = 0,95, damit man beim Anvisieren die Kiste nimmt und nicht das Herstellen öffnet.
+	var nails := ItemPickup.new()
+	nails.name = "NailBox"
+	nails.item_id = "nails"
+	nails.amount = 24
+	nails.per_take = 12
+	nails.collider_size = Vector3(0.4, 0.26, 0.3)
+	nails.collider_offset = Vector3(5.42, y + 1.05, 1.2)
+	add_child(nails)
+	var nail_box := VehicleModel.build(nails, "nail_box", false)
+	nail_box.position = Vector3(5.42, y + 0.92, 1.2)
+	nail_box.rotation_degrees.y = 4.0
+	nails.visuals.append(nail_box)
 	# Säge, Hammer, Hobel auf der Werkbank
 	BuildKit.box(self, Vector3(0.12, 0.01, 0.6), Vector3(5.5, y + 0.93, 0.3), BuildKit.tex_mat("metal", 0.3, Color(1.4, 1.4, 1.4), 0.3), false, Vector3(0, 10, 0))
 	BuildKit.box(self, Vector3(0.1, 0.05, 0.15), Vector3(5.3, y + 0.95, 0.72), m_wood, false)

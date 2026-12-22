@@ -335,7 +335,7 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 
 ## Feldkreuz mit kleinem Dach und Herrgott, davor Grablicht und Trockenblumen.
 ## Christian 14.12. („mit Liebe“): Rund um die Kapelle. Hinten ein kleiner Waldfriedhof hinter einer Feldsteinmauer:
-## schmiedeeiserne Grabkreuze mit Blechtäfelchen (Glasmacher, Holzhauer, ein Förster), Grabhügel mit Tannenzweigen,
+## Grabsteine mit Inschrift (Glasmacher, Holzhauer, ein Kind mit Engel, ein Förster), Grabhügel mit Tannenzweigen,
 ## ein frisches Grab ohne Namen. Granitstufen vor der Tür, Bank unter dem Vordach-Eck, Holzlege an der Seite,
 ## Brunnentrog mit Weihwasser-Kelle, Laterne am Tor.
 static func _kapelle_grounds(root: Node3D) -> void:
@@ -377,9 +377,13 @@ static func _kapelle_grounds(root: Node3D) -> void:
 		BuildKit.sphere(gate, 0.022, Vector3(0.1 + k * 0.11, 1.07, 0), iron, Vector3(1, 1.6, 1), 5)
 	for ly: float in [0.15, 0.9]:
 		BuildKit.box(gate, Vector3(0.78, 0.03, 0.02), Vector3(0.43, ly, 0), iron, false)
-	# Gräber: Hügel, schmiedeeiserne Kreuze mit Blechtafel
+	# Gräber: Hügel und Grabsteine
 	const GRAVES := ["Joh. Pankraz Hilz\nGlasmacher\n1844 – 1897", "Theres Hilz\n1851 – 1902", "Alois Weinzierl\nHolzhauer\n† 1923 im Stollen",
-			"Kind\nder Familie Ertl\n1931", "Ludwig Wendt\nRevierförster\n1902 – 1971", ""]
+			"Kind\nder Familie\nErtl\n1931", "Ludwig Wendt\nRevierförster\n1902 – 1971", ""]
+	# je Grab: Modell, Höhe, Ort der Inschrift (Anteile der Höhe, z = Steinfläche), Schriftmaß
+	const STONES := [["grave_1", 1.05, Vector3(0.0, 0.58, 0.046), 0.0009], ["grave_2", 1.1, Vector3(0.0, 0.5, 0.041), 0.0012],
+			["grave_1", 0.92, Vector3(0.0, 0.58, 0.046), 0.00082], ["grave_3", 1.25, Vector3(0.13, 0.4, 0.152), 0.00068],
+			["grave_2", 1.15, Vector3(0.0, 0.5, 0.041), 0.0011]]
 	for i in GRAVES.size():
 		var gx := -3.0 + (i % 3) * 3.0
 		var gz := -7.0 - (i / 3) * 2.8
@@ -399,14 +403,22 @@ static func _kapelle_grounds(root: Node3D) -> void:
 					"Ein frisches Grab. Kein Name, kein Datum. Die Erde ist nicht gefroren – obwohl ringsum alles hart ist.",
 					g.position + Vector3(0, 0.4, -0.6), Vector3(1.0, 0.8, 2.0))
 			continue
-		BuildKit.box(g, Vector3(0.035, 1.15, 0.035), Vector3(0, 0.57, 0), iron, false, Vector3(0, 0, rng.randf_range(-5, 5)))
-		BuildKit.box(g, Vector3(0.6, 0.035, 0.035), Vector3(0, 0.88, 0), iron, false)
-		for sx: float in [-1.0, 1.0]:
-			HandKit.tube(g, HandKit.arc(Vector3(sx * 0.18, 0.88, 0.0), 0.08, 0, 300, 8, Vector3.RIGHT * sx, Vector3.UP), 0.008, iron, 4)
-		HandKit.tube(g, HandKit.arc(Vector3(0, 0.88, 0), 0.14, 0, 360, 14, Vector3.RIGHT, Vector3.UP), 0.008, iron, 4)
-		# Christian 20.12.: Tafeln um 180° – man liest sie vom Fußende des Grabes aus, über den Hügel hinweg
-		PlaceDetail.sign(g, String(GRAVES[i]), Vector3(0, 0.6, -0.025), Vector2(0.38, 0.25), 180.0, Color(0.85, 0.82, 0.72), Color(0.1, 0.08, 0.06), 34)
-		BuildKit.box(g, Vector3(0.06, 0.06, 0.04), Vector3(0, 1.16, 0), iron, false)
+		# Christians Grabsteine (22.12.); Christian 20.12.: man liest sie vom Fußende aus, über den Hügel hinweg (Vorderseite nach -z)
+		var st := Node3D.new()
+		st.name = "Gravestone_%d" % i
+		st.position = Vector3(0, -0.05, 0.14)
+		st.rotation_degrees = Vector3(rng.randf_range(-2.5, 1.0), 180.0, rng.randf_range(-2.5, 2.5))
+		g.add_child(st)
+		var gd: Array = STONES[i]
+		var gm := VehicleModel.build(st, String(gd[0]))
+		var gs := float(gd[1]) / VehicleModel.size(String(gd[0])).y
+		gm.scale = Vector3.ONE * gs
+		var gz2 := VehicleModel.size(String(gd[0])) * gs
+		BuildKit.collider_box(st, Vector3(gz2.x * 0.9, gz2.y, gz2.z * 0.7), Vector3(0, gz2.y * 0.5, 0))
+		var at: Vector3 = gd[2]
+		var lb := PlacesDay.label(st, String(GRAVES[i]), at * float(gd[1]), 64, Color(0.13, 0.115, 0.1))
+		lb.name = "Inscription"
+		lb.pixel_size = float(gd[3])
 		# Tannenzweige und Grablicht
 		for k in 4:
 			BuildKit.box(g, Vector3(0.35, 0.03, 0.12), Vector3(rng.randf_range(-0.2, 0.2), 0.11, -0.6 - k * 0.25), PlaceDetail.col(Color(0.1, 0.2, 0.1), 1.0), false,
@@ -452,16 +464,11 @@ static func _kapelle_cross(root: Node3D, at: Vector3) -> void:
 	root.add_child(c)
 	var wood := PlaceKit.mat("wood_old")
 	BuildKit.box(c, Vector3(0.6, 0.3, 0.6), Vector3(0, 0.1, 0), PlaceKit.mat("stone"), true)
-	BuildKit.box(c, Vector3(0.14, 3.0, 0.12), Vector3(0, 1.6, 0), wood, true)
-	BuildKit.box(c, Vector3(1.3, 0.12, 0.1), Vector3(0, 2.5, 0), wood, false)
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(c, Vector3(0.5, 0.03, 0.4), Vector3(sx * 0.22, 3.02, 0.08), PlaceKit.mat("tin"), false, Vector3(0, 0, -sx * 28.0))
-	var body := PlaceDetail.col(Color(0.82, 0.75, 0.62), 0.6)
-	BuildKit.box(c, Vector3(0.1, 0.55, 0.06), Vector3(0, 2.2, 0.1), body, false)
-	BuildKit.sphere(c, 0.05, Vector3(0, 2.5, 0.11), body, Vector3.ONE, 8)
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(c, Vector3(0.38, 0.045, 0.04), Vector3(sx * 0.2, 2.44, 0.08), body, false, Vector3(0, 0, sx * 12.0))
-	BuildKit.box(c, Vector3(0.14, 0.18, 0.06), Vector3(0, 1.95, 0.1), PlaceDetail.col(Color(0.88, 0.86, 0.8)), false)
+	BuildKit.box(c, Vector3(0.14, 1.9, 0.12), Vector3(0, 1.05, 0), wood, true)
+	# Christians kleines Marterl (22.12.) an der Säule
+	var mt := VehicleModel.build(c, "marterl_small")
+	mt.scale = Vector3.ONE * 1.6
+	mt.position = Vector3(0, 1.05, VehicleModel.size("marterl_small").z * 0.8 + 0.05)
 	PlaceDetail.votive(c, Vector3(0.15, 0.25, 0.25), true)
 	PlaceDetail.votive(c, Vector3(-0.12, 0.25, 0.22), false)
 

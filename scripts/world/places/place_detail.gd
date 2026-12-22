@@ -209,10 +209,9 @@ static func lamp(parent: Node3D, pos: Vector3, style: String = "wall", on: bool 
 		"flood":
 			BuildKit.box(n, Vector3(0.36, 0.26, 0.12), Vector3(0, 0, 0.1), metal, false, Vector3(-25, 0, 0))
 			BuildKit.box(n, Vector3(0.3, 0.2, 0.01), Vector3(0, -0.03, 0.17), bulb, false, Vector3(-25, 0, 0))
-		"hanging":
-			BuildKit.cylinder(n, 0.006, drop, Vector3(0, drop * 0.5, 0), metal, false, Vector3.ZERO, -1.0, 4)
-			BuildKit.cylinder(n, 0.22, 0.14, Vector3(0, -0.04, 0), metal, false, Vector3.ZERO, 0.06, 14)
-			BuildKit.sphere(n, 0.05, Vector3(0, -0.1, 0), bulb, Vector3.ONE, 8)
+		"hanging", "hanging_farm":
+			# Christians Modelle (22.12.): grüner Blechschirm bzw. Bauernlampe; Rosette genau an der Decke (pos.y + drop)
+			PropMeshes.pendant(n, "farm" if style == "hanging_farm" else "plain", drop + 0.15, bulb).position.y = drop
 	if on:
 		var l: Light3D = OmniLight3D.new() if style != "flood" else SpotLight3D.new()
 		l.light_color = color
@@ -287,21 +286,15 @@ static func chair(parent: Node3D, pos: Vector3, rot_y: float, kind: String = "fu
 	return n
 
 
-## Bürostuhl (Stahlrohr, Polster) – für Container und Büros.
+## Bürostuhl – für Container und Büros. Lehne bei +z, man sitzt mit Blick nach -z.
 static func office_chair(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation_degrees.y = rot_y
 	parent.add_child(n)
-	var pad := col(Color(0.12, 0.13, 0.15), 0.9)
-	var steel := col(Color(0.3, 0.3, 0.32), 0.4, 0.8)
-	for k in 5:
-		var a := TAU * k / 5.0
-		BuildKit.box(n, Vector3(0.03, 0.03, 0.3), Vector3(cos(a) * 0.14, 0.06, sin(a) * 0.14), steel, false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
-		BuildKit.sphere(n, 0.025, Vector3(cos(a) * 0.28, 0.025, sin(a) * 0.28), pad, Vector3.ONE, 6)
-	BuildKit.cylinder(n, 0.025, 0.36, Vector3(0, 0.24, 0), steel, false, Vector3.ZERO, -1.0, 8)
-	BuildKit.box(n, Vector3(0.46, 0.08, 0.44), Vector3(0, 0.46, 0), pad, false)
-	BuildKit.box(n, Vector3(0.44, 0.5, 0.07), Vector3(0, 0.8, 0.22), pad, false, Vector3(-8, 0, 0))
+	# Christians Modell (22.12.), Lehne bei +z wie bisher: Unterteil und Lehne einzeln (der Wechselbalg verdreht sie)
+	for p: String in ["office_chair_base", "office_chair_back"]:
+		PropMeshes.part(n, p, 0.61, Vector3(0, 0.609, 0), Vector3(0, 180, 0)).name = p
 	return n
 
 

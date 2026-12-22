@@ -88,25 +88,16 @@ static func _chair(root: Node3D, subtle: bool) -> Dictionary:
 
 
 static func _office_chair(root: Node3D, subtle: bool) -> Dictionary:
-	var met := _m("metal")
-	var blk := _m("black")
-	var fab := _m("fabric")
-	var arms := 7 if subtle else 5
-	for i in arms:
-		var a := TAU * i / arms
-		var tip := Vector3(sin(a) * 0.3, 0.06, cos(a) * 0.3)
-		bar(root, Vector3(0, 0.1, 0), tip, 0.018, met)
-		BuildKit.sphere(root, 0.03, tip - Vector3(0, 0.03, 0), blk, Vector3.ONE, 8)
-	BuildKit.cylinder(root, 0.03, 0.36, Vector3(0, 0.28, 0), met, false)
-	BuildKit.box(root, Vector3(0.48, 0.08, 0.46), Vector3(0, 0.5, 0), fab, false)
+	# gleiches Modell wie die echten Bürostühle (Christian 22.12.) – sonst wäre er sofort zu erkennen. Lehne bei -z.
+	const S := 0.61
+	PropMeshes.part(root, "office_chair_base", S, Vector3(0, 0.609, 0))
 	if subtle:
-		BuildKit.box(root, Vector3(0.44, 0.52, 0.06), Vector3(0, 0.82, -0.22), fab, false)
-		BuildKit.box(root, Vector3(0.05, 0.3, 0.04), Vector3(0, 0.6, -0.22), met, false)
+		# Fehler: die Lehne sitzt verkehrt herum, das Polster zeigt nach hinten
+		PropMeshes.part(root, "office_chair_back", S, Vector3(0, 0.609, -0.33), Vector3(0, 180, 0))
 	else:
 		# Fehler: die Lehne hängt nach unten, unter den Sitz
-		BuildKit.box(root, Vector3(0.05, 0.12, 0.04), Vector3(0, 0.42, -0.22), met, false)
-		BuildKit.box(root, Vector3(0.44, 0.4, 0.06), Vector3(0, 0.22, -0.24), fab, false)
-	return {"height": 1.08 if subtle else 0.55, "size": Vector3(0.62, 1.0, 0.62)}
+		PropMeshes.part(root, "office_chair_back", S, Vector3(0, 0.27, 0.0), Vector3(0, 0, 180))
+	return {"height": 1.21 if subtle else 0.72, "size": Vector3(0.7, 1.0, 0.7)}
 
 
 static func _broom(root: Node3D, subtle: bool) -> Dictionary:

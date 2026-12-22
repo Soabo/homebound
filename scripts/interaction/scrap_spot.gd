@@ -14,9 +14,10 @@ func _ready() -> void:
 	var size := Vector3(1.2, 0.6, 0.8)
 	match kind:
 		"exhaust":
-			BuildKit.cylinder(self, 0.05, 1.4, Vector3(0, 0.06, 0), rust, false, Vector3(0, 0, 88), -1.0, 8)
-			BuildKit.cylinder(self, 0.13, 0.45, Vector3(0.35, 0.12, 0), rust, false, Vector3(0, 0, 90), -1.0, 10)
-			BuildKit.cylinder(self, 0.04, 0.3, Vector3(-0.8, 0.12, 0.05), dark, false, Vector3(0, 30, 70), -1.0, 6)
+			# Christians verrosteter Auspuff (22.12.), etwas ins Laub gesunken, mal so, mal anders herum
+			var ex := VehicleModel.build(self, "exhaust")
+			ex.rotation_degrees = Vector3(float(spot_id * 71 % 40) - 20.0, float(spot_id * 37 % 50) - 25.0, 2.0)
+			ex.position.y = -0.03
 			size = Vector3(1.6, 0.4, 0.4)
 		"engine":
 			# Christians Motorblock (09.12.), leicht schief im Laub

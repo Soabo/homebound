@@ -330,5 +330,11 @@
  "gift_purple": {"file": "res://assets/models/xmas/gift_rot.glb", "length": 0.28, "snow": false, "albedo": "res://assets/models/xmas/gift_purple.jpg"},
  "person_stefanie": {"file": "res://assets/models/people/stefanie.glb", "height": 1.68, "snow": false, "albedo": "res://assets/models/people/stefanie_face.jpg", "_info": "Christian 20.12.: Stefanie (Haut geglättet, Schriftzug am Pulli entfernt; Gesicht ebenmäßig gemacht mit tools/face_symmetry.py → albedo) – Wildkamera, Zweifel"},
  "person_wendt": {"file": "res://assets/models/people/wendt.glb", "height": 1.82, "snow": false, "neck": 0.73, "_info": "Christian 20.12.: Förster Georg Wendt – Wildkamera; für Zweifel entstellt (shaders/doubt_figure.gdshader, neck = Halshöhe im Datei-Maß)"},
- "person_suit": {"file": "res://assets/models/people/anzug.glb", "height": 1.8, "snow": false, "_info": "Christian 20.12.: Mann im Schutzanzug – Wildkamera, Zweifel"}
+ "person_suit": {"file": "res://assets/models/people/anzug.glb", "height": 1.8, "snow": false, "_info": "Christian 20.12.: Mann im Schutzanzug – Wildkamera, Zweifel"},
+ "grave_1": {"file": "res://assets/models/props/grave_1.glb", "height": 1.05, "_info": "Christian 22.12.: Grabsteine (Waldfriedhof an der Kapelle, tools/pack_2212.py)"},
+ "grave_2": {"file": "res://assets/models/props/grave_2.glb", "height": 1.1},
+ "grave_3": {"file": "res://assets/models/props/grave_3.glb", "height": 1.25, "_info": "mit Engel"},
+ "marterl_small": {"file": "res://assets/models/props/marterl_small.glb", "height": 0.95, "_info": "Christian 22.12.: kleines Marterl zum Anbringen (Kreuzbuche, Feldkreuz an der Kapelle)"},
+ "nail_box": {"file": "res://assets/models/props/nail_box.glb", "height": 0.125, "snow": false, "_info": "Christian 22.12.: Nagelkiste (30 cm)"},
+ "exhaust": {"file": "res://assets/models/props/exhaust.glb", "height": 0.225, "_info": "Christian 22.12.: verrosteter Auspuff, 1,5 m (Fundstelle ScrapSpot)"}
 }

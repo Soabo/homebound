@@ -201,11 +201,10 @@ func _details() -> void:
 			var z := sin(a + s * 0.08) * d
 			BuildKit.box(self, Vector3(0.95, 0.012, 0.03), Vector3(x, float(gnd.call(x, z)) + 0.015, z), vein, false, Vector3(0, -rad_to_deg(a + s * 0.08), 0))
 	# Kiesel schweben im Feld unter dem Kristall
-	var pebble := PlaceKit.mat("stone")
 	for k in 9:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.3, 1.6)
-		BuildKit.sphere(self, rng.randf_range(0.04, 0.1), Vector3(cos(a) * d, rng.randf_range(0.4, 2.2), sin(a) * d), pebble, Vector3(1.2, 0.8, 1.0), 6)
+		PropMeshes.pebble(self, rng.randf_range(0.05, 0.12), Vector3(cos(a) * d, rng.randf_range(0.4, 2.2), sin(a) * d), Vector3(k * 47.0, k * 83.0, k * 31.0))
 	# tote Vögel
 	var feather := PlaceDetail.col(Color(0.12, 0.11, 0.1), 0.9)
 	for k in 3:

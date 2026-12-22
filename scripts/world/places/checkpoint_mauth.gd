@@ -928,7 +928,7 @@ static func _tents(root: Node3D) -> void:
 			BuildKit.box(cot, Vector3(0.6, 0.08, 0.5), Vector3(0, 0.48, -0.6), PlaceKit.mat("cloth"), false)
 			# zerwühlter Schlafsack
 			BuildKit.box(cot, Vector3(0.62, 0.1, 1.2), Vector3(0.02, 0.5, 0.25), PlaceDetail.col(Color(0.2, 0.25, 0.18), 0.9), false, Vector3(0, 6, 3))
-		PlaceDetail.lamp(tent, Vector3(0, 1.9, 0), "hanging", false)
+		PlaceDetail.lamp(tent, Vector3(0, 1.9, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.42)
 		PlaceDetail.crate(tent, Vector3(1.3, 0, -2.0), Vector3(0.6, 0.4, 0.4), 10.0)
 		# Stiefel vor dem Eingang
 		for k in 2:
