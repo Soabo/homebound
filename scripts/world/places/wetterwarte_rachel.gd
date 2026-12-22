@@ -77,7 +77,7 @@ static func _station(root: Node3D, at: Vector3) -> Node3D:
 	BuildKit.cylinder(h, 0.12, 0.6, Vector3(-2.2, H + rise * 0.6 + 1.1, -0.9), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 10)
 	# Windfang vor der Tür, Schild
 	var porch := PlaceKit.mat("wood_old")
-	BuildKit.box(h, Vector3(1.8, 0.08, 1.0), Vector3(0.5, 2.28, HZ + 0.95), PlaceKit.mat("tin"), false, Vector3(-10, 0, 0))
+	BuildKit.box(h, Vector3(1.8, 0.08, 1.0), Vector3(0.5, 2.31, HZ + 0.95), PlaceKit.mat("tin"), false, Vector3(9, 0, 0))   # fällt nach vorn ab
 	for sx: float in [-0.35, 1.35]:
 		BuildKit.box(h, Vector3(0.1, 2.25, 0.1), Vector3(sx, 1.12, HZ + 1.3), porch, true)
 	BuildKit.box(h, Vector3(1.8, 0.16, 0.8), Vector3(0.5, -0.06, HZ + 0.65), PlaceKit.mat("stone"), true)
@@ -87,7 +87,7 @@ static func _station(root: Node3D, at: Vector3) -> Node3D:
 	# Holzstoß an der Rückwand, Schneeschuhe neben der Tür
 	for row in 5:
 		for k in 10:
-			BuildKit.cylinder(h, 0.08, 0.4, Vector3(-2.5 + k * 0.18 + (row % 2) * 0.09, 0.12 + row * 0.15, -HZ - 0.4), PlaceKit.mat("bark"), false, Vector3(90, 0, 0), -1.0, 7)
+			PlaceDetail.log_piece(h, 0.08, 0.4, Vector3(-2.5 + k * 0.18 + (row % 2) * 0.09, 0.12 + row * 0.15, -HZ - 0.4), Vector3(90, 0, 0))
 	for k in 2:
 		var sh := Node3D.new()
 		sh.position = Vector3(1.9 + k * 0.32, 0.5, HZ + t * 0.5 + 0.06)
@@ -130,7 +130,7 @@ static func _station_inside(h: Node3D) -> void:
 	stove.position = Vector3(-2.2, 0.04, -0.9)
 	h.add_child(stove)
 	BuildKit.cylinder(stove, 0.25, 0.75, Vector3(0, 0.45, 0), dark, true, Vector3.ZERO, 0.22, 12)
-	BuildKit.cylinder(stove, 0.07, H - 0.9, Vector3(0, 0.8 + (H - 0.9) * 0.5, 0), dark, false, Vector3.ZERO, -1.0, 8)
+	BuildKit.cylinder(stove, 0.07, H - 0.55, Vector3(0, 0.8 + (H - 0.55) * 0.5, 0), dark, false, Vector3.ZERO, -1.0, 8)
 	for k in 3:
 		BuildKit.cylinder(stove, 0.03, 0.1, Vector3(cos(k * 2.1) * 0.18, 0.05, sin(k * 2.1) * 0.18), dark, false, Vector3.ZERO, -1.0, 6)
 	# Pritsche mit Wolldecke
@@ -144,7 +144,7 @@ static func _station_inside(h: Node3D) -> void:
 	var chart := PlaceDetail.sign(h, "WETTERLAGE", Vector3(0.6, 1.65, HZ - 0.22), Vector2(0.8, 0.6), 180.0, Color(0.95, 0.95, 0.92), Color(0.1, 0.1, 0.1), 18)
 	for k in 4:
 		HandKit.tube(chart, HandKit.arc(Vector3(0.05 * k, -0.05, 0.012), 0.1 + k * 0.06, 200, 340, 10, Vector3.RIGHT, Vector3.UP), 0.004, PlaceDetail.col(Color(0.15, 0.3, 0.6), 0.6), 3, Vector3(0, 0, 1))
-	PlaceDetail.lamp(h, Vector3(0, H - 0.05, 0), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(0, H - 0.05, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.62)
 	PlaceDetail.cobweb(h, Vector3(HX - 0.25, H - 0.05, -HZ + 0.25), Vector3(-1, 0, 0), Vector3(0, 0, 1), 0.35)
 	PlaceKit.loot(h, "Food", "food", 2, Vector3(2.4, 0.06, -1.7), "cans")
 
@@ -382,7 +382,7 @@ static func _utilities(root: Node3D) -> void:
 	gen.rotation_degrees.y = 90.0
 	root.add_child(gen)
 	BuildKit.box(gen, Vector3(2.4, 1.9, 1.8), Vector3(0, 0.95, 0), PlaceKit.mat("wood"), true)
-	BuildKit.box(gen, Vector3(2.7, 0.08, 2.1), Vector3(0, 2.0, 0), PlaceKit.mat("tin"), false, Vector3(-6, 0, 0))
+	BuildKit.box(gen, Vector3(2.7, 0.08, 2.1), Vector3(0, 1.98, 0), PlaceKit.mat("tin"), false, Vector3(-2.5, 0, 0))
 	BuildKit.box(gen, Vector3(0.9, 1.7, 0.03), Vector3(0.2, 0.9, 0.91), PlaceKit.mat("wood_old"), false)
 	for k in 6:
 		BuildKit.box(gen, Vector3(0.5, 0.02, 0.03), Vector3(-0.8, 1.1 + k * 0.08, 0.92), PlaceKit.mat("dark"), false)
@@ -433,7 +433,7 @@ static func _summit(root: Node3D) -> void:
 	bench.rotation_degrees.y = 180.0
 	cross.add_child(bench)
 	bench.position.y = _g(root, cross.position.x + 1.0, cross.position.z + 2.0) - cross.position.y
-	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old")
+	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old", false)
 	# Gelbe Wegweiser am Ende des Gratwegs
 	var sp := PlaceKit.on_ground(root, -8.5, 12.5)
 	BuildKit.cylinder(root, 0.05, 2.6, sp + Vector3(0, 1.3, 0), PlaceKit.mat("metal"), true, Vector3.ZERO, -1.0, 8)

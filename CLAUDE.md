@@ -108,7 +108,9 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Neue Orte/Bauten außerhalb von `Places` in `Main._limit_views()` eintragen (Sichtweiten/Schatten).
 - Persistente Knoten und Knoten, unter denen Funde liegen: feste Namen. Tests laufen mit `GameState.slot = -1` (kein Speichern).
 - Eingänge: Tür 0,9 m, Spieler 0,64 m breit – nichts mit Körper näher als 1 m hinter eine Tür stellen; Zäune nicht durch Hütten;
-  Schwellen höher als ~10 cm brauchen eine Rampe. Nach jedem Ortsumbau den Orts-Prüfer laufen lassen.
+  Stufen bis 30 cm steigt der Spieler selbst, höher braucht Stufen/Rampe. Nach jedem Ortsumbau den Orts-Prüfer laufen lassen (je Ort ein Lauf).
+- Dach/Plane neigen: `rotation x` positiv = Seite +z tief. Hängelampe: `drop` = Kabellänge bis zur Decke. `pew`: Lehne bei +z, draußen `church=false`.
+  Flächen am Hang `ground_disc`/`ground_patch`, Stämme `log_on_slope` – nie flach auf eine Höhe legen.
 - Sperren an Funden/Geräten (`locked_until`, Phasen) immer mit `--night-test=story` gegenprüfen – eine Sperre hat am 17.12. die
   Hauptgeschichte verriegelt. Analysen, die `link_w17` braucht, dürfen kein `alien`-Experiment haben.
 - Materialien aus `BuildKit.tex_mat/color_mat` sind geteilt: nie umfärben (alle Spießbarrikaden wurden grün) – erst `duplicate()`.
@@ -143,7 +145,6 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 
 ## Offen (Stand 20.12.2026)
 - Compounds sollen sich lohnen (20.12.): nur Ideen besprochen. „Jemand lag im Bett“: Modell zerwühlte Decke erbeten.
-- Orts-Prüfer: erst Säulen, Hochsitz, Höhle, Funkmast, Granitbruch durchgesehen – die übrigen ~25 Orte stehen aus.
 - Bildrate: Christian meldet 21–25 FPS IN der Hütte (20.12.) → Vorschlag 1 als Nächstes bauen. Vorschläge 1 (Sichtverdeckung Hütte/Schuppen), 4 (Kleinteile zusammenfassen), 6 (schwere Modelle verkleinern) – Christian hat noch nicht entschieden.
 - Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.

@@ -447,6 +447,7 @@ func _t_more() -> void:
 	await _t_marterl_2012()
 	await _t_models_2012()
 	await _t_list_2012b()
+	await _t_places_2212()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -7964,7 +7965,143 @@ func _t_list_2012b() -> void:
 	await get_tree().process_frame
 
 
+## Orte durchgesehen (Christian 22.12.): Stufen von selbst, Steg am Rachelsee, Schriftgröße, Kapelle …
+func _t_places_2212() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var keep_yaw := p.rotation.y
+	var sc := _scene()
+	# Prüfstand hoch in der Luft: drei Stufen zu 18 cm, dann eine Mauer von 55 cm
+	var rig := Node3D.new()
+	sc.add_child(rig)
+	rig.global_position = Vector3(0, 60, 0)
+	var mt := BuildKit.color_mat(Color.GRAY)
+	BuildKit.box(rig, Vector3(4, 1, 14), Vector3(0, -0.5, 0), mt, true)
+	for k in 3:
+		BuildKit.box(rig, Vector3(3, 0.18 * (k + 1), 4.0 - k * 0.35), Vector3(0, 0.09 * (k + 1), -2.0 - k * 0.175 - 0.5), mt, true)
+	BuildKit.box(rig, Vector3(3, 1.2, 0.4), Vector3(0, 0.6, -4.8), mt, true)
+	p.global_position = Vector3(0, 60.05, 1.2)
+	p.velocity = Vector3.ZERO
+	p.rotation.y = 0.0
+	for i in 10:
+		await get_tree().physics_frame
+	Input.action_press("move_forward")
+	var top := 0.0
+	var end := Time.get_ticks_msec() + 9000
+	while Time.get_ticks_msec() < end and p.global_position.z > -3.9:
+		top = maxf(top, p.global_position.y - 60.0)
+		await get_tree().physics_frame
+	await _wait(0.6)
+	Input.action_release("move_forward")
+	top = maxf(top, p.global_position.y - 60.0)
+	_ok("Stufen: drei Stufen zu 18 cm geht man ohne Springen hinauf", top > 0.5, "%.2f m hoch, z %.2f" % [top, p.global_position.z])
+	_ok("Stufen: eine Mauer (66 cm höher) bleibt ein Hindernis", top < 0.75 and p.global_position.z > -4.7, "%.2f m" % top)
+	rig.queue_free()
+	p.velocity = Vector3.ZERO
+	p.global_position = keep
+	p.rotation.y = keep_yaw
+	await get_tree().physics_frame
+	# Rachelsee: der Steg liegt über dem Boden und über dem Wasser, nicht im Hang
+	var see := sc.get_node_or_null("Places/see") as Node3D
+	var jet := see.get_node_or_null("Jetty/CollisionShape3D") as Node3D if see else null
+	if see and jet == null:
+		jet = see.get_node("Jetty").get_child(0) as Node3D
+	var buried := 0
+	if jet:
+		for k in 9:
+			var w := jet.global_position + Vector3(0, 0.06, -7.0 + k * 1.75)
+			if Terrain.height_at(w.x, w.z) > w.y + 0.02:
+				buried += 1
+	_ok("Rachelsee: der Steg steckt nicht mehr im Hang", jet != null and buried <= 1, "%d von 9 Stellen im Boden" % buried)
+
+
 ## Christians Modelle vom 20.12.: Geschenke (ohne Bodenplatte, mehrere Farben), Kranz, Christbaum, Wendt, Stefanie, Schutzanzug
+	# Wand mit Öffnungen übereinander: das Tor unten bleibt frei (Altenreuth war über 1,80 m zugemauert)
+	var rig2 := Node3D.new()
+	sc.add_child(rig2)
+	rig2.global_position = Vector3(0, 90, 0)
+	BuildKit.wall(rig2, Vector2(-2, 0), Vector2(2, 0), 0.0, 9.0, 0.6, mt, [Vector4(2.0, 1.8, 0.0, 3.1), Vector4(2.0, 0.35, 5.0, 6.2)], "Stapel")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var sp := p.get_world_3d().direct_space_state
+	var hits := []
+	for y: float in [1.0, 2.5, 4.0, 5.6, 8.0]:
+		hits.append(not sp.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(0, 90 + y, 3), Vector3(0, 90 + y, -3), 1)).is_empty())
+	_ok("Wand: zwei Öffnungen übereinander, beide frei, dazwischen Mauer", hits == [false, false, true, false, true], str(hits))
+	rig2.queue_free()
+	# Kirche und jede Hausruine in Altenreuth: durch die Tür passt man aufrecht
+	var dorf := sc.get_node_or_null("Places/dorf") as Node3D
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = Player.STAND_HEIGHT
+	var shut := []
+	if dorf:
+		var tower := dorf.get_node("Church/Tower") as Node3D
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = shape
+		q.collision_mask = 1
+		q.exclude = [p.get_rid()]
+		for z: float in [2.0, 0.0, -2.0]:
+			q.transform = Transform3D(Basis.IDENTITY, tower.to_global(Vector3(0, 0.12 + Player.STAND_HEIGHT * 0.5, z)))
+			if not sp.intersect_shape(q, 1).is_empty():
+				shut.append("Turm %.0f" % z)
+		for k in 6:
+			var r := dorf.get_node("Ruin_%d" % k) as Node3D
+			var way := false
+			for x in range(-45, 46):
+				var bad := false
+				for dz: float in [-0.5, 0.0, 0.5]:
+					q.transform = Transform3D(Basis.IDENTITY, r.to_global(Vector3(x * 0.1, 0.12 + Player.STAND_HEIGHT * 0.5, _ruin_front(r) + dz)))
+					bad = bad or not sp.intersect_shape(q, 1).is_empty()
+				way = way or not bad
+			if not way:
+				shut.append(r.name)
+	_ok("Altenreuth: Kirche und alle Häuser haben einen offenen Eingang", dorf != null and shut.is_empty(), str(shut))
+	# Messstelle 4-Nord: vom Kies über die Gitterstufen in den Container gehen
+	var box := sc.get_node_or_null("Places/messstelle/Container") as Node3D
+	if box:
+		p.global_position = box.to_global(Vector3(1.72, 0.0, 2.9))
+		p.global_position.y = Terrain.height_at(p.global_position.x, p.global_position.z) + 0.05
+		p.velocity = Vector3.ZERO
+		p.rotation.y = box.global_rotation.y
+		for i in 10:
+			await get_tree().physics_frame
+		Input.action_press("move_forward")
+		await _wait(2.2)
+		Input.action_release("move_forward")
+		var at2 := box.to_local(p.global_position)
+		_ok("Messstelle: man kommt zu Fuß in den Container", at2.z < 0.5 and at2.y > -0.05, "%s" % at2)
+		p.velocity = Vector3.ZERO
+		p.global_position = keep
+		p.rotation.y = keep_yaw
+	# Funde, die ihr Aussehen selbst bauen („none“), bekommen keine Ersatzkiste
+	var fur := sc.find_child("Fur", true, false) as Node3D
+	_ok("Kreuzbuche: Fellfetzen ohne Holzkiste darüber", fur != null and fur.find_children("*", "MeshInstance3D", true, false).size() == 1,
+			str(fur.find_children("*", "MeshInstance3D", true, false).size()) if fur else "fehlt")
+	# umgestürzter Baum folgt dem Hang
+	var body2 := StaticBody3D.new()
+	var par := Node3D.new()
+	sc.add_child(par)
+	par.add_child(body2)
+	var rng := RandomNumberGenerator.new()
+	var worst := 0.0
+	for k in 6:
+		rng.seed = k
+		var at := Vector3(-150.0 + k * 11.0, 0, -120.0)
+		at.y = Terrain.height_at(at.x, at.z)
+		var tr := FallenTree.lying(par, body2, at, k * 50.0, 0.3, 6.0, mt, mt, rng)
+		var mid2: Vector3 = tr.get_meta("chop_at")
+		worst = maxf(worst, mid2.y - Terrain.height_at(mid2.x, mid2.z))
+	_ok("Umgestürzte Bäume liegen am Hang auf", worst < 0.9, "%.2f m" % worst)
+	par.queue_free()
+	await get_tree().physics_frame
+
+
+## Lage der Vorderwand einer Hausruine (z im System der Ruine).
+func _ruin_front(r: Node3D) -> float:
+	return (r.get_node("Front_Low") as Node3D).position.z
+
+
 func _t_models_2012() -> void:
 	var bad: Array = []
 	for id: String in ["xmas_wreath", "xmas_tree", "gift_yellow", "gift_blue", "gift_green", "gift_orange", "gift_red", "gift_purple", "person_wendt", "person_stefanie", "person_suit"]:

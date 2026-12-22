@@ -262,7 +262,7 @@ static func _main(root: Node3D) -> Node3D:
 		BuildKit.box(h, Vector3(0.12, 2.75, 0.12), Vector3(sx, 1.375, MZ + 2.25), steel, true)
 	var sign := PlaceDetail.sign(h, "ReZort Industries\nAußenstelle Messpunkt 4", Vector3(0, 2.95, MZ + 2.42), Vector2(3.6, 0.5), 0.0, Color(0.12, 0.2, 0.32), Color(0.95, 0.95, 0.9), 34)
 	_logo(sign, Vector3(-1.55, 0, 0.012), 0.18)
-	PlaceDetail.lamp(h, Vector3(0, 2.62, MZ + 1.2), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(0, 2.45, MZ + 1.2), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.22)
 	# Hausnummer/Gebäudebuchstabe, Feuerlöscherkasten, Fahrradständer
 	PlaceDetail.sign(h, "GEBÄUDE A", Vector3(-MX + 1.0, 2.8, MZ + t * 0.5 + 0.01), Vector2(1.2, 0.3), 0.0, Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.32), 28)
 	BuildKit.box(h, Vector3(0.4, 0.6, 0.2), Vector3(3.0, 1.2, MZ + 0.22), PlaceDetail.col(Color(0.8, 0.12, 0.1), 0.5), false)
@@ -342,7 +342,7 @@ static func _main_inside(h: Node3D) -> void:
 	BuildKit.box(h, Vector3(0.45, 0.65, 0.35), Vector3(-5.0, 0.36, -4.7), dark, false)
 	for k in 12:
 		BuildKit.box(h, Vector3(0.004, 0.12, 0.004), Vector3(-5.15 + (k % 6) * 0.06, 0.75, -4.75 + (k / 6) * 0.08), PlaceKit.mat("paper"), false, Vector3(0, 0, (k % 3) * 20.0 - 20.0))
-	PlaceDetail.lamp(h, Vector3(-8.0, MH - 0.05, -1.5), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(-8.0, MH - 0.4, -1.5), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.4)
 	# --- Labor Mitte
 	var bench := Node3D.new()
 	bench.position = Vector3(0, 0.04, -4.6)
@@ -396,7 +396,7 @@ static func _main_inside(h: Node3D) -> void:
 	var wb := PropMeshes.whiteboard(h, Vector3(-3.9, 1.55, -2.0), 90.0, 1.6, false, 0.9)
 	var _u := wb
 	BuildKit.box(h, Vector3(0.25, 0.25, 0.15), Vector3(3.8, 1.6, -0.2), PlaceDetail.col(Color(0.2, 0.6, 0.3), 0.5), false)
-	PlaceDetail.lamp(h, Vector3(0.0, MH - 0.05, -2.0), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(0.0, MH - 0.4, -2.0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.4)
 	# --- Schlafraum Ost
 	for k in 2:
 		var bx := 5.2 + k * 2.6
@@ -419,7 +419,7 @@ static func _main_inside(h: Node3D) -> void:
 	PlaceDetail.clutter(h, Vector3(6.5, 0.9, -0.2), Vector2(1.4, 0.4), 406, 4, ["cans", "jars", "bottles"])
 	BuildKit.box(h, Vector3(0.3, 0.25, 0.25), Vector3(7.0, 1.02, -0.2), PlaceDetail.col(Color(0.85, 0.85, 0.82), 0.4, 0.3), false)   # Wasserkocher
 	PlaceDetail.picture(h, Vector3(7.8, 1.7, -MZ + 0.14), Vector2(0.5, 0.35))
-	PlaceDetail.lamp(h, Vector3(8.0, MH - 0.05, -2.0), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(8.0, MH - 0.4, -2.0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.4)
 	PlaceDetail.cobweb(h, Vector3(MX - 0.15, MH - 0.1, -MZ + 0.15), Vector3(-1, 0, 0), Vector3(0, 0, 1), 0.4)
 
 

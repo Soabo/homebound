@@ -233,7 +233,7 @@ static func _booth(root: Node3D, at: Vector3) -> void:
 	BuildKit.box(b, Vector3(0.05, 0.05, 0.05), Vector3(HX - 0.08, y0 + 1.75, 0.6), PlaceKit.mat("metal"), false)
 	BuildKit.box(b, Vector3(0.12, 0.75, 0.42), Vector3(HX - 0.12, y0 + 1.35, 0.6), PlaceDetail.col(Color(0.12, 0.22, 0.14), 0.9), false)
 	BuildKit.box(b, Vector3(0.3, 0.4, 0.08), Vector3(HX - 0.05, y0 + 1.5, -0.4), PlaceDetail.col(Color(0.6, 0.62, 0.6), 0.5, 0.5), false, Vector3(0, 90, 0))
-	PlaceDetail.lamp(b, Vector3(0, y0 + H - 0.06, 0), "hanging", false, 0.0)
+	PlaceDetail.lamp(b, Vector3(0, H - 0.35, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.35)
 	# Feuerlöscher draußen an der Rückwand
 	var red := PlaceDetail.col(Color(0.75, 0.08, 0.06), 0.4, 0.2)
 	BuildKit.cylinder(b, 0.075, 0.5, Vector3(-0.5, y0 + 0.5, HZ + 0.12), red, false, Vector3.ZERO, -1.0, 12)

@@ -64,7 +64,36 @@ static func has(id: String) -> bool:
 
 ## Liegender Baum: Wurzelteller bei `pos`, Stamm in Richtung `yaw` (Grad), Radius `r`, Länge `len`.
 ## Kollision kommt in `body` (Weltkoordinaten, wenn `parent` im Ursprung liegt). Gibt den Knoten zurück.
+## 22.12.: Der Baum folgt der Neigung des Geländes (lag vorher waagrecht, am Hang hing die Spitze in der Luft).
+## `origin`: Lage von `parent` in der Welt, falls er nicht im Ursprung liegt.
 static func lying(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, len: float,
+		log_mat: Material, moss_mat: Material, rng: RandomNumberGenerator, dead_area: bool = false, origin := Vector3.ZERO) -> Node3D:
+	var before := body.get_child_count() if body else 0
+	var root := _lying_flat(parent, body, pos, yaw, r, len, log_mat, moss_mat, rng, dead_area)
+	if body == null or not root.has_meta("chop_at"):
+		return root
+	var dir := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.RIGHT
+	var at: Vector3 = root.get_meta("chop_at")
+	var tip := (at - pos).dot(dir) + float(root.get_meta("chop_len")) * 0.5
+	if tip < 0.5:
+		return root
+	var w := pos + origin
+	var g0 := Terrain.height_at(w.x, w.z)
+	# flachster Winkel, bei dem der Stamm nirgends im Hang steckt
+	var slope := -10.0
+	for k in range(1, 5):
+		var d := tip * k / 4.0
+		slope = maxf(slope, (Terrain.height_at(w.x + dir.x * d, w.z + dir.z * d) - g0 - (0.0 if k == 4 else r * 0.5)) / d)
+	var turn := Basis(dir.cross(Vector3.UP).normalized(), clampf(atan(slope), -0.6, 0.6))
+	root.basis = turn * root.basis
+	root.set_meta("chop_at", pos + turn * (at - pos))
+	for i in range(before, body.get_child_count()):
+		var cs := body.get_child(i) as Node3D
+		cs.transform = Transform3D(turn * cs.basis, pos + turn * (cs.position - pos))
+	return root
+
+
+static func _lying_flat(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, len: float,
 		log_mat: Material, moss_mat: Material, rng: RandomNumberGenerator, dead_area: bool = false) -> Node3D:
 	# Christian 09.12.: abgebrochener Stamm mit Wurzeln oder liegendes Totholz (seine Modelle) statt Zylinder
 	var roll := rng.randf()
@@ -300,3 +329,81 @@ static func place_chop(wood: ResourceNode, tree: Node3D, r: float) -> void:
 	wood.rotation_degrees.y = float(tree.get_meta("chop_yaw"))
 	wood.anchor = Vector3(0.0, at.y - 0.1, 0.0)
 	wood.collider_size = Vector3(maxf(len * 0.9, 1.4), r * 2.0 + 0.5, 1.4)
+
+
+## Wurzelteller aus dem Code (22.12., Totholzhang: vorher eine glatte runde Scheibe): zerfranste Erdscheibe mit
+## herausstehenden Wurzeln. Radius 1, Achse x (Stamm geht nach +x ab). Drei Formen, ein gemeinsames Netz je Form (~250 Dreiecke).
+static var _plates: Array[ArrayMesh] = []
+static func root_plate(parent: Node3D, pos: Vector3, basis: Basis, radius: float, pick: int) -> MeshInstance3D:
+	if _plates.is_empty():
+		for k in 3:
+			_plates.append(_plate_mesh(k + 1))
+	var mi := MeshInstance3D.new()
+	mi.name = "RootPlate"
+	mi.mesh = _plates[absi(pick) % _plates.size()]
+	mi.transform = Transform3D(basis.scaled_local(Vector3.ONE * radius), pos)
+	parent.add_child(mi)
+	return mi
+
+
+static func _plate_mesh(seed_v: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v * 97
+	var soil := SurfaceTool.new()
+	soil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEG := 16
+	# Profil: Mitte vorn, Ring vorn, Rand, Ring hinten, Mitte hinten (am Stamm dicker)
+	var rings: Array = []
+	for pr: Vector2 in [Vector2(-0.22, 0.45), Vector2(-0.12, 0.8), Vector2(0.02, 1.0), Vector2(0.16, 0.6)]:
+		var row: Array[Vector3] = []
+		for i in SEG:
+			var a := TAU * i / SEG
+			var r := pr.y * rng.randf_range(0.72, 1.08)
+			row.append(Vector3(pr.x + rng.randf_range(-0.05, 0.05), cos(a) * r, sin(a) * r))
+		rings.append(row)
+	var front := Vector3(-0.2, 0, 0)
+	var back := Vector3(0.32, 0, 0)
+	for i in SEG:
+		var j := (i + 1) % SEG
+		var tris: Array = [[front, rings[0][i], rings[0][j]], [back, rings[3][j], rings[3][i]]]
+		for k in 3:
+			tris.append([rings[k][i], rings[k + 1][i], rings[k + 1][j]])
+			tris.append([rings[k][i], rings[k + 1][j], rings[k][j]])
+		for t: Array in tris:
+			for v: Vector3 in t:
+				soil.set_uv(Vector2(v.y, v.z))
+				soil.add_vertex(v)
+	soil.generate_normals()
+	soil.set_material(BuildKit.tex_mat("grass_ground", 0.5, Color(0.42, 0.3, 0.22)))
+	var mesh := soil.commit()
+	var roots := SurfaceTool.new()
+	roots.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 13:
+		var a := TAU * k / 13.0 + rng.randf_range(-0.2, 0.2)
+		var out := Vector3(0, cos(a), sin(a))
+		var side := Vector3(0, -sin(a), cos(a))
+		var ln := rng.randf_range(0.95, 1.45)
+		var p0 := Vector3(-0.1, 0, 0) + out * 0.2
+		var p1 := Vector3(-0.2 + rng.randf_range(-0.06, 0.06), 0, 0) + out * ln * 0.65 + side * rng.randf_range(-0.12, 0.12)
+		var p2 := Vector3(rng.randf_range(-0.3, 0.15), 0, 0) + out * ln + side * rng.randf_range(-0.3, 0.3)
+		var pts := [p0, p1, p2]
+		var rad := [0.1, 0.06, 0.012]
+		for s in 2:
+			for i in 4:
+				var c0 := TAU * i / 4.0
+				var c1 := TAU * (i + 1) / 4.0
+				var q0: Vector3 = side * cos(c0) + Vector3.RIGHT * sin(c0)
+				var q1: Vector3 = side * cos(c1) + Vector3.RIGHT * sin(c1)
+				var va: Vector3 = pts[s] + q0 * float(rad[s])
+				var vb: Vector3 = pts[s] + q1 * float(rad[s])
+				var vc: Vector3 = pts[s + 1] + q1 * float(rad[s + 1])
+				var vd: Vector3 = pts[s + 1] + q0 * float(rad[s + 1])
+				for v: Vector3 in [va, vb, vc, va, vc, vd]:
+					roots.set_uv(Vector2(v.y, v.z) * 2.0)
+					roots.add_vertex(v)
+	roots.generate_normals()
+	var rm := (PlaceKit.mat("bark") as StandardMaterial3D).duplicate() as StandardMaterial3D
+	rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roots.set_material(rm)
+	roots.commit(mesh)
+	return mesh

@@ -191,9 +191,10 @@ static func _vereinsheim(root: Node3D) -> void:
 	# Rückwand innen: Larvenwand – sechs Haken, einer leer („XARE“)
 	var wall_z := -2.85
 	var wood := PlaceKit.mat("wood_old")
-	BuildKit.box(h, Vector3(5.6, 0.14, 0.05), Vector3(0, 2.0, wall_z + 0.03), wood, false)
+	BuildKit.box(h, Vector3(5.6, 0.14, 0.05), Vector3(-0.6, 2.0, wall_z + 0.03), wood, false)
+	BuildKit.box(h, Vector3(5.6, 0.12, 0.05), Vector3(-0.6, 1.12, wall_z + 0.03), wood, false)   # zweite Leiste für die Schellengürtel
 	for i in 6:
-		var x := -2.3 + i * 0.92
+		var x := -2.9 + i * 0.92
 		BuildKit.cylinder(h, 0.015, 0.12, Vector3(x, 1.85, wall_z + 0.1), PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.6, 0.7), false, Vector3(90, 0, 0), -1.0, 6)
 		if i == 5:
 			PlaceDetail.sign(h, "XARE", Vector3(x, 2.0, wall_z + 0.065), Vector2(0.34, 0.1), 0.0, Color(0.85, 0.8, 0.65), Color(0.1, 0.08, 0.06), 26, false)
@@ -205,21 +206,21 @@ static func _vereinsheim(root: Node3D) -> void:
 		BuildKit.box(h, Vector3(0.42, 0.05, 0.03), Vector3(x, 1.12, wall_z + 0.07), PlaceDetail.col(Color(0.25, 0.15, 0.08), 0.8), false)
 	PlaceKit.inspect(h, "MaskWall", "[E] Larvenwand ansehen",
 			"Sechs Haken, fünf Larven aus Zirbenholz. Über dem sechsten Haken steht „XARE“. Der Haken ist leer – und darunter fehlt auch der Schellengürtel.",
-			Vector3(0, 1.4, wall_z + 0.6), Vector3(5.2, 1.4, 0.8))
+			Vector3(-0.6, 1.4, wall_z + 0.6), Vector3(5.2, 1.4, 0.8))
 	# Vereinsfoto an der linken Wand
 	var photo := Node3D.new()
-	photo.position = Vector3(-3.86, 1.65, -0.6)
+	photo.position = Vector3(-3.86, 1.65, 0.5)   # neben dem Fenster (hing halb davor)
 	photo.rotation_degrees.y = 90.0
 	h.add_child(photo)
 	BuildKit.box(photo, Vector3(0.96, 0.74, 0.03), Vector3(0, 0, -0.01), PlaceDetail.col(Color(0.3, 0.2, 0.1), 0.7), false)
 	image(photo, CLUB_PHOTO, Vector3(0, 0, 0.008), Vector2(0.88, 0.66), 0.0)
 	PlaceKit.inspect(h, "ClubPhoto", "[E] Vereinsfoto ansehen",
 			"Das Vereinsfoto vom Probelauf im ersten Schnee: sechs Perchten vor dem Vereinsheim. Einer ist mit Kugelschreiber eingekreist. Daneben: „Xare – kimm hoam.“",
-			Vector3(-3.5, 1.5, -0.6), Vector3(0.6, 1.0, 1.2))
+			Vector3(-3.5, 1.5, 0.5), Vector3(0.6, 1.0, 1.2))
 	# Tisch mit Chronik, Bänke, Ofen, Werkbank zum Schnitzen
 	PlaceDetail.table(h, Vector3(0.6, 0, 0.2), Vector3(2.2, 0.76, 0.9), "table")
 	for sz: float in [-0.75, 0.75]:
-		PlaceDetail.pew(h, Vector3(0.6, 0, 0.2 + sz), 2.0, "furn")
+		PlaceDetail.pew(h, Vector3(0.6, 0, 0.2 + sz * 1.05), 2.0, "furn", false).rotation_degrees.y = 0.0 if sz > 0.0 else 180.0   # Lehnen außen, Blick zum Tisch
 	PlaceKit.note(h, "vereinsheim_chronik", Vector3(0.3, 0.8, 0.2))
 	bell(h, Vector3(1.2, 0.78, 0.35), Vector3(0, 0, 90), 1.0)
 	PlaceDetail.candle(h, Vector3(1.4, 0.78, 0.0), 0.12, false)
@@ -236,7 +237,7 @@ static func _vereinsheim(root: Node3D) -> void:
 		st.position = Vector3(0, 0.03 + k * 0.035, k * 0.06)
 	PlaceKit.loot(h, "Rags", "cloth_dirty", 3, Vector3(-2.4, 0.06, 2.4), "rags", 1)
 	PlaceKit.loot(h, "Food", "food", 1, Vector3(3.0, 0.9, -2.2), "cans")
-	PlaceDetail.lamp(h, Vector3(0.6, 2.7, 0.2), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(0.6, 2.7, 0.2), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.45)
 	PlaceDetail.litter(root, Vector3(0, 0, 3.5), 5.0, 471, 14, ["leaf", "twig", "paper"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
 
 

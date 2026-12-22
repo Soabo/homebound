@@ -33,7 +33,7 @@ static func wall2(parent: Node3D, a: Vector2, b: Vector2, h: float, t: float, op
 
 
 ## Zackig abgebrochene Mauerkrone: Steinblöcke unterschiedlicher Höhe auf der Mauer (nicht über Öffnungen).
-static func ragged_top(parent: Node3D, a: Vector2, b: Vector2, top: float, t: float, extra: float, mat: Material, rng: RandomNumberGenerator) -> void:
+static func ragged_top(parent: Node3D, a: Vector2, b: Vector2, top: float, t: float, extra: float, mat: Material, rng: RandomNumberGenerator, gap := Vector2.ZERO) -> void:
 	var d := b - a
 	var len := d.length()
 	var dir := d / len
@@ -41,7 +41,7 @@ static func ragged_top(parent: Node3D, a: Vector2, b: Vector2, top: float, t: fl
 	while x < len - 0.3:
 		var seg := minf(rng.randf_range(0.5, 1.4), len - x)
 		var hh := rng.randf_range(0.0, extra) * (1.0 - absf((x + seg * 0.5) / len - 0.5) * 0.8)
-		if hh > 0.12:
+		if hh > 0.12 and not (gap.y > gap.x and x + seg > gap.x and x < gap.y):
 			var c := a + dir * (x + seg * 0.5)
 			var bx := BuildKit.box(parent, Vector3(seg, hh, t * rng.randf_range(0.85, 1.0)), Vector3(c.x, top + hh * 0.5, c.y), mat, true)
 			bx.rotation.y = -atan2(dir.y, dir.x)
@@ -98,9 +98,13 @@ static func house(ruin: Node3D, w: float, d: float, rng: RandomNumberGenerator) 
 	for i in walls.size():
 		var wl: Array = walls[i]
 		var hh := base * (0.45 if i == broken else 1.0)
-		var ops: Array = (wl[2] as Array).filter(func(o: Vector4) -> bool: return o.w < hh - 0.2 and o.x > 0.5)
+		var ops: Array = (wl[2] as Array).filter(func(o: Vector4) -> bool: return (o.w < hh - 0.2 or o.z < 0.01) and o.x > 0.5)
+		# Tür in der eingestürzten Wand bleibt als Lücke bis oben offen (22.12.: sie fehlte, drei Häuser waren ringsum zu)
+		var gap := Vector2.ZERO
+		if i == 0 and i == broken:
+			gap = Vector2(door - 0.55, door + 0.55)
 		wall2(ruin, wl[0], wl[1], hh, t, ops, mat, String(wl[3]))
-		ragged_top(ruin, wl[0], wl[1], hh, t, extra * (0.4 if i == broken else 1.0), mat, rng)
+		ragged_top(ruin, wl[0], wl[1], hh, t, extra * (0.4 if i == broken else 1.0), mat, rng, gap)
 		if i == broken:
 			var mid: Vector2 = ((wl[0] as Vector2) + (wl[1] as Vector2)) * 0.5
 			var out := Vector3(mid.x, 0, mid.y)
@@ -114,7 +118,7 @@ static func house(ruin: Node3D, w: float, d: float, rng: RandomNumberGenerator) 
 	for k in rng.randi_range(2, 4):
 		var sx := rng.randf_range(-hx + 0.6, hx - 0.6)
 		beam(ruin, Vector3(sx, base - 0.1, -hz + 0.3), Vector3(sx + rng.randf_range(-1.2, 1.2), 0.15, rng.randf_range(-0.5, hz - 0.6)), 0.18, wood)
-	beam(ruin, Vector3(-hx + 0.4, base + 0.2, rng.randf_range(-hz, hz) * 0.6), Vector3(hx - 0.4, base * 0.4, rng.randf_range(-hz, hz) * 0.6), 0.2, wood)
+	beam(ruin, Vector3(-hx + 0.4, base + 0.2, rng.randf_range(-hz, hz) * 0.6), Vector3(hx - 0.6, 0.14, rng.randf_range(-hz, hz) * 0.6), 0.2, wood)   # ein Ende liegt am Boden (hing vorher in der Luft)
 	rubble(ruin, Vector3(rng.randf_range(-hx, hx) * 0.5, 0, rng.randf_range(-hz, hz) * 0.5), 10, 0.9, mat, rng)
 	# Ein Rest vom Dach: ein paar Schindelplatten, schief auf dem Schutt
 	if rng.randf() < 0.6:
@@ -207,8 +211,8 @@ static func church(ch: Node3D, rng: RandomNumberGenerator) -> void:
 	BuildKit.box(ch, Vector3(W - 1.4, 0.25, 2.6), Vector3(0, 0.125, -hz + 1.8), dark, true)
 	BuildKit.box(ch, Vector3(2.0, 0.95, 0.9), Vector3(0, 0.25 + 0.475, -hz + 1.6), mat, true)
 	BuildKit.box(ch, Vector3(2.2, 0.08, 1.0), Vector3(0, 1.24, -hz + 1.6), BuildKit.tex_mat("stone", 0.6, Color(1.1, 1.08, 1.0)), false)
-	BuildKit.box(ch, Vector3(0.16, 2.2, 0.1), Vector3(0, 3.6, -hz + t * 0.5 + 0.06), PlaceKit.mat("dark"), false)
-	BuildKit.box(ch, Vector3(1.1, 0.16, 0.1), Vector3(0, 4.2, -hz + t * 0.5 + 0.06), PlaceKit.mat("dark"), false)
+	BuildKit.box(ch, Vector3(0.16, 2.2, 0.1), Vector3(0, 2.35, -hz + t * 0.5 + 0.06), PlaceKit.mat("dark"), false)
+	BuildKit.box(ch, Vector3(1.1, 0.16, 0.1), Vector3(0, 2.95, -hz + t * 0.5 + 0.06), PlaceKit.mat("dark"), false)
 	# heruntergefallener Leuchter (Ring aus Eisen) und Schutt unter dem Loch im Dach
 	for k in 10:
 		var a := TAU * k / 10.0

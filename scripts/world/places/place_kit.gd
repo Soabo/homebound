@@ -141,6 +141,8 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 		p.visuals.append(v)
 		return v
 	match look:
+		"none":
+			pass   # Aussehen baut der Ort selbst (22.12.: bis dahin stand über solchen Funden eine graue Holzkiste)
 		"crate":
 			var v: Node3D = piece.call()
 			BuildKit.box(v, Vector3(0.66, 0.44, 0.46), Vector3(0, 0.22, 0), mat("wood_h"), false)
@@ -348,11 +350,12 @@ static func hut(root: Node3D, n: String, center: Vector3, size: Vector2, height:
 				continue
 			for sz: float in [-1.0, 1.0]:
 				BuildKit.box(h, Vector3(slope, 0.16, 0.035), Vector3(sx * hx * 0.5, height + rise * 0.5 - 0.02, sz * (hz + 0.26)), ow, false, Vector3(0, 0, -sx * ang))
-			var ex := sx * (hx + 0.3 * cos(deg_to_rad(ang)))
-			var ey := height - 0.3 * sin(deg_to_rad(ang)) + 0.02
+			# Traufe der Dachplatte: sie steht nur 0,15 m über (die andere Hälfte der Zugabe liegt am First) – das Brett hing 13 cm daneben
+			var ex := sx * (hx + 0.15 * cos(deg_to_rad(ang)))
+			var ey := height - 0.15 * sin(deg_to_rad(ang)) + 0.0
 			BuildKit.box(h, Vector3(0.035, 0.16, size.y + 0.5), Vector3(ex, ey, 0), ow, false)
 			if not broken and sx < 0.0:
-				PlaceDetail.gutter(h, Vector3(ex - 0.05, ey - 0.05, -hz - 0.25), Vector3(ex - 0.05, ey - 0.05, hz + 0.2), 0.0, "rust", Vector3(0.3, 0, -0.3))
+				PlaceDetail.gutter(h, Vector3(ex - 0.05, ey - 0.05, -hz - 0.25), Vector3(ex - 0.05, ey - 0.05, hz + 0.2), 0.0, "rust", Vector3(0.13, 0, -0.3))
 		if not broken:
 			BuildKit.box(h, Vector3(0.22, 0.05, size.y + 0.52), Vector3(0, height + rise + 0.08, 0), ow, false)
 	return h

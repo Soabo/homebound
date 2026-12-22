@@ -300,6 +300,7 @@ static func _shop_inside(h: Node3D) -> void:
 				PlaceDetail.clutter(g, Vector3(0, 0.14 + lv * 0.48, s * 0.21), Vector2(4.8, 0.28), 700 + k * 10 + lv * 2 + int(s + 1.0), 9, kinds)
 			BuildKit.box(g, Vector3(5.0, 0.06, 0.04), Vector3(0, 0.1 + lv * 0.48, 0.4), PlaceDetail.col(Color(0.85, 0.15, 0.12), 0.5), false)
 		BuildKit.box(g, Vector3(0.05, 1.7, 0.8), Vector3(2.52, 0.85, 0), PlaceDetail.col(Color(0.2, 0.35, 0.25), 0.6), true)
+		BuildKit.box(g, Vector3(0.03, 0.26, 0.8), Vector3(2.525, 1.83, 0), white, false)
 		var tag := PlacesDay.label(g, ["Konserven · Brot · Süßes", "Getränke · Haushalt · Hygiene"][k], Vector3(2.55, 1.85, 0), 26, Color(0.15, 0.15, 0.15), 90.0)
 		tag.pixel_size = 0.003
 	# umgefallene Ware im Gang
@@ -312,7 +313,8 @@ static func _shop_inside(h: Node3D) -> void:
 	for k in 4:
 		BuildKit.box(h, Vector3(0.03, 1.85, 0.03), Vector3(1.2 + k * 1.33, 1.1, -4.07), dark, false)
 		PlaceDetail.clutter(h, Vector3(3.2, 0.3 + k * 0.45, -4.4), Vector2(4.0, 0.4), 740 + k, 10, ["bottles"])
-	PlacesDay.label(h, "KÜHLWARE", Vector3(3.2, 2.2, -4.08), 30, Color(0.15, 0.3, 0.55))
+	BuildKit.box(h, Vector3(4.5, 0.26, 0.5), Vector3(3.2, 2.22, -4.35), white, false)
+	PlacesDay.label(h, "KÜHLWARE", Vector3(3.2, 2.2, -4.09), 30, Color(0.15, 0.3, 0.55))
 	# Kasse: Theke, Kasse, Zigarettenregal, Lotto
 	var counter := Node3D.new()
 	counter.position = Vector3(7.0, 0.04, 2.6)

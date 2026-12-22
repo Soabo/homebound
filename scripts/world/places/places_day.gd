@@ -33,6 +33,7 @@ static func label(parent: Node3D, text: String, pos: Vector3, size: int = 40, co
 	l.position = pos
 	l.rotation_degrees.y = yaw
 	l.shaded = true   # bemalt, leuchtet nicht
+	l.double_sided = false   # von hinten nicht spiegelverkehrt sichtbar
 	parent.add_child(l)
 	return l
 
@@ -82,12 +83,12 @@ static func _mess_fence(root: Node3D) -> void:
 				# Torseite: Draht nur bis zum Tor
 				var cut := a.lerp(b, 6.0 / 12.0)
 				var gc := PlaceKit.ground(root, cut.x, cut.y)
-				PlaceDetail.cable(root, Vector3(a.x + out.x * off * 3.0, ga + 2.2 + off, a.y + out.y * off * 3.0), Vector3(cut.x + out.x * off * 3.0, gc + 2.2 + off, cut.y + out.y * off * 3.0), 0.04, 0.004, Color(0.3, 0.3, 0.3))
+				PlaceDetail.cable(root, Vector3(a.x + out.x * off, ga + 2.2 + off, a.y + out.y * off), Vector3(cut.x + out.x * off, gc + 2.2 + off, cut.y + out.y * off), 0.04, 0.004, Color(0.3, 0.3, 0.3))
 				var cut2 := a.lerp(b, 9.5 / 12.0)
 				var gc2 := PlaceKit.ground(root, cut2.x, cut2.y)
-				PlaceDetail.cable(root, Vector3(cut2.x + out.x * off * 3.0, gc2 + 2.2 + off, cut2.y + out.y * off * 3.0), Vector3(b.x + out.x * off * 3.0, gb + 2.2 + off, b.y + out.y * off * 3.0), 0.04, 0.004, Color(0.3, 0.3, 0.3))
+				PlaceDetail.cable(root, Vector3(cut2.x + out.x * off, gc2 + 2.2 + off, cut2.y + out.y * off), Vector3(b.x + out.x * off, gb + 2.2 + off, b.y + out.y * off), 0.04, 0.004, Color(0.3, 0.3, 0.3))
 				continue
-			PlaceDetail.cable(root, Vector3(a.x + out.x * off * 3.0, ga + 2.2 + off, a.y + out.y * off * 3.0), Vector3(b.x + out.x * off * 3.0, gb + 2.2 + off, b.y + out.y * off * 3.0), 0.05, 0.004, Color(0.3, 0.3, 0.3))
+			PlaceDetail.cable(root, Vector3(a.x + out.x * off, ga + 2.2 + off, a.y + out.y * off), Vector3(b.x + out.x * off, gb + 2.2 + off, b.y + out.y * off), 0.05, 0.004, Color(0.3, 0.3, 0.3))
 		dist += a.distance_to(b)
 	# Tor (Westseite, z 0 … -3,5): zwei Flügel aus Rohrrahmen, einer offen, Kette mit aufgebrochenem Schloss
 	var gate_x := -8.0
@@ -182,6 +183,7 @@ static func _mess_container(root: Node3D) -> Node3D:
 	PlaceDetail.sign(c, "ReZort Industries\nMessstelle 4-Nord\nBetreten verboten", Vector3(-0.1, 1.7, HZ + 0.06), Vector2(1.2, 0.55), 0.0, Color(0.92, 0.92, 0.9), Color(0.7, 0.1, 0.08), 36)
 	var stencil := Label3D.new()
 	stencil.text = "RZ-4N  0417"
+	stencil.shaded = true   # aufgesprüht, leuchtet nicht
 	stencil.font_size = 96
 	stencil.pixel_size = 0.004
 	stencil.modulate = Color(0.85, 0.85, 0.8)
@@ -287,9 +289,9 @@ static func _mess_inside(c: Node3D) -> void:
 	var red := PlaceDetail.col(Color(0.75, 0.08, 0.06), 0.4, 0.2)
 	BuildKit.cylinder(c, 0.075, 0.5, Vector3(2.65, y + 0.25, 1.05), red, false, Vector3.ZERO, -1.0, 12)
 	BuildKit.box(c, Vector3(0.06, 0.06, 0.12), Vector3(2.65, y + 0.53, 1.07), dark, false)
-	BuildKit.box(c, Vector3(0.3, 0.22, 0.1), Vector3(0.6, 1.6, 1.12), PlaceDetail.col(Color(0.15, 0.55, 0.25), 0.5), false)
-	BuildKit.box(c, Vector3(0.1, 0.03, 0.005), Vector3(0.6, 1.6, 1.07), PlaceDetail.col(Color(0.95, 0.95, 0.95)), false)
-	BuildKit.box(c, Vector3(0.03, 0.1, 0.005), Vector3(0.6, 1.6, 1.07), PlaceDetail.col(Color(0.95, 0.95, 0.95)), false)
+	BuildKit.box(c, Vector3(0.3, 0.22, 0.1), Vector3(-2.55, 1.6, 1.1), PlaceDetail.col(Color(0.15, 0.55, 0.25), 0.5), false)
+	BuildKit.box(c, Vector3(0.1, 0.03, 0.005), Vector3(-2.55, 1.6, 1.048), PlaceDetail.col(Color(0.95, 0.95, 0.95)), false)
+	BuildKit.box(c, Vector3(0.03, 0.1, 0.005), Vector3(-2.55, 1.6, 1.048), PlaceDetail.col(Color(0.95, 0.95, 0.95)), false)
 	for sx: float in [-1.0, 1.0]:
 		var tube := BuildKit.emissive_mat(Color(0.85, 0.95, 1.0), 0.0 if sx < 0.0 else 1.2)
 		BuildKit.box(c, Vector3(1.2, 0.06, 0.16), Vector3(sx * 1.4, 2.55, 0), PlaceDetail.col(Color(0.8, 0.8, 0.78), 0.5), false)
@@ -494,6 +496,14 @@ static func _funkmast(root: Node3D) -> void:
 
 
 ## Rachelsee: Bootshaus mit Steg, ein Auto halb im Wasser, darin ein Firmenausweis.
+## Uferlinie: ab welchem z (Ortskoordinaten, Wasser liegt bei +z) der Boden unter die Höhe h fällt.
+static func _shore_z(root: Node3D, x: float, h: float) -> float:
+	var z := 6.0
+	while z < 60.0 and PlaceKit.ground(root, x, z) > h:
+		z += 0.25
+	return z
+
+
 static func _see(root: Node3D) -> void:
 	var house := PlaceKit.hut(root, "Boathouse", Vector3(0, PlaceKit.ground(root, 0, 4.0) + 0.1, 4.0), Vector2(4.0, 5.0), 2.4, 0.0, "wood_old", "gable", "shingles", 1.4, true)
 	PlaceKit.loot(house, "Plugs", "spark_plug", 2, Vector3(-1.2, 0.06, 1.6), "box")
@@ -502,6 +512,9 @@ static func _see(root: Node3D) -> void:
 	BuildKit.box(house, Vector3(1.0, 0.35, 2.6), Vector3(-0.8, 0.2, -0.4), PlaceKit.mat("wood"), true, Vector3(0, 8, 0))
 	# Steg in den See (+z = Wasser)
 	var level := WorldMap.lake_level(WorldMap.lakes()[0]) - root.global_position.y
+	# 22.12.: Der See liegt 5 m tiefer als das Bootshaus – der Steg begann bei z 8 und steckte zwölf Meter weit im Hang, ebenso
+	# Schilf und Poller. Jetzt beginnt alles dort, wo der Boden die Steghöhe erreicht (dz = Verschiebung).
+	var dz := _shore_z(root, 1.5, level + 0.5) - 8.4
 	var jetty := StaticBody3D.new()
 	jetty.name = "Jetty"
 	root.add_child(jetty)
@@ -509,24 +522,23 @@ static func _see(root: Node3D) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(1.6, 0.12, 16.0)
 	cs.shape = shape
-	cs.position = Vector3(1.5, level + 0.45, 16.0)
+	cs.position = Vector3(1.5, level + 0.45, 16.0 + dz)
 	jetty.add_child(cs)
 	for k in 50:
-		BuildKit.box(root, Vector3(1.6, 0.06, 0.28), Vector3(1.5, level + 0.48, 8.2 + k * 0.32), PlaceKit.mat("wood_old"), false, Vector3(0, randf_range(-2, 2), 0))
+		BuildKit.box(root, Vector3(1.6, 0.06, 0.28), Vector3(1.5, level + 0.48, 8.2 + dz + k * 0.32), PlaceKit.mat("wood_old"), false, Vector3(0, randf_range(-2, 2), 0))
 	for k in 6:
 		for sx: float in [-0.75, 0.75]:
-			BuildKit.cylinder(root, 0.07, 3.0, Vector3(1.5 + sx, level - 0.9, 9.0 + k * 3.0), PlaceKit.mat("bark"), false, Vector3.ZERO, -1.0, 6)
+			BuildKit.cylinder(root, 0.07, 3.0, Vector3(1.5 + sx, level - 0.9, 9.0 + dz + k * 3.0), PlaceKit.mat("bark"), false, Vector3.ZERO, -1.0, 6)
 	# Ruderboot am Steg
 	var boat := Node3D.new()
-	boat.position = Vector3(3.2, level + 0.05, 18.0)
+	boat.position = Vector3(3.2, level + 0.05, 18.0 + dz)
 	boat.rotation_degrees = Vector3(0, 5, 3)
 	root.add_child(boat)
-	BuildKit.box(boat, Vector3(1.1, 0.35, 3.2), Vector3(0, 0.1, 0), PlaceKit.mat("wood"), false)
-	BuildKit.box(boat, Vector3(0.9, 0.05, 2.9), Vector3(0, 0.25, 0), PlaceKit.mat("wood_old"), false)
+	PlaceDetail.rowboat(boat)
 	var water := WaterSource.new()
 	water.name = "LakeWater"
 	water.label = "Rachelsee"
-	water.anchor = Vector3(1.5, level - 0.4, 23.5)
+	water.anchor = Vector3(1.5, level - 0.4, 23.5 + dz)
 	water.solid = false
 	water.contaminable = true
 	water.collider_size = Vector3(1.6, 0.9, 1.0)
@@ -556,7 +568,7 @@ static func _see(root: Node3D) -> void:
 	scrap.collider_size = Vector3(csz.x + 0.3, csz.y * 0.8, csz.z * 0.5)
 	car.add_child(scrap)
 	PlaceKit.note(car, "see_ausweis", Vector3(0.95, 0.95, 0.3), true)
-	_see_details(root, house, car, level)
+	_see_details(root, house, car, level, dz)
 
 
 ## Granitbruch: tiefe Grube, Bagger, Bürocontainer am Rand, verschlossenes Sprengstofflager in der Wand.
@@ -672,6 +684,13 @@ static func _schaefer(root: Node3D) -> void:
 	for sx: float in [-1.15, 1.15]:
 		for sz: float in [-1.4, 1.4]:
 			BuildKit.cylinder(wagon, 0.45, 0.1, Vector3(sx, -0.25, sz), PlaceKit.mat("wood_old"), false, Vector3(0, 0, 90), -1.0, 12)
+			BuildKit.cylinder(wagon, 0.08, 0.16, Vector3(sx, -0.25, sz), PlaceKit.mat("rust"), false, Vector3(0, 0, 90), -1.0, 8)
+	# Achsen und Längsträger – vorher hingen die Räder frei neben dem Kasten
+	for sz: float in [-1.4, 1.4]:
+		BuildKit.box(wagon, Vector3(2.2, 0.1, 0.1), Vector3(0, -0.25, sz), PlaceKit.mat("rust"), false)
+		BuildKit.box(wagon, Vector3(1.4, 0.2, 0.12), Vector3(0, -0.1, sz), PlaceKit.mat("wood_old"), false)
+	for sx: float in [-0.6, 0.6]:
+		BuildKit.box(wagon, Vector3(0.12, 0.12, 4.0), Vector3(sx, -0.05, 0), PlaceKit.mat("wood_old"), false)
 	BuildKit.box(wagon, Vector3(0.8, 0.5, 0.05), Vector3(0.4, 1.2, 2.12), PlaceKit.mat("glass"), false)
 	PlaceKit.note(wagon, "schaefer_tagebuch", Vector3(-0.5, 0.0, 2.3))
 	PlaceKit.loot(wagon, "Wool", "wool", 3, Vector3(0.6, -0.65, 2.6), "wool")
@@ -689,11 +708,24 @@ static func _schaefer(root: Node3D) -> void:
 		root.add_child(s)
 		BuildKit.sphere(s, 0.45, Vector3(0, 0, 0), wool, Vector3(0.9, 0.6, 1.4), 8)
 		BuildKit.sphere(s, 0.16, Vector3(0, 0.05, -0.7), dark, Vector3(0.8, 0.8, 1.3), 6)
+		# Ohren und untergeschlagene Vorderläufe – sie liegen
+		for sx: float in [-1.0, 1.0]:
+			BuildKit.box(s, Vector3(0.13, 0.02, 0.06), Vector3(sx * 0.16, 0.12, -0.6), dark, false, Vector3(0, sx * 15.0, -sx * 18.0))
+			BuildKit.box(s, Vector3(0.07, 0.07, 0.36), Vector3(sx * 0.17, -0.21, -0.55), dark, false)
 	# Pferch
 	for k in 10:
 		var a := TAU * k / 10.0
 		BuildKit.cylinder(root, 0.06, 1.1, PlaceKit.on_ground(root, cos(a) * 13.0 + 3.0, sin(a) * 6.0 - 22.0, 0.55), PlaceKit.mat("bark"), false, Vector3.ZERO, -1.0, 6)
 	_schaefer_details(root, wagon)
+
+
+## Höhe des Stegs im Moor (Welt) an Stelle q: 20 cm über dem Boden, an den Enden läuft er flach auf den Weg aus.
+static func _moor_deck(q: Vector2, bc: Vector2, br: float) -> float:
+	var g := Terrain.height_at(q.x, q.y)
+	for k in 4:
+		var a := TAU * k / 4.0
+		g = maxf(g, Terrain.height_at(q.x + cos(a) * 0.8, q.y + sin(a) * 0.8))
+	return g + lerpf(0.02, 0.2, clampf((br * 1.1 - 1.0 - q.distance_to(bc)) / 3.0, 0.0, 1.0))
 
 
 ## Finsterauer Filz (Hochmoor): Holzstege über den Schlamm, Tümpel, Torfstich. Am Rand eines Tümpels liegt jemand.
@@ -710,27 +742,48 @@ static func _moor(root: Node3D) -> void:
 		var a: Vector2 = s[0]
 		var b: Vector2 = s[1]
 		var len := a.distance_to(b)
-		var n := int(len / 2.0)
+		var n := maxi(int(len / 2.0), 1)
+		var dir := (b - a).normalized()
+		var side2 := Vector2(-dir.y, dir.x)
 		for k in n:
-			var p := a.lerp(b, (k + 0.5) / n)
-			if p.distance_to(bc) > br * 1.1:
+			var qa := a.lerp(b, float(k) / n)
+			var qb := a.lerp(b, float(k + 1) / n)
+			if ((qa + qb) * 0.5).distance_to(bc) > br * 1.1:
 				continue
-			var dir := (b - a).normalized()
-			var gy := Terrain.height_at(p.x, p.y) - o.y
-			var lp := Vector3(p.x - o.x, gy + 0.32, p.y - o.z)
-			var yaw := -rad_to_deg(atan2(dir.y, dir.x))
-			BuildKit.box(root, Vector3(2.05, 0.07, 1.4), lp, plank, false, Vector3(0, yaw, 0))
-			if k % 2 == 0:
-				for side: float in [-0.6, 0.6]:
-					var off := Vector2(-dir.y, dir.x) * side
-					BuildKit.cylinder(root, 0.06, 0.8, lp + Vector3(off.x, -0.35, off.y), PlaceKit.mat("bark"), false, Vector3.ZERO, -1.0, 5)
+			# Bohlenfeld von Pfosten zu Pfosten: die Felder treffen sich auf gleicher Höhe (22.12.: vorher Stufen und Lücken)
+			var pa := Vector3(qa.x - o.x, _moor_deck(qa, bc, br) - o.y, qa.y - o.z)
+			var pb := Vector3(qb.x - o.x, _moor_deck(qb, bc, br) - o.y, qb.y - o.z)
+			var tf := Transform3D(Basis.looking_at(pb - pa, Vector3.UP), (pa + pb) * 0.5)
+			var flen := pa.distance_to(pb)
+			for s2: float in [-0.5, 0.5]:
+				BuildKit.box(root, Vector3(0.1, 0.1, flen), Vector3.ZERO, plank, false).transform = tf * Transform3D(Basis.IDENTITY, Vector3(s2, -0.085, 0))
+			var cnt := maxi(int(flen / 0.5), 1)
+			for j in cnt:
+				var z := -flen * 0.5 + (j + 0.5) * flen / cnt
+				BuildKit.box(root, Vector3(1.4, 0.07, flen / cnt - 0.02), Vector3.ZERO, plank, false).transform = tf * Transform3D(Basis.IDENTITY, Vector3(0, 0, z))
+			for s2: float in [-0.6, 0.6]:
+				var off := side2 * s2
+				var gy := Terrain.height_at(qa.x + off.x, qa.y + off.y) - o.y
+				var ph := pa.y - 0.04 - (gy - 0.4)
+				if pa.y - gy > 0.12:
+					BuildKit.cylinder(root, 0.06, ph, Vector3(pa.x + off.x, gy - 0.4 + ph * 0.5, pa.z + off.y), PlaceKit.mat("bark"), false, Vector3.ZERO, -1.0, 5)
 			var cs := CollisionShape3D.new()
 			var shape := BoxShape3D.new()
-			shape.size = Vector3(2.1, 0.12, 1.4)
+			shape.size = Vector3(1.4, 0.12, flen + 0.05)
 			cs.shape = shape
-			cs.position = lp
-			cs.rotation_degrees.y = yaw
+			cs.transform = tf * Transform3D(Basis.IDENTITY, Vector3(0, -0.025, 0))
 			body.add_child(cs)
+		# Eckplatte am Knick, sonst klafft außen ein Keil
+		if b.distance_to(bc) < br * 1.05:
+			var c := Vector3(b.x - o.x, _moor_deck(b, bc, br) - o.y - 0.012, b.y - o.z)
+			BuildKit.cylinder(root, 0.78, 0.06, c, plank, false, Vector3.ZERO, -1.0, 12)
+			var ccs := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.78
+			cyl.height = 0.1
+			ccs.shape = cyl
+			ccs.position = c + Vector3(0, -0.01, 0)
+			body.add_child(ccs)
 	# Schild am Stegbeginn (Süden)
 	var sp := PlaceKit.on_ground(root, 26.0, 88.0)
 	BuildKit.box(root, Vector3(0.1, 1.6, 0.1), sp + Vector3(0, 0.8, 0), PlaceKit.mat("bark"), true)
@@ -773,23 +826,15 @@ static func _windwurf(root: Node3D) -> void:
 		var len := rng.randf_range(10.0, 16.0)
 		var dir := Vector3(cos(a), 0, sin(a))
 		var base := Vector3(dir.x * r, 0, dir.z * r)
-		var mid := base + dir * len * 0.5
-		var gy := PlaceKit.ground(root, mid.x, mid.z)
 		var tr := rng.randf_range(0.18, 0.34)
 		var yaw := -rad_to_deg(a)
-		BuildKit.cylinder(root, tr, len, Vector3(mid.x, gy + tr, mid.z), bark, false, Vector3(0, yaw, 90), tr * 0.6, 7)
+		# beide Enden liegen auf dem Hang (22.12.: vorher waagrecht, eine Seite hing bis 1,7 m in der Luft)
+		PlaceDetail.log_on_slope(root, func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z),
+				Vector2(base.x, base.z), Vector2(base.x + dir.x * len, base.z + dir.z * len), tr, tr * 0.6, bark, body, 7)
 		# Wurzelteller zur Mitte hin
-		var rb := BuildKit.cylinder(root, tr * 4.0, 0.3, Vector3(base.x, PlaceKit.ground(root, base.x, base.z) + tr * 3.0, base.z), PlaceKit.mat("mud"), false, Vector3(0, yaw, 90), -1.0, 9)
-		rb.scale = Vector3(1.0, 1.0, 0.8)
-		if r < 40.0:
-			var cs := CollisionShape3D.new()
-			var shape := CylinderShape3D.new()
-			shape.radius = tr
-			shape.height = len
-			cs.shape = shape
-			cs.position = Vector3(mid.x, gy + tr, mid.z)
-			cs.rotation_degrees = Vector3(0, yaw, 90)
-			body.add_child(cs)
+		var up := PlaceKit.ground(root, base.x + dir.x * len, base.z + dir.z * len) - PlaceKit.ground(root, base.x, base.z)
+		var tilt := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, atan2(up, len)) * Basis(Vector3.RIGHT, i * 2.1)
+		FallenTree.root_plate(root, Vector3(base.x, PlaceKit.ground(root, base.x, base.z) + tr * 2.4, base.z), tilt, tr * 4.2, i)
 	# Krater mit Sonde
 	BuildKit.cylinder(root, 4.0, 0.03, PlaceKit.on_ground(root, 0, 0, 0.02), PlaceKit.mat("mud"), false, Vector3.ZERO, -1.0, 18)
 	for i in 12:
@@ -825,7 +870,7 @@ static func _spiegel(root: Node3D) -> void:
 	var c := PlaceKit.on_ground(root, 3.0, 2.0)
 	for sx: float in [-1.0, 1.0]:
 		BuildKit.cylinder(root, 0.04, 1.6, c + Vector3(sx * 1.3, 0.8, 1.0), frame, false, Vector3.ZERO, -1.0, 6)
-	BuildKit.box(root, Vector3(3.0, 0.03, 2.6), c + Vector3(0, 1.1, 0), PlaceKit.mat("canvas"), true, Vector3(25, 0, 0))
+	BuildKit.box(root, Vector3(3.0, 0.03, 2.6), c + Vector3(0, 1.1, 0), PlaceKit.mat("canvas"), true, Vector3(-25, 0, 0))   # vorn hoch an den Stangen, hinten tief
 	BuildKit.box(root, Vector3(0.7, 0.12, 1.9), c + Vector3(-0.5, 0.06, -0.2), BuildKit.tex_mat("blanket", 0.5), false)
 	PlaceKit.note(root, "spiegel_notiz", c + Vector3(0.6, 0.0, -0.4))
 	PlaceKit.loot(root, "Food", "food", 1, c + Vector3(1.0, 0.0, 0.5), "cans")
@@ -1205,24 +1250,29 @@ static func _funkmast_details(root: Node3D, hut: Node3D) -> void:
 	BuildKit.box(hut, Vector3(0.22, 0.08, 0.18), Vector3(1.15, 0.85, 0.5), PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.4), false)
 	PlaceDetail.office_chair(hut, Vector3(0.6, 0.06, 0.55), -90.0)
 	PlaceDetail.sign(hut, "SCHALTPLAN NA 20\n— Netz —|— Akku —|— Sender K7 —", Vector3(-1.45, 1.5, 0.3), Vector2(0.9, 0.5), 90.0, Color(0.92, 0.94, 0.95), Color(0.1, 0.2, 0.5), 22)
-	PlaceDetail.lamp(hut, Vector3(0, 2.3, 0), "hanging", false)
+	PlaceDetail.lamp(hut, Vector3(0, 2.0, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.35)
 	PlaceDetail.clutter(hut, Vector3(1.15, 0.81, 0.3), Vector2(0.4, 0.3), 77, 2, ["papers"])
 	PlaceDetail.litter(root, Vector3(4.0, 0, 2.0), 7.0, 433, 40, ["leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
 ## Lebendige Orte: Bootshaus mit Rudern, Rettungsring, Netzen, Bojen, Seilen, Werkzeugbrett; Steg mit Pollern, Leiter und
 ## Laternenpfahl; Bank, Schilf, Schild; das Auto mit Scheinwerfern, Stoßstangen, offener Tür, Kennzeichen.
-static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float) -> void:
+static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float, dz: float) -> void:
 	var wood := PlaceKit.mat("wood_old")
 	for k in 2:
 		BuildKit.box(house, Vector3(0.06, 0.04, 2.4), Vector3(1.75, 1.2 + k * 0.15, 0.0), PlaceKit.mat("furn"), false, Vector3(0, 0, 70))
 		BuildKit.box(house, Vector3(0.18, 0.02, 0.5), Vector3(1.8, 1.2 + k * 0.15, -1.1), PlaceKit.mat("furn"), false, Vector3(0, 0, 70))
+	for sz: float in [-0.75, 0.75]:   # Holzpflöcke, auf denen die Riemen liegen
+		BuildKit.box(house, Vector3(0.24, 0.05, 0.05), Vector3(1.83, 1.16, sz), wood, false)
+		BuildKit.box(house, Vector3(0.24, 0.05, 0.05), Vector3(1.83, 1.31, sz), wood, false)
 	HandKit.tube(house, HandKit.arc(Vector3(-1.95, 1.4, 1.0), 0.28, 0, 360, 18, Vector3.FORWARD, Vector3.UP), 0.07, PlaceDetail.col(Color(0.9, 0.3, 0.1), 0.7), 8)
 	for k in 4:
 		HandKit.tube(house, HandKit.arc(Vector3(-1.96, 1.4, 1.0), 0.29, k * 90.0 + 20.0, k * 90.0 + 50.0, 4, Vector3.FORWARD, Vector3.UP), 0.072, PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.7), 8)
-	var net := BuildKit.color_mat(Color(0.35, 0.38, 0.3, 0.7), 1.0)
-	net.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	net.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Netz mit echten Maschen (war eine grüne Glasscheibe)
+	var net := PlaceKit.chainlink_mat().duplicate() as StandardMaterial3D
+	net.albedo_color = Color(0.4, 0.45, 0.33)
+	net.metallic = 0.0
+	net.uv1_scale = Vector3.ONE / 0.13
 	BuildKit.box(house, Vector3(0.02, 1.2, 1.4), Vector3(1.93, 1.4, -1.6), net, false, Vector3(0, 0, 4))
 	for k in 3:
 		BuildKit.sphere(house, 0.11, Vector3(1.85, 0.75 + k * 0.08, -1.2 - k * 0.3), PlaceDetail.col([Color(0.9, 0.4, 0.1), Color(0.95, 0.95, 0.9), Color(0.85, 0.15, 0.1)][k], 0.5), Vector3(1, 1.2, 1), 8)
@@ -1232,23 +1282,23 @@ static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float)
 	PlaceDetail.clutter(house, Vector3(0.0, 0.64, -2.22), Vector2(1.3, 0.3), 88, 4, ["jars", "tools", "boxes"])
 	PlaceDetail.clutter(house, Vector3(-0.35, 1.146, -2.22), Vector2(0.6, 0.3), 89, 2, ["bottles"])
 	PlaceKit.loot(house, "ShelfFood", "food", 2, Vector3(0.35, 1.146, -2.22), "cans")
-	PlaceDetail.lamp(house, Vector3(0, 2.2, 0), "hanging", false)
+	PlaceDetail.lamp(house, Vector3(0, 2.2, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.6)
 	# Steg: Poller, Leiter am Ende, Laternenpfahl, Taue
 	for k in 4:
-		BuildKit.cylinder(root, 0.1, 0.5, Vector3(0.75 + (k % 2) * 1.5, level + 0.75, 10.0 + (k / 2) * 10.0), PlaceKit.mat("bark"), false, Vector3.ZERO, 0.08, 8)
+		BuildKit.cylinder(root, 0.1, 0.5, Vector3(0.75 + (k % 2) * 1.5, level + 0.75, 10.0 + dz + (k / 2) * 10.0), PlaceKit.mat("bark"), false, Vector3.ZERO, 0.08, 8)
 	for k in 5:
-		BuildKit.box(root, Vector3(0.5, 0.04, 0.05), Vector3(1.5, level + 0.3 - k * 0.3, 24.25), PlaceKit.mat("metal"), false)
+		BuildKit.box(root, Vector3(0.5, 0.04, 0.05), Vector3(1.5, level + 0.3 - k * 0.3, 24.06 + dz), PlaceKit.mat("metal"), false)
 	for sx: float in [-0.25, 0.25]:
-		BuildKit.box(root, Vector3(0.04, 1.6, 0.04), Vector3(1.5 + sx, level - 0.1, 24.25), PlaceKit.mat("metal"), false)
-	BuildKit.cylinder(root, 0.06, 2.4, Vector3(2.25, level + 1.65, 14.0), wood, false, Vector3.ZERO, 0.05, 8)
-	PlaceDetail.lamp(root, Vector3(2.25, level + 2.8, 14.0), "wall", false, -90.0)
-	PlaceDetail.cable(root, Vector3(2.25, level + 0.75, 20.0), Vector3(3.2, level + 0.35, 18.8), 0.15, 0.015, Color(0.65, 0.55, 0.35))
+		BuildKit.box(root, Vector3(0.04, 1.6, 0.04), Vector3(1.5 + sx, level - 0.1, 24.06 + dz), PlaceKit.mat("metal"), false)
+	BuildKit.cylinder(root, 0.06, 2.4, Vector3(2.25, level + 1.65, 14.0 + dz), wood, false, Vector3.ZERO, 0.05, 8)
+	PlaceDetail.lamp(root, Vector3(2.25, level + 2.8, 14.0 + dz), "wall", false, -90.0)
+	PlaceDetail.cable(root, Vector3(2.25, level + 0.75, 20.0 + dz), Vector3(3.2, level + 0.35, 18.8 + dz), 0.15, 0.015, Color(0.65, 0.55, 0.35))
 	# Bank am Ufer, Schild, Schilf
 	var bench := Node3D.new()
 	bench.position = PlaceKit.on_ground(root, -3.5, 7.0)
 	bench.rotation_degrees.y = 180.0
 	root.add_child(bench)
-	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old")
+	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old", false)
 	var sp := PlaceKit.on_ground(root, 4.5, 7.0)
 	BuildKit.box(root, Vector3(0.08, 1.4, 0.08), sp + Vector3(0, 0.7, 0), wood, true)
 	PlaceDetail.sign(root, "Rachelsee\nBaden und Bootfahren\nverboten – Nationalpark", sp + Vector3(0, 1.25, 0.05), Vector2(0.6, 0.36), 0.0, Color(0.25, 0.4, 0.25), Color(0.95, 0.95, 0.9), 28)
@@ -1259,8 +1309,8 @@ static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float)
 		var x := rng.randf_range(-14.0, 12.0)
 		if absf(x - 1.5) < 1.5:
 			continue
-		var z := 9.0 + rng.randf_range(-1.0, 2.0)
-		var y := minf(PlaceKit.ground(root, x, z), level)
+		var z := _shore_z(root, x, level) + rng.randf_range(-0.4, 2.2)
+		var y := PlaceKit.ground(root, x, z)
 		var h := rng.randf_range(0.8, 1.6)
 		BuildKit.cylinder(root, 0.008, h, Vector3(x, y + h * 0.5, z), reed, false, Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-12, 12)), 0.003, 3)
 		if k % 4 == 0:
@@ -1354,8 +1404,9 @@ static func _schaefer_details(root: Node3D, wagon: Node3D) -> void:
 		BuildKit.box(dog, Vector3(0.6, 0.04, 1.25), Vector3(sx * 0.25, 0.85, 0), PlaceKit.mat("shingles"), false, Vector3(0, 0, -sx * 35.0))
 	BuildKit.box(dog, Vector3(0.4, 0.45, 0.02), Vector3(0, 0.26, 0.56), PlaceDetail.col(Color(0.03, 0.03, 0.03)), false)
 	for k in 10:
-		BuildKit.cylinder(root, 0.01, 0.05, dh + Vector3(0.1 + k * 0.08, 0.02, 0.7 + sin(k) * 0.05), PlaceKit.mat("metal"), false, Vector3(90, k * 45.0, 0), -1.0, 5)
-	BuildKit.cylinder(root, 0.06, 0.03, dh + Vector3(0.95, 0.03, 0.75), PlaceKit.mat("metal"), false, Vector3.ZERO, 0.05, 10)
+		var cp := PlaceKit.on_ground(root, dh.x + 0.1 + k * 0.08, dh.z + 0.7 + sin(k) * 0.05, 0.015)
+		BuildKit.cylinder(root, 0.01, 0.05, cp, PlaceKit.mat("metal"), false, Vector3(90, k * 45.0, 0), -1.0, 5)
+	BuildKit.cylinder(root, 0.06, 0.03, PlaceKit.on_ground(root, dh.x + 0.95, dh.z + 0.75, 0.02), PlaceKit.mat("metal"), false, Vector3.ZERO, 0.05, 10)
 	var cr := PlaceKit.on_ground(root, 1.6, -11.5)
 	HandKit.tube(root, PackedVector3Array([cr, cr + Vector3(0.05, 1.5, 0.3), cr + Vector3(0.05, 1.7, 0.42), cr + Vector3(0.05, 1.62, 0.55)]), 0.02, wood, 6)
 	var lp1 := PlaceKit.on_ground(root, -2.0, -17.5)
@@ -1403,7 +1454,8 @@ static func _moor_details(root: Node3D, tp: Vector3, corpse: Node3D) -> void:
 			BuildKit.box(shelter, Vector3(0.12, 2.2 if sz < 0.0 else 2.6, 0.12), Vector3(sx * 1.2, 1.1 if sz < 0.0 else 1.3, sz * 0.7), PlaceKit.mat("wood_old"), true)
 	BuildKit.box(shelter, Vector3(2.8, 0.08, 1.9), Vector3(0, 2.5, 0), PlaceKit.mat("shingles"), false, Vector3(-12, 0, 0))
 	BuildKit.box(shelter, Vector3(2.5, 1.2, 0.04), Vector3(0, 1.6, -0.72), PlaceKit.mat("wood"), true)
-	PlaceDetail.pew(shelter, Vector3(0, 0, -0.35), 2.0, "wood_old")
+	# Lehne an der Rückwand, Blick ins Moor (stand andersherum, mit den Knien an der Tafel)
+	PlaceDetail.pew(shelter, Vector3(0, 0, -0.4), 2.0, "wood_old", false).rotation_degrees.y = 180.0
 	PlaceDetail.sign(shelter, "MOORSCHICHTEN\nTorf wächst 1 mm im Jahr.\nDieser Filz ist 9000 Jahre alt.\nWas hier versinkt, bleibt.", Vector3(0, 1.75, -0.69), Vector2(1.6, 0.8), 0.0, Color(0.85, 0.8, 0.65), Color(0.15, 0.1, 0.05), 28)
 	for k in 5:
 		BuildKit.box(shelter, Vector3(1.4, 0.1, 0.01), Vector3(0, 1.45 - k * 0.1, -0.68), PlaceDetail.col(Color(0.15 + k * 0.08, 0.1 + k * 0.05, 0.05), 1.0), false)
@@ -1505,7 +1557,7 @@ static func _spiegel_details(root: Node3D, c: Vector3, rng: RandomNumberGenerato
 	var st := c + Vector3(0.9, 0.0, 0.0)
 	BuildKit.cylinder(root, 0.1, 0.12, st + Vector3(0, 0.06, 0), PlaceDetail.col(Color(0.3, 0.3, 0.32), 0.4, 0.8), false, Vector3.ZERO, -1.0, 10)
 	BuildKit.cylinder(root, 0.11, 0.12, st + Vector3(0, 0.18, 0), PlaceDetail.col(Color(0.25, 0.25, 0.26), 0.3, 0.8), false, Vector3.ZERO, 0.1, 12)
-	PlaceDetail.lamp(root, c + Vector3(0, 1.0, 0.0), "hanging", false)
+	PlaceDetail.lamp(root, c + Vector3(0, 0.85, 0.0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.24)
 	BuildKit.box(root, Vector3(0.75, 0.15, 2.0), c + Vector3(-0.5, 0.15, -0.2), PlaceDetail.col(Color(0.15, 0.25, 0.4), 0.8), false)
 	var crate := c + Vector3(-1.8, 0, -0.8)
 	PlaceDetail.crate(root, crate, Vector3(0.9, 0.5, 0.6), 15.0)
@@ -1520,8 +1572,8 @@ static func _spiegel_details(root: Node3D, c: Vector3, rng: RandomNumberGenerato
 	var a0 := TAU * 3 / 14.0
 	var tp := PlaceKit.on_ground(root, cos(a0) * 22.0, sin(a0) * 22.0)
 	var lad := Node3D.new()
-	lad.position = tp + Vector3(-cos(a0), 0, -sin(a0)) * 1.2
-	lad.rotation = Vector3(deg_to_rad(-15.0), atan2(-cos(a0), -sin(a0)) + PI, 0)
+	lad.position = tp + Vector3(-cos(a0), 0, -sin(a0)) * 1.42
+	lad.rotation = Vector3(deg_to_rad(15.0), atan2(-cos(a0), -sin(a0)) + PI, 0)
 	root.add_child(lad)
 	for sx: float in [-0.22, 0.22]:
 		BuildKit.box(lad, Vector3(0.05, 4.5, 0.06), Vector3(sx, 2.25, 0), PlaceKit.mat("wood_old"), false)
@@ -1583,7 +1635,7 @@ static func _klause_details(root: Node3D, crest: float, lvl: float, ends: Array,
 	bench.position = PlaceKit.on_ground(root, west + 0.5, z0 - 2.4)
 	bench.rotation_degrees.y = 180.0
 	root.add_child(bench)
-	PlaceDetail.pew(bench, Vector3.ZERO, 1.5, "wood_old")
+	PlaceDetail.pew(bench, Vector3.ZERO, 1.5, "wood_old", false)
 	for k in 6:
 		BuildKit.box(root, Vector3(0.6, 0.08, 0.5), PlaceKit.on_ground(root, west - 1.0 - k * 0.7, z1 + 0.6 + sin(k) * 0.4, 0.03), PlaceKit.mat("stone"), false, Vector3(0, k * 20.0, 0))
 	PlaceDetail.litter(root, Vector3(west - 2.0, 0, 3.0), 4.0, 1850, 30, ["leaf", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)

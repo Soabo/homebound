@@ -146,3 +146,6 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
 - Prüfung `_t_trail_cam_2012`, Vorschau `scenes/dev/trail_preview.tscn` (`--kinds=`).
 
 - 20.12. (abends): Christians neue Modelle eingebaut (Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug; Zweifel `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost`) – Einzelheiten in `modelle.md`, Abschnitt „Christians Modelle vom 20.12.“.
+
+- 22.12.: Der Spieler steigt Stufen bis 30 cm von selbst (`Player._step_up`, `STEP_HEIGHT`), der Kopf gleitet nach. Vorher musste man über jede
+  Kante ab 11 cm springen. Prüfung `_t_places_2212`.

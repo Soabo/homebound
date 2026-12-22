@@ -168,7 +168,12 @@ static func _lore(n: Node3D, mat: Material) -> void:
 	var dark := PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.5, 0.5)
 	BuildKit.box(n, Vector3(1.4, 0.16, 1.1), Vector3(0, 0.3, 0), dark, false)
 	BuildKit.collider_box(n, Vector3(1.6, 1.1, 1.1), Vector3(0, 0.6, 0))   # 20.12.: man lief durch die Lore
-	BuildKit.lathe(n, PackedVector2Array([Vector2(0, 0), Vector2(0.55, 0), Vector2(0.7, 0.7), Vector2(0.66, 0.7), Vector2(0.52, 0.04), Vector2(0, 0.04)]), Vector3(0, 0.38, 0), mat, 4).scale = Vector3(1.2, 1, 0.9)
+	# Mulde längs zum Gleis (22.12.: stand übereck, die Brocken stachen durch die Wand)
+	var bin := Node3D.new()
+	bin.position = Vector3(0, 0.38, 0)
+	bin.scale = Vector3(1.55, 1.0, 1.15)
+	n.add_child(bin)
+	BuildKit.lathe(bin, PackedVector2Array([Vector2(0, 0), Vector2(0.55, 0), Vector2(0.7, 0.7), Vector2(0.66, 0.7), Vector2(0.52, 0.04), Vector2(0, 0.04)]), Vector3.ZERO, mat, 4, Vector3(0, 45, 0))
 	for sx: float in [-0.5, 0.5]:
 		for sz: float in [-0.6, 0.6]:
 			BuildKit.cylinder(n, 0.16, 0.06, Vector3(sx, 0.16, sz), dark, false, Vector3(90, 0, 0), -1.0, 12)
@@ -300,7 +305,11 @@ static func _office(root: Node3D, at: Vector3) -> Node3D:
 		BuildKit.box(o, Vector3(0.05, 0.74, 0.7), Vector3(-1.5 + sx, 0.38, -0.7), PlaceKit.mat("metal"), false)
 	PlaceKit.note(o, "tunnel_massnahme11", Vector3(-1.8, 0.79, -0.7))
 	PlaceKit.blueprint(o, "bp_overload", "Überlastungsmodul", Vector3(-1.0, 0.79, -0.7))
-	PlaceKit.note(o, "stef_tunnel", Vector3(-0.35, 0.79, -0.75))   # Stefanies Spur: alter Parkschein
+	# zweiter Tisch an der Rückwand (22.12.: Parkschein und Ladestation schwebten neben dem Schreibtisch)
+	BuildKit.box(o, Vector3(1.5, 0.04, 0.5), Vector3(0.25, 0.77, -0.94), PlaceKit.mat("table"), true)
+	for sx: float in [-0.7, 0.7]:
+		BuildKit.box(o, Vector3(0.05, 0.75, 0.45), Vector3(0.25 + sx, 0.38, -0.94), PlaceKit.mat("metal"), false)
+	PlaceKit.note(o, "stef_tunnel", Vector3(-0.2, 0.79, -0.85))   # Stefanies Spur: alter Parkschein
 	PlaceKit.loot(o, "Electronics", "electronics", 3, Vector3(2.0, 0.06, -0.7), "case")
 	PlaceDetail.chair(o, Vector3(-1.5, 0.06, 0.0), 180.0, "furn")
 	PlaceDetail.sign(o, "TUNNEL OST – BAUABSCHNITT 3\nVortrieb: 44 m – EINGESTELLT\nMaßnahme 11 umsetzen!", Vector3(0.6, 1.5, -1.22), Vector2(1.0, 0.55), 0.0, Color(0.92, 0.94, 0.96), Color(0.1, 0.15, 0.35), 24)
@@ -315,7 +324,7 @@ static func _office(root: Node3D, at: Vector3) -> Node3D:
 		BuildKit.box(o, Vector3(0.05, 0.2, 0.04), Vector3(0.5 + k * 0.08, 0.98, -1.0), PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.5), false)
 	BuildKit.box(o, Vector3(0.05, 0.03, 0.005), Vector3(0.66, 1.0, -0.98), BuildKit.emissive_mat(Color(0.2, 1.0, 0.3), 1.0), false)
 	PlaceDetail.clutter(o, Vector3(-1.2, 0.79, -0.5), Vector2(0.4, 0.2), 4646, 1, ["papers"])
-	PlaceDetail.lamp(o, Vector3(0, 2.4, 0), "hanging", false)
+	PlaceDetail.lamp(o, Vector3(0, 2.05, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.45)
 	# zweiter Container obendrauf mit Treppe und Geländer
 	var steel := PlaceDetail.col(Color(0.82, 0.83, 0.82), 0.5, 0.3)
 	SnowCover.register(steel)
@@ -325,6 +334,13 @@ static func _office(root: Node3D, at: Vector3) -> Node3D:
 	PlacesDay.label(o, "BAULEITUNG", Vector3(0, 4.95, 1.32), 40, Color(0.12, 0.2, 0.32))
 	for k in 9:
 		BuildKit.box(o, Vector3(0.9, 0.05, 0.25), Vector3(3.6, 0.25 + k * 0.3, 1.0 - k * 0.27), PlaceKit.mat("metal"), false)
+	# Wangen unter den Stufen, Podest auf Stützen, verschlossene Tür oben
+	for sx: float in [3.17, 4.03]:
+		BuildKit.beam_between(o, Vector3(sx, 0.0, 1.22), Vector3(sx, 2.72, -1.2), 0.07, PlaceKit.mat("metal"))
+		BuildKit.box(o, Vector3(0.07, 2.72, 0.07), Vector3(sx, 1.36, -2.05), PlaceKit.mat("metal"), true)
+	BuildKit.collider_box(o, Vector3(0.9, 0.06, 3.65), Vector3(3.6, 1.42, 0.0), Vector3(48.0, 0, 0))
+	BuildKit.box(o, Vector3(0.03, 2.0, 0.85), Vector3(3.015, 3.78, -0.75), PlaceDetail.col(Color(0.45, 0.48, 0.5), 0.5, 0.3), false)
+	BuildKit.box(o, Vector3(0.05, 0.03, 0.12), Vector3(3.045, 3.75, -0.45), PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.4), false)
 	BuildKit.box(o, Vector3(1.0, 0.06, 1.0), Vector3(3.6, 2.75, -1.6), PlaceKit.mat("metal"), true)
 	BuildKit.beam_between(o, Vector3(4.05, 1.0, 1.3), Vector3(4.05, 3.6, -1.1), 0.04, PlaceKit.mat("metal"))
 	return o
@@ -365,7 +381,7 @@ static func _rail_yard(root: Node3D, floor_y: float) -> void:
 	BuildKit.box(loco, Vector3(1.0, 1.5, 1.15), Vector3(0.95, 1.18, 0), yellow, true)
 	BuildKit.box(loco, Vector3(1.05, 0.06, 1.2), Vector3(0.95, 1.95, 0), dark, false)
 	for s: float in [-1.0, 1.0]:
-		BuildKit.box(loco, Vector3(0.6, 0.5, 0.02), Vector3(0.95, 1.4, s * 0.58), PlaceKit.mat("glass"), false)
+		BuildKit.box(loco, Vector3(0.6, 0.5, 0.02), Vector3(0.95, 1.4, s * 0.58), PlaceDetail.col(Color(0.07, 0.09, 0.1), 0.08, 0.4), false)
 	for k in 6:
 		BuildKit.box(loco, Vector3(0.02, 0.6, 1.0), Vector3(-1.3 + k * 0.18, 0.95, 0), dark, false)
 	for sx: float in [-1.0, 1.0]:

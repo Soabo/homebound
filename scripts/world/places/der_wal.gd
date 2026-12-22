@@ -787,7 +787,9 @@ static func _camp(root: Node3D) -> void:
 	# eingefallenes Zelt
 	var tent := TentModel.build(root, Vector3(2.15, 1.3, 2.2), {"name": "CampTent", "torn": true, "guys": false})
 	tent.position = PlaceKit.on_ground(root, -14.0, 17.0)
-	tent.rotation_degrees = Vector3(0, 30, 8)
+	# an den Hang gelegt (stand mit einer Seite in der Luft)
+	var tn := Vector3(PlaceKit.ground(root, -15.0, 17.0) - PlaceKit.ground(root, -13.0, 17.0), 2.0, PlaceKit.ground(root, -14.0, 16.0) - PlaceKit.ground(root, -14.0, 18.0)).normalized()
+	tent.basis = Basis(Quaternion(Vector3.UP, tn)) * Basis(Vector3.UP, deg_to_rad(30.0))
 	# Vermessung: Stativ mit gelbem Gerät, rot-weiße Fluchtstäbe
 	var th := PlaceKit.on_ground(root, 12.0, 18.0)
 	for s in 3:

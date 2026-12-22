@@ -17,7 +17,8 @@ extends RefCounted
 const STEP := 0.2            # Rasterweite der Begehbarkeit
 const TOUCH := 0.04          # so nah gelten zwei Teile als verbunden
 const GROUND_TOL := 0.12     # so weit darf ein Teil über dem Gelände enden und steht trotzdem
-const LIP := 0.11            # höhere Kante zwischen zwei Rasterpunkten = Stufe (zu Fuß nicht sicher)
+const LIP := 0.29            # höhere Kante = zu hoch zum Gehen (Player._step_up steigt seit 22.12. Stufen bis 0,30 m von selbst)
+const LIFT := 0.25           # neben einer Stufe darf der Körper die Kante berühren
 const JUMP_UP := 0.65        # so hoch kommt man mit einem Sprung
 const DROP := 2.6            # so tief lässt man sich fallen
 const R_BODY := 0.30         # Spielerkörper (etwas schlanker als echt, damit Streifen an Wänden nicht zählen)
@@ -267,6 +268,8 @@ static func audit(tree: SceneTree, id: String, out: String, r_arg: float = 0.0) 
 				var txt := "  (%.1f | %.1f) G %.2f:" % [w.x, w.y, Terrain.height_at(w.x, w.y)]
 				for c: Dictionary in grid["cols"].get(key, []):
 					txt += "  %.2f:%s%s" % [float(c["y"]), _kind(c), "(duck)" if bool(c["crouch"]) else ""]
+					for h2: Dictionary in c.get("by", []):
+						txt += " [%s]" % str((h2["collider"] as Node).get_path()).right(70)
 				lines.append(txt)
 	var f := FileAccess.open("%s/%s.txt" % [out, id], FileAccess.WRITE)
 	f.store_string("\n".join(lines) + "\n")
@@ -444,7 +447,7 @@ static func _walk_grid(space: PhysicsDirectSpaceState3D, player: Player, mid: Ve
 			var y_to := Terrain.height_at(x, z) - 14.0
 			var list: Array = []
 			var last_y := INF
-			for it in 10:
+			for it in 40:   # 22.12.: 10 reichten unter Turm und Giebel nicht bis zum Boden
 				var q := PhysicsRayQueryParameters3D.create(Vector3(x, y_from, z), Vector3(x, y_to, z), 1, [player.get_rid()])
 				var hit: Dictionary = space.intersect_ray(q)
 				if hit.is_empty():
@@ -459,10 +462,15 @@ static func _walk_grid(space: PhysicsDirectSpaceState3D, player: Player, mid: Ve
 				sq.transform = Transform3D(Basis.IDENTITY, Vector3(x, hy + Player.STAND_HEIGHT * 0.5 + 0.07, z))
 				var col: Array = space.intersect_shape(sq, 3)
 				if not col.is_empty():
+					sq.transform.origin.y += LIFT
+					if space.intersect_shape(sq, 1).is_empty():
+						col = []
+				if not col.is_empty():
 					sq.shape = crouch
 					sq.transform = Transform3D(Basis.IDENTITY, Vector3(x, hy + Player.CROUCH_HEIGHT * 0.5 + 0.07, z))
 					if space.intersect_shape(sq, 1).is_empty():
 						cell["crouch"] = true
+						cell["by"] = col
 					else:
 						(grid["blocked"] as Array).append({"pos": Vector3(x, hy, z), "by": col})
 						continue
@@ -499,7 +507,10 @@ static func _edges(space: PhysicsDirectSpaceState3D, player: Player, grid: Dicti
 					sq.motion = Vector3(d.x * STEP, 0, d.y * STEP)
 					var res: PackedFloat32Array = space.cast_motion(sq)
 					if res.size() > 0 and res[0] < 0.999:
-						continue
+						sq.transform.origin.y += LIFT
+						res = space.cast_motion(sq)
+						if res.size() > 0 and res[0] < 0.999:
+							continue
 					(a["out_j"] as Array).append(b)
 					(b["in_j"] as Array).append(a)
 					# zu Fuß: kleine Kante oder Hang (bis 50°), Ducken gilt als zu Fuß

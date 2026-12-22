@@ -38,7 +38,7 @@ static func build(parent: Node3D, size: Vector3, opts: Dictionary = {}) -> Node3
 		_door_trim(root, a, b, h, front, torn and front > 0.0)
 	if bool(opts.get("poles", true)):
 		_poles(root, a, b, h, torn)
-	_vent(root, a, b, h)
+	_vent(root, a, b, h, torn)
 	if bool(opts.get("guys", true)):
 		_guy_lines(root, a, b, h)
 	if torn:
@@ -239,7 +239,9 @@ static func _door_trim(root: Node3D, a: float, b: float, h: float, front: float,
 		BuildKit.box(root, Vector3(0.13, 0.02, 0.13), c, _mat("zip"), false)
 	# kleines Regendach über dem Eingang
 	var top := front_point(a, b, h, 0.0, DOOR_H + 0.06, front)
-	BuildKit.box(root, Vector3(DOOR_W * 1.5, 0.015, 0.22), top + Vector3(0, 0.04, 0.13), _mat("outer"), false, Vector3(-14, 0, 0))
+	if torn:
+		top = _collapse(top, a) - Vector3(0, 0.03, 0)
+	BuildKit.box(root, Vector3(DOOR_W * 1.5, 0.015, 0.22), top + Vector3(0, 0.02, 0.1), _mat("outer"), false, Vector3(16, 0, -14 if torn else 0))   # fällt nach vorn ab
 
 
 ## Zwei Stangenbögen über die Ecken, mit Clips; Füße in Ösen.
@@ -270,13 +272,23 @@ static func _poles(root: Node3D, a: float, b: float, h: float, torn: bool) -> vo
 
 
 ## Lüftungsfenster hinten oben (dunkles Netz mit Saum).
-static func _vent(root: Node3D, a: float, b: float, h: float) -> void:
+static func _vent(root: Node3D, a: float, b: float, h: float, torn := false) -> void:
 	var p := surface(a, b, h, -PI * 0.5, 0.62)
 	var d := surface(a, b, h, -PI * 0.5, 0.66) - surface(a, b, h, -PI * 0.5, 0.58)
 	var out := Vector3(0, d.z, -d.y).normalized()   # senkrecht zur Plane, nach außen (hinten)
 	var holder := Node3D.new()
 	holder.position = p + out * 0.012
 	holder.basis = Basis.looking_at(out, Vector3.UP)
+	if torn:
+		# der eingeknickten Plane folgen (22.12.: die Lüftung stand frei über dem zusammengefallenen Zelt)
+		var c := _collapse(p, a)
+		var ex := (_collapse(p + Vector3(0.2, 0, 0), a) - _collapse(p - Vector3(0.2, 0, 0), a)).normalized()
+		var up2 := (_collapse(p + d, a) - _collapse(p - d, a)).normalized()
+		var nrm := up2.cross(ex).normalized()
+		if nrm.dot(out) < 0.0:
+			nrm = -nrm
+		holder.position = c + nrm * 0.012
+		holder.basis = Basis.looking_at(nrm, up2)
 	root.add_child(holder)
 	BuildKit.box(holder, Vector3(0.42, 0.2, 0.01), Vector3.ZERO, _mat("mesh"), false)
 	BuildKit.box(holder, Vector3(0.46, 0.24, 0.006), Vector3(0, 0, 0.004), _mat("band"), false)

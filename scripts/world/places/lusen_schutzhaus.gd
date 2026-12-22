@@ -188,7 +188,7 @@ static func _house(root: Node3D) -> Node3D:
 	# Holzstoß an der linken Hauswand unter dem Dach
 	for row in 7:
 		for k in 10:
-			BuildKit.cylinder(h, 0.08, 0.4, Vector3(-HX - 0.35, 0.12 + row * 0.15, -2.5 + k * 0.18 + (row % 2) * 0.09), PlaceKit.mat("bark"), false, Vector3(0, 0, 90), -1.0, 7)
+			PlaceDetail.log_piece(h, 0.08, 0.4, Vector3(-HX - 0.35, 0.12 + row * 0.15, -2.5 + k * 0.18 + (row % 2) * 0.09), Vector3(0, 0, 90))
 	return h
 
 
@@ -256,7 +256,7 @@ static func _terrace(root: Node3D, h: Node3D) -> void:
 		BuildKit.box(h, Vector3(0.08, 0.45, 0.35), Vector3(-2.6 + sx, 0.225, HZ + 0.45), PlaceKit.mat("wood_old"), false)
 	for sx: float in [-0.08, 0.08]:
 		BuildKit.box(h, Vector3(0.1, 0.28, 0.27), Vector3(-1.4 + sx, 0.17, HZ + 0.4), PlaceDetail.col(Color(0.15, 0.12, 0.1), 0.8), false)   # Bergschuhe
-	PlaceDetail.sign(h, "BEWIRTSCHAFTUNG EINGESTELLT\nKein Ausschank · Keine Übernachtung\nNotruf: Funk Kanal 7", Vector3(2.6, 1.85, HZ + 0.24), Vector2(1.3, 0.4), 0.0, Color(0.95, 0.95, 0.92), Color(0.6, 0.08, 0.06), 20)
+	PlaceDetail.sign(h, "BEWIRTSCHAFTUNG EINGESTELLT\nKein Ausschank · Keine Übernachtung\nNotruf: Funk Kanal 7", Vector3(1.32, 1.7, HZ + 0.24), Vector2(1.1, 0.42), 0.0, Color(0.95, 0.95, 0.92), Color(0.6, 0.08, 0.06), 20)
 	# Fußspuren von der Tür zur Holzschuppe (frisch – sie war heute draußen)
 	var dark := PlaceDetail.col(Color(0.25, 0.27, 0.3, 0.7), 0.9)
 	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -287,15 +287,15 @@ static func _shed(root: Node3D) -> void:
 		var side := BuildKit.box(s, Vector3(0.04, 1.8, 2.1), Vector3(sx * 1.3, 0.9, 0), PlaceKit.mat("wood"), true)
 		var _u := side
 	BuildKit.box(s, Vector3(2.6, 2.0, 0.04), Vector3(0, 1.0, -1.1), PlaceKit.mat("wood"), true)
-	BuildKit.box(s, Vector3(3.0, 0.08, 2.7), Vector3(0, 2.1, 0.05), PlaceKit.mat("tin"), true, Vector3(-9, 0, 0))
-	BuildKit.box(s, Vector3(1.0, 0.04, 0.6), Vector3(0.6, 2.25, -0.3), PlaceDetail.col(Color(0.08, 0.12, 0.25), 0.15, 0.6), false, Vector3(-30, 0, 0))   # Solarpaneel
+	BuildKit.box(s, Vector3(3.0, 0.08, 2.7), Vector3(0, 2.06, 0.05), PlaceKit.mat("tin"), true, Vector3(10.5, 0, 0))   # hinten hoch, vorn tief wie die Pfosten
+	BuildKit.box(s, Vector3(1.0, 0.04, 0.6), Vector3(0.6, 2.32, -0.3), PlaceDetail.col(Color(0.08, 0.12, 0.25), 0.15, 0.6), false, Vector3(30, 0, 0))   # Solarpaneel
 	for k in 4:
-		BuildKit.box(s, Vector3(0.01, 0.045, 0.6), Vector3(0.2 + k * 0.27, 2.26, -0.3), PlaceDetail.col(Color(0.7, 0.7, 0.72)), false, Vector3(-30, 0, 0))
+		BuildKit.box(s, Vector3(0.01, 0.045, 0.6), Vector3(0.2 + k * 0.27, 2.33, -0.3), PlaceDetail.col(Color(0.7, 0.7, 0.72)), false, Vector3(30, 0, 0))
 	PlaceDetail.cable(s, Vector3(0.6, 2.1, -0.6), Vector3(1.3, 0.5, -1.0), 0.1, 0.008)
 	# Holz gestapelt bis unters Dach
 	for row in 8:
 		for k in 9:
-			BuildKit.cylinder(s, 0.09, 0.45, Vector3(-1.05 + k * 0.24 + (row % 2) * 0.1, 0.17 + row * 0.17, -0.75), PlaceKit.mat("bark"), false, Vector3(90, 0, 0), -1.0, 7)
+			PlaceDetail.log_piece(s, 0.1, 0.45, Vector3(-1.05 + k * 0.24 + (row % 2) * 0.1, 0.17 + row * 0.17, -0.75), Vector3(90, 0, 0))
 	PlaceKit.loot(s, "Food", "food", 2, Vector3(-0.8, 0.09, 0.55), "cans")
 	PlaceKit.loot(s, "RadioParts", "radio_parts", 1, Vector3(0.1, 0.09, 0.55), "case")
 	PlaceKit.loot(s, "Wood", "wood", 6, Vector3(0.9, 0.09, 0.4), "logs", 2)
@@ -319,7 +319,7 @@ static func _shed(root: Node3D) -> void:
 			BuildKit.box(sled, Vector3(0.05, 0.3, 0.05), Vector3(sx, 0.2, -0.7 + k * 0.6), wood, false)
 	BuildKit.box(sled, Vector3(0.8, 0.04, 1.6), Vector3(0, 0.36, -0.1), wood, false)
 	for k in 6:
-		BuildKit.cylinder(sled, 0.08, 0.7, Vector3(-0.25 + (k % 3) * 0.25, 0.47 + (k / 3) * 0.15, -0.1), PlaceKit.mat("bark"), false, Vector3(90, 0, 0), -1.0, 7)
+		PlaceDetail.log_piece(sled, 0.08, 0.7, Vector3(-0.25 + (k % 3) * 0.25, 0.46 + (k / 3) * 0.15, -0.1), Vector3(90, 0, 0))
 
 
 # --- Funk --------------------------------------------------------------------------------------------
@@ -374,7 +374,7 @@ static func _cableway(root: Node3D) -> void:
 	for sx: float in [-1.4, 1.4]:
 		for sz: float in [-1.2, 1.2]:
 			BuildKit.box(st, Vector3(0.18, 2.8, 0.18), Vector3(sx, 1.4, sz), wood, true)
-	BuildKit.box(st, Vector3(3.4, 0.1, 3.0), Vector3(0, 2.9, 0), PlaceKit.mat("tin"), true, Vector3(8, 0, 0))
+	BuildKit.box(st, Vector3(3.4, 0.1, 3.0), Vector3(0, 2.88, 0), PlaceKit.mat("tin"), true, Vector3(2.5, 0, 0))
 	BuildKit.box(st, Vector3(3.0, 0.15, 2.6), Vector3(0, 0.6, 0), PlaceKit.mat("wood_h"), true)
 	var steel := PlaceDetail.col(Color(0.35, 0.36, 0.36), 0.4, 0.7)
 	var wheel := Node3D.new()

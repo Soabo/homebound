@@ -347,6 +347,32 @@ static func wall(parent: Node, a: Vector2, b: Vector2, y0: float, height: float,
 
 	var sorted := openings.duplicate()
 	sorted.sort_custom(func(p: Vector4, q: Vector4) -> bool: return p.x < q.x)
+	# Öffnungen übereinander (Kirchturm: Tor, Schlitz, Schallfenster): in Spalten zerlegen. Bis 22.12. füllte die obere
+	# Öffnung die untere wieder zu – das Tor von Altenreuth war über 1,80 m vermauert, die Kirche unbetretbar.
+	var stacked := false
+	for i in range(1, sorted.size()):
+		if sorted[i].x - sorted[i].y * 0.5 < sorted[i - 1].x + sorted[i - 1].y * 0.5 - 0.001:
+			stacked = true
+	if stacked:
+		var xs: Array[float] = [0.0, length]
+		for o: Vector4 in sorted:
+			xs.append(clampf(o.x - o.y * 0.5, 0.0, length))
+			xs.append(clampf(o.x + o.y * 0.5, 0.0, length))
+		xs.sort()
+		for i in xs.size() - 1:
+			if xs[i + 1] - xs[i] < 0.002:
+				continue
+			var m := (xs[i] + xs[i + 1]) * 0.5
+			var holes: Array = sorted.filter(func(o: Vector4) -> bool: return absf(o.x - m) < o.y * 0.5)
+			holes.sort_custom(func(p: Vector4, q: Vector4) -> bool: return p.z < q.z)
+			var y := 0.0
+			for o: Vector4 in holes:
+				if o.z > y + 0.001:
+					_wall_piece(root, xs[i], xs[i + 1], y, o.z, thickness, mat)
+				y = maxf(y, o.w)
+			if y < height - 0.001:
+				_wall_piece(root, xs[i], xs[i + 1], y, height, thickness, mat)
+		return root
 	var cursor := 0.0
 	for o: Vector4 in sorted:
 		var s := o.x - o.y * 0.5

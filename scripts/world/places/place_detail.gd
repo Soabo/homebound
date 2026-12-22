@@ -186,9 +186,9 @@ static func votive(parent: Node3D, pos: Vector3, lit: bool = true, color := Colo
 	BuildKit.cylinder(parent, 0.036, 0.012, pos + Vector3(0, 0.106, 0), col(Color(0.7, 0.62, 0.3), 0.4, 0.8), false, Vector3.ZERO, -1.0, 10)
 
 
-## Wandlampe / Hängelampe / Mastleuchte. on = leuchtet.
+## Wandlampe / Hängelampe / Mastleuchte. on = leuchtet. drop = Länge des Hängekabels (bis zur Decke bzw. zum First!).
 static func lamp(parent: Node3D, pos: Vector3, style: String = "wall", on: bool = false, rot_y: float = 0.0,
-		color := Color(1.0, 0.85, 0.6), energy: float = 1.2, range_m: float = 7.0) -> Node3D:
+		color := Color(1.0, 0.85, 0.6), energy: float = 1.2, range_m: float = 7.0, drop: float = 0.6) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation_degrees.y = rot_y
@@ -210,7 +210,7 @@ static func lamp(parent: Node3D, pos: Vector3, style: String = "wall", on: bool 
 			BuildKit.box(n, Vector3(0.36, 0.26, 0.12), Vector3(0, 0, 0.1), metal, false, Vector3(-25, 0, 0))
 			BuildKit.box(n, Vector3(0.3, 0.2, 0.01), Vector3(0, -0.03, 0.17), bulb, false, Vector3(-25, 0, 0))
 		"hanging":
-			BuildKit.cylinder(n, 0.006, 0.6, Vector3(0, 0.3, 0), metal, false, Vector3.ZERO, -1.0, 4)
+			BuildKit.cylinder(n, 0.006, drop, Vector3(0, drop * 0.5, 0), metal, false, Vector3.ZERO, -1.0, 4)
 			BuildKit.cylinder(n, 0.22, 0.14, Vector3(0, -0.04, 0), metal, false, Vector3.ZERO, 0.06, 14)
 			BuildKit.sphere(n, 0.05, Vector3(0, -0.1, 0), bulb, Vector3.ONE, 8)
 	if on:
@@ -232,7 +232,8 @@ static func lamp(parent: Node3D, pos: Vector3, style: String = "wall", on: bool 
 # --- Möbel --------------------------------------------------------------------------------
 
 ## Kirchenbank mit Kniebank und geschnitzten Wangen. Ursprung = Mitte am Boden, Blick nach -z (Lehne bei +z).
-static func pew(parent: Node3D, pos: Vector3, length: float, kind: String = "furn") -> Node3D:
+## church = false: Bank im Freien, ohne Kniebank und Buchablage. Man schaut nach −z.
+static func pew(parent: Node3D, pos: Vector3, length: float, kind: String = "furn", church := true) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
 	parent.add_child(n)
@@ -241,8 +242,9 @@ static func pew(parent: Node3D, pos: Vector3, length: float, kind: String = "fur
 	BuildKit.box(n, Vector3(length, 0.42, 0.04), Vector3(0, 0.72, 0.22), mt, false, Vector3(-8, 0, 0))
 	BuildKit.box(n, Vector3(length, 0.06, 0.06), Vector3(0, 0.95, 0.25), mt, false)
 	# Kniebank und Buchablage für die Reihe dahinter
-	BuildKit.box(n, Vector3(length - 0.1, 0.06, 0.14), Vector3(0, 0.12, 0.42), mt, false)
-	BuildKit.box(n, Vector3(length - 0.06, 0.03, 0.18), Vector3(0, 0.82, 0.33), mt, false)
+	if church:
+		BuildKit.box(n, Vector3(length - 0.1, 0.06, 0.14), Vector3(0, 0.12, 0.42), mt, false)
+		BuildKit.box(n, Vector3(length - 0.06, 0.03, 0.18), Vector3(0, 0.82, 0.33), mt, false)
 	for sx: float in [-1.0, 1.0]:
 		var wange := PackedVector2Array([Vector2(-0.22, 0), Vector2(0.3, 0), Vector2(0.3, 0.98), Vector2(0.22, 1.04),
 				Vector2(0.12, 0.98), Vector2(0.08, 0.6), Vector2(-0.18, 0.5), Vector2(-0.24, 0.42)])
@@ -501,8 +503,17 @@ static func sign(parent: Node3D, text: String, pos: Vector3, size: Vector2, rot_
 			if float(lines) * float(l.font_size) * 1.3 * l.pixel_size <= size.y * 0.9:
 				break
 			l.font_size = int(float(l.font_size) * 0.9)
+		# 22.12.: Umgekehrt war manche Schrift winzig (Revier-Täfelchen, Grabtafeln: 8 mm). Füllt der Text die Tafel nicht einmal
+		# zur Hälfte, wächst er, bis er etwa zwei Drittel ausfüllt – aber nur so weit, dass keine Zeile umbricht.
+		var rows := float(text.split("\n").size())
+		while rows * float(l.font_size) * 1.3 * l.pixel_size < size.y * 0.5 and l.font_size < 140:
+			var bigger := int(ceil(float(l.font_size) * 1.1))
+			if float(longest) * float(bigger) * 0.48 > l.width or rows * float(bigger) * 1.3 * l.pixel_size > size.y * 0.7:
+				break
+			l.font_size = bigger
 	l.double_sided = false
 	l.position = Vector3(0, 0, 0.009)
+	l.double_sided = false   # von hinten nicht spiegelverkehrt durchscheinen
 	l.shaded = true   # Christian 15.12.: Schrift leuchtete nachts – Schilder sind bemalt, nicht beleuchtet
 	n.add_child(l)
 	return n
@@ -661,6 +672,78 @@ static func ground_patch(root: Node3D, rect: Rect2, mat: Material, lift: float =
 	return mi
 
 
+## Ruderboot (Holz, 3,4 m, Bug bei -z): offene Schale mit Kiel, Spiegelheck, Sitzbänken, Dollbord und eingelegten Riemen.
+## Ursprung = Mitte auf Höhe der Wasserlinie.
+static func rowboat(parent: Node3D) -> void:
+	# je Spant: z, halbe Breite oben, halbe Breite am Boden, Höhe Boden, Höhe Bord
+	var ribs := [[-1.75, 0.02, 0.01, 0.12, 0.5], [-1.45, 0.24, 0.1, -0.08, 0.42], [-0.9, 0.48, 0.28, -0.16, 0.36], [0.0, 0.6, 0.4, -0.18, 0.32],
+			[0.9, 0.57, 0.38, -0.16, 0.34], [1.6, 0.44, 0.28, -0.08, 0.38]]
+	var hull := m("wood_old").duplicate() as Material
+	if hull is BaseMaterial3D:
+		(hull as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quad := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+		for v: Vector3 in [a, b, c, a, c, d]:
+			st.set_uv(Vector2(v.z, v.y + absf(v.x)) * 0.6)
+			st.add_vertex(v)
+	var pts := func(r: Array, sx: float) -> Array:
+		return [Vector3(sx * float(r[1]), r[4], r[0]), Vector3(sx * (float(r[1]) * 0.55 + float(r[2]) * 0.5), lerpf(r[3], r[4], 0.4), r[0]),
+				Vector3(sx * float(r[2]), r[3], r[0]), Vector3(0, float(r[3]) - 0.03, r[0])]
+	for i in ribs.size() - 1:
+		for sx: float in [-1.0, 1.0]:
+			var a: Array = pts.call(ribs[i], sx)
+			var b: Array = pts.call(ribs[i + 1], sx)
+			for k in 3:
+				quad.call(a[k], b[k], b[k + 1], a[k + 1])
+	var back_l: Array = pts.call(ribs[-1], -1.0)
+	var back_r: Array = pts.call(ribs[-1], 1.0)
+	for k in 3:
+		quad.call(back_l[k], back_r[k], back_r[k + 1], back_l[k + 1])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = hull
+	parent.add_child(mi)
+	var trim := m("wood")
+	for i in ribs.size() - 1:   # Dollbord
+		for sx: float in [-1.0, 1.0]:
+			BuildKit.beam_between(parent, Vector3(sx * float(ribs[i][1]), ribs[i][4], ribs[i][0]), Vector3(sx * float(ribs[i + 1][1]), ribs[i + 1][4], ribs[i + 1][0]), 0.045, trim)
+	for s: Vector2 in [Vector2(-0.85, 0.9), Vector2(0.15, 1.14), Vector2(1.2, 0.98)]:   # Sitzbänke
+		BuildKit.box(parent, Vector3(s.y, 0.035, 0.24), Vector3(0, 0.2, s.x), trim, false)
+	BuildKit.box(parent, Vector3(0.5, 0.02, 2.2), Vector3(0, -0.12, 0.2), trim, false)      # Bodenbretter
+	for sx: float in [-1.0, 1.0]:   # Riemen liegen auf den Bänken
+		BuildKit.cylinder(parent, 0.02, 1.9, Vector3(sx * 0.2, 0.245, 0.2), trim, false, Vector3(90, 0, 0), -1.0, 6)
+		BuildKit.box(parent, Vector3(0.13, 0.015, 0.45), Vector3(sx * 0.2, 0.245, -0.9), trim, false)
+		BuildKit.cylinder(parent, 0.012, 0.12, Vector3(sx * 0.6, 0.38, 0.35), m("metal"), false, Vector3.ZERO, -1.0, 6)
+
+
+## Runder Fleck auf dem Boden (Asche, Erde), folgt dem Gelände. Eine flache Scheibe stand am Hang auf einer Seite in der Luft.
+static func ground_disc(root: Node3D, c: Vector2, r: float, mat: Material, lift: float = 0.03) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := maxi(3, int(ceil(r / 0.4)))
+	var at := func(ring: int, k: int) -> Vector3:
+		var a := TAU * float(k % 20) / 20.0
+		var rr := r * float(ring) / float(rings) * (1.0 + 0.06 * sin(a * 3.0) * float(ring) / float(rings))
+		var x := c.x + cos(a) * rr
+		var z := c.y + sin(a) * rr
+		return Vector3(x, PlaceKit.ground(root, x, z) + lift * (1.0 if ring < rings else 0.2), z)
+	for ring in rings:
+		for k in 20:
+			var p := [at.call(ring, k), at.call(ring, k + 1), at.call(ring + 1, k), at.call(ring + 1, k + 1)]
+			for i: int in ([0, 2, 3] if ring == 0 else [0, 2, 3, 0, 3, 1]):
+				st.set_uv(Vector2(p[i].x, p[i].z) * 0.5)
+				st.add_vertex(p[i])
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	root.add_child(mi)
+	return mi
+
+
 ## Gemalte Linie / Streifen auf dem Boden von a nach b (Ortskoordinaten x/z).
 static func ground_line(root: Node3D, a: Vector2, b: Vector2, w: float, mat: Material, lift: float = 0.05) -> void:
 	var mid := (a + b) * 0.5
@@ -678,10 +761,47 @@ static func ground_text(root: Node3D, text: String, at: Vector2, yaw: float, pix
 	lab.pixel_size = pixel
 	lab.modulate = c
 	lab.outline_size = 0
+	lab.shaded = true   # Farbe auf dem Asphalt, leuchtet nachts nicht
 	lab.position = Vector3(at.x, PlaceKit.ground(root, at.x, at.y) + lift, at.y)
 	lab.rotation_degrees = Vector3(-90, yaw, 0)
 	root.add_child(lab)
 	return lab
+
+
+## Ein Scheit oder Stammstück mit Rinde und hellen Schnittflächen an beiden Enden (Länge entlang y, wie BuildKit.cylinder).
+static func log_piece(parent: Node3D, r: float, len: float, pos: Vector3, rot_deg := Vector3.ZERO, collide := false, segments: int = 7) -> MeshInstance3D:
+	var lg := BuildKit.cylinder(parent, r, len, pos, PlaceKit.mat("bark"), collide, rot_deg, -1.0, segments)
+	BuildKit.cylinder(lg, r * 0.92, len + 0.008, Vector3.ZERO, BuildKit.log_end_mat(snappedf(r * 2.0, 0.04)), false, Vector3.ZERO, -1.0, segments)
+	return lg
+
+
+## Liegender Stamm von a nach b, der dem Gelände folgt: beide Enden liegen auf, über Buckeln wird er angehoben.
+## `h` liefert die Bodenhöhe (x, z) im Koordinatensystem von `parent`. `body`: bekommt die Kollision (gleiches System).
+static func log_on_slope(parent: Node3D, h: Callable, a: Vector2, b: Vector2, r0: float, r1: float, mat: Material, body: Node3D = null, segments: int = 8) -> MeshInstance3D:
+	var pa := Vector3(a.x, float(h.call(a.x, a.y)) + r0 * 0.85, a.y)
+	var pb := Vector3(b.x, float(h.call(b.x, b.y)) + r1 * 0.85, b.y)
+	var up := 0.0
+	for k in range(1, 8):
+		var t := k / 8.0
+		var p := pa.lerp(pb, t)
+		up = maxf(up, float(h.call(p.x, p.z)) + lerpf(r0, r1, t) * 0.6 - p.y)
+	pa.y += up
+	pb.y += up
+	var d := (pb - pa).normalized()
+	var side := d.cross(Vector3.UP).normalized()
+	var bs := Basis(side, d, side.cross(d))
+	var len := pa.distance_to(pb)
+	var lg := BuildKit.cylinder(parent, r0, len, (pa + pb) * 0.5, mat, false, Vector3.ZERO, r1, segments)
+	lg.basis = bs
+	if body:
+		var cs := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = (r0 + r1) * 0.5
+		cyl.height = len
+		cs.shape = cyl
+		cs.transform = Transform3D(bs, (pa + pb) * 0.5)
+		body.add_child(cs)
+	return lg
 
 
 ## Christian 17.12.: behauener Granitblock (Modell granite_block, gestreckt auf `size`), Mitte `pos`. Ohne Kollision.

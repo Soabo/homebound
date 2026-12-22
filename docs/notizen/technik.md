@@ -136,3 +136,9 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - Gesamtlauf danach: 1233 Prüfungen, 1 Fehler – `ilse_n3_opel` (Aufnahme fehlt wirklich, Christian liefert sie).
 - Merksätze für neue Prüfungen: Spieler immer selbst hinstellen (nie auf „keep“ der Vorprüfung bauen), Blick über `_aim`,
   nie Bilder zählen statt Zeit, auf Ereignisse warten statt fester Sekunden.
+
+- 22.12. Orte ansehen: `place_preview.tscn -- --place=ID --survey=12 --survey-r=30 --out=…` sucht selbst Standpunkte (auch in Räumen) und legt
+  einen Bogen mit allen Bildern an; `--probe="x,z;x,z"` (geht mit `--headless`) nennt Böden und blockierende Teile. Orts-Prüfer: **je Ort ein
+  eigener Lauf** (mehrere zusammen sprengen den Speicher, ein Lauf braucht bis 3 GB), Kante `LIP` 0,29 (Spieler steigt Stufen selbst), 40 statt
+  10 Treffer je Säule (unter Turm/Giebel wurde der Boden nicht gefunden → falsches „unerreichbar“).
+- `BuildKit.wall` kann Öffnungen übereinander.

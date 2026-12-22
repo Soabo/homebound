@@ -343,6 +343,7 @@ func _physics_process(delta: float) -> void:
 		grabbed_by = null
 	var fall_speed := -velocity.y
 	var was_airborne := not is_on_floor()
+	_step_up(delta)
 	move_and_slide()
 	# Landung nach Sprung oder Sturz, je nach Untergrund
 	if was_airborne and is_on_floor() and fall_speed > 3.0:
@@ -379,6 +380,38 @@ func _physics_process(delta: float) -> void:
 
 	_update_interaction()
 	_physics_tail(delta)
+
+
+## Treppenstufen von selbst hinaufgehen (22.12.: an jeder Stufe über 11 cm blieb man hängen und musste springen – Türschwellen,
+## Containerstufen, Bordsteine). Nur aus dem Laufen heraus, nur auf festem Boden, nur bis STEP_HEIGHT und nur, wenn oben
+## Platz und eine begehbare Fläche ist. Der Kopf gleitet nach (head.position folgt der Höhe weich).
+const STEP_HEIGHT := 0.3
+
+func _step_up(delta: float) -> void:
+	if not is_on_floor() or velocity.y > 0.01 or grabbed_by != null:
+		return
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length() < 0.4:
+		return
+	var motion := flat * delta
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform, motion, hit) or hit.get_normal().angle_to(Vector3.UP) <= floor_max_angle:
+		return   # frei oder begehbarer Hang
+	var up := global_transform.translated(Vector3(0, STEP_HEIGHT, 0))
+	if test_move(global_transform, Vector3(0, STEP_HEIGHT, 0)):
+		return   # Decke zu niedrig
+	var reach := flat.normalized() * maxf(motion.length(), 0.09)
+	if test_move(up, reach):
+		return   # oben ist auch zu: Wand, Zaun, Möbel
+	var down := KinematicCollision3D.new()
+	if not test_move(up.translated(reach), Vector3(0, -STEP_HEIGHT, 0), down):
+		return
+	var rise := STEP_HEIGHT + down.get_travel().y
+	# Kante oder Fläche? Die Mitte des Körpers muss über etwas Begehbarem stehen, sonst klettert man an schrägen Felsen hoch
+	if rise < 0.03 or down.get_normal().angle_to(Vector3.UP) > deg_to_rad(62.0):
+		return
+	global_position += Vector3(0, rise + 0.005, 0)
+	head.position.y -= rise   # Augen bleiben, wo sie waren, und gleiten nach oben
 
 
 ## Im Versteck (HideSpot, Christian 24.11.): kein Laufen, keine Schwerkraft. WASD bewegt einen ein wenig im kleinen

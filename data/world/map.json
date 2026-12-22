@@ -56,7 +56,7 @@
     {"id": "steinbruch", "name": "Granitbruch", "pos": [565, 245], "ring": "day", "clear": 62, "flat": 0},
     {"id": "kontrollpunkt", "name": "Kontrollpunkt Mauth", "road_z": 560, "ring": "day", "clear": 34, "flat": 26},
     {"id": "ferienlager", "name": "Ferienlager Waldfuchs", "pos": [-505, 285], "ring": "day", "clear": 42, "flat": 26},
-    {"id": "schaefer", "name": "Schäferkarren", "pos": [330, 520], "ring": "day", "clear": 46, "flat": 10},
+    {"id": "schaefer", "name": "Schäferkarren", "pos": [330, 520], "ring": "day", "clear": 46, "flat": 27},
     {"id": "moor", "name": "Finsterauer Filz", "pos": [-640, 40], "ring": "day", "clear": 24, "flat": 0},
     {"id": "windwurf", "name": "Totholzhang", "pos": [262, -282], "ring": "day", "clear": 72, "flat": 8},
     {"id": "spiegel", "name": "Lichtung der Spiegel", "pos": [-330, -565], "ring": "day", "clear": 26, "flat": 6},

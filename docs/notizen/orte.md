@@ -214,3 +214,24 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   Spurensuche der Polizei (`_kreuzbuche_search`: Absperrband, Spurentafeln 1–6, Sprühkreise, zerbrochene Rute, Glockensplitter).
 - Vorschau place_preview baut jetzt auch PlacesPercht-Orte (kreuzbuche, vereinsheim) und hebt die Kamera bei allen Orten auf y = 0 über das Gelände.
 
+
+
+## Orts-Durchsicht aus Augenhöhe (Christian 22.12.2026: „Gehe zuerst die von dir genannten Orte an“)
+Alle Orte mit dem Orts-Prüfer und mit Übersichtsbildern (`place_preview --survey`) durchgesehen. Wichtigste Funde:
+- **Altenreuth**: Kirchturm-Tor war über 1,80 m zugemauert (`BuildKit.wall` füllte bei Öffnungen übereinander die untere wieder zu),
+  drei Hausruinen hatten gar keine Tür (in der eingestürzten Wand fiel sie weg) → Funde darin unerreichbar. Kreuz hing vor dem Fenster.
+- **Rachelsee**: Steg, Schilf, Boot steckten bis 12 m im Hang → Ufer wird gesucht (`_shore_z`), richtiges Ruderboot (`PlaceDetail.rowboat`).
+- **Schäferkarren**: stand am Steilhang halb in der Luft → Einebnung in `map.json` (`flat` 10 → 27), Achsen, Schafe mit Ohren/Läufen.
+- **Moor**: Steg war eine Reihe loser Platten → durchgehend aus Bohlenfeldern, die sich auf gleicher Höhe treffen (`_moor_deck`), Enden flach.
+- **Totholzhang/Absturz**: Stämme liegen jetzt auf dem Hang auf (`PlaceDetail.log_on_slope`, `FallenTree.lying` neigt sich), Wurzelteller
+  `FallenTree.root_plate`, Bäume an der Absturzstelle zeigen mit der Spitze vom Krater weg (lagen quer), Erdbrocken schwebten.
+- **Kreuzbuche**: über Fell/Glocke/Fackel stand je eine graue Kiste (`PlaceKit.loot` kannte „none“ nicht).
+- **Spiegel**: Plane war falsch herum geneigt (Stangen schauten oben heraus), Leiter lehnte vom Stamm weg.
+- **Vordächer falsch herum geneigt** (nach außen ansteigend): Speisehütte, Wetterwarte, Ilses Holzschuppe. Merke: `rotation x` positiv = +z-Seite tief.
+- **Lampen**: Kabel endeten in der Luft oder stachen durchs Flachdach → Länge `drop` je Raum. Holzstöße mit hellen Schnittflächen (`PlaceDetail.log_piece`).
+- **Tunnel**: Parkschein + Ladestation schwebten (zweiter Tisch), Loren standen übereck, Außentreppe mit Wangen, Podest und Tür.
+- **Bučina**: Kontrollhäuschen war ein massiver Klotz mit Stuhl obendrauf → Brüstung; Regal stand vor dem Fenster. **Vereinsheim**: Foto/Larven neben die Fenster.
+- **Wal**: eingefallenes Zelt am Hang ausgerichtet, Lüftung und Regendach folgen der Plane. Hütten allgemein: Traufbrett hing 13 cm neben dem Dach.
+- Kapelle, Friedhof, Imkerei, Messstelle: Bänke richtig herum, Bilder/Schilder nicht mehr vor Fenstern, Stufen flacher, Tafeln lesbar.
+- Schrift ist von hinten nicht mehr spiegelverkehrt sichtbar (`double_sided = false`), Parkplatz-Schrift leuchtet nachts nicht mehr.
+- Prüfung `_t_places_2212`. Bewusst gelassen: ShaftB in der Außenstelle (nur mit Karte), Reflexschilder, Silo-Leiter.

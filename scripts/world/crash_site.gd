@@ -200,8 +200,12 @@ func _build_trees() -> void:
 		if k % 2 == 0:
 			var len := _rng.randf_range(5.0, 8.0)
 			var dir := Vector2(cos(a), sin(a))
-			var mid := Vector2(x, z) + dir * (len * 0.5 + 0.5)
-			BuildKit.cylinder(self, 0.22, len, _p(mid.x, mid.y, 0.25), charred, true, Vector3(0, -rad_to_deg(a), 90), 0.12, 8)
+			var tops := get_node_or_null("BrokenTops") as StaticBody3D
+			if tops == null:
+				tops = StaticBody3D.new()
+				tops.name = "BrokenTops"
+				add_child(tops)
+			PlaceDetail.log_on_slope(self, func(px: float, pz: float) -> float: return _p(px, pz).y, Vector2(x, z) + dir * 0.5, Vector2(x, z) + dir * (len + 0.5), 0.22, 0.12, charred, tops)
 
 
 func _pickup(n: String, item: String, amount: int, at: Vector3, size: Vector3) -> ItemPickup:
@@ -454,7 +458,8 @@ func _build_impact() -> void:
 	for k in 26:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(4.0, 6.5)
-		BuildKit.sphere(self, rng.randf_range(0.08, 0.25), _p(cos(a) * r, sin(a) * r, 0.25), PlaceDetail.col(Color(0.18, 0.14, 0.1)) if k % 3 else PlaceKit.mat("stone"),
+		var br := rng.randf_range(0.08, 0.25)
+		BuildKit.sphere(self, br, _p(cos(a) * r, sin(a) * r, br * 0.35), PlaceDetail.col(Color(0.18, 0.14, 0.1)) if k % 3 else PlaceKit.mat("stone"),
 				Vector3(1.2, 0.7, 1.0), 6)
 	# umgelegte Bäume: Wurzelteller zum Krater, Stamm nach außen
 	var body := StaticBody3D.new()
@@ -464,9 +469,10 @@ func _build_impact() -> void:
 	var moss := PlaceDetail.col(Color(0.15, 0.18, 0.1))
 	for k in 5:
 		var a := TAU * k / 5.0 + 0.5 + rng.randf_range(-0.2, 0.2)
-		var r := rng.randf_range(10.0, 12.5)
+		var r := rng.randf_range(9.0, 10.5)
 		var pos := _p(cos(a) * r, sin(a) * r)
-		FallenTree.lying(self, body, pos, -rad_to_deg(a) + 90.0, 0.25, 8.0, log_mat, moss, rng)
+		# 22.12.: lagen quer zum Krater statt mit der Spitze nach außen
+		FallenTree.lying(self, body, pos, -rad_to_deg(a), 0.25, 5.0, log_mat, moss, rng, false, position)
 	# freiliegende Rippen und Stränge im aufgerissenen Teil des Rumpfs
 	var wreck := get_node("Wreck") as Node3D
 	var rib := PlaceDetail.col(Color(0.2, 0.21, 0.24), 0.35, 0.8)

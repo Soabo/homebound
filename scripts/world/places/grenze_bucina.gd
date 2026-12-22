@@ -146,7 +146,12 @@ static func _booth(root: Node3D, at: Vector3) -> void:
 	b.position = PlaceKit.on_ground(root, at.x, at.z, 0.2)
 	root.add_child(b)
 	var white := PlaceDetail.col(Color(0.88, 0.88, 0.84), 0.6)
-	BuildKit.box(b, Vector3(1.6, 0.9, 2.2), Vector3(0, 0.45, 0), white, true)
+	# Brüstung ringsum statt massivem Klotz (22.12.: der Stuhl stand oben auf dem Klotz, das Pult lag darauf)
+	BuildKit.box(b, Vector3(1.6, 0.1, 2.2), Vector3(0, 0.05, 0), PlaceKit.mat("concrete"), false)
+	for s: float in [-1.0, 1.0]:
+		BuildKit.box(b, Vector3(0.07, 0.9, 2.2), Vector3(s * 0.765, 0.45, 0), white, false)
+		BuildKit.box(b, Vector3(1.46, 0.9, 0.07), Vector3(0, 0.45, s * 1.065), white, false)
+	BuildKit.collider_box(b, Vector3(1.6, 2.3, 2.2), Vector3(0, 1.15, 0))
 	for k in 4:
 		var x := -0.75 if k % 2 == 0 else 0.75
 		var z := -1.05 if k < 2 else 1.05
@@ -155,11 +160,11 @@ static func _booth(root: Node3D, at: Vector3) -> void:
 		BuildKit.box(b, Vector3(0.01, 1.3, 2.0), Vector3(s * 0.77, 1.6, 0), PlaceKit.mat("glass"), false)
 		BuildKit.box(b, Vector3(1.4, 1.3, 0.01), Vector3(0, 1.6, s * 1.07), PlaceKit.mat("glass"), false)
 	BuildKit.box(b, Vector3(1.9, 0.14, 2.5), Vector3(0, 2.37, 0), PlaceDetail.col(Color(0.15, 0.3, 0.55), 0.5), false)
-	BuildKit.box(b, Vector3(1.3, 0.04, 0.4), Vector3(0, 0.92, -0.7), PlaceKit.mat("table"), false)
+	BuildKit.box(b, Vector3(1.48, 0.04, 0.45), Vector3(0, 0.92, -0.81), PlaceKit.mat("table"), false)
 	BuildKit.box(b, Vector3(0.06, 0.08, 0.06), Vector3(0.2, 0.98, -0.7), PlaceDetail.col(Color(0.15, 0.1, 0.08), 0.5), false)
 	BuildKit.box(b, Vector3(0.25, 0.32, 0.01), Vector3(-0.4, 1.7, 1.03), PlaceKit.mat("paper"), false)
 	PlacesDay.label(b, "DEZ 2007", Vector3(-0.4, 1.8, 1.02), 18, Color(0.6, 0.1, 0.08)).rotation_degrees.y = 180.0
-	PlaceDetail.chair(b, Vector3(0, 0.9, 0.1), 180.0, "metal")
+	PlaceDetail.chair(b, Vector3(0, 0.1, 0.1), 180.0, "metal")
 
 
 ## Zollhaus neben der Straße: verputzt, Flachdach mit Überstand, Schalterfenster zur Straße, innen eingerichtet.
@@ -235,8 +240,8 @@ static func _customs_inside(h: Node3D, hx: float, hz: float) -> void:
 	BuildKit.box(h, Vector3(0.2, 0.08, 0.16), dp + Vector3(0.75, 0.8, 0.25), PlaceDetail.col(Color(0.75, 0.7, 0.6), 0.5), false)
 	PlaceDetail.chair(h, dp + Vector3(0, 0, 0.75), 180.0, "furn")
 	# Aktenschrank, Ordner, Kanonenofen, Garderobe mit Dienstmütze
-	PlaceDetail.shelf(h, Vector3(-hx + 0.35, 0.05, -0.8), 90.0, Vector3(1.4, 1.9, 0.4), 4, "cabinet")
-	PlaceDetail.clutter(h, Vector3(-hx + 0.35, 0.5, -0.8), Vector2(0.35, 1.3), 1987, 10, ["binders", "papers"])
+	PlaceDetail.shelf(h, Vector3(-hx + 0.35, 0.05, 0.0), 90.0, Vector3(1.1, 1.9, 0.4), 4, "cabinet")
+	PlaceDetail.clutter(h, Vector3(-hx + 0.35, 0.5, 0.0), Vector2(0.35, 1.0), 1987, 10, ["binders", "papers"])
 	var stove := Node3D.new()
 	stove.position = Vector3(1.5, 0.05, -hz + 0.6)
 	h.add_child(stove)
@@ -262,7 +267,7 @@ static func _customs_inside(h: Node3D, hx: float, hz: float) -> void:
 	for k in 2:
 		BuildKit.box(h, Vector3(0.4, 0.26, 0.01), Vector3(-3.4 + k * 0.5, 1.95, -hz + 0.17), PlacesFar._flag_mat(["blue", "red"][k]), false, Vector3(0, 0, -10))
 		BuildKit.cylinder(h, 0.01, 0.6, Vector3(-3.6 + k * 0.5, 1.95, -hz + 0.19), dark, false, Vector3(0, 0, -10), -1.0, 4)
-	PlaceDetail.lamp(h, Vector3(0, 2.95, 0), "hanging", false)
+	PlaceDetail.lamp(h, Vector3(0, 2.6, 0), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 0.4)
 	PlaceDetail.cobweb(h, Vector3(-hx + 0.2, 2.9, -hz + 0.2), Vector3(1, 0, 0), Vector3(0, 0, 1), 0.4)
 	PlaceDetail.cobweb(h, Vector3(hx - 0.2, 2.9, hz - 0.2), Vector3(-1, 0, 0), Vector3(0, 0, -1), 0.35)
 
@@ -323,7 +328,7 @@ static func _roadside(root: Node3D) -> void:
 	bench.position = PlaceKit.on_ground(root, -8.0, 12.0)
 	bench.rotation_degrees.y = 90.0
 	root.add_child(bench)
-	PlaceDetail.pew(bench, Vector3.ZERO, 1.4, "wood_old")
+	PlaceDetail.pew(bench, Vector3.ZERO, 1.4, "wood_old", false)
 	var tel := PlaceKit.on_ground(root, -6.6, 11.0)
 	BuildKit.box(root, Vector3(0.08, 1.4, 0.08), tel + Vector3(0, 0.7, 0), PlaceKit.mat("metal"), false)
 	BuildKit.box(root, Vector3(0.4, 0.55, 0.25), tel + Vector3(0, 1.45, 0), PlaceDetail.col(Color(0.85, 0.65, 0.1), 0.5, 0.3), false)
@@ -524,7 +529,7 @@ static func _radio_hut(root: Node3D) -> void:
 	BuildKit.wall(h, Vector2(1.3, -1.1), Vector2(-1.3, -1.1), 0.0, 2.3, 0.12, wood, [], "Back")
 	BuildKit.wall(h, Vector2(-1.3, -1.1), Vector2(-1.3, 1.1), 0.0, 2.3, 0.12, wood, [], "Left")
 	BuildKit.wall(h, Vector2(1.3, 1.1), Vector2(1.3, -1.1), 0.0, 2.3, 0.12, wood, [Vector4(1.1, 0.6, 1.0, 1.6)], "Right")
-	BuildKit.box(h, Vector3(3.0, 0.08, 2.7), Vector3(0, 2.4, 0.05), PlaceKit.mat("tin"), true, Vector3(-6, 0, 0))
+	BuildKit.box(h, Vector3(3.0, 0.08, 2.7), Vector3(0, 2.37, 0.05), PlaceKit.mat("tin"), true, Vector3(-3, 0, 0))
 	BuildKit.box(h, Vector3(2.5, 0.04, 2.1), Vector3(0, 0.02, 0), PlaceKit.mat("wood_h"), false)
 	var door := Node3D.new()
 	door.position = Vector3(-0.38, 0, 1.12)

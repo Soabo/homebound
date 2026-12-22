@@ -4,6 +4,9 @@ extends Node3D
 ##   --place=kapelle --out=BILD.png --cam=x,y,z --look=x,y,z [--fov=70] [--night] [--radius=45]
 ## cam/look sind ORTS-Koordinaten (wie in den Bauanleitungen, Boden in der Ortsmitte = 0). Mehrere Bilder:
 ##   --shots="cx,cy,cz:lx,ly,lz;cx,cy,cz:lx,ly,lz" (Ausgabe BILD_0.png, BILD_1.png …)
+## Was steht im Weg? --probe="x,z;x,z" (Orts-Koordinaten, geht auch --headless): Böden und Körper an dieser Stelle.
+## Rundgang: --survey=12 [--survey-r=14] sucht selbst 12 Stehplätze (auch in Räumen und auf Etagen), schaut dorthin, wo am meisten
+##   steht, und legt alles als einen Bogen BILD.png ab; Kamera + Blickziel je Bild stehen als SURVEY-Zeile in der Ausgabe.
 
 
 func _ready() -> void:
@@ -15,6 +18,8 @@ func _ready() -> void:
 	var night := false
 	var radius := 45.0
 	var shots := ""
+	var survey := 0
+	var survey_r := 14.0
 	var flare := Vector3(0.5, 0.2, 0.0)
 	var mood := Vector3(-1, -1, -1)   # --mood=rand,farbe,korn: Bild-Effekte der Angst zeigen (0..1)
 	for a in OS.get_cmdline_user_args():
@@ -27,6 +32,8 @@ func _ready() -> void:
 		if a.begins_with("--fov="): fov = float(a.get_slice("=", 1))
 		if a.begins_with("--radius="): radius = float(a.get_slice("=", 1))
 		if a.begins_with("--shots="): shots = a.get_slice("=", 1)
+		if a.begins_with("--survey="): survey = int(a.get_slice("=", 1))
+		if a.begins_with("--survey-r="): survey_r = float(a.get_slice("=", 1))
 		if a == "--night": night = true
 	Look.set_style("klar")
 	Look.patch_shaders()
@@ -76,11 +83,23 @@ func _ready() -> void:
 	_water(root, radius)
 	for i in 5:
 		await get_tree().process_frame
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--probe="):
+			for i in 3:
+				await get_tree().physics_frame
+			for q: String in a.get_slice("=", 1).split(";"):
+				_probe(root, float(q.get_slice(",", 0)), float(q.get_slice(",", 1)))
+			get_tree().quit()
+			return
 	var cam := Camera3D.new()
 	cam.fov = fov
 	cam.far = 600.0
 	add_child(cam)
 	var list: Array = []
+	if survey > 0:
+		await _survey(root, cam, survey, survey_r, out)
+		get_tree().quit()
+		return
 	if shots != "":
 		for s in shots.split(";"):
 			list.append([_v(s.get_slice(":", 0)), _v(s.get_slice(":", 1))])
@@ -98,6 +117,131 @@ func _ready() -> void:
 		var path := out if list.size() == 1 else out.replace(".png", "_%d.png" % i)
 		get_viewport().get_texture().get_image().save_png(path)
 	get_tree().quit()
+
+
+func _probe(root: Node3D, lx: float, lz: float) -> void:
+	var w := root.to_global(Vector3(lx, 0, lz))
+	var ground := Terrain.height_at(w.x, w.z)
+	print("PROBE (%.2f | %.2f) Gelände lokal %.2f" % [lx, lz, ground - root.global_position.y])
+	var space := get_world_3d().direct_space_state
+	var top := ground + 14.0
+	for k in 12:
+		var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(w.x, top, w.z), Vector3(w.x, ground - 6.0, w.z)))
+		if h.is_empty():
+			break
+		var y: float = (h["position"] as Vector3).y
+		top = y - 0.05
+		var body := CapsuleShape3D.new()
+		body.radius = 0.32
+		body.height = Player.STAND_HEIGHT
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = body
+		q.transform.origin = Vector3(w.x, y + 0.07 + Player.STAND_HEIGHT * 0.5, w.z)
+		var by := ""
+		for c: Dictionary in space.intersect_shape(q, 5):
+			var n := c["collider"] as Node3D
+			by += "  [%s @ %s]" % [str(root.get_path_to(n)), str(root.to_local(n.global_position).snappedf(0.01))]
+		print("   Boden %.2f %s %s" % [y - root.global_position.y, str(root.get_path_to(h["collider"])), "frei" if by == "" else "BLOCKIERT" + by])
+
+
+## Rundgang aus Augenhöhe: Stehplätze suchen, gut verteilen, Bogen zeichnen.
+func _survey(root: Node3D, cam: Camera3D, count: int, r: float, out: String) -> void:
+	for i in 3:
+		await get_tree().physics_frame
+	var c := root.global_position
+	if absf(c.y) < 0.01:
+		c.y = Terrain.height_at(c.x, c.z)
+	var space := get_world_3d().direct_space_state
+	var body := CapsuleShape3D.new()
+	body.radius = 0.3
+	body.height = 1.6
+	var parts: Array = []   # Mitte und Größe aller Teile
+	for g in root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.is_visible_in_tree():
+			var bx := gi.global_transform * gi.get_aabb()
+			if bx.size.length() < 14.0:
+				parts.append(bx.get_center())
+	var spots: Array = []
+	var x := -r
+	while x <= r:
+		var z := -r
+		while z <= r:
+			var px := c.x + x
+			var pz := c.z + z
+			var ground := Terrain.height_at(px, pz)
+			var floors: Array = [ground]
+			var top := ground + 14.0
+			for k in 8:
+				var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(px, top, pz), Vector3(px, ground - 6.0, pz)))
+				if h.is_empty():
+					break
+				if (h["normal"] as Vector3).y > 0.8:
+					floors.append((h["position"] as Vector3).y)
+				top = (h["position"] as Vector3).y - 0.15
+			for fy: float in floors:
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = body
+				q.transform.origin = Vector3(px, fy + 0.95, pz)
+				if not space.intersect_shape(q, 1).is_empty():
+					continue
+				var eye := Vector3(px, fy + 1.62, pz)
+				var roof := not space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + Vector3(0, 5, 0))).is_empty()
+				var near := 0
+				for m: Vector3 in parts:
+					if m.distance_to(eye) < 6.0:
+						near += 1
+				if near >= 3 and fy < ground + 2.6:   # Dachböden und Dächer kommen nicht dran
+					spots.append({"eye": eye, "w": sqrt(float(near)) * (1.6 if roof else 1.0)})
+			z += 0.7
+		x += 0.7
+	# weit auseinander, aber bevorzugt dort, wo viel steht
+	var picked: Array = []
+	while picked.size() < count and not spots.is_empty():
+		var best := -1.0
+		var bi := 0
+		for i in spots.size():
+			var d := 9.0
+			for p: Dictionary in picked:
+				d = minf(d, (p["eye"] as Vector3).distance_to(spots[i]["eye"]))
+			var v := d * float(spots[i]["w"])
+			if v > best:
+				best = v
+				bi = i
+		picked.append(spots[bi])
+		spots.remove_at(bi)
+	await get_tree().process_frame
+	var vp := get_viewport().get_texture().get_size()
+	var cols := 3
+	var sheet := Image.create(int(vp.x) * cols, int(vp.y) * int(ceil(picked.size() / float(cols))), false, Image.FORMAT_RGB8)
+	for i in picked.size():
+		var eye: Vector3 = picked[i]["eye"]
+		var best_yaw := 0.0
+		var best_n := -1.0
+		for k in 16:
+			var yaw := TAU * k / 16.0
+			var dir := Vector3(sin(yaw), -0.18, cos(yaw)).normalized()
+			var n := 0.0
+			for m: Vector3 in parts:
+				var to := m - eye
+				var dd := to.length()
+				if dd > 0.7 and dd < 9.0 and dir.dot(to / dd) > 0.78:
+					n += 1.0 / (1.0 + dd * 0.4)
+			var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + dir * 5.0))
+			if not wall.is_empty() and (wall["position"] as Vector3).distance_to(eye) < 1.2:
+				n *= 0.3
+			if n > best_n:
+				best_n = n
+				best_yaw = yaw
+		cam.global_position = eye
+		cam.look_at(eye + Vector3(sin(best_yaw), -0.22, cos(best_yaw)))
+		for k in 6:
+			await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % cols) * int(vp.x), (i / cols) * int(vp.y)))
+		print("SURVEY %d  cam %s  yaw %.0f" % [i, str(root.to_local(eye).snappedf(0.1)), rad_to_deg(best_yaw)])
+	sheet.save_png(out)
 
 
 ## Gelände um den Ort (echte Höhen, Bodenfarbe aus Terrain.ground_color, Foto-Kies darüber).

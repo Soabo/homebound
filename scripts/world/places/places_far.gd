@@ -255,7 +255,7 @@ static func _gewaechshaus_details(root: Node3D, office: Node3D) -> void:
 					BuildKit.lathe(house, PackedVector2Array([Vector2(0, 0), Vector2(0.07, 0), Vector2(0.1, 0.16), Vector2(0, 0.16)]), pp, pot, 8)
 					if rng.randf() < 0.4:
 						BuildKit.cylinder(house, 0.01, 0.3, pp + Vector3(0, 0.3, 0), PlaceKit.mat("alien"), false, Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20)), 0.004, 4)
-			HandKit.tube(house, PackedVector3Array([Vector3(sx * 2.0, 2.9, -15.0), Vector3(sx * 2.0, 2.9, 15.0)]), 0.025, PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.6), 6)
+			HandKit.tube(house, PackedVector3Array([Vector3(sx * 2.0, 3.23, -15.0), Vector3(sx * 2.0, 3.23, 15.0)]), 0.025, PlaceDetail.col(Color(0.15, 0.15, 0.15), 0.6), 6)
 			HandKit.tube(house, PackedVector3Array([Vector3(sx * 4.3, 0.2, -15.0), Vector3(sx * 4.3, 0.2, 15.0)]), 0.05, PlaceKit.mat("rust"), 8)
 		for k in 16:
 			BuildKit.box(house, Vector3(rng.randf_range(0.1, 0.35), 0.005, rng.randf_range(0.1, 0.3)), Vector3(rng.randf_range(-4.8, 4.8), 0.01, rng.randf_range(-15, 15)), PlaceKit.mat("glass"), false, Vector3(0, rng.randf() * 360.0, 0))

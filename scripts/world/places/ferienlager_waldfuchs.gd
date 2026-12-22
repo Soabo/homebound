@@ -188,6 +188,7 @@ static func _assembly(root: Node3D) -> void:
 	BuildKit.box(root, Vector3(0.6, 0.1, 0.12), bp + Vector3(0.25, 2.3, 0), PlaceKit.mat("wood_old"), false)
 	BuildKit.lathe(root, PackedVector2Array([Vector2(0, 0.2), Vector2(0.06, 0.19), Vector2(0.09, 0.1), Vector2(0.12, 0.0), Vector2(0.1, 0.0), Vector2(0.0, 0.0)]),
 			bp + Vector3(0.42, 2.0, 0), PlaceDetail.col(Color(0.55, 0.42, 0.18), 0.35, 0.8), 14)
+	PlaceDetail.cable(root, bp + Vector3(0.42, 2.27, 0), bp + Vector3(0.42, 2.15, 0), 0.0, 0.01, Color(0.3, 0.3, 0.3))
 	PlaceDetail.cable(root, bp + Vector3(0.42, 2.0, 0), bp + Vector3(0.42, 1.2, 0.05), 0.0, 0.006, Color(0.6, 0.5, 0.35))
 	# Tafel mit dem Programm des letzten Tages
 	var tafel := Node3D.new()
@@ -216,7 +217,7 @@ static func _canteen(root: Node3D) -> Node3D:
 	BuildKit.box(c, Vector3(12.4, 0.1, 2.4), Vector3(0, -0.02, 4.7), PlaceKit.mat("wood_h"), true)
 	for sx: float in [-5.9, -2.0, 2.0, 5.9]:
 		BuildKit.cylinder(c, 0.1, 2.6, Vector3(sx, 1.3, 5.75), PlaceKit.mat("bark"), true, Vector3.ZERO, -1.0, 8)
-	BuildKit.box(c, Vector3(13.0, 0.1, 2.8), Vector3(0, 2.75, 4.8), PlaceKit.mat("shingles"), true, Vector3(-10, 0, 0))
+	BuildKit.box(c, Vector3(13.0, 0.1, 2.8), Vector3(0, 2.72, 4.8), PlaceKit.mat("shingles"), true, Vector3(8, 0, 0))   # fällt nach vorn auf die Stützen ab
 	for sx: float in [-1.0, 1.0]:
 		BuildKit.box(c, Vector3(4.0, 0.06, 0.06), Vector3(sx * 4.0, 0.9, 5.8), wood, false)
 		BuildKit.box(c, Vector3(4.0, 0.06, 0.06), Vector3(sx * 4.0, 0.5, 5.8), wood, false)
@@ -271,7 +272,7 @@ static func _canteen(root: Node3D) -> Node3D:
 	BuildKit.box(c, Vector3(2.0, 0.04, 0.3), Vector3(-1.2, 1.75, -3.3), PlaceKit.mat("furn"), false)
 	PlaceKit.loot(c, "Food", "food", 3, Vector3(3.2, 0.95, kz), "cans")
 	# Pinnwand mit Kinderbildern (Westwand)
-	var pin := PlaceDetail.sign(c, "", Vector3(-5.85, 1.55, 0.6), Vector2(1.8, 1.0), 90.0, Color(0.6, 0.45, 0.3), Color(0.2, 0.15, 0.1), 8, true)
+	var pin := PlaceDetail.sign(c, "", Vector3(-5.915, 1.55, 1.2), Vector2(1.8, 1.0), 90.0, Color(0.6, 0.45, 0.3), Color(0.2, 0.15, 0.1), 8, true)
 	for k in 9:
 		var col := Color.from_hsv(rng.randf(), 0.35, 0.97)
 		BuildKit.box(pin, Vector3(0.28, 0.22, 0.004), Vector3(-0.65 + (k % 3) * 0.55 + rng.randf_range(-0.05, 0.05), 0.28 - (k / 3) * 0.3, 0.012), PlaceDetail.col(col, 0.9), false, Vector3(0, 0, rng.randf_range(-12, 12)))
@@ -284,8 +285,8 @@ static func _canteen(root: Node3D) -> Node3D:
 		BuildKit.box(c, Vector3(0.18, 0.32, 0.05), Vector3(-5.78, 1.4, -1.6 + k * 0.25), PlaceDetail.col(Color(0.85, 0.35, 0.1), 0.6), false, Vector3(0, 90, 8))
 	for k in 3:
 		BuildKit.box(c, Vector3(0.45, 0.55, 0.12), Vector3(-3.0 + k * 0.5, 1.4, -3.38), PlaceDetail.col(Color(0.9, 0.45, 0.1), 0.6), false)
-	PlaceDetail.lamp(c, Vector3(-2.6, 2.6, 0.4), "hanging", false)
-	PlaceDetail.lamp(c, Vector3(1.6, 2.6, 0.4), "hanging", false)
+	PlaceDetail.lamp(c, Vector3(-2.6, 2.4, 0.4), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.35)
+	PlaceDetail.lamp(c, Vector3(1.6, 2.4, 0.4), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.6)
 	PlaceDetail.cobweb(c, Vector3(5.85, 2.7, -3.35), Vector3(-1, 0, 0), Vector3(0, 0, 1), 0.4)
 	return c
 
@@ -355,7 +356,7 @@ static func _washhouse(root: Node3D, at: Vector3) -> void:
 		BuildKit.cylinder(w, 0.035, 0.09, Vector3(-1.65 + k * 0.9, 1.4, -1.35), PlaceDetail.col(Color.from_hsv(k * 0.18, 0.6, 0.85), 0.4), false, Vector3.ZERO, 0.04, 8)
 	BuildKit.box(w, Vector3(4.4, 0.03, 0.14), Vector3(0, 1.35, -1.36), PlaceKit.mat("furn"), false)
 	# Handtuchhaken, ein Handtuch hängt noch (mit Fuchs bestickt)
-	BuildKit.box(w, Vector3(0.4, 0.6, 0.02), Vector3(2.2, 1.2, 0.0), PlaceDetail.col(Color(0.85, 0.42, 0.12), 0.9), false, Vector3(0, 90, 0))
+	BuildKit.box(w, Vector3(0.4, 0.6, 0.02), Vector3(2.35, 1.2, 0.0), PlaceDetail.col(Color(0.85, 0.42, 0.12), 0.9), false, Vector3(0, 90, 0))
 	BuildKit.box(w, Vector3(0.03, 0.03, 0.12), Vector3(2.38, 1.5, 0.0), PlaceKit.mat("metal"), false)
 	# Plumpsklos daneben (Herz in der Tür)
 	for k in 2:
@@ -366,7 +367,7 @@ static func _washhouse(root: Node3D, at: Vector3) -> void:
 		o.rotation_degrees.y = 60.0
 		root.add_child(o)
 		BuildKit.box(o, Vector3(1.2, 2.1, 1.2), Vector3(0, 1.05, 0), PlaceKit.mat("wood"), true)
-		BuildKit.box(o, Vector3(1.4, 0.06, 1.5), Vector3(0, 2.15, 0), PlaceKit.mat("shingles"), false, Vector3(-12, 0, 0))
+		BuildKit.box(o, Vector3(1.4, 0.06, 1.5), Vector3(0, 2.14, 0), PlaceKit.mat("shingles"), false, Vector3(-3.5, 0, 0))
 		BuildKit.box(o, Vector3(0.9, 1.9, 0.03), Vector3(0, 0.98, 0.61), PlaceKit.mat("wood_old"), false)
 		var heart := PlaceDetail.col(Color(0.05, 0.04, 0.03))
 		for s: float in [-1.0, 1.0]:
@@ -404,7 +405,8 @@ static func _campfire(root: Node3D, at: Vector3) -> void:
 	var wp := Vector3(-4.0, 0, -2.5)
 	BuildKit.box(n, Vector3(2.0, 0.06, 0.9), wp + Vector3(0, 1.4, 0), PlaceKit.mat("shingles"), false, Vector3(12, 0, 0))
 	for sx: float in [-0.95, 0.95]:
-		BuildKit.box(n, Vector3(0.08, 1.4, 0.08), wp + Vector3(sx, 0.7, 0.35), PlaceKit.mat("wood_old"), false)
+		BuildKit.box(n, Vector3(0.08, 1.33, 0.08), wp + Vector3(sx, 0.665, 0.35), PlaceKit.mat("wood_old"), false)
+		BuildKit.box(n, Vector3(0.08, 1.45, 0.08), wp + Vector3(sx, 0.725, -0.35), PlaceKit.mat("wood_old"), false)
 	for k in 4:
 		var fw := VehicleModel.build(n, "firewood")
 		fw.position = wp + Vector3(-0.6 + k * 0.4, 0.0, 0.0)
@@ -564,6 +566,7 @@ static func _lake(root: Node3D) -> void:
 			BuildKit.box(rack, Vector3(0.12, 0.08, 1.2), Vector3(sx, 0.45 + k * 0.6, 0), wood, false)
 	for k in 3:
 		_canoe(rack, Vector3(0, 0.62 + k * 0.6, 0), [Color(0.85, 0.35, 0.1), Color(0.15, 0.4, 0.6), Color(0.75, 0.15, 0.12)][k])
+	BuildKit.collider_box(rack, Vector3(4.0, 1.9, 1.0), Vector3(0, 0.95, 0))
 	# Ufer suchen: von (20, 20) Richtung Weiher, bis der Boden unter Wasser liegt
 	var dir := Vector2(0.72, 0.69).normalized()
 	var start := Vector2(20.0, 20.0)
@@ -690,6 +693,7 @@ static func _traces(root: Node3D, canteen: Node3D) -> void:
 		BuildKit.beam_between(bike, Vector3(0, 0.33, 0.0), Vector3(0, 0.75, 0.42), 0.035, frame)
 		BuildKit.beam_between(bike, Vector3(0, 0.65, 0.05), Vector3(0, 0.75, 0.42), 0.035, frame)
 		BuildKit.beam_between(bike, Vector3(0, 0.75, 0.42), Vector3(0, 0.33, 0.5), 0.03, frame)
+		BuildKit.box(bike, Vector3(0.03, 0.18, 0.03), Vector3(0, 0.82, 0.42), PlaceKit.mat("metal"), false)
 		BuildKit.box(bike, Vector3(0.5, 0.03, 0.03), Vector3(0, 0.9, 0.42), PlaceKit.mat("dark"), false)
 		BuildKit.box(bike, Vector3(0.12, 0.05, 0.22), Vector3(0, 0.72, -0.05), PlaceKit.mat("dark"), false)
 	BuildKit.box(root, Vector3(3.2, 0.1, 0.3), PlaceKit.on_ground(root, -6.55, -9.5, 0.05), PlaceKit.mat("metal"), false)
