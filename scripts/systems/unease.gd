@@ -274,6 +274,8 @@ func force(kind: String) -> bool:
 		"house_sound": ok = _house_sound()
 		"watcher": ok = Watcher.spawn(self) != null
 		"tracks_ahead": ok = _tracks_ahead()
+		"tracks_beside": ok = _tracks_beside()
+		"tracks_window": ok = _tracks_window()
 		_ when kind in UneaseMore.SOUNDS: ok = UneaseMore.sound(self, kind)
 		_:
 			var t := _make(kind)
@@ -708,6 +710,87 @@ func _tracks_ahead() -> bool:
 		left_foot = not left_foot
 		var side := Vector3(cos(yaw), 0, -sin(yaw)) * (0.12 if left_foot else -0.12)
 		tracks.add_print(tracks.boots(), q + side, yaw, 1.0, left_foot)
+	return true
+
+
+## Neben der eigenen Spur, ein Stück zurück, läuft auf einmal eine zweite – gleiche Stiefel, gleicher Schritt. Nur ungesehen.
+func _tracks_beside() -> bool:
+	var st := SnowTracks.current
+	var pl := _player()
+	if st == null or pl == null:
+		return false
+	var boots := st.boots()
+	if boots.used < 30:
+		return false
+	var side := 0.75 if _rng.randf() < 0.5 else -0.75
+	var found: Array = []
+	var prev := Vector3.INF
+	for back in range(10, mini(boots.used, 60)):
+		var i := posmod(boots.next - 1 - back, SnowTracks.MAX)
+		var q: Vector3 = boots.at[i]
+		if boots.alpha[i] < 0.4 or q.distance_to(pl.global_position) < 7.0 or (prev != Vector3.INF and prev.distance_to(q) > 1.6):
+			if not found.is_empty():
+				break
+			continue
+		if sees(q + Vector3(0, 0.1, 0), 40.0):
+			break
+		prev = q
+		found.append(i)
+		if found.size() >= 18:
+			break
+	if found.size() < 8:
+		return false
+	for i: int in found:
+		var yaw: float = boots.yaw[i]
+		var p: Vector3 = boots.at[i] + Vector3(cos(yaw), 0, -sin(yaw)) * (side + _rng.randf_range(-0.05, 0.05)) + Vector3(-sin(yaw), 0, -cos(yaw)) * 0.22
+		p.y = Terrain.height_at(p.x, p.z)
+		if SnowTracks.can_print(p):
+			st.add_print(boots, p, yaw + _rng.randf_range(-0.05, 0.05), 1.0, i % 2 == 0)
+	return true
+
+
+## Eine Spur kommt aus dem Wald bis unter ein Fenster der Hütte. Dort stehen zwei Abdrücke nebeneinander. Zurück führt keine.
+func _tracks_window() -> bool:
+	var st := SnowTracks.current
+	if st == null or WorldState.snow < 0.5:
+		return false
+	var wins: Array = []
+	for w in get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow:
+			var o: Vector3 = (w as CabinWindow).outside_point()
+			o.y = Terrain.height_at(o.x, o.z)
+			if SnowTracks.can_print(o) and not sees(o + Vector3(0, 0.1, 0), 60.0) and o.distance_to(_player().global_position) > 2.5:
+				wins.append(w)
+	if wins.is_empty():
+		return false
+	# Fenster der Reihe nach probieren, bis eines genug freien, ungesehenen Schnee davor hat
+	var foot := Vector3.ZERO
+	var out := Vector3.ZERO
+	var steps: Array = []
+	var first := _rng.randi() % wins.size()
+	for k in wins.size() * 3:
+		var win: CabinWindow = wins[(first + k) % wins.size()]
+		foot = win.outside_point()
+		out = foot - win.inside_point()
+		out.y = 0.0
+		out = out.normalized().rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5))
+		steps = []
+		for i in _rng.randi_range(12, 18):
+			var p := foot + out * (0.55 + float(i) * 0.7) + Vector3(-out.z, 0, out.x) * sin(float(i) * 0.35) * 0.35
+			p.y = Terrain.height_at(p.x, p.z)
+			if not SnowTracks.can_print(p) or sees(p + Vector3(0, 0.1, 0), 60.0):
+				break
+			steps.append(p)
+		if steps.size() >= 6:
+			break
+	if steps.size() < 6:
+		return false
+	var yaw := atan2(out.x, out.z)   # Zehen zum Fenster
+	for i in range(steps.size() - 1, -1, -1):
+		var side := Vector3(cos(yaw), 0, -sin(yaw)) * (0.12 if i % 2 == 0 else -0.12)
+		st.add_print(st.boots(), steps[i] + side, yaw + _rng.randf_range(-0.06, 0.06), 1.0, i % 2 == 0)
+	for s: float in [-0.13, 0.13]:
+		st.add_print(st.boots(), foot + Vector3(cos(yaw), 0, -sin(yaw)) * s, yaw, 1.0, s > 0.0)
 	return true
 
 

@@ -18,6 +18,9 @@ uniform vec3 grade_tint = vec3(1.0);
 uniform vec3 grade_lift = vec3(0.0);
 uniform float grade_sat = 1.0;
 uniform float grade_contrast = 1.0;
+// Getrennte Farbtöne für dunkle und helle Bildteile (ColorMood: Tageszeit, drinnen, Orte)
+uniform vec3 tone_shadow = vec3(1.0);
+uniform vec3 tone_light = vec3(1.0);
 // Dichte Atmosphäre (Christian 18.12.), alle drei kosten nur ein paar Rechenschritte je Bildpunkt:
 // dark_grain = langsam wanderndes Korn in dunklen Bildteilen, edge_fear = Rand unscharf + farblos bei Angst,
 // drain = dem ganzen Bild geht die Farbe aus (ein Wesen ist in der Nähe)
@@ -88,6 +91,9 @@ void fragment() {
 	c = mix(vec3(lum), c, grade_sat);
 	c = (c - 0.5) * grade_contrast + 0.5;
 	c = c * grade_tint + grade_lift * (1.0 - clamp(lum * 2.0, 0.0, 1.0));
+	float tl = clamp(dot(c, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
+	vec3 tone = mix(vec3(1.0), tone_shadow, 1.0 - smoothstep(0.05, 0.5, tl)) * mix(vec3(1.0), tone_light, smoothstep(0.25, 0.8, tl));
+	c *= tone / max(dot(tone, vec3(0.299, 0.587, 0.114)), 0.001);   // nur Farbton, gleiche Helligkeit
 	c = max(c, vec3(0.0));
 	// Farbe entziehen: Rand bei Angst, das ganze Bild bei einem Wesen in der Nähe (leicht kalt)
 	float takeaway = clamp(edge_w * 0.75 + drain, 0.0, 0.92);

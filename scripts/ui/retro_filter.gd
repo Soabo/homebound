@@ -93,6 +93,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		EventBus.notify("Retro-Filter %s" % ("an" if enabled else "aus"), 1.5)
 
 
+## Farbtöne für Schatten und Lichter (ColorMood, ruft DayNightEnvironment jedes Bild).
+func set_tones(shadow: Vector3, light: Vector3) -> void:
+	_mat.set_shader_parameter("tone_shadow", shadow)
+	_mat.set_shader_parameter("tone_light", light)
+
+
 ## Farbabstimmung je Tageszeit (ruft DayNightEnvironment jedes Bild).
 func set_grade(tint: Color, lift: Color, saturation: float, contrast: float) -> void:
 	_mat.set_shader_parameter("grade_tint", Vector3(tint.r, tint.g, tint.b))

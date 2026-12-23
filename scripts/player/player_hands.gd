@@ -48,6 +48,8 @@ const FILL_TIME := 2.3
 
 var player: Player
 var watch_light: SpotLight3D
+const LED_ENERGY := 3.7          ## zusammen mit LED_FALLOFF: nah schwächer als früher (Schnee vor den Füßen brannte aus), ab 6 m gleich hell
+const LED_FALLOFF := 0.75
 var blocking: bool = false
 
 var _skin: StandardMaterial3D
@@ -318,13 +320,15 @@ func _build_left() -> void:
 	watch_light.position = Vector3(0, top + 0.006, -0.034)
 	watch_light.rotation_degrees = WATCH_LIGHT_ROT
 	watch_light.light_color = Color(1.0, 0.97, 0.9)
-	watch_light.light_energy = 4.5
+	watch_light.light_energy = LED_ENERGY
 	watch_light.spot_range = 24.0
-	watch_light.spot_angle = 30.0
-	watch_light.spot_angle_attenuation = 1.4
-	watch_light.spot_attenuation = 1.0
+	# Christian 23.12.: echtes Lampenbild (heller Kern, Reflektorringe, schwacher weiter Rand) statt eines gleichmäßigen Kegels
+	watch_light.spot_angle = 37.0
+	watch_light.spot_angle_attenuation = 0.35
+	watch_light.light_projector = load("res://assets/textures/light/watch_beam.png")
+	watch_light.spot_attenuation = LED_FALLOFF
 	watch_light.shadow_enabled = true
-	watch_light.light_volumetric_fog_energy = 1.2
+	watch_light.light_volumetric_fog_energy = 1.3
 	watch_light.light_cull_mask = 0xFFFFF & ~HANDS_LAYER
 	watch_light.visible = false
 	watch.add_child(watch_light)
@@ -492,7 +496,7 @@ func _set_glow(on: bool) -> void:
 		return
 	_screen_light.light_energy = 0.0
 	_screen.emission = Color(0.4, 0.7, 0.9)
-	watch_light.light_energy = 4.5 if lit else 0.0
+	watch_light.light_energy = LED_ENERGY if lit else 0.0
 	_led.emission_energy_multiplier = 6.0 if lit else 0.0
 	_screen.emission_energy_multiplier = 0.6 if lit else (0.08 if _watch_on else 0.0)
 

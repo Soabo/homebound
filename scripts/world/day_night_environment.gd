@@ -40,6 +40,7 @@ var moon_visible: float = 0.0
 ## Bodennebel liegt so hoch über den Füßen des Spielers (wandert mit, siehe Nebel in _process)
 const FOG_ABOVE_FEET := 0.3
 var _fog_base := -9999.0
+var mood: ColorMood              ## aktuelle Farbstimmung (Schatten/Lichter), wandert langsam zur Zielstimmung
 
 
 func _player_indoors() -> bool:
@@ -317,15 +318,24 @@ func _apply(h: float, delta: float) -> void:
 	var alien := clampf(float(WorldState.stage()) * 0.06 + _alien_near() * 0.25 + Story.saat_progress() * 0.3, 0.0, 0.6)
 	var tint := Color(1.0, 1.0, 1.0)
 	tint = tint.lerp(Color(1.14, 0.95, 0.76) if morning < 0.5 else Color(0.98, 0.98, 1.06), low_sun)
-	tint = tint.lerp(Color(0.82, 0.92, 1.12), night)
+	# drinnen bleibt wenig vom Nachtblau: Kerzen und Ofen sollen warm wirken (Christian 23.12.)
+	tint = tint.lerp(Color(0.82, 0.92, 1.12), night * lerpf(1.0, float((ColorMood.data().get("inside", {}) as Dictionary).get("night_blue", 1.0)), _indoor))
 	tint = tint.lerp(Color(0.93, 0.96, 1.0), clouds * day * 0.6)
 	tint = tint.lerp(Color(0.9, 1.08, 0.88), alien)
 	var lift := Color(0.0, 0.004, 0.012).lerp(Color(0.012, 0.008, 0.0), day)
 	var sat := lerpf(0.65, 1.05, day) * (1.0 - clouds * 0.15 * day) * (1.0 - alien * 0.3)
 	var contrast := lerpf(1.08, 1.0, day) + low_sun * 0.04
 	env.adjustment_saturation = 1.0
+	var goal := ColorMood.target(day, low_sun, morning > 0.5, _indoor, underground, pl.global_position if pl else Vector3.ZERO)
+	if mood == null or delta <= 0.0:
+		mood = goal
+	else:
+		mood.approach(goal, delta)
+	sat *= mood.sat
+	contrast *= lerpf(1.0, mood.contrast, day)   # nachts kein zusätzlicher Kontrast: das Dunkel soll nicht zulaufen
 	for f in get_tree().get_nodes_in_group("retro_filter"):
 		f.call("set_grade", tint, lift, sat, contrast)
+		f.call("set_tones", mood.shadow, mood.light)
 
 	# Augen-Anpassung: aus dem dunklen Haus in die Sonne blendet es kurz, aus dem Hellen ins Dunkle sieht man erst wenig
 	# Drinnen reicht der Sonnenschatten kürzer: Bäume weit draußen werden sonst für den Blick durchs Fenster mitgezeichnet (23.12.)

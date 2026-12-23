@@ -9,6 +9,7 @@
  "flare": {"strength": 0.42, "ghosts": 0.35},
  "glitter": {"_info": "Eiskristalle funkeln in der Luft (Tag, Schnee liegt)", "amount": 70, "from_snow": 0.2},
  "tree_fall": {"_info": "Nadeln, Rindenstückchen und Schneekrümel rieseln im Wald ständig herab", "amount": 22},
+ "animal_tracks": {"_info": "Christian 23.12.: harmlose Fährten im Schnee – je 40-m-Waldstück und Tag mit chance eine, nur weiter weg als min_distance", "chance": 0.45, "min_distance": 16.0, "kinds": {"hare": 3.0, "deer": 3.0, "fox": 2.0, "crow": 1.0}},
  "bushes": {"_info": "Christian 23.12. (Bildrate): bis near_in Meter wird ein Busch fein gezeichnet, ab near_out wieder einfach", "near_in": 22.0, "near_out": 25.0},
  "float_flakes": {"_info": "Christian 23.12.: einzelne Flocken treiben immer durch die Luft, sobald Schnee liegt", "amount": 130, "from_snow": 0.12},
  "gust": {"_info": "sichtbare Böen: Laub und Schneestaub wirbeln vor dem Spieler durch", "every_seconds": [7, 18], "from_wind": 0.16, "leaves": 42},

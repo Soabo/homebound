@@ -249,3 +249,18 @@ Entferne bei der Textur bitte das KI-Gegagel.“
   suchen sich per Strahl Dächer/Zäune/Mauern im Umkreis – klappt an jedem Ort –, hüpfen, fliegen auf).
 - `LightShafts` + `light_shaft.gdshader` (auch im Haus), `FlameKit` + `flame.gdshader` (lodernde Flamme + Funken statt Kegel: Kachelofen, Lagerfeuer, Rastplätze).
 - `Wildlife`: Tiere etwa doppelt so häufig (Tag alle 8–20 s, bis 7; Nacht alle 35–95 s, bis 3).
+
+## Spuren, Lampenlicht, Farbstimmungen (23.12.2026, Christian: „Fang damit an … wenn du sie besser und schöner machen kannst“)
+- **Spuren** (`SnowTracks`, gab es schon als flache dunkle Bilder): jetzt Mulden mit Tiefe, Wulst und Schatten (`shaders/snow_print.gdshader`), am Hang geneigt
+  (`SnowTracks.ground` = Höhe/Neigung des gezeichneten 1-m-Netzes). Dünner Schnee oder Weg → Erde schaut durch. Eigene Schritte: Füße leicht
+  nach außen, Rennen = länger. Tiefenbilder `assets/textures/tracks/depth/` (R Profil, G Mulde, B Wulst, Rand 1,6×) baut
+  `python3 -I tools/tracks_gen.py $PWD` aus den Bildern in `tracks/` – nach neuem Bild dort laufen lassen (Name in die Liste) und Mipmaps im Import.
+- **Tierspuren** (`SnowTracks.ANIMALS`: Hase, Reh, Fuchs, Wolf, Luchs, Krähe): laufende Tiere (`Animal`) hinterlassen sie; dazu fertige Fährten je
+  40-m-Waldstück und Tag (`live_world.json` „animal_tracks“), nie nah beim Spieler. Zweck auch: Spuren allein bedeuten keine Gefahr (nichts lernbar).
+- **Zweifel** (`Unease`, `unease.json`): `tracks_beside` (neben der eigenen Spur läuft hinten eine zweite), `tracks_window` (Spur bis unter ein
+  Fenster, zwei Abdrücke nebeneinander, keine zurück) – ungesehen, unkommentiert. `tracks_ahead` gab es schon.
+- **Uhr-Lampe**: Lampenbild `assets/textures/light/watch_beam.png` (`light_projector`, braucht `shadow_enabled`), `PlayerHands.LED_ENERGY`/`LED_FALLOFF`:
+  nah schwächer (Schnee vor den Füßen brannte aus), ab ~6 m wie früher. Reichweite/Tarnung unverändert.
+- **Farbstimmung** (`ColorMood`, `data/world/moods.json`): getrennte Farbtöne für Schatten und Lichter, je Tageszeit, drinnen (warm, nur 30 % Nachtblau),
+  unter Tage und je Ort (22 Orte). Obendrauf auf die alte Abstimmung in `DayNightEnvironment` (`set_grade`); gezeichnet in `retro_screen.gdshader`.
+- Vorschau `scenes/dev/snow_preview.tscn -- --at=-62,-68 [--night] [--old] [--down] [--snow=0.45] [--mood=dusk|ORT]`. Prüfung `_t_beauty_2312`.

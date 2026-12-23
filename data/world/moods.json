@@ -1,0 +1,37 @@
+{
+ "_info": "Farbstimmungen (Christian 23.12.2026). shadow/light = Farbton für dunkle bzw. helle Bildteile (1 = unverändert, nur Farbstich, keine Helligkeit), sat = Farbkraft ×, contrast = Kontrast × (nur am Tag, nachts würde es das Dunkel ganz schwarz machen). times = Tageszeit draußen, inside/underground = drinnen, places = Orte (Name aus map.json; full = ab hier volle Wirkung, reach = ab hier beginnt sie, in m). Alles blendet langsam über (fade_seconds). Bleibt bewusst schwach: man soll es spüren, nicht sehen.",
+ "fade_seconds": 7.0,
+ "times": {
+  "dawn": {"shadow": [0.92, 0.98, 1.12], "light": [1.05, 0.99, 0.97], "sat": 0.94, "contrast": 0.98},
+  "day": {"shadow": [0.96, 0.99, 1.05], "light": [1.02, 1.0, 0.97], "sat": 1.0, "contrast": 1.03},
+  "dusk": {"shadow": [0.90, 0.93, 1.14], "light": [1.10, 1.0, 0.86], "sat": 1.06, "contrast": 1.04},
+  "night": {"shadow": [0.86, 0.96, 1.16], "light": [1.17, 1.02, 0.86], "sat": 1.1, "contrast": 1.0}
+ },
+ "inside": {"_info": "Hütte und Schuppen; night_blue = so viel vom Nachtblau bleibt drinnen übrig", "shadow": [1.06, 0.98, 0.90], "light": [1.07, 1.0, 0.89], "sat": 1.06, "contrast": 1.02, "night_blue": 0.3},
+ "underground": {"shadow": [0.94, 1.02, 1.02], "light": [1.02, 1.0, 0.95], "sat": 0.88, "contrast": 1.05},
+ "places": {
+  "absturz": {"full": 9, "reach": 32, "shadow": [0.92, 1.0, 1.08], "light": [1.05, 0.98, 0.95], "sat": 0.9, "contrast": 1.04},
+  "struktur": {"full": 10, "reach": 45, "shadow": [0.96, 0.97, 1.12], "light": [0.96, 1.05, 0.97], "sat": 0.84, "contrast": 1.05},
+  "hoehle": {"full": 8, "reach": 26, "shadow": [0.92, 1.02, 1.06], "light": [0.99, 1.01, 1.0], "sat": 0.88, "contrast": 1.04},
+  "kapelle": {"full": 14, "reach": 45, "shadow": [0.96, 0.96, 1.08], "light": [1.05, 1.01, 0.92], "sat": 0.86, "contrast": 1.03},
+  "friedhof": {"full": 16, "reach": 50, "shadow": [0.95, 1.0, 1.04], "light": [1.0, 1.01, 0.97], "sat": 0.72, "contrast": 1.05},
+  "imkerei": {"full": 16, "reach": 50, "shadow": [1.02, 1.0, 0.92], "light": [1.07, 1.02, 0.86], "sat": 0.98, "contrast": 1.0},
+  "messstelle": {"full": 14, "reach": 45, "shadow": [0.90, 1.02, 1.08], "light": [0.97, 1.02, 1.02], "sat": 0.86, "contrast": 1.05},
+  "aussenstelle": {"full": 22, "reach": 65, "shadow": [0.89, 1.03, 1.08], "light": [0.96, 1.03, 1.02], "sat": 0.82, "contrast": 1.06},
+  "kontrollpunkt": {"full": 20, "reach": 60, "shadow": [0.94, 1.0, 1.07], "light": [1.03, 1.0, 0.94], "sat": 0.86, "contrast": 1.05},
+  "funkmast": {"full": 16, "reach": 60, "shadow": [0.92, 0.98, 1.10], "light": [0.99, 1.0, 1.02], "sat": 0.88, "contrast": 1.04},
+  "ferienlager": {"full": 25, "reach": 70, "shadow": [1.03, 0.98, 0.98], "light": [1.06, 1.01, 0.88], "sat": 0.80, "contrast": 0.95},
+  "raststation": {"full": 32, "reach": 85, "shadow": [0.95, 1.02, 0.99], "light": [1.06, 1.02, 0.87], "sat": 0.82, "contrast": 0.98},
+  "schaefer": {"full": 18, "reach": 55, "shadow": [0.99, 1.0, 0.98], "light": [1.04, 1.01, 0.93], "sat": 0.86, "contrast": 1.0},
+  "moor": {"full": 30, "reach": 85, "shadow": [0.95, 1.04, 0.95], "light": [1.01, 1.03, 0.92], "sat": 0.80, "contrast": 0.95},
+  "windwurf": {"full": 28, "reach": 75, "shadow": [0.98, 0.99, 1.04], "light": [1.01, 1.0, 0.97], "sat": 0.68, "contrast": 1.06},
+  "spiegel": {"full": 12, "reach": 42, "shadow": [1.02, 0.95, 1.08], "light": [0.99, 1.0, 1.04], "sat": 0.74, "contrast": 1.07},
+  "dorf": {"full": 28, "reach": 80, "shadow": [0.88, 1.02, 1.08], "light": [0.98, 1.03, 0.98], "sat": 0.80, "contrast": 1.0},
+  "tunnel": {"full": 20, "reach": 60, "shadow": [1.03, 0.99, 0.94], "light": [1.09, 1.0, 0.82], "sat": 0.86, "contrast": 1.06},
+  "wetterstation": {"full": 16, "reach": 55, "shadow": [0.90, 0.98, 1.12], "light": [1.0, 1.0, 1.02], "sat": 0.84, "contrast": 1.05},
+  "ilse": {"full": 15, "reach": 48, "shadow": [1.02, 0.98, 0.95], "light": [1.08, 1.01, 0.86], "sat": 1.05, "contrast": 1.0},
+  "wal": {"full": 18, "reach": 60, "shadow": [1.03, 0.95, 1.10], "light": [1.0, 0.99, 0.98], "sat": 0.84, "contrast": 1.06},
+  "gewaechshaus": {"full": 16, "reach": 50, "shadow": [0.93, 1.06, 0.98], "light": [1.0, 1.04, 0.94], "sat": 0.95, "contrast": 1.04},
+  "grenze": {"full": 20, "reach": 60, "shadow": [0.95, 0.99, 1.08], "light": [1.02, 1.0, 0.95], "sat": 0.76, "contrast": 1.06}
+ }
+}

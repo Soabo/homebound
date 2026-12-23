@@ -1,0 +1,99 @@
+extends Node3D
+## Schnelle Ansicht von Spuren im Schnee, Lampenbild und Farbstimmungen auf echtem Gelände (Christian 23.12.).
+## godot --path . res://scenes/dev/snow_preview.tscn -- --out=/tmp/schnee.png [--snow=0.9] [--night] [--old] [--at=30,-40]
+##   [--down] (Blick auf den Boden) [--mood=night|dusk|dawn|day|inside|ORT]
+
+func _ready() -> void:
+	var a := {}
+	for s in OS.get_cmdline_user_args():
+		var kv := s.trim_prefix("--").split("=", true, 1)
+		a[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	var night := a.has("night")
+	Look.set_style("klar")
+	Look.patch_shaders()
+	WorldState.snow = float(a.get("snow", "0.9"))
+	RenderingServer.global_shader_parameter_set("snow", WorldState.snow)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR
+	e.background_color = Color(0.01, 0.013, 0.02) if night else Color(0.6, 0.66, 0.74)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.45, 0.52, 0.7) if night else Color(0.72, 0.79, 0.92)
+	e.ambient_light_energy = 0.03 if night else 0.55
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.glow_enabled = true
+	env.environment = e
+	add_child(env)
+	if not night:
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-20, 60, 0)
+		sun.light_color = Color(1.0, 0.9, 0.78)
+		sun.shadow_enabled = true
+		sun.light_energy = 1.1
+		add_child(sun)
+	add_child(Terrain.new())
+	var at := Vector2(float(String(a.get("at", "30,-40")).get_slice(",", 0)), float(String(a.get("at", "30,-40")).get_slice(",", 1)))
+	var c := Vector3(at.x, Terrain.height_at(at.x, at.y), at.y)
+	var bark := TreeKit.bark_mat("bark")
+	for i in 14:
+		var x := at.x - 11.0 + i * 1.7 + sin(i * 5.0)
+		var z := at.y - 9.0 - fmod(i * 4.3, 13.0)
+		BuildKit.cylinder(self, 0.17 + 0.05 * sin(i * 3.0), 9.0, Vector3(x, Terrain.height_at(x, z) + 4.3, z), bark, false)
+	var st := SnowTracks.new()
+	add_child(st)
+	st.set_process(false)
+	# eigene Stiefel (vom Betrachter weg), daneben Reh, Fuchs, Hase, Krähe, quer die Kreatur
+	for i in 12:
+		var l := i % 2 == 0
+		st.add_print(st.boots(), c + Vector3(-0.1 + (-0.12 if l else 0.12), 0, 1.9 - i * 0.62), (0.1 if l else -0.1), 1.0, l)
+	for i in 16:
+		st._animal_print("deer", c + Vector3(1.05 + i * 0.05, 0, 2.0 - i * 0.5), -0.1, i % 2 == 0, 2.0)
+	for i in 24:
+		st._animal_print("fox", c + Vector3(-1.05 - i * 0.03, 0, 2.0 - i * 0.36), 0.08, i % 2 == 0, 1.0)
+	for i in 6:
+		st._animal_print("hare", c + Vector3(1.9 + i * 0.3, 0, 1.0 - i * 1.1), -0.26, false, 1.0)
+	for i in 16:
+		st._animal_print("crow", c + Vector3(-1.75 + sin(i * 0.4) * 0.15, 0, 1.9 - i * 0.13), 0.3 * cos(i * 0.4), i % 2 == 0, 0.0)
+	for i in 8:
+		st.add_print(st.claws(), c + Vector3(-3.0 + i * 0.85, 0, -3.2 + (0.16 if i % 2 == 0 else -0.16)), -PI * 0.5, 1.0, i % 2 == 0)
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	add_child(cam)
+	cam.global_position = c + Vector3(0.0, 1.65, 3.6)
+	cam.global_position += Vector3(0, -0.35, -1.0) if a.has("down") else Vector3.ZERO
+	cam.look_at(c + (Vector3(0, 0.0, 1.2) if a.has("down") else Vector3(0.0, 0.35, -2.0)))
+	if night:
+		var l := SpotLight3D.new()
+		l.shadow_enabled = true
+		l.light_color = Color(1.0, 0.97, 0.9)
+		l.spot_range = 24.0
+		l.spot_attenuation = 1.0
+		if a.has("old"):
+			l.light_energy = 4.5
+			l.spot_angle = 30.0
+			l.spot_angle_attenuation = 1.4
+		else:
+			l.light_energy = PlayerHands.LED_ENERGY
+			l.spot_attenuation = PlayerHands.LED_FALLOFF
+			l.spot_angle = 37.0
+			l.spot_angle_attenuation = 0.35
+			l.light_projector = load("res://assets/textures/light/watch_beam.png")
+		cam.add_child(l)
+		l.position = Vector3(-0.22, -0.25, -0.35)
+	if a.has("mood"):
+		var f := RetroFilter.new()
+		add_child(f)
+		f.set_process(false)
+		f.set_look("klar")
+		var id := String(a["mood"])
+		var d: Dictionary = ColorMood.data()
+		var m := ColorMood.of((d["times"] as Dictionary).get(id, d["inside"] if id == "inside" else {}))
+		if (d["places"] as Dictionary).has(id):
+			m = ColorMood.of(d["times"]["night" if night else "day"])
+			m.add(ColorMood.of(d["places"][id]), 1.0)
+		f.set_grade(Color(0.82, 0.92, 1.12) if night and id != "inside" else Color.WHITE, Color.BLACK, m.sat * (0.65 if night else 1.05), 1.08 if night else m.contrast)
+		f.set_tones(m.shadow, m.light)
+	for i in 30:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(String(a.get("out", "/tmp/schnee.png")))
+	get_tree().quit()

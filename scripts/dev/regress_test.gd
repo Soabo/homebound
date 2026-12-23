@@ -453,6 +453,7 @@ func _t_more() -> void:
 	await _t_look_2312()
 	await _t_batch_2312()
 	await _t_bushes_2312()
+	await _t_beauty_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -8717,3 +8718,100 @@ func _t_bushes_2312() -> void:
 	lod.update(Vector3(0, 900, 0))
 	_ok("Büsche: weit weg ist keiner mehr fein", int(sum.call()) == 0 and int(BushLod.stats()["near"]) == 0)
 	lod.set_process(true)
+
+
+## Christian 23.12.: Spuren im Schnee als Mulden + Tierspuren, Lampenbild der Uhr, Farbstimmungen.
+func _t_beauty_2312() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var keep_w := WorldState.get_state()
+	var keep_d := TimeManager.day
+	var keep_h := TimeManager.hour
+	var st := SnowTracks.current
+	TimeManager.set_time(keep_d, 11.0)
+	WorldState.snow = 0.9
+	# 1. Abdruck liegt am Hang geneigt auf dem gezeichneten Gelände
+	var best := Vector3.ZERO
+	var steep := 0.0
+	for i in 60:
+		var q := Vector3(-90.0 + i * 2.7, 0, -75.0 + fmod(i * 17.0, 40.0))
+		q.y = Terrain.height_at(q.x, q.z)
+		var g := SnowTracks.ground(q)
+		var s := 1.0 - (g[1] as Vector3).y
+		if s > steep and SnowTracks.can_print(q):
+			steep = s
+			best = q
+	var g1 := SnowTracks.ground(best)
+	_ok("Spuren: am Hang geneigt (%.2f) und auf dem Boden" % steep, steep > 0.005 and absf(float(g1[0]) - best.y) < 0.15)
+	# 2. Tiere hinterlassen Spuren
+	var ring := st.animal_ring("hare")
+	var n0 := ring.next
+	var hare := Animal.new()
+	hare.kind = "hare"
+	hare.cfg = load(Wildlife.CONFIG_PATH)
+	_scene().add_child(hare)
+	hare.set_process(false)
+	for i in 8:
+		hare.global_position = Vector3(-62.0, Terrain.height_at(-62.0, -68.0 + i * 1.3), -68.0 + i * 1.3)
+		st._animal_steps()
+	_ok("Spuren: Hase hinterlässt eine Fährte (%d)" % posmod(ring.next - n0, SnowTracks.MAX), posmod(ring.next - n0, SnowTracks.MAX) >= 6)
+	hare.queue_free()
+	# 3. fertige Fährten: weit genug weg, harmlose Arten
+	var planned := false
+	for i in 40:
+		if st.plan_trail(Vector2i(-2, -2), LiveWorld.data().get("animal_tracks", {}), Vector3(0, 0, 0), 16.0):
+			planned = true
+			break
+	var near_ok := planned
+	for t: Array in st._todo:
+		near_ok = near_ok and SnowTracks.ANIMALS.has(t[0]) and Vector2((t[1] as Vector3).x, (t[1] as Vector3).z).length() >= 16.0
+	_ok("Spuren: fertige Tierfährten, nie direkt beim Spieler", near_ok)
+	st._todo.clear()
+	# 4. Spuren, denen man nicht trauen kann
+	var u := Unease.current
+	WorldState.set_weather("clear", 50.0)
+	p.global_position = Vector3(-62.0, Terrain.height_at(-62.0, -95.0) + 0.1, -95.0)
+	_look(p, p.global_position + Vector3(0, 1.5, -20))
+	await _frames(3)
+	WorldState.snow = 0.9
+	for i in 45:
+		var z := -95.0 + (44 - i) * 0.6
+		st.add_print(st.boots(), Vector3(-62.0 + (0.12 if i % 2 == 0 else -0.12), Terrain.height_at(-62.0, z), z), 0.0, 1.0, i % 2 == 0)
+	var b0 := st.boots().next
+	var beside := u.force("tracks_beside")
+	_ok("Spuren: neben der eigenen läuft eine zweite (%d)" % posmod(st.boots().next - b0, SnowTracks.MAX), beside and posmod(st.boots().next - b0, SnowTracks.MAX) >= 8)
+	b0 = st.boots().next
+	WorldState.snow = 0.9
+	var win := u.force("tracks_window")
+	var last := st.boots().at[posmod(st.boots().next - 1, SnowTracks.MAX)]
+	var at_window := false
+	for w in get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow:
+			var o: Vector3 = (w as CabinWindow).outside_point()
+			at_window = at_window or Vector2(o.x - last.x, o.z - last.z).length() < 0.4
+	var why := ""
+	for w in get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow:
+			var o: Vector3 = (w as CabinWindow).outside_point()
+			o.y = Terrain.height_at(o.x, o.z)
+			why += "%s druck=%s gesehen=%s; " % [w.name, SnowTracks.can_print(o), u.sees(o + Vector3(0, 0.1, 0), 60.0)]
+	_ok("Spuren: eine führt bis unter ein Fenster und endet dort", win and at_window, "win=%s am Fenster=%s %s" % [win, at_window, why])
+	# 5. Lampe
+	var l := p.hands.watch_light
+	_ok("Lampe: Lampenbild mit Schatten", l.light_projector != null and l.shadow_enabled)
+	# 6. Farbstimmungen
+	var ids_ok := true
+	for id: String in ColorMood.data()["places"]:
+		ids_ok = ids_ok and WorldMap.places().has(id)
+	_ok("Farbstimmung: alle Orte gibt es", ids_ok)
+	var far_m := ColorMood.target(1.0, 0.0, false, 0.0, false, Vector3(150, 0, -150))
+	var rp := WorldMap.place_pos("raststation")
+	var near_m := ColorMood.target(1.0, 0.0, false, 0.0, false, Vector3(rp.x, 0, rp.y))
+	var in_m := ColorMood.target(0.0, 0.0, false, 1.0, false, Vector3.ZERO)
+	var out_m := ColorMood.target(0.0, 0.0, false, 0.0, false, Vector3.ZERO)
+	_ok("Farbstimmung: Rasthaus anders als der Wald", (near_m.light - far_m.light).length() > 0.03 and near_m.sat < far_m.sat)
+	_ok("Farbstimmung: nachts drinnen warm, draußen blau", in_m.shadow.x > in_m.shadow.z and out_m.shadow.z > out_m.shadow.x)
+	WorldState.set_state(keep_w)
+	TimeManager.set_time(keep_d, keep_h)
+	p.global_position = keep
+	await _frames(2)

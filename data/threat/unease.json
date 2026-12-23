@@ -72,6 +72,14 @@
     "where": "outside",
     "weight": 2.0
    },
+   "tracks_beside": {
+    "where": "outside",
+    "weight": 2.0
+   },
+   "tracks_window": {
+    "where": "any",
+    "weight": 1.6
+   },
    "forest_chair": {
     "where": "outside",
     "weight": 2.0,
