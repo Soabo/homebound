@@ -289,3 +289,7 @@ Entferne bei der Textur bitte das KI-Gegagel.“
   aus der alten Pixeltextur; gilt auch für Regenpfützen; nicht am Hang. Die Zufahrt ist nur eingefärbt und hat darum keine.
 - Klänge `ice_break|tick|sing` und Rissbild errechnet `python3 -I tools/audio/ice_gen.py $PWD`; eigene Aufnahmen können sie ersetzen.
 - Vorschau `snow_preview -- --noprints --ice=1 --holes=x,z --from=… --to=…` (Weiher -409,335 · Tümpel -650,10 · Weg 5,-38). Prüfung `_t_ice_2312`.
+
+- **Gegner hören das Eis** (Christian 23.12.): Einbrechen (15 m), knackende Pfütze (9 m), Loch zum Wasserholen (9 m) gehen über `Player.make_noise` wie jedes
+  andere Geräusch; geschlichen halb so weit, dünnes Eis leiser, Sturm/Bach übertönen (`Stealth.mask_at`). Werte `live_world.json` „ice“ noise_…,
+  Prüfung `_t_house_use_2312`.

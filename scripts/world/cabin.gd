@@ -159,6 +159,7 @@ func _ready() -> void:
 	_build_workshop()
 	CabinRooms.build(self)   # Büro, Kinderzimmer, Dachboden, Keller
 	_build_reflection_probe()
+	add_child(HouseUse.new())        # nasse Stiefel, Beschlag beim Kochen (Christian 23.12.)
 	add_child(HouseMood.new())       # Licht durch die Fenster, Eisblumen, Eiszapfen, Fliegen, Maus (Christian 23.12.)
 	add_child(HomeIntrusion.new())   # Haustür offen gelassen → Überraschung bei der Rückkehr (Christian 14.12.)
 	_build_wear()
@@ -705,7 +706,8 @@ func _build_fireplace() -> void:
 	_photo(Vector3(-5.06, ledge, 2.3), 90.0, 0.16, 0.12).add_to_group("family_photo")
 	BuildKit.cylinder(self, 0.07, 0.2, Vector3(-5.04, ledge + 0.1, 1.2), BuildKit.color_mat(Color(0.5, 0.22, 0.12), 0.7), false, Vector3.ZERO, 0.05, 10)
 	for z: float in [1.75, 1.9]:
-		BuildKit.cylinder(self, 0.025, 0.12 + (z - 1.75), Vector3(-5.04, ledge + 0.06 + (z - 1.75) * 0.5, z), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), false, Vector3.ZERO, -1.0, 6)
+		BuildKit.cylinder(self, 0.025, 0.12 + (z - 1.75), Vector3(-5.04, ledge + 0.06 + (z - 1.75) * 0.5, z), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), false, Vector3.ZERO, -1.0, 12)
+		WaxKit.runs(self, Vector3(-5.04, ledge, z), 0.025, 0.12 + (z - 1.75), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), int(z * 100.0), 0.7)
 
 
 # --- Licht --------------------------------------------------------------
@@ -1057,7 +1059,8 @@ func _build_bedroom() -> void:
 	BuildKit.box_mm(self, Vector3(-4.28, y, -4.31), Vector3(-3.94, y + 0.5, -3.9), m_wood_dark, false)
 	BuildKit.box(self, Vector3(0.012, 0.012, 0.06), Vector3(-4.11, y + 0.4, -3.89), m_iron, false)
 	_photo(Vector3(-4.2, y + 0.55, -4.22), 0.0, 0.16, 0.13)
-	BuildKit.cylinder(self, 0.03, 0.1, Vector3(-4.0, y + 0.6, -4.05), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), false, Vector3.ZERO, -1.0, 6)
+	BuildKit.cylinder(self, 0.03, 0.1, Vector3(-4.0, y + 0.6, -4.05), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), false, Vector3.ZERO, -1.0, 12)
+	WaxKit.runs(self, Vector3(-4.0, y + 0.55, -4.05), 0.03, 0.1, BuildKit.color_mat(Color(0.9, 0.86, 0.75)), 5, 0.85)
 	# Kleiderschrank – Versteck: Tür geht zur Wand hin auf, Sehschlitz auf Augenhöhe
 	var wardrobe := HideSpot.new()
 	wardrobe.name = "Wardrobe"

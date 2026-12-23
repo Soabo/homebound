@@ -82,6 +82,8 @@ func _collect() -> void:
 		pm.shader = load("res://shaders/pane.gdshader")
 		pm.set_shader_parameter("frost_tex", load("res://assets/textures/gen/frost_pane.png"))
 		pm.set_shader_parameter("aspect", win.width / win.height)
+		pm.set_shader_parameter("seed", fmod(absf(win.global_position.x) * 0.37 + absf(win.global_position.z) * 0.61, 1.0))
+		pm.set_shader_parameter("hand_tex", load("res://assets/textures/tracks/child_hand.png"))
 		pane.material_override = pm
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pane.position = Vector3(0, win.height * 0.5, -0.012)
@@ -145,11 +147,14 @@ func _update_slow() -> void:
 		var win: CabinWindow = d["win"]
 		var pane: MeshInstance3D = d["pane"]
 		var whole := win.health > 0.0 and not win.covered
-		pane.visible = near and whole and (frost > 0.03 or rain > 0.0)
+		var mist := HouseUse.current.fog_at(win.global_position) if HouseUse.current else 0.0
+		d["mist"] = mist
+		pane.visible = near and whole and (frost > 0.03 or rain > 0.0 or mist > 0.02)
 		if pane.visible:
 			var pm := pane.material_override as ShaderMaterial
 			pm.set_shader_parameter("frost_amount", frost)
 			pm.set_shader_parameter("rain_amount", rain)
+			pm.set_shader_parameter("fog_amount", mist)
 		var inward := -win.global_basis.z.normalized()
 		var open := 0.0 if win.covered or not near else (0.25 if win.barricade > 0.0 else 1.0)
 		var goal := 0.0
@@ -372,3 +377,16 @@ func icicles_on() -> bool:
 
 func pane_on() -> bool:
 	return _wins.any(func(d: Dictionary) -> bool: return (d["pane"] as Node3D).visible)
+
+
+# --- Beschlag -------------------------------------------------------------------------------------------
+
+## Scheiben, die gerade deutlich beschlagen sind (für die Kinderhand, Unease „pane_hand“): [{win, pane, mist, …}]
+func misty(from: float = 0.4) -> Array:
+	return _wins.filter(func(d: Dictionary) -> bool: return is_instance_valid(d["win"]) and (d["pane"] as Node3D).visible and float(d.get("mist", 0.0)) >= from)
+
+
+## Eine Hand in den Beschlag drücken (Stärke 0 = wieder weg). uv = Mitte auf der Scheibe
+static func press_hand(pane: MeshInstance3D, uv: Vector2, half: float, strength: float) -> void:
+	if is_instance_valid(pane):
+		(pane.material_override as ShaderMaterial).set_shader_parameter("hand", Vector4(uv.x, uv.y, half, strength))

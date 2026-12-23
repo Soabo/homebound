@@ -161,9 +161,9 @@ static func gutter(parent: Node3D, a: Vector3, b: Vector3, ground_y: float, kind
 ## Kerze (optional brennend: kleine Flamme + schwaches Licht ohne Schatten).
 static func candle(parent: Node3D, pos: Vector3, h: float = 0.16, lit: bool = false, light: bool = false, r: float = 0.018) -> void:
 	BuildKit.cylinder(parent, r, h, pos + Vector3(0, h * 0.5, 0), col(Color(0.93, 0.9, 0.8), 0.6), false, Vector3.ZERO, -1.0, 8)
+	WaxKit.runs(parent, pos, r, h, col(Color(0.93, 0.9, 0.8), 0.6), int(absf(pos.x * 71.0) + absf(pos.z * 37.0)), 0.75 if lit else 0.45, false)
 	if lit:
-		var f := BuildKit.emissive_mat(Color(1.0, 0.7, 0.3), 4.0)
-		BuildKit.sphere(parent, 0.008, pos + Vector3(0, h + 0.012, 0), f, Vector3(1, 2.2, 1), 6)
+		WaxKit.flame(parent, pos + Vector3(0, h, 0), 1.0)
 		if light:
 			var l := OmniLight3D.new()
 			l.light_color = Color(1.0, 0.72, 0.45)

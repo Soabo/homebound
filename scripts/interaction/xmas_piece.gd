@@ -120,7 +120,7 @@ func secondary_interact(_p: Node) -> void:
 # --- Aussehen --------------------------------------------------------------------------------------
 
 func _flame(pos: Vector3, energy: float = 0.4, rng: float = 2.6) -> void:
-	BuildKit.sphere(_vis, 0.008, pos, BuildKit.emissive_mat(Color(1.0, 0.7, 0.3), 4.0), Vector3(1, 2.2, 1), 6)
+	WaxKit.flame(_vis, pos - Vector3(0, 0.012, 0), 1.0)
 	if energy > 0.0:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.7, 0.42)
@@ -170,6 +170,14 @@ func _wreath() -> void:
 		# brannte schon: etwas kürzer
 		var h := 0.085 - 0.012 * float(maxi(Xmas.advent_count() - i, 0)) if i < 4 else 0.085
 		BuildKit.cylinder(_vis, 0.014, h, p + Vector3(0, h * 0.5, 0), wax, false, Vector3.ZERO, -1.0, 8)
+		if i < 4:
+			WaxKit.runs(_vis, p, 0.014, h, wax, i + 3, clampf(0.28 * float(Xmas.advent_count() - i), 0.0, 1.0))   # je länger gebrannt, desto mehr Wachs
+		if i < burning:
+			var drip := WaxKit.Drip.new()
+			drip.foot = p
+			drip.h = h
+			drip.material_override = wax
+			_vis.add_child(drip)
 		if not has_model:
 			BuildKit.box(_vis, Vector3(0.05, 0.012, 0.004), p + Vector3(cos(a) * 0.03, 0.0, sin(a) * 0.03), ribbon, false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
 		if i < burning:
@@ -309,7 +317,7 @@ func _tree() -> void:
 			p *= Vector3(1.08, 1, 1.08)
 			BuildKit.cylinder(_vis, 0.007, 0.06, p + Vector3(0, 0.04, 0), wax, false, Vector3.ZERO, -1.0, 6)
 			if m.tree_lit:
-				_flame(p + Vector3(0, 0.08, 0), 0.5 if i == 4 else (0.0 if i % 3 != 0 else 0.22), 3.2)
+				_flame(p + Vector3(0, 0.082, 0), 0.5 if i == 4 else (0.0 if i % 3 != 0 else 0.22), 3.2)
 	_remember_lights()
 
 

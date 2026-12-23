@@ -5,7 +5,8 @@ extends Node3D
 ##   – Löcher: Wer hineinwatet oder am Bach Wasser holt, bricht das Eis; Schollen treiben, nach ein paar Stunden ist es wieder zu
 ##   – Pfützen knacken beim Drauftreten und behalten einen Sprung
 ##   – Singende Seen: in kalten Nächten zwitschert und grollt weit weg das Eis (das gibt es wirklich)
-## Am Verhalten ändert sich nichts: gleiche Wassertiefen, der Bach bleibt in der Mitte offen (der Schellenbalg scheut ihn weiter).
+##   – Brechendes Eis hören Gegner (Christian 23.12.): Weite „noise_…“, geduckt leiser, Wind und Regen übertönen
+## Sonst ändert sich am Verhalten nichts: gleiche Wassertiefen, der Bach bleibt in der Mitte offen (der Schellenbalg scheut ihn weiter).
 ## Werte: data/world/live_world.json „ice“, Wachstum: WorldConfig ice_*.
 
 const MAX_HOLES := 24
@@ -155,7 +156,23 @@ func _wade() -> void:
 	var at := p.global_position
 	var wl := Terrain.water_level_at(at.x, at.z)
 	if wl > at.y + 0.02 and wl < at.y + 2.5 and ice_at(at.x, at.z):
-		break_at(at)
+		if break_at(at):
+			_noise("noise_break", (p as Player) != null and (p as Player).crouching())
+
+
+## Gegner (und die Schleich-Anzeige) hören es.
+func _noise(key: String, soft: bool) -> void:
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	if pl == null:
+		return
+	var r := float(_cfg(key, 0.0)) * lerpf(0.5, 1.0, WorldState.ice) * (float(_cfg("noise_sneak", 0.5)) if soft else 1.0)
+	pl.make_noise(r * (1.0 - Stealth.mask_at(pl.global_position)))
+
+
+## Am Bach Wasser holen: das Randeis durchstoßen
+func fetch_at(at: Vector3) -> void:
+	if break_at(at):
+		_noise("noise_fetch", false)
 
 
 ## Eis an dieser Stelle brechen (mit Klang). false = hier ist keines oder es ist schon offen.
@@ -214,6 +231,7 @@ func _on_step(gait: String, pos: Vector3) -> void:
 	SoundBank.play_rec(get_parent(), "ice_tick", pos, (-22.0 if gait == "sneak" else -15.0) - (6.0 if old else 0.0), 30.0)
 	if not old:
 		_add_crack(pos)
+		_noise("noise_puddle", gait == "sneak")
 
 
 func _add_crack(pos: Vector3) -> void:

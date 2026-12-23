@@ -143,3 +143,16 @@ Thomasnacht 36, Heiligabend 39.
   Staub tanzt in der nächsten Sonnenbahn, Eisblumen (`frost_pane.png`, höchstens 70 %) und Regentropfen auf den Scheiben (`pane.gdshader`),
   Eiszapfen an der Traufe + Tropfen bei Sonne, Winterfliegen am sonnigen Fenster (jeden 2. Tag), Maus an der Wand (Wege `mouse_paths`).
 - Vorschau `cabin_preview --sun=x,y,z`. Prüfung `_t_look_2312`.
+
+## Benutzte Hütte (Christian 23.12.2026: „fahre fort“ zur Idee „benutzte Hütte“)
+- `HouseUse` (Kind von Cabin, Werte `live_world.json` „house_use“), nur Optik, kein Körper:
+  - **Nasse Stiefel**: draußen werden sie nass (Schnee, Regen, Wasser), drinnen je Schritt ein Abdruck (`wet_print.gdshader` mit dem Tiefenbild der
+    Schneespuren), aus dem Schnee mit Schneeresten; wird je Schritt schwächer (~20 Schritte), Teppich saugt es auf; wer tropfnass stehen bleibt,
+    bekommt eine kleine Lache. Trocknet in 2,2 Spielstunden, ein Hauch Schmutz bis 16 Std. Wird nicht gespeichert.
+  - **Beschlag**: solange im geheizten Herd etwas gart, steigt Dampf über dem Herd und die Scheiben laufen an (`pane.gdshader` fog_amount, über
+    `HouseMood`), am Herd zuerst; Laufspuren von Tropfen. Geheizt + kalt draußen = schmaler Rand.
+- **Wachs** `WaxKit`: Nasen, Wachsfuß, Docht, Flamme (FlameKit statt leuchtender Kugel); am Adventskranz je Woche mehr und ab und zu ein laufender Tropfen
+  (`WaxKit.Drip`), Kerzen auf Ofengesims/Nachttisch, alle Kerzen aus `PlaceDetail.candle` (dort grobe Kugeln, `fine = false`).
+- **Zweifel**: `pane_hand` = Kinderhand im Beschlag (nur ungesehen, nur bei beschlagener Scheibe); `wet_prints` zeigt jetzt nackte Kinderfüße
+  (`barefoot`, `child_hand` aus `tools/tracks_gen.py`).
+- Vorschau `cabin_preview --dim --prints`, `--dim --steam=0.9 --hand`, `--xmas`. Prüfung `_t_house_use_2312`.

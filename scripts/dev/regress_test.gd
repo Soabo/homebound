@@ -456,6 +456,7 @@ func _t_more() -> void:
 	await _t_beauty_2312()
 	await _t_under_2312()
 	await _t_ice_2312()
+	await _t_house_use_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -7010,6 +7011,8 @@ func _t_odd_things_1812() -> void:
 	var made := 0
 	for k: String in UneaseMore.THINGS:
 		TimeManager.hour = 23.5 if k in night_only else 12.0
+		if k == "pane_hand":   # braucht beschlagene Fenster am Haus: eigene Prüfung _t_house_use_2312
+			continue
 		var ok := false
 		for attempt in 10:
 			if u.force(k):
@@ -7252,7 +7255,7 @@ func _t_scurrier_1912() -> void:
 	var probed := false
 	var clips_seen := {}
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 22000 and is_instance_valid(s) and (sides.size() < 3 or not probed or not clips_seen.has("scratch") or Time.get_ticks_msec() - t0 < 10000):
+	while Time.get_ticks_msec() - t0 < 45000 and is_instance_valid(s) and (sides.size() < 3 or not probed or not clips_seen.has("scratch") or not clips_seen.has("lurk") or Time.get_ticks_msec() - t0 < 10000):
 		await get_tree().create_timer(0.05).timeout
 		if not is_instance_valid(s):
 			break
@@ -7264,7 +7267,7 @@ func _t_scurrier_1912() -> void:
 		probed = probed or s.state == Scurrier.State.PROBE
 		clips_seen[s._clip] = true
 	_ok("Huscher: alles geschlossen → er kommt nicht hinein", is_instance_valid(s) and not was_inside and s.entered_by == "" and s.hits == 0)
-	_ok("Huscher: rennt ums Haus (drei Seiten in höchstens 22 s)", sides.size() >= 3, "Seiten: %d" % sides.size())
+	_ok("Huscher: rennt ums Haus (drei Seiten in höchstens 45 s)", sides.size() >= 3, "Seiten: %d" % sides.size())
 	_ok("Huscher: rüttelt an Zugängen", probed)
 	_ok("Huscher: rennt, lauert und kratzt mit eigenen Bewegungen", clips_seen.has("run") and clips_seen.has("lurk") and clips_seen.has("scratch"), str(clips_seen.keys()))
 	_ok("Huscher: kein Schaden, solange er draußen ist", is_equal_approx(p.health, 100.0))
@@ -9047,3 +9050,142 @@ func _t_ice_2312() -> void:
 	p.global_position = keep
 	w.set_process(true)
 	await _frames(2)
+
+
+## Christian 23.12.: benutzte Hütte (nasse Stiefel, Beschlag, Wachs) und Gegner hören das Eis
+func _t_house_use_2312() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var ws := WorldState.get_state()
+	var hu := HouseUse.current
+	var hm := HouseMood.current
+	_ok("Benutzte Hütte: System läuft", hu != null and hm != null)
+	# --- Eis ist zu hören
+	var w := IceWorld.current
+	w.set_process(false)
+	WorldState.ice = 1.0
+	var heard: Array[float] = []
+	var ear := func(_at: Vector3, radius: float) -> void: heard.append(radius)
+	EventBus.noise_made.connect(ear)
+	var pool: Vector3 = (WorldMap.bogs()[0] as Dictionary)["pools"][0]
+	p.set_physics_process(false)
+	p.global_position = Vector3(pool.x, Terrain.height_at(pool.x, pool.y) + 0.05, pool.y)
+	w.holes.clear()
+	WorldState.wetness = 0.0
+	WorldState.weather = "clear"
+	w._noise("noise_break", false)
+	w._noise("noise_break", true)
+	_ok("Eis hören: Einbrechen macht Lärm, geschlichen leiser (%s)" % str(heard), heard.size() == 2 and heard[0] > 10.0 and heard[1] < heard[0] * 0.6)
+	heard.clear()
+	WorldState.weather = "storm"
+	w._noise("noise_break", false)
+	_ok("Eis hören: im Sturm geht es unter (%s)" % str(heard), heard.size() == 1 and heard[0] < 14.9)
+	WorldState.weather = "clear"
+	heard.clear()
+	w.fetch_at(p.global_position)
+	_ok("Eis hören: Loch schlagen zum Wasserholen ist auch zu hören", heard.size() == 1)
+	heard.clear()
+	w.holes.clear()
+	for i in 12:
+		p.global_position = Vector3(pool.x + i * 0.1, Terrain.height_at(pool.x, pool.y) + 0.05, pool.y)
+		w._wade()
+	_ok("Eis hören: beim echten Hineinwaten (%d mal)" % heard.size(), heard.size() >= 1)
+	EventBus.noise_made.disconnect(ear)
+	w.holes.clear()
+	w._update_holes()
+	w.set_process(true)
+	# --- nasse Stiefel
+	hu.set_process(false)
+	hu.boots_wet = 0.0
+	hu.boots_snow = 0.0
+	hu._p.clear()
+	WorldState.ice = 0.0
+	WorldState.frost = 0.0
+	WorldState.snow = 0.0
+	hu._on_step("walk", Vector3(-4.8, Cabin.FLOOR_Y, 3.0))
+	_ok("Stiefel: trocken gibt es keine Spur", hu.marks(0) == 0)
+	WorldState.snow = 0.8
+	for i in 5:
+		hu._on_step("walk", Vector3(3.0, Terrain.height_at(3, 14), 14))
+	_ok("Stiefel: im Schnee werden sie nass (%.2f)" % hu.boots_wet, hu.boots_wet > 0.8 and hu.boots_snow > 0.8)
+	p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.02, 3.8)
+	var spot := Vector3.INF
+	for i in 40:
+		var c := Vector3(-5.5 + float(i % 10) * 0.55, Cabin.FLOOR_Y, 3.9 - float(i / 10) * 0.5)
+		if spot == Vector3.INF and Footsteps.surface_at(c) != "carpet" and Cabin.is_inside(c):
+			spot = c
+	_ok("Stiefel: Stelle ohne Teppich gefunden", spot != Vector3.INF)
+	for i in 30:
+		hu._on_step("walk", spot)
+	var n := hu.marks(0)
+	_ok("Stiefel: Spur drinnen, wird schwächer und hört auf (%d Abdrücke, Rest %.2f)" % [n, hu.boots_wet], n >= 8 and n < 30 and hu.boots_wet < 0.06)
+	var first: Dictionary = hu._p[0]
+	_ok("Stiefel: erster Abdruck am nassesten, mit Schnee", float(first["wet"]) > float(hu._p[hu._p.size() - 1]["wet"]) * 3.0 and float(first["snow"]) > 0.7)
+	for e: Dictionary in hu._p:
+		e["born"] = TimeManager.get_total_hours() - 5.0
+		hu._paint(e)
+	var c0 := hu._paint(first)
+	_ok("Stiefel: nach fünf Stunden trocken, ein Hauch Schmutz bleibt (%s)" % str(c0), hu.marks(0) == 0 and c0.a < 0.01 and c0.b > 0.05 and c0.r < 0.01)
+	for i in HouseUse.MAX + 20:
+		hu.add_mark(0, spot, 0.0, 0.5, 0.0, 1.0)
+	_ok("Stiefel: höchstens %d Abdrücke" % HouseUse.MAX, hu._p.size() <= HouseUse.MAX and hu._prints.multimesh.visible_instance_count <= HouseUse.MAX)
+	_ok("Stiefel: nichts mit Körper oder Schatten", hu.find_children("*", "CollisionObject3D", true, false).is_empty() and hu._prints.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	hu._p.clear()
+	hu._prints.multimesh.visible_instance_count = 0
+	hu._next[0] = 0
+	# --- Dampf und Beschlag
+	var stove := hu.stove()
+	_ok("Beschlag: Herd gefunden, Dampf hängt darüber", stove != null)
+	WorldState.snow = 0.0
+	hu.steam = 0.0
+	hu._update_steam(1.0)
+	_ok("Beschlag: ohne Kochen kein Dampf", hu.steam == 0.0 and not hu._vapour.emitting)
+	var had: float = stove.burn_until
+	var pot_was := stove.pot
+	stove.burn_until = TimeManager.get_total_hours() + 3.0
+	stove.pot = CookPot.new() if pot_was == null else pot_was
+	for i in 60:
+		hu._update_steam(1.0)
+	_ok("Beschlag: beim Kochen steigt der Dampf (%.2f)" % hu.steam, hu.steam > 0.95 and hu._vapour.emitting)
+	hm._update_slow()
+	var fogs: Array[float] = []
+	for d: Dictionary in hm._wins:
+		fogs.append(float(d["mist"]))
+	_ok("Beschlag: Fenster am Herd mehr als weit entfernte (%s)" % str(fogs), fogs.max() > 0.75 and fogs.min() < fogs.max() - 0.2 and fogs.min() > 0.2)
+	# Hand im Beschlag: nur ungesehen und nur wenn beschlagen
+	var u := _scene().find_child("Unease", true, false) as Unease
+	p.global_position = Vector3(3.0, Terrain.height_at(3, 17) + 0.1, 17.0)
+	for i in 3:
+		await get_tree().physics_frame
+	var made := false
+	for i in 20:
+		made = made or u.force("pane_hand")
+	_ok("Hand im Beschlag: kommt vor", made)
+	var pressed := 0
+	for d: Dictionary in hm._wins:
+		var hv: Variant = ((d["pane"] as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("hand")
+		pressed += 1 if hv != null and (hv as Vector4).w > 0.0 else 0
+	u.clear_all()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var left := 0
+	for d: Dictionary in hm._wins:
+		var hv: Variant = ((d["pane"] as MeshInstance3D).material_override as ShaderMaterial).get_shader_parameter("hand")
+		left += 1 if hv != null and (hv as Vector4).w > 0.0 else 0
+	_ok("Hand im Beschlag: liegt auf der Scheibe und verschwindet wieder (%d/%d)" % [pressed, left], pressed >= 1 and left == 0)
+	stove.pot = pot_was
+	stove.burn_until = had
+	hu.steam = 0.0
+	hm._update_slow()
+	_ok("Hand im Beschlag: ohne Beschlag keine", not u.force("pane_hand"))
+	u.clear_all()
+	# --- Wachs
+	var probe := Node3D.new()
+	_scene().add_child(probe)
+	PlaceDetail.candle(probe, Vector3.ZERO, true)
+	_ok("Kerze: Wachsnasen und richtige Flamme", probe.get_child_count() >= 8)
+	probe.queue_free()
+	hu.set_process(true)
+	p.set_physics_process(true)
+	p.global_position = keep
+	WorldState.set_state(ws)

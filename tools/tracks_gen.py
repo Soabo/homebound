@@ -31,12 +31,20 @@ def bird(d):   # Krähe: drei Zehen vor, eine zurück
 	for x0, y0, x1, y1, w in ((60, 118, 60, 14, 9), (60, 118, 18, 42, 9), (60, 118, 102, 42, 9), (60, 118, 63, 205, 8)):
 		d.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=w * S); ell(d, x1, y1, w * .5, w * .5)
 	ell(d, 60, 118, 10, 12)
+def barefoot(d):   # kleiner nackter Fuß (Zweifel „wet_prints“)
+	ell(d, 58, 62, 27, 26, 0); ell(d, 66, 108, 17, 36, 4); ell(d, 60, 164, 20, 24)
+	for x, y, r in ((36, 27, 10.5), (55, 20, 7.5), (69, 23, 6.8), (81, 30, 6.2), (90, 41, 5.6)): ell(d, x, y, r, r * 1.12)
+def child_hand(d):   # Kinderhand, Finger oben (Beschlag am Fenster)
+	ell(d, 100, 150, 38, 40); ell(d, 100, 168, 30, 30)
+	for x0, y0, x1, y1, w in ((74, 122, 58, 52, 19), (92, 114, 88, 28, 19), (112, 115, 118, 34, 18.5), (129, 124, 146, 60, 17), (66, 158, 22, 122, 20)):
+		d.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=int(w * S)); ell(d, x1, y1, w / 2, w / 2); ell(d, x0, y0, w / 2, w / 2)
+save("barefoot", 120, 200, barefoot, 1.2); save("child_hand", 200, 210, child_hand, 2.0)
 save("hare", 130, 225, hare); save("deer", 120, 220, deer); save("paw", 150, 190, paw); save("bird", 120, 220, bird, 1.2)
 # Tiefenbilder für shaders/snow_print.gdshader, mit Rand (GROW): R = Profil, G = weiche Mulde (ganzer Umriss), B = Wulst außen herum
 from scipy import ndimage as nd
 GROW = 1.6
 os.makedirs(os.path.join(root, "assets/textures/tracks/depth"), exist_ok=True)
-for name in ("boot", "creature_foot", "creature_hand", "mauler_paw", "seeker_foot", "hoof", "hare", "deer", "paw", "bird"):
+for name in ("boot", "creature_foot", "creature_hand", "mauler_paw", "seeker_foot", "hoof", "hare", "deer", "paw", "bird", "barefoot"):
 	a = Image.open(os.path.join(root, "assets/textures/tracks", name + ".png")).convert("RGBA").split()[3]
 	w, h = a.size; W, H = int(round(w * GROW)), int(round(h * GROW))
 	c = Image.new("L", (W, H), 0); c.paste(a, ((W - w) // 2, (H - h) // 2)); f = np.asarray(c) / 255.0

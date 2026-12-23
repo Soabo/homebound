@@ -144,6 +144,31 @@ func _ready() -> void:
 			print("SICHTVERDECKUNG %s: %d Objekte im Bild (%d Verdecker)" % ["an" if on else "aus", n, BuildKit.occluder_count])
 	for i in 20:
 		await get_tree().process_frame
+	if "--dim" in OS.get_cmdline_user_args():   # Abendlicht statt Arbeitslicht
+		e.ambient_light_energy = 0.12
+		sun.light_energy = 0.0
+		lamp.light_energy = 0.9
+	# benutzte Hütte: --prints (nasse Spur von der Haustür), --steam=0..1 (Beschlag), --hand
+	var hu := HouseUse.current
+	for a in OS.get_cmdline_user_args():
+		if a == "--prints" and hu:
+			var w := 0.95
+			for i in 14:
+				hu.add_mark(0, Vector3(-3.0 + 0.10 * (1 if i % 2 == 0 else -1) - i * 0.02, Cabin.FLOOR_Y + 0.001, 4.1 - i * 0.3), -0.12, w, clampf(1.0 - i * 0.2, 0.0, 1.0), 1.0, i % 2 == 0)
+				w *= 0.87
+			hu.add_mark(1, Vector3(-2.3, Cabin.FLOOR_Y + 0.001, 2.6), 0.4, 0.9, 0.0, 1.0)
+			hu._t = 999.0
+		if a.begins_with("--steam=") and hu:
+			hu.steam = float(a.get_slice("=", 1))
+			hu.set_process(false)
+			HouseMood.current._update_slow()
+			for d: Dictionary in HouseMood.current._wins:
+				var pane := d["pane"] as MeshInstance3D
+				pane.visible = true
+				(pane.material_override as ShaderMaterial).set_shader_parameter("fog_amount", hu.steam)
+				if "--hand" in OS.get_cmdline_user_args():
+					HouseMood.press_hand(pane, Vector2(0.45, 0.66), 0.066 / (d["win"] as CabinWindow).height, 1.0)
+			HouseMood.current.set_process(false)
 	StaticBatcher.preview(self, cabin, 5.0)
 	await get_tree().process_frame
 	await get_tree().process_frame

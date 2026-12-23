@@ -8,7 +8,7 @@ extends RefCounted
 const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "stone_ring", "hanging_coats", "bike_in_tree",
 	"ground_shadow", "scarecrows", "crt_forest", "door_row", "stairs_nowhere", "lit_window", "lantern_row", "snow_up",
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
-	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
+	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "pane_hand", "toy_blocks", "ceiling_chair",
 	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost",
 	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
@@ -46,6 +46,7 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"chair_stack": return _chair_stack(u)
 		"candle_table": return _candle_table(u)
 		"wet_prints": return _wet_prints(u)
+		"pane_hand": return _pane_hand(u)
 		"toy_blocks": return _floor_thing(u, "blocks")
 		"corner_chair": return _floor_thing(u, "chair")
 		"kids_shoes": return _floor_thing(u, "shoes")
@@ -927,22 +928,49 @@ static func _wet_prints(u: Unease) -> Dictionary:
 	var n := Node3D.new()
 	n.name = "DoubtWetPrints"
 	u._scene().add_child(n)
-	var m := _unshaded(Color(0.03, 0.03, 0.035, 0.5))
+	# 23.12.: gleiches Bild wie die eigenen nassen Stiefel (HouseUse) – nur eben klein und barfuß
+	var m := HouseUse.print_material("barefoot", 0.8)
 	var dir := (to - from).normalized()
 	var side := Vector3(-dir.z, 0, dir.x)
 	var steps := int(from.distance_to(to) / 0.36)
 	for i in steps:
 		var mi := MeshInstance3D.new()
 		var q := QuadMesh.new()
-		q.size = Vector2(0.065, 0.16)
+		q.size = Vector2(0.096, 0.16) * 1.6
 		q.orientation = PlaneMesh.FACE_Y
 		mi.mesh = q
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(mi)
 		mi.global_position = from + dir * float(i) * 0.36 + side * (0.07 if i % 2 == 0 else -0.07)
-		mi.rotation.y = atan2(dir.x, dir.z)
+		mi.rotation.y = atan2(-dir.x, -dir.z)
+		if i % 2 == 0:
+			mi.scale.x = -1.0
 	var t := _thing(n, from.lerp(to, 0.5) + Vector3(0, 0.05, 0), u, 5.0, 40.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Ein Fenster ist beschlagen (Kochen) – und auf einmal ist innen eine kleine Hand darin abgedrückt. Sie verschwindet mit dem Beschlag.
+static func _pane_hand(u: Unease) -> Dictionary:
+	var hm := HouseMood.current
+	if hm == null:
+		return {}
+	var list: Array = hm.misty().filter(func(d: Dictionary) -> bool:
+		var p: Vector3 = (d["pane"] as Node3D).global_position
+		return not u.sees(p) and p.distance_to(u.player_pos()) > 1.6)
+	if list.is_empty():
+		return {}
+	var d: Dictionary = list[u._rng.randi() % list.size()]
+	var pane: MeshInstance3D = d["pane"]
+	var win: CabinWindow = d["win"]
+	var n := Node3D.new()
+	n.name = "DoubtPaneHand"
+	u._scene().add_child(n)
+	n.global_position = pane.global_position
+	HouseMood.press_hand(pane, Vector2(u._rng.randf_range(0.3, 0.7), u._rng.randf_range(0.60, 0.74)), 0.066 / win.height, 1.0)
+	n.tree_exiting.connect(func() -> void: HouseMood.press_hand(pane, Vector2.ZERO, 1.0, 0.0))
+	var t := _thing(n, pane.global_position, u, 6.0, 40.0, 0.0)
 	t["patient"] = true
 	return t
 

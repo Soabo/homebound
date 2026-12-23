@@ -215,6 +215,10 @@
     "where": "outside",
     "weight": 1.5
    },
+   "pane_hand": {
+    "where": "inside",
+    "weight": 3.0
+   },
    "wet_prints": {
     "where": "outside",
     "weight": 1.5
