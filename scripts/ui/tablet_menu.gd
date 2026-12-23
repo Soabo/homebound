@@ -326,6 +326,21 @@ func _fill_tasks(box: VBoxContainer) -> void:
 			"visit": "Besuch wahrscheinlich", "hunt": "gefährlich – bleib drinnen"}.get(ThreatDirector.night_kind, "unklar")
 		box.add_child(_label("   ◆  Vorhersage für die Nacht: " + f, 18, Color(1.0, 0.8, 0.55)))
 	box.add_child(_spacer())
+	# Instand gesetzte Orte (Christian 23.12.): Wetterbericht vom Rachel, Wasserrad an der Klause
+	var weather := WeatherReport.lines()
+	if not weather.is_empty():
+		box.add_child(_label("WETTERWARTE RACHEL", 17, Color(1.0, 0.82, 0.45)))
+		for w: String in weather:
+			var l := _label("   " + w, 18, Color(0.82, 0.88, 0.95))
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			box.add_child(l)
+		box.add_child(_spacer())
+	if PlaceWork.built("klause"):
+		box.add_child(_label("STROM", 17, Color(1.0, 0.82, 0.45)))
+		var on := PlaceWork.running("klause")
+		box.add_child(_label("   Wasserrad Reschbachklause: " + (("Sicherung am Generator ist heraus (höchstens %d Geräte)" if PowerManager.fuse_out else "liefert Strom für %d Geräte") % PowerManager.hydro_cap if on else "kein Strom"), 18,
+				Color(0.55, 0.8, 0.55) if on and not PowerManager.fuse_out else Color(1.0, 0.7, 0.55)))
+		box.add_child(_spacer())
 	box.add_child(_label("ZIELE", 17, Color(1.0, 0.82, 0.45)))
 	var open_g := Tasks.open_goals()
 	if open_g.is_empty():

@@ -125,20 +125,87 @@ func snowing() -> float:
 	return 1.0 if weather == "snow" else 0.0
 
 
+## Das Wetter steht seit 23.12. einige Tage im Voraus fest (weather_plan), damit die Wetterwarte am Rachel ehrlich vorhersagen
+## kann: Liste {kind, hours}, was auf das laufende Wetter folgt.
+var weather_plan: Array = []
+
+
 func _next_weather(now: float) -> void:
-	var h := fmod(now, 24.0)
+	var t := weather_until
+	# viel zu spät dran (alter Spielstand) oder vorzeitig gerufen: ab jetzt neu würfeln
+	if now - t > 72.0 or t > now:
+		weather_plan.clear()
+		weather_until = now
+		t = now
+	_fill_plan(now + 1.0)
+	var pick := {"kind": weather, "hours": 3.0}
+	# verschlafen? Alles überspringen, was inzwischen schon vorbei ist
+	while not weather_plan.is_empty():
+		pick = weather_plan.pop_front()
+		t += float(pick["hours"])
+		if t > now:
+			break
+	set_weather(String(pick["kind"]), maxf(t - now, 0.05))
+
+
+## Plan so weit füllen, dass er bis zur Stunde `until` reicht.
+func _fill_plan(until: float) -> void:
+	var t := weather_until
+	var prev := weather
+	for e: Dictionary in weather_plan:
+		t += float(e["hours"])
+		prev = String(e["kind"])
+	while t < until and weather_plan.size() < 200:
+		var e := _roll_weather(t, prev)
+		weather_plan.append(e)
+		t += float(e["hours"])
+		prev = String(e["kind"])
+
+
+## Was kommt die nächsten Stunden? [{kind, from, to}] in Gesamtstunden, lückenlos ab jetzt.
+func forecast(hours: float = 48.0) -> Array:
+	var now := TimeManager.get_total_hours()
+	var end := now + hours
+	_fill_plan(end + 12.0)
+	var out: Array = [{"kind": weather, "from": now, "to": maxf(weather_until, now)}]
+	var t := maxf(weather_until, now)
+	for e: Dictionary in weather_plan:
+		if t >= end + 12.0:
+			break
+		out.append({"kind": String(e["kind"]), "from": t, "to": t + float(e["hours"])})
+		t += float(e["hours"])
+	# Der erste Schnee schiebt sich dazwischen, alles danach rückt nach hinten (wie in _update_snow)
+	var first := float(config.first_snow_day - 1) * 24.0 + config.first_snow_hour
+	if not first_snow_done and first > now and first < end:
+		var res: Array = []
+		var shift := 0.0
+		for e: Dictionary in out:
+			if shift == 0.0 and float(e["to"]) > first:
+				if float(e["from"]) < first:
+					res.append({"kind": e["kind"], "from": e["from"], "to": first})
+				res.append({"kind": "snow", "from": first, "to": first + config.first_snow_hours})
+				shift = first + config.first_snow_hours - float(e["to"])
+			else:
+				res.append({"kind": e["kind"], "from": float(e["from"]) + shift, "to": float(e["to"]) + shift})
+		out = res
+	return out.filter(func(e: Dictionary) -> bool: return float(e["to"]) > float(e["from"]) and float(e["from"]) < end)
+
+
+## Ein Wetter für die Gesamtstunde `at` auswürfeln, prev = was davor war.
+func _roll_weather(at: float, prev: String) -> Dictionary:
+	var h := fmod(at, 24.0)
 	var w := {"clear": config.weather_clear, "cloudy": config.weather_cloudy, "rain": config.weather_rain,
 		"fog": config.weather_fog * (config.fog_morning_factor if h >= 4.0 and h < 9.0 else 1.0), "storm": config.weather_storm}
 	# Spätherbst: ab dem ersten Schnee kann es schneien, Regen und Gewitter werden seltener
 	var season := 0.0
-	if first_snow_done:
-		season = clampf(float(TimeManager.day - config.first_snow_day + 1) / maxf(float(config.snow_ramp_days), 1.0), 0.2, 1.0)
-	w["snow"] = config.weather_snow * season * (0.4 if weather == "snow" else 1.0)
+	if at >= float(config.first_snow_day - 1) * 24.0 + config.first_snow_hour:
+		season = clampf(float(int(at / 24.0) + 1 - config.first_snow_day + 1) / maxf(float(config.snow_ramp_days), 1.0), 0.2, 1.0)
+	w["snow"] = config.weather_snow * season * (0.4 if prev == "snow" else 1.0)
 	w["rain"] = float(w["rain"]) * lerpf(1.0, config.snow_rain_cut, season)
 	w["storm"] = float(w["storm"]) * lerpf(1.0, 0.3, season)
 	# nicht zweimal hintereinander dasselbe Unwetter
 	# nach Regen/Gewitter eher eine Pause (Christian 14.11.: Regen hörte gefühlt nie auf)
-	if weather in ["storm", "rain"]:
+	if prev in ["storm", "rain"]:
 		w["storm"] = float(w["storm"]) * 0.3
 		w["rain"] = float(w["rain"]) * config.rain_repeat_factor
 	var total := 0.0
@@ -151,7 +218,7 @@ func _next_weather(now: float) -> void:
 		if roll <= 0.0:
 			pick = k
 			break
-	set_weather(pick, _weather_rng.randf_range(config.weather_hours.x, config.weather_hours.y))
+	return {"kind": pick, "hours": _weather_rng.randf_range(config.weather_hours.x, config.weather_hours.y)}
 
 
 ## Wetter setzen (für Tests und Bildschirmfotos auch direkt): kind und Dauer in Spielstunden.
@@ -333,7 +400,8 @@ func get_state() -> Dictionary:
 	return {"structure_off": structure_off, "pylons_off": pylons_off.duplicate(), "source_alive": source_alive,
 		"patches": patches.duplicate(true), "next_patch_id": next_patch_id, "drone_part": drone_part_dropped,
 		"last_stage": last_stage, "spread_day": spread_day, "weather": weather, "weather_until": weather_until, "wetness": wetness,
-		"snow": snow, "frost": frost, "ice": ice, "sky_seed": sky_seed, "first_snow": first_snow_done}
+		"snow": snow, "frost": frost, "ice": ice, "sky_seed": sky_seed, "first_snow": first_snow_done,
+		"weather_plan": weather_plan.duplicate(true)}
 
 
 func set_state(s: Dictionary) -> void:
@@ -353,5 +421,6 @@ func set_state(s: Dictionary) -> void:
 	ice = float(s.get("ice", clampf(snow * 1.1, 0.0, 1.0)))   # alte Spielstände: nach der Schneedecke
 	sky_seed = int(s.get("sky_seed", sky_seed))
 	first_snow_done = bool(s.get("first_snow", false))
+	weather_plan = (s.get("weather_plan", []) as Array).duplicate(true)
 	_wet_last = TimeManager.get_total_hours()
 	changed.emit()

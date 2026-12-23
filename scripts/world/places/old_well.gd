@@ -4,7 +4,7 @@ class_name OldWell
 ## Darüber ein Zimmermanns-Dach: zwei Säulen mit Kopfbändern, Haspel mit Kurbel und Seil, Satteldach mit Sparren,
 ## Schindeln, geschnitzten Windbrettern und eingeschnitzter Jahreszahl. Die Abdeckung ist zugenagelt, mit Kette und
 ## Vorhängeschloss gesichert, ein Stein liegt obenauf. Aus den Fugen kriechen graue Wurzeln (Wurzelknoten darunter),
-## durch die Bretterritzen steigt bei Kälte ein feiner Hauch. Trittsteine zur Hütte, Granittrog mit Eis, Bank, Laub.
+## durch die Bretterritzen steigt bei Kälte ein feiner Hauch. Daneben die alte Quellfassung (WellSpring) – sie speist den Trog. Trittsteine zur Hütte, Granittrog mit Eis, Bank, Laub.
 ## Knotennamen für die Geschichte bleiben: Boards, Winch, WellCollider, WellShaft, Notiz brunnen_hinweis.
 
 const R_IN := 0.62      ## Schacht innen
@@ -263,11 +263,8 @@ static func _surroundings(root: Node3D, y: float, rng: RandomNumberGenerator) ->
 		BuildKit.box(trough, Vector3(1.2, 0.42, 0.1), Vector3(0, 0.27, sz * 0.225), stone, true)
 	for sx: float in [-1.0, 1.0]:
 		BuildKit.box(trough, Vector3(0.1, 0.42, 0.35), Vector3(sx * 0.55, 0.27, 0), stone, true)
-	var ice := PlaceDetail.col(Color(0.55, 0.65, 0.7), 0.08, 0.0)
-	BuildKit.box(trough, Vector3(1.0, 0.02, 0.35), Vector3(0, 0.38, 0), ice, false)
-	BuildKit.box(trough, Vector3(0.18, 0.012, 0.1), Vector3(0.2, 0.392, 0.05), PlaceDetail.col(Color(0.36, 0.26, 0.14), 1.0), false, Vector3(0, 30, 0))
-	for k in 5:
-		BuildKit.cylinder(trough, 0.012, rng.randf_range(0.06, 0.16), Vector3(-0.45 + k * 0.22, 0.38, 0.29), ice, false, Vector3(180, 0, 0), 0.001, 5)
+	# Eis im Trog, Quellfassung und Holzrohr (Christian 23.12.: der Trog bekommt wieder Quellwasser, WellSpring)
+	WellSpring.build(root, trough)
 	# alte Holzbank an der Nordseite, eine Latte gebrochen
 	var bench := Node3D.new()
 	bench.position = PlaceKit.on_ground(root, -0.4, -2.3)

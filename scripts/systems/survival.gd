@@ -75,7 +75,7 @@ func warmth_rate(p: Node3D) -> float:
 	# Spätherbst: Schneetreiben, kalter Regen, Schnee am Boden, Reif
 	# Im Zelt hält die Plane Schneetreiben und Reif zum Teil ab (Christian 26.11.: Zeltnächte im Schnee milder)
 	var tent := p.get("in_tent") as Node
-	var in_tent := tent != null and is_instance_valid(tent)
+	var in_tent := tent != null and is_instance_valid(tent) or ShepherdWagon.is_inside(pos)   # der Schäferkarren schützt wie das Zelt
 	var cold_share := cfg.tent_weather_share if in_tent else 1.0
 	match WorldState.weather:
 		"snow": loss *= lerpf(1.0, cfg.snowing_factor, cold_share)

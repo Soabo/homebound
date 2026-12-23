@@ -461,6 +461,8 @@ func _t_more() -> void:
 	await _t_gastro_2312()
 	await _t_skin_hands_2312()
 	await _t_grime_2312()
+	await _t_place_works_2312()
+	await _t_wagon_walk_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -9563,3 +9565,251 @@ func _t_grime_2312() -> void:
 	p.global_position = pos
 	p.set_physics_process(true)
 	g.set_process(true)
+
+
+## 23.12.: „Jeder Ort bringt etwas, das bleibt“ – Klause, Wetterwarte, Schäferkarren, Quellfassung am Brunnen
+func _t_place_works_2312() -> void:
+	var p := _player()
+	var ok_all := true
+	for id: String in ["klause", "wetter_fuehler", "wetter_funk", "schaefer", "brunnen"]:
+		ok_all = ok_all and PlaceWork.all.has(id)
+	_ok("Orte: alle fünf Baustellen stehen in der Welt", ok_all, str(PlaceWork.all.keys()))
+	var keep := {}
+	for id: String in PlaceWork.all:
+		keep[id] = (PlaceWork.all[id] as PlaceWork).get_state()
+	var inv := Inventory.get_state()
+	var pw := PowerManager.get_state()
+	var ws := WorldState.get_state()
+	var cons := PowerManager._consumers.duplicate()
+
+	# --- Ablauf: ansehen, Werkzeug, Material, mehrmals anpacken
+	print("  eingeschaltete Verbraucher zu Beginn: ", PowerManager.consumers())
+	var k := PlaceWork.all["klause"] as PlaceWork
+	k.set_state({})
+	Inventory.set_state({})
+	_ok("Klause: erst ansehen", k.get_prompt(p).contains("Ansehen"))
+	k.interact(p)
+	k.interact(p)
+	_ok("Klause: ohne Axt geht es nicht", k.hits == 0 and k.get_prompt(p).contains("Axt"))
+	Inventory.add("axe", 1)
+	for i in 5:
+		k._pause = 0.0
+		k.interact(p)
+	_ok("Klause: Treibholz nach fünf Schlägen weg", k.step == 1 and not (k.get_parent().get_node("Driftwood") as Node3D).visible)
+	k._pause = 0.0
+	k.interact(p)
+	_ok("Klause: ohne Material kein Rad", k.hits == 0 and k.step == 1)
+	Inventory.add("planks", 6)
+	Inventory.add("nails", 10)
+	Inventory.add("scrap", 4)
+	Inventory.add("electronics", 1)
+	for i in 3:
+		k._pause = 0.0
+		k.interact(p)
+	var wheel := k.get_parent().get_node("WaterWheel") as KlauseWheel.WheelRig
+	_ok("Klause: Rad eingebaut, Material verbraucht", k.is_done() and wheel.visible and Inventory.count("planks") == 0 and Inventory.count("nails") == 0)
+
+	# --- Strom vom Rad
+	PowerManager._consumers.clear()
+	PowerManager.generator_running = false
+	PowerManager.outage = false
+	PowerManager.fuse_out = false
+	PowerManager.fuel = 40.0
+	_ok("Klause: Strom ohne Generator, Generator bleibt still", PowerManager.has_power() and not PowerManager.generator_on())
+	for i in PowerManager.hydro_cap:
+		PowerManager.set_consumer("t%d" % i, true)
+	for i in 6:
+		PowerManager._process(1.0)
+	_ok("Klause: vier Geräte hält es aus", PowerManager.has_power())
+	PowerManager.set_consumer("zu_viel", true)
+	for i in 6:
+		PowerManager._process(1.0)
+	_ok("Klause: bei fünf fliegt die Sicherung", not PowerManager.has_power() and PowerManager.fuse_needed())
+	var gen := _scene().find_children("*", "Generator", true, false)[0] as Generator
+	_ok("Generator: bietet die Sicherung an", gen.get_prompt(p).contains("Sicherung"))
+	PowerManager.set_consumer("zu_viel", false)
+	gen.interact(p)
+	_ok("Generator: Sicherung drin, Strom wieder da", PowerManager.has_power() and not PowerManager.generator_running)
+	var h0 := PowerManager.hours_left()
+	PowerManager.hydro = false
+	_ok("Klause: mit Rad reicht das Benzin länger", h0 > PowerManager.hours_left() * 1.2)
+	PowerManager.hydro = true
+	PowerManager.trigger_outage()
+	_ok("Klause: Stromausfall trifft auch das Rad", not PowerManager.has_power() and PowerManager.fuse_needed())
+	gen.interact(p)
+
+	# --- Ausfälle
+	var parent := k.get_parent()
+	var names := {"drift": "FaultDrift", "ice": "FaultIce", "weave": "FaultWeave"}
+	for kind: String in names:
+		k.set_fault(kind)
+		_ok("Klause: „%s“ ist zu sehen, kein Strom" % kind, (parent.get_node(names[kind]) as Node3D).visible and not PowerManager.hydro)
+		for i in 4:
+			k._pause = 0.0
+			k.interact(p)
+		_ok("Klause: „%s“ freigemacht, läuft wieder" % kind, k.fault == "" and PowerManager.hydro and not (parent.get_node(names[kind]) as Node3D).visible)
+	WorldState.ice = 0.0
+	var kinds := {}
+	for i in 60:
+		kinds[k.pick_kind(i / 60.0 + 0.005)] = true
+	_ok("Klause: ohne Eis nie „ice“", not kinds.has("ice") and kinds.has("drift"), str(kinds.keys()))
+	k.seen_kinds = ["scarf"]
+	var again := false
+	for i in 60:
+		again = again or k.pick_kind(i / 60.0 + 0.005) == "scarf"
+	_ok("Klause: der Schal kommt nur einmal", not again)
+	k.free_from = TimeManager.day + 5
+	for i in 200:
+		k._on_day(TimeManager.day)
+	_ok("Klause: Schonfrist nach dem Bauen", k.fault == "")
+	k.free_from = 0
+	WorldState.ice = 1.0
+	for i in 200:
+		k._on_day(TimeManager.day)
+	_ok("Klause: irgendwann steht das Rad", k.fault != "" and not _wheel_running(wheel))
+	var st := k.get_state()
+	k.set_state({})
+	k.set_state(st)
+	_ok("Klause: Zustand überlebt Speichern", k.is_done() and k.fault == String(st["fault"]))
+
+	# --- Wetter
+	var fu := PlaceWork.all["wetter_fuehler"] as PlaceWork
+	var fk := PlaceWork.all["wetter_funk"] as PlaceWork
+	fu.set_state({})
+	fk.set_state({})
+	_ok("Wetter: ohne Reparatur kein Bericht", WeatherReport.lines().is_empty())
+	fu.set_state({"step": 1})
+	fk.set_state({"step": 1})
+	WorldState.first_snow_done = true
+	WorldState.weather_plan.clear()
+	var plan := WorldState.forecast(48.0)
+	var gap := false
+	for i in range(1, plan.size()):
+		gap = gap or absf(float(plan[i]["from"]) - float(plan[i - 1]["to"])) > 0.001
+	_ok("Wetter: Vorhersage lückenlos über 48 Stunden (%d Abschnitte)" % plan.size(), not gap and float(plan[-1]["to"]) >= TimeManager.get_total_hours() + 48.0)
+	_ok("Wetter: Bericht mit Tagen und Boden", WeatherReport.lines().size() >= 3 and WeatherReport.lines()[-1].contains("Schneehöhe"), str(WeatherReport.lines()))
+	# Trifft sie ein? Den Plan Stunde für Stunde abspielen, auch mit einem langen Schlaf dazwischen
+	var hour0 := TimeManager.get_total_hours()
+	var right := 0
+	var total := 0
+	var t := 0.25
+	while t < 46.0:
+		var at := hour0 + t
+		if at >= WorldState.weather_until:
+			var d := TimeManager.day
+			var h := TimeManager.hour
+			TimeManager.day = int(at / 24.0) + 1
+			TimeManager.hour = fmod(at, 24.0)
+			WorldState._next_weather(at)
+			TimeManager.day = d
+			TimeManager.hour = h
+		var want := ""
+		for e: Dictionary in plan:
+			if at >= float(e["from"]) and at < float(e["to"]):
+				want = String(e["kind"])
+		total += 1
+		right += 1 if want == WorldState.weather else 0
+		t += 9.0 if absf(t - 20.25) < 0.01 else 0.5
+	_ok("Wetter: es kommt wie vorhergesagt (%d von %d)" % [right, total], right >= total - 1)
+	fu.set_fault("ice")
+	_ok("Wetter: vereist = keine Messwerte", WeatherReport.lines().size() == 1 and WeatherReport.lines()[0].begins_with("Keine Messwerte"))
+	_ok("Wetter: Windmesser steht dann", not PlaceWork.running("wetter_fuehler"))
+
+	# --- Schäferkarren
+	var w := ShepherdWagon.current
+	var stove := w.get_node("Stove") as ShepherdWagon.WagonStove
+	var pipe := PlaceWork.all["schaefer"] as PlaceWork
+	pipe.set_state({})
+	_ok("Karren: innen und außen richtig erkannt", ShepherdWagon.is_inside(w.to_global(Vector3(0, 0.9, 0))) and not ShepherdWagon.is_inside(w.to_global(Vector3(0, 0.9, 3.0))))
+	pipe.set_state({"step": 1})
+	Inventory.add("wood", 3)
+	stove.burn_until = 0.0
+	stove.interact(p)
+	_ok("Karren: Ofen brennt mit einem Scheit über zwei Stunden", stove.burning() and stove.hours_left() > 2.0 and Inventory.count("wood") == 2)
+	_ok("Karren: wärmt nur drinnen", stove.heat_at(w.to_global(Vector3(0, 0.9, 1.0))) > 0.9 and stove.heat_at(w.to_global(Vector3(0, 0.5, 4.0))) == 0.0)
+	var pos := p.global_position
+	p.set_physics_process(false)
+	p.global_position = w.to_global(Vector3(0, 0.05, 0.8))
+	_ok("Karren: drin wird einem warm (%.0f/Std.)" % Survival.warmth_rate(p), Survival.warmth_rate(p) > 20.0)
+	stove.burn_until = 0.0
+	var cold := Survival.warmth_rate(p)
+	p.global_position = w.to_global(Vector3(0, 0.05, 6.0))
+	_ok("Karren: ohne Feuer immer noch besser als draußen", cold > Survival.warmth_rate(p) and cold < 0.0)
+	p.global_position = pos
+	p.set_physics_process(true)
+	var s0 := w.sleeps
+	w.set_state({"sleeps": 0})
+	var meadow := w.herd_places().size()
+	w._sleeping_here = true
+	w._on_skipped(20.0, 31.0)
+	w._sleeping_here = false
+	var ring := w.herd_places()
+	var near := true
+	for q: Vector3 in ring:
+		near = near and absf(Vector2(q.x - w.position.x, q.z - w.position.z).length() - 9.0) < 0.01
+	_ok("Herde: nach der ersten Nacht im Kreis um den Karren (%d von %d)" % [ring.size(), meadow], w.sleeps == 1 and near and ring.size() >= 14 and meadow == 22)
+	w._on_skipped(20.0, 31.0)
+	_ok("Herde: rührt sich nur, wenn man im Karren schläft", w.sleeps == 1)
+	w.set_state({"sleeps": 4})
+	_ok("Herde: am Ende ist die Wiese leer", w.herd_places().is_empty())
+	w.set_state({"sleeps": s0})
+
+	# --- Quellfassung
+	var b := PlaceWork.all["brunnen"] as PlaceWork
+	b.set_state({})
+	var trough := b.get_parent().find_child("SpringWater", true, false)
+	_ok("Quelle: vorher kein Wasser im Trog", trough == null)
+	b.set_state({"step": 2})
+	var tap := b.get_parent().find_child("SpringWater", true, false) as WaterSource
+	_ok("Quelle: danach sauberes Wasser, das nie kippt", tap != null and tap.clean and not tap.contaminable)
+	Inventory.add("bottle_empty", 1)
+	tap.secondary_interact(p)
+	_ok("Quelle: Flasche ist Trinkwasser", Inventory.count("water") >= 1)
+	b.set_fault("ice")
+	await _frames(2)
+	_ok("Quelle: zugefroren = kein Wasser", b.get_parent().find_child("SpringWater", true, false) == null)
+	_ok("Brunnen: die Abdeckung bleibt zu", (b.get_parent().get_node("Boards") as Node3D).visible)
+
+	for id: String in keep:
+		(PlaceWork.all[id] as PlaceWork).set_state(keep[id])
+	Inventory.set_state(inv)
+	WorldState.set_state(ws)
+	PowerManager.set_state(pw)
+	PowerManager._consumers = cons
+	k.changed.emit()
+
+
+func _wheel_running(w: WorkSpinner) -> bool:
+	return PlaceWork.running(w.work_id)
+
+
+## Im Karren wirklich hinein- und herumgehen (Tür 0,9 m, Treppe)
+func _t_wagon_walk_2312() -> void:
+	var p := _player()
+	var pos := p.global_position
+	var w := ShepherdWagon.current
+	var door := w.get_node("WagonDoor") as Door
+	door.set_open(true)
+	await _wait(0.9)
+	p.global_position = w.to_global(Vector3(-0.48, 0.0, 5.2))
+	p.global_position.y = Terrain.height_at(p.global_position.x, p.global_position.z) + 0.1
+	p.velocity = Vector3.ZERO
+	await _frames(5)
+	var goals := [Vector3(-0.48, 0, 3.0), Vector3(-0.48, 0, 1.3), Vector3(-0.1, 0, -0.6)]
+	var reached := 0
+	for g: Vector3 in goals:
+		var goal := w.to_global(g)
+		for i in 220:
+			var d := goal - p.global_position
+			d.y = 0.0
+			if d.length() < 0.22:
+				reached += 1
+				break
+			p.rotation.y = atan2(-d.x, -d.z)
+			Input.action_press("move_forward")
+			await get_tree().physics_frame
+		Input.action_release("move_forward")
+	_ok("Karren: über die Treppe durch die Tür bis zur Pritsche (%d von 3)" % reached, reached == 3 and ShepherdWagon.is_inside(p.global_position + Vector3(0, 0.5, 0)), str(w.to_local(p.global_position)))
+	door.set_open(false)
+	p.global_position = pos
+	await _frames(3)

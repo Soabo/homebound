@@ -83,6 +83,20 @@ func _ready() -> void:
 	_water(root, radius)
 	for i in 5:
 		await get_tree().process_frame
+	# Instand gesetzte Orte zeigen: --work=klause (fertig), --work=klause:ice (steht), --work=brunnen@1 (nach Schritt 1);
+	# --sleeps=2 (Herde am Schäferkarren), --fire (Ofen an), mehrere mit Komma
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--work="):
+			for q: String in a.get_slice("=", 1).split(","):
+				var w := PlaceWork.all.get(q.get_slice(":", 0).get_slice("@", 0)) as PlaceWork
+				if w:
+					w.step = int(q.get_slice("@", 1)) if q.contains("@") else w.steps().size()
+					w.fault = q.get_slice(":", 1) if q.contains(":") else ""
+					w.changed.emit()
+		if a.begins_with("--sleeps=") and ShepherdWagon.current:
+			ShepherdWagon.current.set_state({"sleeps": int(a.get_slice("=", 1))})
+		if a == "--fire" and ShepherdWagon.current:
+			(ShepherdWagon.current.get_node("Stove") as Interactable).set("burn_until", TimeManager.get_total_hours() + 8.0)
 	StaticBatcher.preview(self, root)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--probe="):

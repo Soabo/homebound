@@ -41,12 +41,19 @@ func get_prompt(_player: Node) -> String:
 	var tank := "Tank %d%%, Zustand %d%%" % [int(PowerManager.fuel), int(Supplies.generator_condition)]
 	if PowerManager.generator_running and not PowerManager.outage:
 		return "[E] Generator abstellen  (%s)" % tank
+	if PowerManager.fuse_needed():
+		return "[E] Sicherung eindrehen – Strom vom Wasserrad  (höchstens %d Geräte, an: %d)" % [PowerManager.hydro_cap, PowerManager.consumers()]
 	if PowerManager.outage:
 		return "[E] Generator neu starten  (%s) – er ist ausgegangen!" % tank
+	if PowerManager.hydro_on():
+		tank += ", Wasserrad liefert"
 	return "[E] Generator starten  (%s)" % tank
 
 
+## Mit R: bei herausgeflogener Sicherung trotzdem der Generator (wer mehr Licht braucht), sonst nachtanken.
 func get_secondary_prompt(_player: Node) -> String:
+	if PowerManager.fuse_needed() and PowerManager.fuel > 0.0:
+		return "[R] Generator starten"
 	if PowerManager.fuel >= 99.0:
 		return ""
 	var cans := Inventory.count("fuel_can")
@@ -60,21 +67,34 @@ func get_secondary_prompt(_player: Node) -> String:
 
 
 func interact(_player: Node) -> void:
+	if PowerManager.fuse_needed():
+		PowerManager.reset_fuse()
+		SoundBank.play_at(self, "switch", to_global(anchor + Vector3(0, 0.6, 0)), 0.0, 0.8)
+		_update()
+		return
 	if PowerManager.generator_running and not PowerManager.outage:
 		PowerManager.stop_generator()
 	else:
-		if PowerManager.fuel > 0.0 and not Supplies.start_ok():
-			SoundBank.play_at(self, "rattle", to_global(anchor + Vector3(0, 0.5, 0)), -4.0, 0.6)
-			EventBus.notify("Der Motor orgelt, springt aber nicht an. Er braucht dringend Wartung.", 3.0)
-			return
-		if PowerManager.start_generator():
-			Tasks.flag("generator_started")
-			SoundBank.play_at(self, "bang", to_global(anchor + Vector3(0, 0.5, 0)), -8.0, 1.6)
-			EventBus.noise_made.emit(to_global(anchor), 14.0)
+		_start()
+	_update()
+
+
+func _start() -> void:
+	if PowerManager.fuel > 0.0 and not Supplies.start_ok():
+		SoundBank.play_at(self, "rattle", to_global(anchor + Vector3(0, 0.5, 0)), -4.0, 0.6)
+		EventBus.notify("Der Motor orgelt, springt aber nicht an. Er braucht dringend Wartung.", 3.0)
+		return
+	if PowerManager.start_generator():
+		Tasks.flag("generator_started")
+		SoundBank.play_at(self, "bang", to_global(anchor + Vector3(0, 0.5, 0)), -8.0, 1.6)
+		EventBus.noise_made.emit(to_global(anchor), 14.0)
 	_update()
 
 
 func secondary_interact(_player: Node) -> void:
+	if PowerManager.fuse_needed() and PowerManager.fuel > 0.0:
+		_start()
+		return
 	if PowerManager.fuel >= 99.0:
 		return
 	if Inventory.remove("fuel_can", 1):
@@ -98,13 +118,13 @@ func _on_power_changed(_p: bool) -> void:
 
 
 func _process(_delta: float) -> void:
-	var running := PowerManager.has_power()
+	var running := PowerManager.generator_on()
 	if running != _hum.playing:
 		_update()
 
 
 func _update() -> void:
-	var running := PowerManager.has_power()
+	var running := PowerManager.generator_on()
 	if running and not _hum.playing:
 		_hum.play()
 	elif not running and _hum.playing:

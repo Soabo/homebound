@@ -674,49 +674,13 @@ static func _ferienlager(root: Node3D) -> void:
 
 ## Schäferkarren: Bauwagen auf einer Lichtung, die Herde liegt in einem perfekten Kreis, Köpfe nach innen.
 static func _schaefer(root: Node3D) -> void:
-	var wagon := Node3D.new()
-	wagon.name = "Wagon"
-	wagon.position = PlaceKit.on_ground(root, 0, -14.0, 0.7)
-	wagon.rotation_degrees.y = 15.0
-	root.add_child(wagon)
-	BuildKit.box(wagon, Vector3(2.2, 2.0, 4.2), Vector3(0, 1.0, 0), PlaceKit.mat("wood"), true)
-	BuildKit.cylinder(wagon, 1.25, 4.4, Vector3(0, 2.0, 0), PlaceKit.mat("tin"), false, Vector3(90, 0, 0), -1.0, 12).scale = Vector3(1.0, 1.0, 0.5)
-	for sx: float in [-1.15, 1.15]:
-		for sz: float in [-1.4, 1.4]:
-			BuildKit.cylinder(wagon, 0.45, 0.1, Vector3(sx, -0.25, sz), PlaceKit.mat("wood_old"), false, Vector3(0, 0, 90), -1.0, 12)
-			BuildKit.cylinder(wagon, 0.08, 0.16, Vector3(sx, -0.25, sz), PlaceKit.mat("rust"), false, Vector3(0, 0, 90), -1.0, 8)
-	# Achsen und Längsträger – vorher hingen die Räder frei neben dem Kasten
-	for sz: float in [-1.4, 1.4]:
-		BuildKit.box(wagon, Vector3(2.2, 0.1, 0.1), Vector3(0, -0.25, sz), PlaceKit.mat("rust"), false)
-		BuildKit.box(wagon, Vector3(1.4, 0.2, 0.12), Vector3(0, -0.1, sz), PlaceKit.mat("wood_old"), false)
-	for sx: float in [-0.6, 0.6]:
-		BuildKit.box(wagon, Vector3(0.12, 0.12, 4.0), Vector3(sx, -0.05, 0), PlaceKit.mat("wood_old"), false)
-	BuildKit.box(wagon, Vector3(0.8, 0.5, 0.05), Vector3(0.4, 1.2, 2.12), PlaceKit.mat("glass"), false)
-	PlaceKit.note(wagon, "schaefer_tagebuch", Vector3(-0.5, 0.0, 2.3))
-	PlaceKit.loot(wagon, "Wool", "wool", 3, Vector3(0.6, -0.65, 2.6), "wool")
-	PlaceKit.loot(wagon, "Skin", "sheepskin", 1, Vector3(-0.6, -0.65, 2.7), "sack")
-	PlaceKit.loot(wagon, "Food", "food", 1, Vector3(1.4, -0.65, 0.0), "cans")
-	# Die Herde
-	var wool := BuildKit.tex_mat("fabric", 0.3, Color(1.7, 1.65, 1.5))
-	var dark := BuildKit.color_mat(Color(0.12, 0.1, 0.09))
-	for i in 22:
-		var a := TAU * i / 22.0
-		var p := Vector3(cos(a) * 9.0, 0, sin(a) * 9.0)
-		var s := Node3D.new()
-		s.position = PlaceKit.on_ground(root, p.x, p.z, 0.25)
-		s.rotation.y = atan2(-p.x, -p.z)
-		root.add_child(s)
-		BuildKit.sphere(s, 0.45, Vector3(0, 0, 0), wool, Vector3(0.9, 0.6, 1.4), 8)
-		BuildKit.sphere(s, 0.16, Vector3(0, 0.05, -0.7), dark, Vector3(0.8, 0.8, 1.3), 6)
-		# Ohren und untergeschlagene Vorderläufe – sie liegen
-		for sx: float in [-1.0, 1.0]:
-			BuildKit.box(s, Vector3(0.13, 0.02, 0.06), Vector3(sx * 0.16, 0.12, -0.6), dark, false, Vector3(0, sx * 15.0, -sx * 18.0))
-			BuildKit.box(s, Vector3(0.07, 0.07, 0.36), Vector3(sx * 0.17, -0.21, -0.55), dark, false)
+	# Karren mit echtem Innenraum, Ofen, Pritsche und die Herde (23.12., vorher ein massiver Kasten)
+	ShepherdWagon.build(root)
 	# Pferch
 	for k in 10:
 		var a := TAU * k / 10.0
 		BuildKit.cylinder(root, 0.06, 1.1, PlaceKit.on_ground(root, cos(a) * 13.0 + 3.0, sin(a) * 6.0 - 22.0, 0.55), PlaceKit.mat("bark"), false, Vector3.ZERO, -1.0, 6)
-	_schaefer_details(root, wagon)
+	_schaefer_details(root)
 
 
 ## Höhe des Stegs im Moor (Welt) an Stelle q: 20 cm über dem Boden, an den Enden läuft er flach auf den Weg aus.
@@ -1067,7 +1031,8 @@ static func _klause(root: Node3D) -> void:
 		for sx: float in [-1.0, 1.0]:
 			BuildKit.box(root, Vector3(0.16, 0.06, 0.03), Vector3(sx * (GATE - 0.3), y, 0.3), PlaceKit.mat("rust"), false)
 	BuildKit.box(root, Vector3(GATE * 2.0 + 0.1, 0.22, 0.24), Vector3(0, gate_top + 0.02, 0.1), wood, false)
-	PlaceKit.inspect(root, "KlausTor", "[E] Klaustor ansehen", "Das Tor sitzt fest, verkeilt mit altem Treibholz. Wasser drückt dagegen und rinnt oben drüber. Im Holz eingeschnitzt: »G. W. 1998« – und darunter, frisch, dieselben Buchstaben.", Vector3(0, crest + 0.6, 0.4), Vector3(2.6, 1.6, 1.2))
+	var work := PlaceWork.add(root, "KlausTor", "klause", Vector3(0, crest + 0.6, 0.4), Vector3(2.6, 1.6, 1.2))
+	KlauseWheel.build(root, work, lvl, down, GATE, Z0, Z1, crest, float(ends[0]))
 	# Wasserschleier über das Tor ins Tosbecken
 	_klause_spill(root, lvl, gate_top, down, GATE - 0.08, Z1 + 1.2)
 	# Mauersteg: Bohlen über die Toröffnung, Geländer auf der Luftseite
@@ -1371,22 +1336,9 @@ static func _steinbruch_details(root: Node3D, dig: Node3D, office: Node3D) -> vo
 	PlaceDetail.litter(root, Vector3(0, 0, 0), 20.0, 3132, 80, ["stone", "stone", "leaf", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.03)
 
 
-## Lebendige Orte: Schäferkarren mit Treppe, Tür, Ofenrohr, Fensterläden, Innenleben (Pritsche, Ofen, Kessel);
-## Zaunlatten im Pferch, Heuballen, Tränke, Hundehütte mit leerer Kette, Hirtenstab, Wäscheleine.
-static func _schaefer_details(root: Node3D, wagon: Node3D) -> void:
+## Lebendige Orte (der Karren selbst: ShepherdWagon): Zaunlatten im Pferch, Heuballen, Tränke, Hundehütte mit leerer Kette, Hirtenstab, Wäscheleine.
+static func _schaefer_details(root: Node3D) -> void:
 	var wood := PlaceKit.mat("wood_old")
-	for k in 3:
-		BuildKit.box(wagon, Vector3(0.8, 0.05, 0.3), Vector3(-0.5, -0.5 + k * 0.25, 2.45 - k * 0.12), wood, true)
-	BuildKit.box(wagon, Vector3(0.75, 1.75, 0.05), Vector3(-0.5, 0.9, 2.13), PlaceKit.mat("wood_h"), false)
-	BuildKit.cylinder(wagon, 0.025, 0.1, Vector3(-0.2, 1.0, 2.18), PlaceKit.mat("metal"), false, Vector3(90, 0, 0), -1.0, 6)
-	for sx: float in [-1.0, 1.0]:
-		BuildKit.box(wagon, Vector3(0.05, 0.6, 0.6), Vector3(sx * 1.13, 1.3, -0.6), PlaceKit.mat("glass"), false)
-		BuildKit.box(wagon, Vector3(0.04, 0.62, 0.3), Vector3(sx * 1.15, 1.3, -1.06), PlaceDetail.col(Color(0.2, 0.35, 0.22), 0.8), false, Vector3(0, sx * 30.0, 0))
-	BuildKit.cylinder(wagon, 0.07, 1.0, Vector3(0.6, 3.0, -1.2), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 8)
-	BuildKit.cylinder(wagon, 0.12, 0.1, Vector3(0.6, 3.5, -1.2), PlaceKit.mat("rust"), false, Vector3.ZERO, -1.0, 8)
-	BuildKit.box(wagon, Vector3(2.3, 0.08, 0.5), Vector3(0, 0.1, 2.3), wood, false)
-	# Deichsel
-	BuildKit.beam_between(wagon, Vector3(0, -0.3, -2.1), Vector3(0, -0.6, -3.6), 0.07, wood)
 	# Heuballen, Tränke, Hundehütte, Hirtenstab, Wäscheleine
 	for k in 4:
 		var hp := PlaceKit.on_ground(root, 5.0 + (k % 2) * 1.4, -16.0 - (k / 2) * 1.0, 0.6)
@@ -1619,8 +1571,8 @@ static func _klause_details(root: Node3D, crest: float, lvl: float, ends: Array,
 	BuildKit.box(root, Vector3(0.14, crest - lo, 0.02), Vector3(pg.x, lo + (crest - lo) * 0.5, pg.z), PlaceDetail.col(Color(0.95, 0.95, 0.9), 0.6), false)
 	for k in int((crest - lo) / 0.1):
 		BuildKit.box(root, Vector3(0.07 if k % 5 != 0 else 0.12, 0.012, 0.004), Vector3(pg.x - 0.02, lo + k * 0.1, pg.z - 0.012), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
-	# Treibholz vor dem Tor, halb im Wasser
-	for k in 10:
+	# Treibholz vor dem Tor, halb im Wasser (was das Tor verkeilt, baut KlauseWheel – das schlägt man los)
+	for k in 5:
 		BuildKit.cylinder(root, rng.randf_range(0.06, 0.16), rng.randf_range(1.2, 3.2), Vector3(rng.randf_range(-2.4, 2.4), lvl - 0.04 - rng.randf() * 0.06, z0 - 0.4 - rng.randf() * 2.2), PlaceKit.mat("bark"), false,
 				Vector3(rng.randf_range(-6, 6), rng.randf_range(-70, 70), 90), -1.0, 6)
 	# Triftstämme am Ostufer unterhalb der Mauer, Flößerhaken

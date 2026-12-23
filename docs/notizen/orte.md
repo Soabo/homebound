@@ -235,3 +235,28 @@ Alle Orte mit dem Orts-Prüfer und mit Übersichtsbildern (`place_preview --surv
 - Kapelle, Friedhof, Imkerei, Messstelle: Bänke richtig herum, Bilder/Schilder nicht mehr vor Fenstern, Stufen flacher, Tafeln lesbar.
 - Schrift ist von hinten nicht mehr spiegelverkehrt sichtbar (`double_sided = false`), Parkplatz-Schrift leuchtet nachts nicht mehr.
 - Prüfung `_t_places_2212`. Bewusst gelassen: ShaftB in der Außenstelle (nur mit Karte), Reflexschilder, Silo-Leiter.
+
+## Orte, die etwas bringen, das bleibt (Christian 23.12.2026: „1 finde ich supergut“, „wir starten mit den von dir genannten Ideen“)
+- Grundsatz (mit Christian abgesprochen): nur etwa die Hälfte der Orte bekommt einen Nutzen. Bewusst OHNE Nutzen bleiben Friedhof, Lichtung der
+  Spiegel, Moor, Totholzhang, Altenreuth, Kreuzbuche, der Wal, die fremde Struktur. Jeder Nutzen ist klein, kostet Mühe und kann wieder ausfallen.
+  Woran ein Ausfall liegt, sagt das Spiel nie – man sieht es nur.
+- Grundgerüst: `PlaceWork` (`scripts/interaction/place_work.gd`), Werte `data/world/place_works.json` (Schritte, Material, Werkzeug, Ausfälle je Tag,
+  Schonfrist). `PlaceWork.running(id)` = fertig und läuft, `built(id)` = fertig, Signal `changed` → der Ort zeigt den Zustand selbst.
+  `WorkSpinner` dreht etwas, solange es läuft. Neuer Ort: Eintrag im JSON + `PlaceWork.add(...)` im Orts-Bauer + `changed` verbinden.
+- **Reschbachklause** (`KlauseWheel`): 1. Treibholz losschlagen (Axt), 2. Wasserrad einbauen → `PowerManager.hydro`: Strom ohne Generator für
+  höchstens 4 eingeschaltete Geräte (`power_cap`), sonst fliegt die Sicherung (am Generator [E] eindrehen, [R] Generator starten); läuft der Generator
+  mit, braucht er 30 % weniger. Stromausfall-Ereignisse treffen auch das Rad. Ausfälle: Treibholz, Eis, graue Fäden (ab Talstufe 2), ein kleiner
+  roter Schal (einmal), „still“ (nichts zu sehen). `generator_on()` statt `has_power()` fragen, wenn es um das Brummen/den Motor geht.
+- **Wetterwarte** (`wetter_fuehler` an der Wetterhütte, `wetter_funk` im Haus): Wetterbericht für zwei Tage im Reiter „Aufgaben“ (`WeatherReport`).
+  Dafür steht das Wetter jetzt im Voraus fest (`WorldState.weather_plan`, `forecast()`), die Vorhersage stimmt. Ab Talstufe 2 meldet der Bodenfühler an
+  manchen Tagen 36,8 °C (keine Meldung dazu). Windmesser auf dem Turm steht bis zur Reparatur. Kann vereisen → „Keine Messwerte seit …“.
+- **Schäferkarren** (`ShepherdWagon`, war ein massiver Kasten): betretbar, Tür, Pritsche, Ofen. Ofenrohr richten → Ofen (Holz/Torf, 2,5 Std. je Scheit,
+  höchstens 10) und warm schlafen. Karren schützt wie ein Zelt vor Wetter (`Survival.warmth_rate`), nicht vor Gegnern. Die Herde (ein MultiMesh) steht nach
+  der ersten Nacht im Kreis um den Karren, dann enger, dann noch enger, dann ist die Wiese leer (`rings`) – nur während man dort schläft.
+- **Alter Brunnen** (`WellSpring`): NICHT der Brunnen selbst (darunter der Schacht zum Wurzelknoten, Phase 5!), sondern die alte Quellfassung daneben:
+  ausräumen, Holzrohr legen → Quellwasser im Granittrog, immer trinkbar, auch wenn Bach und Leitung verfärbt sind. Friert bei starkem Frost zu.
+  Ab und zu liegt morgens eine Murmel, ein Knopf oder ein Zahn im Trog (`TroughGift`).
+- Noch offen aus der Liste: Rasthaus (Notstrom), Funkmast (Warnung), Hochsitz (Ausguck), Granitbruch (Winde), Ferienlager (Küche/Lager), Kapelle (Ruhe),
+  Gewächshäuser. **Imkerei: Christian will statt Honig/Wachs etwas anderes** (Vorschläge im Chat 23.12.).
+- Prüfungen: `_t_place_works_2312`, `_t_wagon_walk_2312`; `--night-test=data` prüft Material und Klänge. Vorschau: `place_preview … --work=klause:ice`
+  (`id`, `id:ausfall`, `id@schritt`), `--sleeps=2`, `--fire`. Der Orts-Prüfer öffnet jetzt echte Türen (`Door`) an Orten.

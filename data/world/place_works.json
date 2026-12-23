@@ -1,0 +1,61 @@
+{
+  "_info": "Orte, die man instand setzt und die danach dauerhaft etwas bringen (Christian 23.12.2026, Klasse PlaceWork). look = Text beim ersten Ansehen. steps = Schritte der Reihe nach: prompt, work = wie oft anpacken, tool = Gegenstand, den man dabeihaben muss (wird nicht verbraucht), needs = Material (wird verbraucht), sound, noise = wie weit man es hoert, done = Text danach. fail = Ausfaelle: chance je Tag, ice_bonus bei viel Eis, free_days = so lange nach dem Bauen/Freimachen passiert nichts; kinds = woran es liegt (w = Gewicht, ice = erst ab so viel Eis, stage = erst ab Talstufe, once = nur einmal). Woran es liegt, sagt das Spiel NIE - man sieht es nur.",
+  "klause": {
+    "title": "Wasserrad an der Reschbachklause",
+    "look": "Das Tor sitzt fest, verkeilt mit altem Treibholz. Im Holz eingeschnitzt: »G. W. 1998« – und darunter, frisch, dieselben Buchstaben. Am Pfeiler endet ein altes Erdkabel. Es führt bachabwärts, zur Hütte.",
+    "steps": [
+      {"prompt": "Treibholz losschlagen", "work": 5, "tool": "axe", "sound": "chop", "noise": 26, "done": "Das Tor ist frei. Der Strahl ist kräftig genug für ein kleines Wasserrad."},
+      {"prompt": "Wasserrad einbauen", "work": 3, "needs": {"planks": 6, "nails": 10, "scrap": 4, "electronics": 1}, "sound": "hammer", "noise": 24, "done": "Das Rad dreht sich. Irgendwo im Boden läuft jetzt Strom zur Hütte."}
+    ],
+    "done_prompt": "Wasserrad  –  es läuft",
+    "stopped_prompt": "Wasserrad freimachen",
+    "fix": {"work": 4, "sound": "wood_crack", "noise": 18},
+    "fail": {"chance": 0.14, "ice_bonus": 0.12, "free_days": 2, "kinds": [
+      {"id": "drift", "w": 5}, {"id": "ice", "w": 5, "ice": 0.5}, {"id": "weave", "w": 3, "stage": 2}, {"id": "scarf", "w": 1.2, "once": true}, {"id": "still", "w": 1}
+    ]},
+    "power_cap": 4,
+    "generator_saving": 0.7
+  },
+  "wetter_fuehler": {
+    "title": "Wetterhütte am Rachel",
+    "look": "Die Messfühler sind tot, das Kabel ist durchgescheuert. Oben auf dem Turm steht das Windrad still, obwohl es weht.",
+    "steps": [
+      {"prompt": "Messfühler und Kabel ersetzen", "work": 2, "needs": {"electronics": 2, "scrap": 1}, "sound": "collect_metal", "noise": 8, "done": "Der Fühler tickt. Oben läuft das Windrad wieder an."}
+    ],
+    "done_prompt": "Wetterhütte  –  misst",
+    "stopped_prompt": "Vereiste Fühler freiklopfen",
+    "fix": {"work": 3, "sound": "ice_tick", "noise": 6},
+    "fail": {"chance": 0.03, "ice_bonus": 0.05, "free_days": 4, "kinds": [{"id": "ice", "w": 1, "ice": 0.3}]}
+  },
+  "wetter_funk": {
+    "title": "Funkgerät der Wetterwarte",
+    "look": "Das Gerät hat früher die Messwerte ins Tal gefunkt. Ohne Strom und mit ausgebautem Sendeteil bleibt es stumm.",
+    "steps": [
+      {"prompt": "Sendeteil und Batterie einsetzen", "work": 1, "needs": {"radio_parts": 1, "battery": 1}, "sound": "switch", "noise": 6, "done": "Es sendet. Die Wetterwerte sollten jetzt auf dem Tablet ankommen."}
+    ],
+    "done_prompt": "Funkgerät  –  sendet"
+  },
+  "schaefer": {
+    "title": "Ofen im Schäferkarren",
+    "look": "Das Ofenrohr ist abgerissen, der Rost durchgebrannt. Ein Feuer hier drin würde einen ersticken.",
+    "steps": [
+      {"prompt": "Rost und Ofenrohr richten", "work": 4, "needs": {"scrap": 3, "nails": 4}, "sound": "hammer", "noise": 22, "done": "Zieht wieder. Mit ein paar Scheiten bleibt es hier drin die ganze Nacht warm."}
+    ],
+    "hours_per_wood": 2.5,
+    "hours_max": 10.0,
+    "rings": [9.0, 5.4, 3.9]
+  },
+  "brunnen": {
+    "title": "Quellfassung am alten Brunnen",
+    "look": "Eine alte Quellfassung, voller Laub und Erde. Darunter gluckst es. Früher lief das Wasser durch ein Holzrohr hinüber in den Trog.",
+    "steps": [
+      {"prompt": "Laub und Erde ausräumen", "work": 5, "sound": "rustle", "noise": 6, "done": "Klares Wasser steigt nach. Jetzt fehlt nur noch das Rohr zum Trog."},
+      {"prompt": "Holzrohr zum Trog legen", "work": 3, "needs": {"planks": 3, "nails": 4}, "sound": "hammer", "noise": 22, "done": "Es läuft. Eiskalt und klar, direkt aus dem Berg."}
+    ],
+    "done_prompt": "Quellfassung  –  das Wasser läuft",
+    "stopped_prompt": "Zugefrorenes Rohr freiklopfen",
+    "fix": {"work": 3, "sound": "ice_tick", "noise": 8},
+    "fail": {"chance": 0.0, "ice_bonus": 0.28, "free_days": 1, "kinds": [{"id": "ice", "w": 1, "ice": 0.4}]},
+    "gift_chance": 0.1
+  }
+}

@@ -99,6 +99,11 @@ static func audit(tree: SceneTree, id: String, out: String, r_arg: float = 0.0) 
 	while waited < 3000 and (waited < 30 or terrain.is_loading() or (wild and wild.is_loading())):
 		waited += 1
 		await tree.process_frame
+	# Richtige Türen (Door) sind für den Prüfer offen – sonst gilt alles dahinter als unerreichbar (Schäferkarren, 23.12.)
+	for d in tree.current_scene.find_children("*", "Door", true, false):
+		if (tree.current_scene.get_node("Places") as Node).is_ancestor_of(d):
+			(d as Door).set_open(true)
+	await tree.create_timer(1.2).timeout
 	for i in 4:
 		await tree.physics_frame
 	parts = _collect(scene, root)

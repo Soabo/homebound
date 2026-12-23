@@ -122,7 +122,13 @@ static func _station_inside(h: Node3D) -> void:
 	# Funkgerät auf dem Fensterbrett-Regal, Thermometer an der Wand
 	BuildKit.box(h, Vector3(1.2, 0.04, 0.3), Vector3(1.6, 1.1, -HZ + 0.4), PlaceKit.mat("furn"), false)
 	BuildKit.box(h, Vector3(0.45, 0.2, 0.25), Vector3(1.6, 1.22, -HZ + 0.4), dark, false)
-	BuildKit.box(h, Vector3(0.12, 0.04, 0.005), Vector3(1.5, 1.25, -HZ + 0.53), BuildKit.emissive_mat(Color(1.0, 0.6, 0.2), 0.5), false)
+	var led := BuildKit.emissive_mat(Color(1.0, 0.6, 0.2), 0.0)
+	BuildKit.box(h, Vector3(0.12, 0.04, 0.005), Vector3(1.5, 1.25, -HZ + 0.53), led, false).name = "RadioLed"
+	var send := PlaceWork.add(h, "Sender", "wetter_funk", Vector3(1.6, 1.08, -HZ + 0.42), Vector3(0.6, 0.35, 0.4))
+	var light_led := func() -> void:
+		led.emission_energy_multiplier = 2.5 if send.is_done() else 0.0
+	send.changed.connect(light_led)
+	light_led.call()
 	BuildKit.box(h, Vector3(0.06, 0.4, 0.02), Vector3(0.0, 1.5, -HZ + 0.21), white, false)
 	BuildKit.box(h, Vector3(0.015, 0.25, 0.01), Vector3(0.0, 1.44, -HZ + 0.225), PlaceKit.mat("red"), false)
 	# Kanonenofen mit Rohr zum Kamin
@@ -185,16 +191,17 @@ static func _tower(root: Node3D, at: Vector3) -> void:
 		BuildKit.box(t, Vector3(0.04, 5.6, 0.04), Vector3(sx, 2.8, -1.6), PlaceKit.mat("metal"), false)
 	# Mast mit Messgeräten
 	BuildKit.cylinder(t, 0.05, 3.0, Vector3(0, deck + 1.5, 0), PlaceKit.mat("metal"), false, Vector3.ZERO, 0.035, 8)
-	var cups := Node3D.new()
+	var cups := WorkSpinner.new()   # steht, bis die Messfühler ersetzt sind (PlaceWork, 23.12.)
 	cups.name = "Anemometer"
+	cups.work_id = "wetter_fuehler"
+	cups.axis = Vector3.UP
+	cups.speed = 3.9
 	cups.position = Vector3(0, deck + 3.05, 0)
 	t.add_child(cups)
 	for k in 3:
 		var a := TAU * k / 3.0
 		BuildKit.box(cups, Vector3(0.6, 0.02, 0.02), Vector3(cos(a) * 0.3, 0, sin(a) * 0.3), PlaceKit.mat("metal"), false, Vector3(0, -rad_to_deg(a), 0))
 		BuildKit.sphere(cups, 0.08, Vector3(cos(a) * 0.6, 0, sin(a) * 0.6), PlaceKit.mat("red"), Vector3(1, 1, 0.7), 8)
-	var spin := cups.create_tween().set_loops()
-	spin.tween_property(cups, "rotation:y", TAU, 1.6).from(0.0)
 	var vane := Node3D.new()
 	vane.position = Vector3(0, deck + 2.4, 0)
 	vane.rotation_degrees.y = 40.0
@@ -240,6 +247,24 @@ static func _instruments(root: Node3D, at: Vector3) -> void:
 		BuildKit.box(sc, Vector3(0.82, 0.02, 0.06), Vector3(0, 1.3 + k * 0.1, 0.36), white, false, Vector3(40, 0, 0))
 	BuildKit.box(sc, Vector3(0.9, 0.05, 0.8), Vector3(0, 1.93, 0), white, false, Vector3(-6, 0, 0))
 	BuildKit.box(sc, Vector3(0.5, 0.06, 0.25), Vector3(0, 0.95, 0.5), wood, false)   # Trittbrett
+	# Instand setzen (Christian 23.12.): Messfühler hier, Funkgerät im Haus → Wetterbericht auf dem Tablet
+	var work := PlaceWork.add(sc, "Sensors", "wetter_fuehler", Vector3(0, 1.15, 0.1), Vector3(1.0, 0.85, 0.95))
+	var rime := Node3D.new()
+	rime.name = "Rime"
+	sc.add_child(rime)
+	var frost := PlaceDetail.col(Color(0.88, 0.93, 0.97), 0.35)
+	var rrng := RandomNumberGenerator.new()
+	rrng.seed = 1453
+	for k in 70:
+		BuildKit.sphere(rime, rrng.randf_range(0.012, 0.034), Vector3(rrng.randf_range(-0.41, 0.41), 1.3 + (k % 6) * 0.1 + rrng.randf_range(-0.02, 0.03), 0.385), frost, Vector3(2.2, 0.8, 0.7), 6)
+	for k in 14:
+		BuildKit.sphere(rime, rrng.randf_range(0.03, 0.06), Vector3(rrng.randf_range(-0.42, 0.42), 1.945, 0.38 - rrng.randf() * 0.12), frost, Vector3(2.0, 0.5, 1.0), 6)
+	for k in 9:
+		BuildKit.cylinder(rime, 0.014, rrng.randf_range(0.1, 0.26), Vector3(-0.4 + k * 0.1, 1.86 - 0.08, 0.41), frost, false, Vector3(180, 0, 0), 0.001, 5)
+	var show_rime := func() -> void:
+		rime.visible = work.fault != ""
+	work.changed.connect(show_rime)
+	show_rime.call()
 	# Regenmesser (Hellmann), Schneepegel, Sonnenscheinautograph, Erdthermometer
 	var rg := PlaceKit.on_ground(root, c.x + 1.5, c.y - 1.5)
 	BuildKit.box(root, Vector3(0.08, 1.0, 0.08), rg + Vector3(0, 0.5, 0), PlaceKit.mat("metal"), false)

@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 	var target := clampf(PowerManager.fuel / 100.0, 0.0, 1.0)
 	_shown = target if _shown < 0.0 else lerpf(_shown, target, clampf(delta * 2.0, 0.0, 1.0))
 	# leichtes Zittern, solange der Generator läuft
-	var jitter := sin(Time.get_ticks_msec() / 90.0) * 0.6 if PowerManager.has_power() else 0.0
+	var jitter := sin(Time.get_ticks_msec() / 90.0) * 0.6 if PowerManager.generator_on() else 0.0
 	_needle.rotation_degrees.z = SWEEP - 2.0 * SWEEP * _shown + jitter
 
 

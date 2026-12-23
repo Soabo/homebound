@@ -40,7 +40,7 @@ static var _last: Dictionary = {}
 
 
 static func surface_at(p: Vector3) -> String:
-	if Shed.is_inside(p):
+	if Shed.is_inside(p) or ShepherdWagon.is_inside(p):
 		return "wood"
 	if Cabin.is_inside(p):
 		var flat := Vector2(p.x, p.z)

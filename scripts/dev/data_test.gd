@@ -102,6 +102,24 @@ static func run(tree: SceneTree) -> int:
 		if bp != "" and not by_trigger and not code.contains("\"%s\"" % bp):
 			errs.append("Rezept %s: Bauplan %s liegt nirgends in der Welt" % [rid, bp])
 
+	# --- Instand gesetzte Orte (PlaceWork)
+	var works: Dictionary = DataDB.load_json(PlaceWork.DATA_PATH)
+	for id: String in works:
+		if id.begins_with("_"):
+			continue
+		if (works[id].get("steps", []) as Array).is_empty() or String(works[id].get("look", "")) == "":
+			errs.append("Ort-Arbeit %s: Schritte oder Text zum Ansehen fehlen" % id)
+		for st: Dictionary in works[id].get("steps", []):
+			for n: String in st.get("needs", {}):
+				if not items.has(n):
+					errs.append("Ort-Arbeit %s: braucht %s, das es nicht gibt" % [id, n])
+				elif int(st["needs"][n]) > int(items[n].get("stack", 99)):
+					errs.append("Ort-Arbeit %s: braucht %d x %s, mehr kann man nicht tragen" % [id, int(st["needs"][n]), n])
+			if st.has("tool") and not items.has(String(st["tool"])):
+				errs.append("Ort-Arbeit %s: Werkzeug %s gibt es nicht" % [id, st["tool"]])
+			if not SoundBank.has_recording(String(st.get("sound", "hammer"))):
+				errs.append("Ort-Arbeit %s: Klang %s fehlt" % [id, st.get("sound", "")])
+
 	# --- Forschung
 	var areas: Array = res.get("areas", [])
 	var stations: Dictionary = lab.get("stations", {})
