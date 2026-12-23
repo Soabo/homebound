@@ -15,6 +15,12 @@ global uniform float wetness;
 // Raureif überzieht alles mit einem weißen Hauch.
 global uniform float snow;
 global uniform float frost;
+global uniform float snow_load;       // Schneelast auf Fichten (Wind): schüttelt der Wind sie ab, werden auch die Nadeln dunkler
+uniform float load_share = 0.0;
+// Karten-Pflanzen (Farn, Gras, Laub, Heidelbeere): Schnee in kleinen Häubchen oben auf den Blättern statt einer grauen Fläche
+uniform float dabs = 0.0;
+uniform float dabs_height = 0.0;     // 1 = „oben“ aus der Höhe am Modell statt aus dem Bild (Büsche, Keimlinge)
+uniform float pad_view = 42.0;       // bis hierher (m) tragen echte Polster (SnowPads) den Schnee, erst dahinter die Nadeln selbst
 uniform float snow_hold = 0.8;
 uniform float snow_bury = 0.0;
 
@@ -29,9 +35,13 @@ uniform float sway = 0.12;
 uniform float height_ref = 1.0;
 uniform float rigid = 0.0;
 uniform float flutter = 0.03;
+// Unterholz (Undergrowth): am Rand des Umkreises wächst/schrumpft jede Pflanze weich (0 = aus)
+uniform float fade_end = 0.0;
+uniform float fade_len = 8.0;
 
 varying vec3 wpos;
 varying vec3 wnrm;
+varying float hgt;
 
 float gust(vec2 p) {
 	float a = sin(dot(p, wind_dir) * 0.045 - wind_time * 0.6);
@@ -58,6 +68,10 @@ void vertex() {
 	off.y -= length(bend) * sway * h * 0.15;
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * off;
 	VERTEX.y *= 1.0 - snow * snow_bury;
+	if (fade_end > 0.0) {
+		VERTEX *= 1.0 - smoothstep(fade_end - fade_len, fade_end, distance(origin.xz, CAMERA_POSITION_WORLD.xz));
+	}
+	hgt = clamp(VERTEX.y / max(height_ref, 0.01), 0.0, 1.0);
 	wpos = wp;
 	wnrm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
@@ -90,11 +104,20 @@ void fragment() {
 	float patches = vnoise(wpos * 0.9 + vec3(7.3, 1.1, 3.7));
 	float up = wnrm.y * (FRONT_FACING ? 1.0 : -1.0);
 	// Schnee nur auf nach oben gewandten Stellen, in weichen, teils angetauten Flecken; Blattstruktur scheint durch
-	float cap = snow * snow_hold * smoothstep(0.2, 0.75, up * 0.85 + (n - 0.5) * 0.55);
+	float cap = snow * mix(1.0, 0.35 + 0.65 * snow_load, load_share) * snow_hold * smoothstep(0.2, 0.75, up * 0.85 + (n - 0.5) * 0.55);
 	cap *= smoothstep(0.25, 0.6, patches + snow * 0.25);
+	if (load_share > 0.0) {
+		cap *= mix(0.10, 1.0, smoothstep(pad_view - 14.0, pad_view, distance(wpos, CAMERA_POSITION_WORLD)));
+	}
+	if (dabs > 0.0) {
+		// oben im Bild mehr, unten kaum; kleine Klümpchen mit klarer Kante, auf beiden Seiten gleich
+		float clump = vnoise(wpos * vec3(21.0, 32.0, 21.0)) * 0.58 + vnoise(wpos * 55.0) * 0.42;
+		float top = mix(1.0 - clamp(UV.y, 0.0, 1.0), hgt * (0.35 + 0.9 * abs(wnrm.y)), dabs_height);
+		cap = snow_hold * smoothstep(0.0, 0.10, clump + top * 0.20 - mix(1.0, 0.56, snow * dabs));
+	}
 	float lum = dot(tex.rgb, vec3(0.33));
-	vec3 snow_col = vec3(0.82, 0.85, 0.9) * (0.82 + 0.25 * lum) * (0.92 + 0.08 * n);
-	col = mix(col, snow_col, clamp(cap, 0.0, 0.85));
+	vec3 snow_col = mix(vec3(0.82, 0.85, 0.9) * (0.82 + 0.25 * lum) * (0.92 + 0.08 * n), vec3(0.88, 0.9, 0.94), dabs);
+	col = mix(col, snow_col, clamp(cap, 0.0, mix(0.85, 0.95, dabs)));
 	col = mix(col, vec3(0.72, 0.76, 0.82), frost * 0.3 * (0.4 + 0.6 * n));
 	ALBEDO = col;
 	if (use_alpha) {

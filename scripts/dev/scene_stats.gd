@@ -37,6 +37,13 @@ static func run(host: Node) -> int:
 			for r: Dictionary in StaticBatcher.current._roots:
 				print("SZENE warum %s: %s" % [r["name"], str(StaticBatcher.current.why(r["root"])) if is_instance_valid(r["root"]) else "GELÖSCHT"])
 		print("SZENE Zusammengefasst: %s in %d ms" % [str(StaticBatcher.current.stats()), Time.get_ticks_msec() - t0])
+	if Undergrowth.current:
+		Undergrowth.current.finish_now(at)
+		var t1 := Time.get_ticks_usec()
+		Undergrowth.current._show()
+		print("SZENE Unterholz: ", Undergrowth.current.counts(), " Hochladen %.1f ms" % ((Time.get_ticks_usec() - t1) / 1000.0))
+	Wind.current.set_process(false)
+	SnowPads.show_all(tree, true)   # Winter mitzählen
 	if BushLod.current:
 		BushLod.current.update(at, true)
 		print("SZENE Büsche: ", BushLod.stats())

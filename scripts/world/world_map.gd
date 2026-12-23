@@ -666,14 +666,16 @@ static func cable_distance(x: float, z: float) -> float:
 # --- Bäume -----------------------------------------------------------------
 
 ## 0..1: Wie dicht hier Wald wächst (0 = Lichtung, Weg, See, Ort).
-static func tree_density(x: float, z: float, h: float) -> float:
+## near_trail = false: Wege nicht beachten (Unterholz reicht bis an den Wegrand)
+static func tree_density(x: float, z: float, h: float, near_trail: bool = true) -> float:
 	ensure()
 	var q := Vector2(x, z)
 	var dens := 1.0
 	var ti := trail_info(x, z)
-	if ti.x < 1.6:
-		return 0.0
-	dens *= smoothstep(1.6, 4.0, ti.x)
+	if near_trail:
+		if ti.x < 1.6:
+			return 0.0
+		dens *= smoothstep(1.6, 4.0, ti.x)
 	# Kabeltrasse: schmale Schneise
 	var cd := cable_distance(x, z)
 	if cd < 1.3:

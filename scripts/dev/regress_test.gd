@@ -454,6 +454,7 @@ func _t_more() -> void:
 	await _t_batch_2312()
 	await _t_bushes_2312()
 	await _t_beauty_2312()
+	await _t_under_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -8574,7 +8575,9 @@ func _t_scale_fov_2312() -> void:
 	add_child(panel)
 	await _frames(1)
 	var sliders := panel.find_children("*", "HSlider", true, false).size()
-	_ok("Einstellungen: zwei neue Regler (%d)" % sliders, sliders == 5)
+	_ok("Einstellungen: alle Regler da (%d)" % sliders, sliders == 6)
+	var tall := panel.get_combined_minimum_size().y
+	_ok("Einstellungen: passt auf den Bildschirm (%d von 1080 Zeilen)" % int(tall), tall < 900.0)
 	panel.queue_free()
 	await _frames(2)
 	_ok("Einstellungen: geschlossenes Menü hört nicht mehr mit", not Settings.changed.get_connections().any(func(c: Dictionary) -> bool: return not (c["callable"] as Callable).is_valid()))
@@ -8815,3 +8818,122 @@ func _t_beauty_2312() -> void:
 	TimeManager.set_time(keep_d, keep_h)
 	p.global_position = keep
 	await _frames(2)
+
+
+## Christian 23.12.: dichterer Waldboden (Undergrowth) und Schneepolster auf den Fichtenästen (SnowPads, Wind.snow_load).
+func _t_under_2312() -> void:
+	var u := Undergrowth.current
+	_ok("Unterholz: System läuft", u != null and Undergrowth.amount() > 0.0)
+	u.set_process(false)
+	var spots := {"Talwald": Vector3(-62, 0, -68), "großer Wald": Vector3(-230, 0, -300)}
+	for n: String in spots:
+		var at: Vector3 = spots[n]
+		u.reset()
+		u.finish_now(at)
+		var c := u.counts()
+		var all := 0
+		for k: String in c:
+			all += int(c[k])
+		_ok("Unterholz: %s dicht bewachsen (%s)" % [n, str(c)], all > 700 and int(c["blueberry"]) > 200 and int(c["moss"]) > 40)
+	# Nichts auf Wegen, im Hof, im Wasser, in der Hütte – an mehreren Stellen mit Weg, Hof und Bach
+	var bad := 0
+	var seen := 0
+	for at: Vector3 in [Vector3(0, 0, 25), Vector3(-25, 0, -10), Vector3(49, 0, -60), WorldMap.place_point("kapelle"), WorldMap.place_point("ferienlager")]:
+		u.reset()
+		u.finish_now(at)
+		for t: Dictionary in u._tiles.values():
+			for k: String in ["blueberry", "seedling", "stump", "tuft"]:
+				var b: PackedFloat32Array = t[k]
+				for i in b.size() / 16:
+					var x := b[i * 16 + 3]
+					var z := b[i * 16 + 11]
+					seen += 1
+					if WorldMap.trail_info(x, z).x < 0.4 or Terrain.yard_distance(x, z) < 2.4 or Cabin.in_footprint(x, z, 0.3) \
+							or Terrain.water_level_at(x, z) > Terrain.height_at(x, z):
+						bad += 1
+	_ok("Unterholz: nichts auf Wegen, im Hof oder im Wasser (%d von %d)" % [bad, seen], bad == 0 and seen > 300)
+	# Beim Zurückkommen steht alles am alten Platz
+	u.reset()
+	u.finish_now(spots["Talwald"])
+	var key: Vector2i = Vector2i(-8, -9)
+	var before: PackedFloat32Array = (u._tiles[key]["blueberry"] as PackedFloat32Array).duplicate()
+	u.finish_now(Vector3(120, 0, 60))
+	_ok("Unterholz: verlassene Kacheln verschwinden", not u._tiles.has(key))
+	u.finish_now(spots["Talwald"])
+	_ok("Unterholz: beim Zurückkommen steht alles gleich", u._tiles[key]["blueberry"] == before)
+	# Unter Gebautem wächst nichts
+	var fake := Node3D.new()
+	fake.add_to_group("tent_camp")
+	_scene().add_child(fake)
+	fake.global_position = Vector3(-62, Terrain.height_at(-62, -68), -68)
+	u.reset()
+	u.finish_now(fake.global_position)
+	var inside := 0
+	for t: Dictionary in u._tiles.values():
+		for k: String in Undergrowth.KINDS:
+			if k == "moss":
+				continue   # (Stumpf-Moos liegt neben dem Stumpf)
+			var b: PackedFloat32Array = t[k]
+			for i in b.size() / 16:
+				if Vector2(b[i * 16 + 3] + 62.0, b[i * 16 + 11] + 68.0).length() < 3.9:
+					inside += 1
+	_ok("Unterholz: nichts wächst durchs Zelt", inside == 0, str(inside))
+	fake.remove_from_group("tent_camp")
+	fake.queue_free()
+	# Regler
+	var keep := Settings.undergrowth
+	Settings.undergrowth = 0.0
+	u._check_changes()
+	u._process(0.1)
+	var none := true
+	for m in u._mmis.values():
+		none = none and not (m as Node3D).visible
+	_ok("Unterholz: Regler auf 0 = aus", none)
+	Settings.undergrowth = keep
+	u._check_changes()
+	var plain := true
+	for m in u._mmis.values():
+		plain = plain and (m as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ok("Unterholz: höchstens 6 Zeichenaufrufe, ohne Schatten", u._mmis.size() <= 6 and plain)
+	u.set_process(true)
+	# Schneepolster: gleiche Zahl wie Astebenen, ohne Schatten, nur nah
+	var pads := _scene().find_children("SnowPads_*", "MultiMeshInstance3D", true, false)
+	var pads_ok := not pads.is_empty()
+	for m in pads:
+		var g := m as MultiMeshInstance3D
+		var nd := g.get_parent().get_parent().get_node_or_null("Needles/" + String(g.name).replace("SnowPads", "Needles")) as MultiMeshInstance3D
+		pads_ok = pads_ok and nd != null and nd.multimesh.instance_count == g.multimesh.instance_count \
+			and g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and g.visibility_range_end > 0.0
+	_ok("Schneepolster: auf jeder Astebene, ohne Schatten, nur nah (%d Felder)" % pads.size(), pads_ok)
+	var w := Wind.current
+	var ws := WorldState.get_state()
+	var str0 := w.strength
+	w.set_process(false)
+	WorldState.snow = 0.9
+	WorldState.weather = "snow"
+	w.snow_load = 0.3
+	for i in 60:
+		w._update_snow_load(1.0 / TimeManager.get_hours_per_second() * 0.1)
+	var full := w.snow_load
+	WorldState.weather = "clear"
+	w.strength = 0.2
+	for i in 60:
+		w._update_snow_load(1.0 / TimeManager.get_hours_per_second() * 0.1)
+	var calm := w.snow_load
+	WorldState.weather = "storm"
+	w.strength = 0.95
+	for i in 60:
+		w._update_snow_load(1.0 / TimeManager.get_hours_per_second() * 0.1)
+	var stormy := w.snow_load
+	WorldState.snow = 0.0
+	w._update_snow_load(0.1)
+	var hidden := true
+	for m in get_tree().get_nodes_in_group("snow_pads"):
+		hidden = hidden and not (m as Node3D).visible
+	_ok("Schneepolster: ohne Schnee nicht gezeichnet (%d Felder)" % get_tree().get_node_count_in_group("snow_pads"), hidden)
+	_ok("Schneelast: wächst beim Schneien (%.2f), bleibt bei Windstille (%.2f), Sturm schüttelt ab (%.2f), ohne Schnee weg (%.2f)" % [full, calm, stormy, w.snow_load],
+		full > 0.95 and calm > 0.95 and stormy < 0.4 and w.snow_load == 0.0)
+	WorldState.set_state(ws)
+	w.strength = str0
+	w.snow_load = -1.0
+	w.set_process(true)

@@ -258,6 +258,7 @@ func _work_job(limit: int) -> bool:
 					_mm(j.root, "Roots_" + k, TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], _mats[k], false, ROOT_RANGE)
 			elif j.stage == 3:
 				_mm(j.root, "Needles", _meshes["cone"], p.cones, p.cone_cols, _mats["needles"], true)
+				SnowPads.add_fields(j.root, p.cones)
 			else:
 				_mm(j.root, "Crowns", _meshes["crown"], p.crowns, p.crown_cols, _mats["leaves"], true)
 			j.stage += 1
@@ -407,6 +408,8 @@ func _build_chunk(key: Vector2i, lod: int) -> void:
 	for k: String in p.twigs:
 		_mm(root, "Roots_" + k, TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], _mats[k], false, ROOT_RANGE)
 	_mm(root, "Needles", _meshes["cone" if lod == 2 else "cone_lod"], p.cones, p.cone_cols, _mats["needles"], shadows)
+	if lod == 2:
+		SnowPads.add_fields(root, p.cones)
 	_mm(root, "Crowns", _meshes["crown"], p.crowns, p.crown_cols, _mats["leaves"], shadows)
 	add_child(root)
 	_chunks[key] = {"lod": lod, "node": root}

@@ -24,6 +24,8 @@ var look: String = "klar"
 ## 3D-Auflösung als Anteil des Bildschirms (Hochrechnen mit Schärfung) und Sichtfeld senkrecht in Grad (Christian 23.12.)
 var render_scale: float = 1.0
 var fov: float = 75.0
+## Unterholz (Undergrowth): 0 = aus, 1 = normal, 1,5 = sehr dicht (Christian 23.12.)
+var undergrowth: float = 1.0
 const FOV_BASE := 75.0      ## dafür sind die Hände im Bild gebaut
 const LOOKS := ["retro", "klar"]
 const FPS_CHOICES := [30, 60, 120, 144, 165, 240, 0]
@@ -50,6 +52,7 @@ func _ready() -> void:
 	look = String(d.get("look", look))
 	render_scale = float(d.get("render_scale", render_scale))
 	fov = float(d.get("fov", fov))
+	undergrowth = float(d.get("undergrowth", undergrowth))
 	var cfg := ConfigFile.new()
 	if cfg.load(FILE) == OK:
 		volume = float(cfg.get_value("audio", "volume", volume))
@@ -66,6 +69,7 @@ func _ready() -> void:
 		look = String(cfg.get_value("video", "look", look))
 		render_scale = clampf(float(cfg.get_value("video", "render_scale", render_scale)), 0.5, 1.0)
 		fov = clampf(float(cfg.get_value("video", "fov", fov)), 55.0, 90.0)
+		undergrowth = clampf(float(cfg.get_value("video", "undergrowth", undergrowth)), 0.0, 1.5)
 		endings_seen = cfg.get_value("profile", "endings", {})
 	# Befehlszeile (Vergleichsbilder, Tests): -- --look=klar
 	for a in OS.get_cmdline_user_args():
@@ -99,6 +103,7 @@ func save() -> void:
 	cfg.set_value("video", "look", look)
 	cfg.set_value("video", "render_scale", render_scale)
 	cfg.set_value("video", "fov", fov)
+	cfg.set_value("video", "undergrowth", undergrowth)
 	cfg.set_value("profile", "endings", endings_seen)
 	cfg.save(FILE)
 

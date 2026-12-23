@@ -91,6 +91,10 @@ snow={
 "type": "float",
 "value": 0.0
 }
+snow_load={
+"type": "float",
+"value": 0.0
+}
 frost={
 "type": "float",
 "value": 0.0

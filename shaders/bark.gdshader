@@ -15,10 +15,15 @@ uniform vec2 tile = vec2(0.9, 0.9);   // Meter je Bild: x quer, y längs
 uniform float normal_strength = 0.8;
 uniform float rough_value = 0.95;
 uniform int debug_mode = 0;
+uniform float fade_end = 0.0;   // Unterholz: am Rand des Umkreises weich einwachsen (0 = aus)
+uniform float fade_len = 8.0;
 
 varying vec3 v_wn;
 
 void vertex() {
+	if (fade_end > 0.0) {
+		VERTEX *= 1.0 - smoothstep(fade_end - fade_len, fade_end, distance(MODEL_MATRIX[3].xz, CAMERA_POSITION_WORLD.xz));
+	}
 	// Weltnormale mit der richtigen Matrix (gestreckte Stämme: sonst zeigt die Seitenfläche fast nach oben)
 	// MODEL_NORMAL_MATRIX enthält im Sammel-Netz die Streckung des einzelnen Stamms nicht – darum selbst rechnen
 	v_wn = normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);

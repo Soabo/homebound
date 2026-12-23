@@ -128,6 +128,8 @@ func _build_trees() -> void:
 	for k: String in p.twigs:
 		_add_multimesh("Roots_" + k, TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], TreeKit.bark_mat(k), false)
 	_add_multimesh("Needles", cone_mesh, p.cones, p.cone_cols, needle_mat, true)
+	if SnowPads.on():
+		_add_multimesh("SnowPads", SnowPads.mesh(), p.cones, p.cone_cols, SnowPads.material(), false)
 	_add_multimesh("Crowns", crown_mesh, p.crowns, p.crown_cols, leaf_mat, true)
 
 
@@ -728,6 +730,8 @@ static func mushroom_mesh() -> ArrayMesh:
 static func plant_mat(kind: String) -> ShaderMaterial:
 	var m := _plant_mat(kind)
 	match kind:
+		"needles" when SnowPads.on():
+			m.set_shader_parameter("load_share", 1.0)
 		"grass":
 			m.set_shader_parameter("tint", Color(1.12, 0.98, 0.72))
 			m.set_shader_parameter("snow_bury", 0.75)
@@ -746,6 +750,11 @@ static func plant_mat(kind: String) -> ShaderMaterial:
 		"bush_leaves":
 			m.set_shader_parameter("tint", Color(1.25, 0.9, 0.6))
 			m.set_shader_parameter("snow_hold", 0.7)
+	if kind in ["grass", "reeds", "fern", "crowns", "bush_leaves"]:
+		m.set_shader_parameter("dabs", 1.0)
+		m.set_shader_parameter("snow_hold", 0.95)
+	if kind == "needles" and SnowPads.on():
+		m.set_shader_parameter("pad_view", SnowPads.view())
 	return m
 
 
@@ -888,6 +897,9 @@ func _add_multimesh(node_name: String, mesh: Mesh, transforms: Array[Transform3D
 		if not shadows:
 			mmi.visibility_range_end = PLANT_RANGE
 			mmi.visibility_range_end_margin = 6.0
+		if node_name == "SnowPads":
+			mmi.visibility_range_end = SnowPads.view() + CHUNK * 0.7
+			SnowPads.prepare(mmi)
 		group.add_child(mmi)
 		if node_name.begins_with("Bushes"):
 			var bt: Array[Transform3D] = []

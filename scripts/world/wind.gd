@@ -104,6 +104,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("wetness", WorldState.wetness)
 	RenderingServer.global_shader_parameter_set("snow", WorldState.snow)
 	RenderingServer.global_shader_parameter_set("frost", WorldState.frost)
+	_update_snow_load(delta)
 	SnowCover.update(WorldState.snow, WorldState.frost)
 	if _player == null:
 		return
@@ -255,3 +256,29 @@ static func _rustle_stream() -> AudioStream:
 	if SoundBank.has_recording("rustle_loop"):
 		return SoundBank.get_sound("rustle_loop")
 	return SoundBank.get_generated("rustle")
+
+
+# --- Schneelast auf den Ästen (Christian 23.12.2026) ---------------------------------------------------------
+
+## 0..1: wie viel Schnee gerade auf den Fichten liegt (SnowPads, Nadel-Shader). Wächst beim Schneien, der Wind schüttelt sie Ast für
+## Ast ab, Tauwetter und Regen lassen sie rutschen. Wird nicht gespeichert: nach dem Laden ergibt sie sich aus der Schneedecke.
+var snow_load: float = -1.0
+
+
+func _update_snow_load(delta: float) -> void:
+	var c: Dictionary = LiveWorld.data().get("branch_load", {})
+	var most := smoothstep(float(c.get("from_snow", 0.25)), float(c.get("full_snow", 0.8)), WorldState.snow)
+	if snow_load < 0.0:
+		snow_load = most * float(c.get("start_share", 0.8))
+	var hours := delta * TimeManager.get_hours_per_second()
+	if WorldState.weather == "snow":
+		snow_load += hours / maxf(float(c.get("fill_hours", 3.0)), 0.1)
+	else:
+		var shake := maxf(strength - float(c.get("wind_from", 0.45)), 0.0) * float(c.get("wind_per_hour", 0.5))
+		if WorldState.weather == "rain" or WorldState.weather == "storm":
+			shake += float(c.get("rain_per_hour", 0.35))
+		snow_load -= hours * shake
+	# ganz kahl wird es bei geschlossener Decke nicht: in windstillen Ecken bleibt etwas liegen
+	snow_load = clampf(snow_load, most * float(c.get("least_share", 0.3)), most)
+	RenderingServer.global_shader_parameter_set("snow_load", snow_load)
+	SnowPads.show_all(get_tree(), snow_load > 0.01)

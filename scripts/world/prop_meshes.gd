@@ -100,7 +100,10 @@ static func _bush_from(mi: MeshInstance3D, ab: AABB) -> Mesh:
 	if tex:
 		m.set_shader_parameter("albedo_tex", tex)
 	m.set_shader_parameter("tint", Color(1.15, 0.9, 0.62))   # Spätherbst
-	m.set_shader_parameter("snow_hold", 0.7)
+	# 23.12.: Die Büsche blieben im Schnee ganz grün (Dreiecke der Modelle zeigen nach innen) – jetzt Häubchen nach Höhe
+	m.set_shader_parameter("snow_hold", 0.95)
+	m.set_shader_parameter("dabs", 1.0)
+	m.set_shader_parameter("dabs_height", 1.0)
 	var im := ImporterMesh.new()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m)
 	im.generate_lods(25.0, 60.0, [])

@@ -264,3 +264,16 @@ Entferne bei der Textur bitte das KI-Gegagel.“
 - **Farbstimmung** (`ColorMood`, `data/world/moods.json`): getrennte Farbtöne für Schatten und Lichter, je Tageszeit, drinnen (warm, nur 30 % Nachtblau),
   unter Tage und je Ort (22 Orte). Obendrauf auf die alte Abstimmung in `DayNightEnvironment` (`set_grade`); gezeichnet in `retro_screen.gdshader`.
 - Vorschau `scenes/dev/snow_preview.tscn -- --at=-62,-68 [--night] [--old] [--down] [--snow=0.45] [--mood=dusk|ORT]`. Prüfung `_t_beauty_2312`.
+
+## Unterholz und Schnee auf Ästen (23.12.2026, Christian: „Bitte gehe es an“ – dichterer Waldboden, Schneepolster)
+- **Unterholz** `Undergrowth` (`scripts/world/undergrowth.gd`): Heidelbeere (neues Bild `gen/blueberry.png`), Fichten-Keimlinge, Moos, morsche Stümpfe,
+  Zweige, Grasbüschel – nur 34 m um den Spieler, 8-m-Kacheln mit festem Zufall (beim Zurückkommen gleich), 6 Sammel-Netze = 6 Zeichenaufrufe, ohne Schatten,
+  ohne Körper, ohne Tarnung. Teppiche über Rauschen. Rand wächst weich ein (`fade_end` in `foliage`/`bark.gdshader`). Nicht auf Wegen, Hof, Orten, Wasser,
+  unter Zelt/Gebautem (Gruppen `structure`, `tent_camp`). Mengen: `live_world.json` „undergrowth“. Regler Einstellungen → „Unterholz“ (0–150 %).
+  `WorldMap.tree_density(…, false)` = ohne Weg-Abstand.
+- **Schneepolster** `SnowPads` + `shaders/snow_pad.gdshader`: zweites Netz auf denselben Stellen wie die Nadeln (gleicher Zufall wie `Forest._fir_card_mesh(11)` –
+  dort geändert = hier ändern), bis 42 m, ohne Schatten; dahinter färbt weiter der Nadel-Shader (`pad_view`). Windformel steht doppelt (foliage/snow_pad).
+- **Schneelast** `Wind.snow_load` (Shader-Global `snow_load`, `live_world.json` „branch_load“): wächst beim Schneien, Wind/Regen schütteln Ast für Ast ab.
+- Farn, Gras, Laub, Büsche: Schnee jetzt als Häubchen (`dabs`) statt grauer Flächen; Büsche hatten vorher gar keinen Schnee.
+- Falle: `(dict[k] as PackedFloat32Array).append_array(…)` hängt an eine Kopie an – ohne `as` schreiben.
+- Vorschau `snow_preview -- --forest --noprints --at=-62,-68 [--snow=0 --load=0] [--under=0] --from=x,h,z --to=x,h,z`. Prüfung `_t_under_2312`.

@@ -1,6 +1,7 @@
 extends Node3D
 ## Schnelle Ansicht von Spuren im Schnee, Lampenbild und Farbstimmungen auf echtem Gelände (Christian 23.12.).
 ## godot --path . res://scenes/dev/snow_preview.tscn -- --out=/tmp/schnee.png [--snow=0.9] [--night] [--old] [--at=30,-40]
+##   [--forest] echter Talwald + Unterholz, [--load=0.9] Schneelast, [--under=1.0] Regler, [--from=x,h,z --to=x,h,z] Blick (h über Boden)
 ##   [--down] (Blick auf den Boden) [--mood=night|dusk|dawn|day|inside|ORT]
 
 func _ready() -> void:
@@ -34,14 +35,28 @@ func _ready() -> void:
 	add_child(Terrain.new())
 	var at := Vector2(float(String(a.get("at", "30,-40")).get_slice(",", 0)), float(String(a.get("at", "30,-40")).get_slice(",", 1)))
 	var c := Vector3(at.x, Terrain.height_at(at.x, at.y), at.y)
+	if a.has("forest"):
+		RenderingServer.global_shader_parameter_set("snow_load", float(a.get("load", "0.9")))
+		add_child(Forest.new())
+		Settings.undergrowth = float(a.get("under", "1.0"))
+		var u := Undergrowth.new()
+		add_child(u)
+		u.set_process(false)
+		if Settings.undergrowth > 0.0:
+			var t0 := Time.get_ticks_msec()
+			u.finish_now(c)
+			print("UNTERHOLZ ", u.counts(), " in ", Time.get_ticks_msec() - t0, " ms")
 	var bark := TreeKit.bark_mat("bark")
-	for i in 14:
+	for i in (0 if a.has("forest") else 14):
 		var x := at.x - 11.0 + i * 1.7 + sin(i * 5.0)
 		var z := at.y - 9.0 - fmod(i * 4.3, 13.0)
 		BuildKit.cylinder(self, 0.17 + 0.05 * sin(i * 3.0), 9.0, Vector3(x, Terrain.height_at(x, z) + 4.3, z), bark, false)
 	var st := SnowTracks.new()
+	var plain := a.has("noprints")
 	add_child(st)
 	st.set_process(false)
+	if plain:
+		st.visible = false
 	# eigene Stiefel (vom Betrachter weg), daneben Reh, Fuchs, Hase, Krähe, quer die Kreatur
 	for i in 12:
 		var l := i % 2 == 0
@@ -62,6 +77,11 @@ func _ready() -> void:
 	cam.global_position = c + Vector3(0.0, 1.65, 3.6)
 	cam.global_position += Vector3(0, -0.35, -1.0) if a.has("down") else Vector3.ZERO
 	cam.look_at(c + (Vector3(0, 0.0, 1.2) if a.has("down") else Vector3(0.0, 0.35, -2.0)))
+	if a.has("from"):
+		var f := String(a["from"]).split(",")
+		var t := String(a["to"]).split(",")
+		cam.global_position = Vector3(float(f[0]), Terrain.height_at(float(f[0]), float(f[2])) + float(f[1]), float(f[2]))
+		cam.look_at(Vector3(float(t[0]), Terrain.height_at(float(t[0]), float(t[2])) + float(t[1]), float(t[2])))
 	if night:
 		var l := SpotLight3D.new()
 		l.shadow_enabled = true

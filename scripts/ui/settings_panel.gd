@@ -35,6 +35,8 @@ func _ready() -> void:
 		"Die 3D-Welt wird kleiner berechnet und scharf auf den Bildschirm hochgerechnet. Bringt viel Bildrate, vor allem auf großen Bildschirmen. Empfehlung: 75 %. Schrift und Menüs bleiben voll scharf. Wirkt nur im Grafikstil „Klar“.")
 	_slider("Sichtfeld", "fov", 55.0, 90.0, 1.0, func(v: float) -> String: return Settings.fov_text(v),
 		"Kleiner: weniger Verzerrung am Rand, etwas mehr Bildrate. Größer: mehr Überblick. Vorgabe: 75°.")
+	_slider("Unterholz", "undergrowth", 0.0, 1.5, 0.25, func(v: float) -> String: return "aus" if v < 0.01 else "%d %%" % int(round(v * 100.0)),
+		"Heidelbeeren, kleine Fichten, Moos und Zweige am Waldboden rund um dich. Weniger bringt im Wald etwas Bildrate. Vorgabe: 100 %.")
 	# Grafikstil (Christian 25.11.): Retro = grobe Pixel wie bisher, Klar = volle Auflösung, weiche Texturen, runde Kanten
 	var rl := _row("Grafikstil")
 	var lo := OptionButton.new()

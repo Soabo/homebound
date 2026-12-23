@@ -217,6 +217,48 @@ def needles():
     cv2.imwrite(OUT + "needles.png", (rgb[..., ::-1] * 255).clip(0, 255).astype(np.uint8)); print("needles")
 
 
+def blueberry():
+    """Heidelbeerstrauch im Spätherbst: feine, kantige grüne Triebe, kleine Blätter grün bis rostrot, viele schon kahl."""
+    s = 1024; r = np.random.default_rng(41); sf, c = surf(s); c.set_line_cap(1); jobs = []
+    def shoot(x, y, a, L, w, d):
+        n = max(5, int(L / 16)); bend = r.uniform(-.35, .35); pts = [(x, y)]
+        for i in range(n):
+            a2 = a + bend * i / n + r.uniform(-.14, .14); x += math.sin(a2) * L / n; y -= math.cos(a2) * L / n
+            if ((x - s * .5) / (s * .465)) ** 2 + ((s - y) / (s * .95)) ** 2 > 1: break   # Kuppel: nichts an der Bildkante abschneiden
+            pts.append((x, y))
+            if d < 3 and i > 1 and r.random() < (.34, .27, .12)[d]:
+                shoot(x, y, a2 + r.choice([-1, 1]) * r.uniform(.4, .95), L * r.uniform(.38, .62) * (1 - .4 * i / n), w * .62, d + 1)
+        jobs.append((d, pts, w, r.random()))
+    for k in range(17):
+        q = (k + .5) / 17 * 2 - 1; shoot(s * .5 + q * s * .30, s + 4, q * .75 + r.uniform(-.15, .15), s * r.uniform(.55, .92) * (1 - .35 * abs(q)), 8.0, 0)
+    jobs.sort(key=lambda j: (j[3] > .5, j[0]))
+    for d, pts, w, q in jobs:
+        if len(pts) < 3: continue
+        shade = .55 + .6 * q; col = (np.array([.30, .34, .13]) if d else np.array([.31, .24, .14])) * shade
+        c.set_source_rgb(*col); c.set_line_width(max(w, 2.6)); c.move_to(*pts[0]); [c.line_to(*p) for p in pts[1:]]; c.stroke()
+        if d == 0: continue
+        for i in range(1, len(pts)):
+            if r.random() < .42: continue
+            x, y = pts[i]; an = math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]) + r.choice([-1, 1]) * r.uniform(.5, 1.2)
+            t = r.random(); lc = np.array([.24, .36, .13]) if t < .52 else (np.array([.50, .22, .10]) if t < .82 else np.array([.55, .40, .14]))
+            leaflet(c, x, y, an, r.uniform(20, 34), r.uniform(6, 9.5), lc * shade * r.uniform(.8, 1.25))
+    rgb, al = rgba(sf, s); save_cut("blueberry", match(rgb, al, (66, 62, 33), 1.05, .85), al)
+
+
+def snow_pad():
+    """Schneepolster auf einem Ast von oben (links Stamm, rechts Spitze): knollig, mit Lücken; Helligkeit = weiches Licht."""
+    s = 512; h = 256; r = np.random.default_rng(8); f = np.zeros((h, s), np.float32); yy, xx = np.mgrid[0:h, 0:s].astype(np.float32)
+    for i in range(150):
+        t = r.random(); x = 26 + t * (s - 60); env = (.30 + .70 * math.sin(math.pi * min(1, .15 + .8 * t))) * h * .36
+        y = h / 2 + r.normal(0, .5) * env; rad = r.uniform(13, 30) * (1 - .35 * t); y = np.clip(y, rad + 8, h - rad - 8)
+        d = 1 - ((xx - x) ** 2 / (rad * 1.35) ** 2 + (yy - y) ** 2 / rad ** 2); f = np.maximum(f, np.sqrt(np.clip(d, 0, 1)) * (rad / 30) ** .5)
+    n = noise(512, 5, 6, .6, 4)[:h]; f = cv2.GaussianBlur(f.astype(np.float32), (0, 0), 2.2); al = np.clip((f - .30 - (n - .5) * .55) * 7, 0, 1)
+    gx = cv2.Sobel(f, cv2.CV_32F, 1, 0, ksize=5); gy = cv2.Sobel(f, cv2.CV_32F, 0, 1, ksize=5)
+    lum = np.clip(.80 + .20 * f - .006 * gx * 4 - .008 * gy * 4 + (n - .5) * .10, .55, 1)
+    rgb = np.dstack([lum * .965, lum * .985, lum]); b = bleed(rgb, al, np.array([.85, .88, .92]))
+    cv2.imwrite(OUT + "snow_pad.png", (np.dstack([b[..., ::-1], al]) * 255 + .5).clip(0, 255).astype(np.uint8)); print("snow_pad", al.mean())
+
+
 def fir_branch():
     """Fichtenast von oben: links der Stamm, rechts die Spitze (obere drei Viertel); darunter deckendes Nadelwerk für den Kern."""
     s = 1024; r = np.random.default_rng(17); sf, c = surf(s); c.set_line_cap(1); H = s * .75
@@ -481,5 +523,5 @@ JOBS = [("plaster", plaster), ("grime", grime), ("rug", rug), ("metal", metal), 
 for n, f in JOBS:
     if want(n): f()
 
-for n, f in [("grass_blades", grass), ("fern", fern), ("leaves", leaves), ("needles", needles), ("fir_branch", fir_branch), ("corn_leaf", corn_leaf), ("frost_pane", frost_pane), ("leaf_single", leaf_single), ("water", water)]:
+for n, f in [("grass_blades", grass), ("fern", fern), ("leaves", leaves), ("needles", needles), ("fir_branch", fir_branch), ("blueberry", blueberry), ("snow_pad", snow_pad), ("corn_leaf", corn_leaf), ("frost_pane", frost_pane), ("leaf_single", leaf_single), ("water", water)]:
     if want(n): f()
