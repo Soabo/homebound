@@ -147,7 +147,8 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – die Listen-Dateien enthalten viel Verstreutes.
 
 ## Offen (Stand 23.12.2026)
-- Schöner machen (Ideen 23.12., noch nicht gebaut): Rückstrahl-Licht als Schalter.
+- **Merkliste** (Christian 23.12.: zurückgestellt, nicht von selbst bauen): zurückstrahlendes Licht (SDFGI o. ä.) als Schalter, Standard aus, nur Windows –
+  erst wenn seine Bildrate in der Hütte klar über 40 liegt.
 - Compounds sollen sich lohnen (20.12.): nur Ideen besprochen. „Jemand lag im Bett“: Modell zerwühlte Decke erbeten.
 - Bildrate: Sichtverdeckung ist drin (23.12.) – Christians neue FPS in der Hütte abwarten (vorher 21–25). Kleinteile sind zusammengefasst (23.12., `StaticBatcher`). Büsche sind außer der Nähe einfach (23.12., `BushLod`). Regler 3D-Auflösung (FSR) + Sichtfeld sind drin, seine CPU/GPU-Zahlen stehen aus.
 - Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
