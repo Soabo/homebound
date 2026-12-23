@@ -212,3 +212,8 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Zweifel `wolpertinger` (`UneaseMore._wolpertinger`, auf einem Baumstumpf, 11–22 m), Wildkamera-Motiv `wolpertinger` (Gruppe „odd“).
 - Behoben: `Unease` hat seinen Spielstand (welche Zweifel schon kamen) nach dem Laden nie zurückbekommen – `GameState.restore` fehlte.
 - Prüfung `_t_snowman_2312`. Vorschau: `cabin_preview --snowman=x,z[,1]`, `doubt_preview`, `trail_preview --kinds=wolpertinger`.
+
+## Geschmückte Bäume draußen (Christian 23.12.2026: „In Bayern werden oft auch Bäume in der Natur dekoriert … Manchmal auch nur schwarze Kugeln?“)
+- `WildXmas` (`xmas.json` „wild_trees“): 4 junge Fichten am Wegrand (Lage aus `WorldState.sky_seed`), ab Tag 12, bunt und harmlos; an ~20 % der Tage (ab Tag 18) hängen an einem
+  nur schwarze Kugeln, manchmal eine einzige rote dazwischen. Wechsel nur, wenn man über 125 m weg war. Keine Meldung, keine Folgen.
+- Zweifel `fir_balls` (`UneaseMore`, ab Tag 12): so ein Bäumchen steht plötzlich, wo keins war, knapp die Hälfte schwarz. `unease.json` kennt jetzt `from_day` je Art.

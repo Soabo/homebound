@@ -36,7 +36,9 @@ static func build(parent: Node3D, id: String, outdoor := true) -> Node3D:
 		var g := mi as MeshInstance3D
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		# Farbe umstellen (vehicles.json): paint = gräulich lackiert, Reifen schwarz; albedo = andere Farbtextur
-		if c.has("paint") or c.has("albedo"):
+		if c.has("glass") or c.has("metallic"):
+			g.material_override = prop_material(id)
+		elif c.has("paint") or c.has("albedo"):
 			_recolor(g, c)
 		if outdoor and c.get("snow", true):
 			for k in g.mesh.get_surface_count():
@@ -44,6 +46,56 @@ static func build(parent: Node3D, id: String, outdoor := true) -> Node3D:
 				if mat:
 					SnowCover.register(mat)
 	return root
+
+
+static var _prop_mats: Dictionary = {}   ## id → gemeinsames Material
+static var _prop_mesh: Dictionary = {}
+
+
+## Gemeinsames Material kleiner Dinge: albedo = andere Farbe, metallic/roughness = feste Werte, glass = Deckkraft (durchsichtig).
+static func prop_material(id: String) -> BaseMaterial3D:
+	if _prop_mats.has(id):
+		return _prop_mats[id]
+	var c := cfg(id)
+	var mm := model_mesh(id)
+	var m: BaseMaterial3D = null
+	if c.has("glass"):
+		var gm := StandardMaterial3D.new()
+		gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gm.albedo_color = Color(0.86, 0.92, 0.92, float(c["glass"]))
+		gm.roughness = 0.04
+		gm.metallic_specular = 0.9
+		gm.rim_enabled = true   # Ränder heben sich ab, sonst sieht man das Glas kaum
+		gm.rim = 0.35
+		gm.rim_tint = 0.0
+		m = gm
+	elif mm[0] != null:
+		m = ((mm[0] as Mesh).surface_get_material(0) as BaseMaterial3D).duplicate()
+		if c.has("albedo"):
+			m.albedo_texture = load(String(c["albedo"]))
+		if c.has("metallic"):
+			m.metallic = float(c["metallic"])
+			m.metallic_texture = null
+			m.roughness = float(c.get("roughness", 0.2))
+			m.roughness_texture = null
+	_prop_mats[id] = m
+	return m
+
+
+## Kleines Ding (Flasche, Teller, Glas, Kugel) als ein einzelnes Teil ohne Namen – so fasst der StaticBatcher viele davon zusammen.
+## pos = Mitte der Unterkante; tilt in Grad.
+static func prop(parent: Node3D, id: String, pos: Vector3, yaw: float = 0.0, tilt: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	if not _prop_mesh.has(id):
+		_prop_mesh[id] = model_mesh(id)
+	var mm: Array = _prop_mesh[id]
+	var mi := MeshInstance3D.new()
+	mi.mesh = mm[0]
+	mi.material_override = prop_material(id)
+	mi.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(tilt.x), yaw, deg_to_rad(tilt.z))), pos) * (mm[1] as Transform3D)
+	mi.visibility_range_end = 45.0
+	parent.add_child(mi)
+	return mi
 
 
 ## Umgefärbtes Material: albedo = andere Farbtextur (z. B. gelbes Wrack, tools/recolor_albedo.py),

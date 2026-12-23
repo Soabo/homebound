@@ -416,9 +416,11 @@ static func _restaurant_inside(h: Node3D) -> void:
 			PlaceDetail.chair(h, tp + Vector3(0.35, 0, s * 0.65), 0.0 if s > 0 else 180.0, "furn")
 		# Gedeck: Teller, Besteck, Glas; an einem Tisch ein halb gegessenes Essen
 		for s: float in [-1.0, 1.0]:
-			BuildKit.cylinder(h, 0.13, 0.015, tp + Vector3(s * 0.32, 0.775, s * 0.18), white, false, Vector3.ZERO, -1.0, 14)
+			VehicleModel.prop(h, "plate", tp + Vector3(s * 0.32, 0.768, s * 0.18), s * 1.3 + i)
 			BuildKit.box(h, Vector3(0.02, 0.005, 0.2), tp + Vector3(s * 0.32 + 0.17, 0.775, s * 0.18), PlaceKit.mat("metal"), false)
-		BuildKit.cylinder(h, 0.04, 0.12, tp + Vector3(0, 0.83, 0), PlaceDetail.col(Color(0.7, 0.75, 0.72, 0.5), 0.1), false, Vector3.ZERO, 0.045, 10)
+		VehicleModel.prop(h, ["wheat_glass", "water_glass", "beer_mug", "wheat_glass"][i], tp + Vector3(0.06, 0.768, 0.1), 0.8)
+		if i != 1:
+			VehicleModel.prop(h, "water_glass", tp + Vector3(-0.1, 0.768, -0.24))
 		if i == 1:
 			BuildKit.sphere(h, 0.06, tp + Vector3(-0.32, 0.8, -0.18), PlaceDetail.col(Color(0.85, 0.75, 0.45), 0.8), Vector3(1.0, 0.7, 1.0), 8)
 			BuildKit.box(h, Vector3(0.14, 0.03, 0.1), tp + Vector3(-0.28, 0.8, -0.14), PlaceDetail.col(Color(0.35, 0.2, 0.12), 0.8), false)
@@ -436,11 +438,26 @@ static func _restaurant_inside(h: Node3D) -> void:
 		BuildKit.cylinder(bar, 0.025, 0.36, Vector3(-0.8 + k * 0.25, 1.34, 0.15), PlaceKit.mat("metal"), false, Vector3.ZERO, -1.0, 8)
 		BuildKit.box(bar, Vector3(0.04, 0.12, 0.04), Vector3(-0.8 + k * 0.25, 1.5, 0.22), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
 	for k in 4:
-		BuildKit.cylinder(bar, 0.18, 0.04, Vector3(-2.0 + k * 1.1, 0.72, 0.9), PlaceDetail.col(Color(0.25, 0.15, 0.1), 0.6), true, Vector3.ZERO, -1.0, 12)   # Barhocker
-		BuildKit.cylinder(bar, 0.03, 0.7, Vector3(-2.0 + k * 1.1, 0.35, 0.9), PlaceKit.mat("metal"), false, Vector3.ZERO, -1.0, 6)
+		# Barhocker (Christians Modell 23.12.), der letzte steht abgerückt
+		var sp := Vector3(-2.0 + k * 1.1, 0.0, 0.72 if k < 3 else 0.98)
+		VehicleModel.prop(bar, "bar_stool", sp, PI + [0.1, -0.2, 0.05, 0.9][k])
+		var hit := StaticBody3D.new()
+		var hs := CollisionShape3D.new()
+		var hc := CylinderShape3D.new()
+		hc.radius = 0.19
+		hc.height = 0.75
+		hs.shape = hc
+		hit.position = sp + Vector3(0, 0.375, 0)
+		hit.add_child(hs)
+		bar.add_child(hit)
+	# auf der Theke: ein halbes Weizen, ein Krug, eine angebrochene Flasche
+	VehicleModel.prop(bar, "wheat_glass", Vector3(0.35, 1.16, 0.2))
+	VehicleModel.prop(bar, "beer_mug", Vector3(1.35, 1.16, 0.16), 2.2)
+	VehicleModel.prop(bar, "whiskey_bottle", Vector3(1.62, 1.16, 0.1), 0.3)
+	VehicleModel.prop(bar, "water_glass", Vector3(1.76, 1.16, 0.24))
 	for lv in 3:
 		BuildKit.box(h, Vector3(4.6, 0.04, 0.3), Vector3(-5.0, 1.5 + lv * 0.4, -4.73), PlaceKit.mat("furn"), false)
-		PlaceDetail.clutter(h, Vector3(-5.0, 1.52 + lv * 0.4, -4.73), Vector2(4.4, 0.22), 780 + lv, 12, ["bottles"])
+		PlaceDetail.clutter(h, Vector3(-5.0, 1.52 + lv * 0.4, -4.73), Vector2(4.4, 0.22), 780 + lv, 12, [["glasses"], ["spirits"], ["spirits", "bottles"]][lv])
 	BuildKit.box(h, Vector3(0.5, 0.55, 0.45), Vector3(-7.2, 1.45, -3.4), PlaceDetail.col(Color(0.65, 0.66, 0.68), 0.3, 0.7), false)
 	# der ausgestopfte Wolpertinger über den Flaschen (Christian 23.12.)
 	var wolp := StuffedWolpertinger.new()
@@ -505,6 +522,9 @@ static func _terrace(h: Node3D) -> void:
 			BuildKit.box(deck, Vector3(2.2, 0.05, 0.25), tp + Vector3(0, 0.47, s * 0.6), wood, true)
 			for sx: float in [-0.9, 0.9]:
 				BuildKit.box(deck, Vector3(0.04, 0.45, 0.2), tp + Vector3(sx, 0.225, s * 0.6), PlaceKit.mat("metal"), false)
+		if k != 1:   # stehen gelassen
+			VehicleModel.prop(deck, "beer_mug", tp + Vector3(-0.5 + k * 0.4, 0.76, 0.1), k * 1.9)
+			VehicleModel.prop(deck, "beer_bottle", tp + Vector3(0.35, 0.76 + (0.03 if k == 0 else 0.0), -0.08), 0.7, Vector3(0, 0, 90) if k == 0 else Vector3.ZERO)
 		if k == 1:
 			BuildKit.box(deck, Vector3(0.12, 0.06, 0.12), tp + Vector3(0.6, 0.79, 0), PlaceDetail.col(Color(0.5, 0.5, 0.48), 0.3, 0.6), false)  # Aschenbecher
 	# zusammengeklappte Schirme in Ständern

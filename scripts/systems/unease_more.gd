@@ -10,7 +10,7 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "pane_hand", "toy_blocks", "ceiling_chair",
 	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost",
-	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger"]
+	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger", "fir_balls"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
 	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
@@ -77,6 +77,17 @@ static func make(u: Unease, kind: String) -> Dictionary:
 			# ein eingepacktes Geschenk liegt im Wald
 			return _model_thing(u, ["gift_red", "gift_blue", "gift_yellow", "gift_green", "gift_purple"][u._rng.randi() % 5], 9.0, 22.0, "")
 		"wolpertinger": return _wolpertinger(u)
+		"fir_balls":
+			# ein geschmücktes Bäumchen, wo eben noch keins war – oft nur mit schwarzen Kugeln (Christian 23.12.)
+			var fp := u.spot_outside(13.0, 32.0)
+			if fp == Vector3.INF:
+				return {}
+			var ft := WildXmas.build(u._scene(), u._rng.randf() < 0.45, u._rng.randi(), u._rng.randf_range(1.4, 2.2))
+			var fy := ft.rotation.y
+			ft.get_parent().remove_child(ft)
+			u._place(ft, fp, true)
+			ft.rotation.y = fy
+			return _thing(ft, fp + Vector3(0, 0.9, 0), u, 5.0, 40.0, 3.5)
 		"marterl_lost":
 			# ein Marterl, wo keins hingehört: mitten im Wald, schaut zu einem her (Christian 20.12.)
 			var md := _model_thing(u, "marterl_%d" % u._rng.randi_range(1, 3), 16.0, 38.0, "")

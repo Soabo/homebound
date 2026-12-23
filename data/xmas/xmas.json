@@ -1,5 +1,6 @@
 {
  "_info": "Weihnachten (Christian 20.12.2026): Advent liegt mitten im Spiel (Tag 1 = Mo 16.11.; 1. Advent Tag 14, Nikolaus Tag 21, Heiligabend Tag 39). System Xmas (scripts/systems/xmas.gd), Stücke XmasPiece, Lichter draußen XmasGlow. Alle Tage als Spieltag. Texte der Kinder und Geschenke: von Christian freigegeben („passt, brauchst du mir nicht zeigen“).",
+ "wild_trees": {"_info": "Christian 23.12.: geschmückte Bäumchen am Wegrand (WildXmas). ring = Entfernung zur Hütte, black_chance = Anteil der Tage, an denen an einem Baum nur schwarze Kugeln hängen", "from_day": 12, "count": 4, "ring": [120.0, 640.0], "height": [1.7, 2.5], "balls": [15, 24], "black_from_day": 18, "black_chance": 0.2},
  "out_from_day": 12,
  "hint_day": 14,
  "hint_text": "Erster Advent. Die Sachen liegen in der Truhe auf dem Dachboden.",

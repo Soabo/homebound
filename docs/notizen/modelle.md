@@ -191,3 +191,15 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - `python3 tools/pack_2212.py QUELLORDNER snowman,snowman_alien,wolpertinger` (Bodenplatte abgeschnitten, 40 000 → 8000/8000/9000 Dreiecke,
   Bilder 1024). `vehicles.json`: `snowman`, `snowman_alien` (1,72 m), `wolpertinger` (0,52 m). Einbau: `naechte.md` „Schneemann und Wolpertinger“.
 - Nebenbei im Rasthaus: die drei Geweihe hingen vor der Fensterscheibe, jetzt darüber.
+
+## Gastromodelle und Christbaumkugeln (Christian 23.12.2026: „Ersetze die bestehenden, wo du es für sinnvoll erachtest“)
+- `assets/models/gastro/`: `bar_stool`, `beer_bottle`, `wine_bottle`, `whiskey_bottle`, `water_glass`, `wheat_glass`, `beer_mug`, `plate` (Einträge in `vehicles.json`), Kugeln
+  `ball_plain|fancy_red|gold|blue|green|silver|black` (Farben aus dem roten Bild: `tools/recolor_ball.py`).
+- **Kleine Dinge immer über `VehicleModel.prop(parent, id, pos, yaw, tilt)`**: ein Teil ohne Namen, ~400 Dreiecke, geteiltes Material → der StaticBatcher fasst sie zusammen
+  (Rasthaus-Regal: ~100 Flaschen). `vehicles.json`: `glass` = Deckkraft (durchsichtig), `metallic`/`roughness` = feste Werte statt Bild.
+- Eingesetzt: Rasthaus (Hocker, Theke, Regale, Tische, Terrasse), Kontrollpunkt (Biertisch), Hütte (Esstisch, Krug auf dem Ofengesims), alle Regale mit `PlaceDetail.clutter`
+  „bottles“; neu `clutter`-Arten „spirits“ und „glasses“. Christbaum in der Stube: nur ROTE Kugeln (Text „Die roten Kugeln“), schwarze Zusatzkugel = Modell.
+- Werkzeuge: `tools/shrink_textures.py` (Bilder verkleinern + alte Geometrie aus der Datei werfen: 750 → 60 KB), `tools/plate_pattern.py` (Tellermuster lag auf der Unterseite),
+  Weizenglas: Bodenplatte mit `strip_floor`, Fuß danach rund geschnitten.
+- Vorschau `row_preview -- --ids=plate,beer_mug [--step --dist --h]`, `--tree=normal|black`. Prüfung `_t_gastro_2312`.
+- Klänge `ilse_n3_opel`, `radio_crash_hint` sind da (23.12.).

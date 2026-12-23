@@ -241,6 +241,8 @@ func _roll() -> void:
 			var where := String(def.get("where", "any"))
 			if (where == "inside" and not inside) or (where == "outside" and inside):
 				continue
+			if TimeManager.day < int(def.get("from_day", 1)):
+				continue
 			var when := String(def.get("when", "any"))
 			if (when == "day" and night) or (when == "night" and not night):
 				continue

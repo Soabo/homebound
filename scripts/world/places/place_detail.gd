@@ -367,11 +367,32 @@ static func clutter(parent: Node3D, pos: Vector3, area: Vector2, seed_v: int, co
 				for b in rng.randi_range(2, 4):
 					if x + 0.085 > area.x * 0.5:
 						break
+					# Christians Flaschen (23.12.): meist Bier, dazwischen Wein; ein Teil bleibt die schlichte alte Flasche
+					var kind_r := rng.randf()
+					if kind_r < 0.75:
+						VehicleModel.prop(parent, "beer_bottle" if kind_r < 0.5 else "wine_bottle", pos + Vector3(x + 0.04, 0, z), rng.randf() * TAU)
+						x += 0.085
+						continue
 					var bm := BuildKit.lathe(parent, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.95, 0.0), Vector2(1.0, 0.05), Vector2(1.0, 0.62),
 							Vector2(0.45, 0.82), Vector2(0.35, 1.0), Vector2(0.0, 1.0)]), pos + Vector3(x + 0.04, 0, z),
 							col(Color(0.2, 0.32, 0.18) if rng.randf() < 0.6 else Color(0.35, 0.22, 0.1), 0.15), 10)
 					bm.scale = Vector3(0.035, rng.randf_range(0.22, 0.3), 0.035)
 					x += 0.085
+			"spirits":   # Regal hinter einer Theke
+				for b in rng.randi_range(2, 4):
+					if x + 0.115 > area.x * 0.5:
+						break
+					var wh := rng.randf() < 0.55
+					VehicleModel.prop(parent, "whiskey_bottle" if wh else "wine_bottle", pos + Vector3(x + 0.055, 0, z), rng.randf_range(-0.35, 0.35))
+					x += 0.112 if wh else 0.09
+			"glasses":
+				var gk: String = ["wheat_glass", "beer_mug", "water_glass", "wheat_glass"][rng.randi() % 4]
+				var gw := 0.155 if gk == "beer_mug" else 0.1
+				for b in rng.randi_range(3, 5):
+					if x + gw > area.x * 0.5:
+						break
+					VehicleModel.prop(parent, gk, pos + Vector3(x + gw * 0.5, 0, z), (0.6 if gk == "beer_mug" else rng.randf()))
+					x += gw
 			"boxes":
 				var bs := Vector3(rng.randf_range(0.18, 0.32), rng.randf_range(0.1, 0.22), rng.randf_range(0.15, 0.25))
 				if x + bs.x > area.x * 0.5:

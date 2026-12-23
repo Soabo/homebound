@@ -284,8 +284,14 @@ func _tree() -> void:
 		var r := lerpf(h * 0.3, h * 0.07, u) * 0.86
 		return Vector3(cos(a) * r, h * (0.16 + 0.68 * u * 0.85) - 0.02, sin(a) * r)
 	if steps >= 1:
-		for i in 9:
-			BuildKit.sphere(_vis, 0.03, spot.call(rng.randf_range(0.05, 0.8), rng.randf() * TAU), red, Vector3.ONE, 8)
+		if ResourceLoader.exists(String(VehicleModel.cfg("ball_plain_red").get("file", ""))):
+			var ids: Array = []   # Christians Kugeln (23.12.): nur rot, glatt und verziert – „Die roten Kugeln“ (ornament_steps)
+			for i in 15:
+				ids.append(["ball_plain_red", "ball_fancy_red", "ball_plain_red"][i % 3])
+			WildXmas.hang(_vis, h, ids, rng)
+		else:
+			for i in 9:
+				BuildKit.sphere(_vis, 0.03, spot.call(rng.randf_range(0.05, 0.8), rng.randf() * TAU), red, Vector3.ONE, 8)
 	if steps >= 2:
 		var star := BuildKit.box(_vis, Vector3(0.07, 0.07, 0.012), spot.call(0.35, 1.2), BuildKit.color_mat(Color(0.85, 0.78, 0.62), 1.0), false, Vector3(0, -70, 45))
 		star.name = "SaltStar"
@@ -307,7 +313,7 @@ func _tree() -> void:
 		tip.name = "Tip"
 	if m.tree_odd:
 		# eine Kugel mehr: dunkel, fast schwarz, auf Augenhöhe
-		var o := BuildKit.sphere(_vis, 0.034, spot.call(0.62, 1.55 + PI), BuildKit.color_mat(Color(0.02, 0.02, 0.025), 0.05, 0.9), Vector3.ONE, 10)
+		var o := VehicleModel.prop(_vis, "ball_plain_black", (spot.call(0.62, 1.55 + PI) as Vector3) * Vector3(1.12, 1, 1.12) + Vector3(0, -0.04, 0))
 		o.name = "OddOrnament"
 	# Kerzen in Haltern an den Zweigspitzen
 	if m.tree_decorated():

@@ -458,6 +458,7 @@ func _t_more() -> void:
 	await _t_ice_2312()
 	await _t_house_use_2312()
 	await _t_sky_breath_2312()
+	await _t_gastro_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -5462,7 +5463,7 @@ func _t_schellenbalg_1412() -> void:
 func _t_voices_1412() -> void:
 	var miss: Array = []
 	var want: Array = ["ilse_kontakt_1", "ilse_kontakt_2", "ilse_kontakt_3", "ilse_ende_gehoert", "note_ilse_logbuch",
-		"radio_perchten_1", "radio_perchten_2", "ilse_perchten", "note_perchten_aussage", "note_kapelle_xare"]
+		"radio_perchten_1", "radio_perchten_2", "radio_crash_hint", "ilse_perchten", "note_perchten_aussage", "note_kapelle_xare"]
 	for d in range(1, 25):
 		want.append("radio_day_%d" % d)
 	for n in 9:
@@ -5480,7 +5481,7 @@ func _t_voices_1412() -> void:
 	for id: String in want:
 		if not ResourceLoader.exists("res://assets/audio/voice/%s.ogg" % id):
 			miss.append(id)
-	_ok("Stimmen: alle %d Aufnahmen da (Polizeifunk radio_crash_hint fehlt noch, freiwillig)" % want.size(), miss.is_empty(), str(miss))
+	_ok("Stimmen: alle %d Aufnahmen da" % want.size(), miss.is_empty(), str(miss))
 
 
 ## Christians Liste 14.12. nachmittags: Rauschen, Schellenbalg-Schlag/Zelt, Monitor, Nebel, Sattelzug, Felsen, Fußleiste.
@@ -9374,3 +9375,71 @@ func _t_sky_breath_2312() -> void:
 	p.global_position = keep
 	TimeManager.set_time(day, hour)
 	WorldState.set_state(ws)
+
+
+## Christian 23.12.: Gastromodelle, Christbaumkugeln in vielen Farben, geschmückte Bäume draußen (manchmal nur schwarze Kugeln)
+func _t_gastro_2312() -> void:
+	var bad: Array = []
+	var ids: Array = ["bar_stool", "beer_bottle", "wine_bottle", "whiskey_bottle", "water_glass", "wheat_glass", "beer_mug", "plate"]
+	for k: String in ["plain", "fancy"]:
+		for c: String in ["red", "gold", "blue", "green", "silver", "black"]:
+			ids.append("ball_%s_%s" % [k, c])
+	var probe := Node3D.new()
+	_scene().add_child(probe)
+	for id: String in ids:
+		var mi := VehicleModel.prop(probe, id, Vector3(0, 50, 0))
+		var sz := VehicleModel.size(id)
+		if mi.mesh == null or mi.material_override == null or maxf(sz.x, maxf(sz.y, sz.z)) < 0.05 or maxf(sz.x, sz.z) > 0.6:
+			bad.append("%s %s" % [id, sz])
+	_ok("Gastro: alle %d Modelle da, Größen stimmen" % ids.size(), bad.is_empty(), str(bad))
+	_ok("Gastro: gleiche Dinge teilen sich ein Material (Bildrate)", VehicleModel.prop_material("beer_bottle") == VehicleModel.prop_material("beer_bottle") and (VehicleModel.prop_material("water_glass") as StandardMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
+	probe.queue_free()
+	# geschmückte Bäume am Wegrand
+	var w := WildXmas.current
+	_ok("Waldbäume: System läuft", w != null)
+	w.set_process(false)
+	var day := TimeManager.day
+	var hour := TimeManager.hour
+	var seed_was := WorldState.sky_seed
+	var few := 0
+	var wrong := 0
+	for i in 12:
+		WorldState.sky_seed = 100 + i
+		w.find_sites()
+		few += 1 if w.sites.size() < 3 else 0
+		for s: Dictionary in w.sites:
+			var p: Vector3 = s["pos"]
+			var info := WorldMap.trail_info(p.x, p.z)
+			if info.x > 7.0 or absf(p.y - Terrain.height_at(p.x, p.z)) > 0.1 or Cabin.in_footprint(p.x, p.z, 20.0):
+				wrong += 1
+	_ok("Waldbäume: stehen am Wegrand (%d Spiele mit zu wenig, %d falsch)" % [few, wrong], few == 0 and wrong == 0)
+	var pp: Vector3 = w.sites[0]["pos"] + Vector3(20, 0, 0)
+	TimeManager.set_time(5, 12.0)
+	w.update(pp)
+	_ok("Waldbäume: vor dem Advent keiner", w.sites[0]["node"] == null)
+	TimeManager.set_time(20, 12.0)
+	w.update(pp)
+	var t: Node3D = w.sites[0]["node"]
+	_ok("Waldbäume: im Advent steht er da, mit Körper", t != null and t.find_children("*", "CollisionShape3D", true, false).size() == 1)
+	var black := 0
+	for i in 4:
+		for d in range(1, 101):
+			black += 1 if w.black_on(i, d) else 0
+	_ok("Waldbäume: an manchen Tagen schwarz (%d von 400), nie vor Tag 18" % black, black > 35 and black < 110 and not range(1, 18).any(func(d: int) -> bool: return w.black_on(0, d)))
+	w.update(pp + Vector3(300, 0, 300))
+	_ok("Waldbäume: weit weg wieder abgebaut", w.sites[0]["node"] == null)
+	var n := WildXmas.build(_scene(), true, 3, 2.0)
+	n.global_position = Vector3(0, 60, 0)
+	var balls := 0
+	var inside := 0
+	var dark := 0
+	for mi: MeshInstance3D in n.get_node("Sunk").get_children().filter(func(c: Node) -> bool: return c is MeshInstance3D):
+		balls += 1
+		dark += 1 if mi.material_override == VehicleModel.prop_material("ball_plain_black") or mi.material_override == VehicleModel.prop_material("ball_fancy_black") else 0
+		inside += 1 if Vector2(mi.position.x, mi.position.z).length() < 0.08 else 0
+	_ok("Waldbäume: schwarzer Baum (%d Kugeln, %d schwarz, %d im Stamm)" % [balls, dark, inside], balls >= 12 and dark >= balls - 1 and inside == 0)
+	n.queue_free()
+	WorldState.sky_seed = seed_was
+	w.find_sites()
+	TimeManager.set_time(day, hour)
+	w.set_process(true)

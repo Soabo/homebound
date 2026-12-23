@@ -704,7 +704,7 @@ func _build_fireplace() -> void:
 	# Auf dem Ofengesims: Familienfoto (GDD 3.1), Krug, Kerzen
 	var ledge: float = y + WaldlerHouse.OVEN_BODY_H + 0.1
 	_photo(Vector3(-5.06, ledge, 2.3), 90.0, 0.16, 0.12).add_to_group("family_photo")
-	BuildKit.cylinder(self, 0.07, 0.2, Vector3(-5.04, ledge + 0.1, 1.2), BuildKit.color_mat(Color(0.5, 0.22, 0.12), 0.7), false, Vector3.ZERO, 0.05, 10)
+	VehicleModel.prop(self, "beer_mug", Vector3(-5.04, ledge, 1.2), 0.9)
 	for z: float in [1.75, 1.9]:
 		BuildKit.cylinder(self, 0.025, 0.12 + (z - 1.75), Vector3(-5.04, ledge + 0.06 + (z - 1.75) * 0.5, z), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), false, Vector3.ZERO, -1.0, 12)
 		WaxKit.runs(self, Vector3(-5.04, ledge, z), 0.025, 0.12 + (z - 1.75), BuildKit.color_mat(Color(0.9, 0.86, 0.75)), int(z * 100.0), 0.7)
@@ -863,11 +863,11 @@ func _build_living_room() -> void:
 	_shelf(Vector3(-5.7, y, -0.92), Vector3(-4.4, y + 1.9, -0.55), 4, true)
 	# Esstisch – kleiner Tisch für zwei, gegenüber gedeckt (GDD 3.1). Steht vom Fenster weg, damit man hinaussehen kann.
 	_table(Vector3(-0.55, y, 1.5), Vector3(0.15, y + 0.76, 2.6))
-	var plate := BuildKit.color_mat(Color(0.86, 0.82, 0.74), 1.0)
 	for p: Vector3 in [Vector3(-0.2, 0, 1.75), Vector3(-0.2, 0, 2.35)]:
-		BuildKit.cylinder(self, 0.13, 0.015, Vector3(p.x, y + 0.775, p.z), plate, false, Vector3.ZERO, -1.0, 12)
+		VehicleModel.prop(self, "plate", Vector3(p.x, y + 0.765, p.z), p.z)
 		BuildKit.box(self, Vector3(0.015, 0.005, 0.16), Vector3(p.x + 0.17, y + 0.773, p.z), m_iron, false)
-	BuildKit.cylinder(self, 0.035, 0.18, Vector3(0.0, y + 0.85, 2.05), BuildKit.color_mat(Color(0.25, 0.35, 0.25, 1), 0.2), false, Vector3.ZERO, 0.02, 8)
+	for gz: float in [1.6, 2.5]:
+		VehicleModel.prop(self, "water_glass", Vector3(-0.42 if gz < 2.0 else 0.02, y + 0.76, gz))
 	_chair(Vector3(-0.2, y, 1.15), 0.0)
 	_chair(Vector3(-0.2, y, 2.95), 180.0)
 	# Kinderzeichnung an der Wand

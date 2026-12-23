@@ -825,10 +825,11 @@ static func _camp(root: Node3D) -> void:
 	# Brotzeit: Teller, Brezen-Reste, Thermoskanne, umgekippter Becher, Kartenspiel
 	var plate := PlaceDetail.col(Color(0.92, 0.92, 0.9), 0.4)
 	for k in 2:
-		BuildKit.cylinder(tb, 0.11, 0.015, Vector3(-0.6 + k * 0.9, 0.79, 0.05), plate, false, Vector3.ZERO, -1.0, 14)
+		VehicleModel.prop(tb, "plate", Vector3(-0.6 + k * 0.9, 0.778, 0.05), k * 2.0)
 		BuildKit.box(tb, Vector3(0.12, 0.03, 0.06), Vector3(-0.6 + k * 0.9, 0.81, 0.05), PlaceDetail.col(Color(0.55, 0.32, 0.12), 0.6), false, Vector3(0, k * 40.0, 0))
 	BuildKit.cylinder(tb, 0.045, 0.3, Vector3(0.4, 0.93, -0.12), PlaceDetail.col(Color(0.15, 0.3, 0.2), 0.4, 0.4), false, Vector3.ZERO, -1.0, 12)
-	BuildKit.cylinder(tb, 0.04, 0.1, Vector3(0.0, 0.82, 0.1), PlaceDetail.col(Color(0.85, 0.82, 0.75), 0.3), false, Vector3(0, 0, 90), -1.0, 10)
+	VehicleModel.prop(tb, "beer_mug", Vector3(-0.95, 0.778, -0.08), 1.1)
+	VehicleModel.prop(tb, "beer_bottle", Vector3(0.62, 0.778, -0.12), 0.4)
 	for k in 9:
 		BuildKit.box(tb, Vector3(0.06, 0.002, 0.09), Vector3(-0.15 + (k % 3) * 0.08 + k * 0.01, 0.78 + k * 0.001, -0.1 + (k / 3) * 0.04), PlaceDetail.col(Color(0.95, 0.95, 0.93) if k % 4 else Color(0.75, 0.1, 0.1), 0.6), false, Vector3(0, k * 23.0, 0))
 	# Hundezwinger, leer, Tür offen, Napf umgekippt

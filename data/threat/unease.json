@@ -253,6 +253,12 @@
     "when": "any",
     "weight": 1.3
    },
+   "fir_balls": {
+    "where": "outside",
+    "when": "any",
+    "weight": 1.2,
+    "from_day": 12
+   },
    "marterl_lost": {
     "where": "outside",
     "when": "any",
