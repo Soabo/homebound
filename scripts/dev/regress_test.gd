@@ -455,6 +455,7 @@ func _t_more() -> void:
 	await _t_bushes_2312()
 	await _t_beauty_2312()
 	await _t_under_2312()
+	await _t_ice_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -8937,3 +8938,112 @@ func _t_under_2312() -> void:
 	w.strength = str0
 	w.snow_load = -1.0
 	w.set_process(true)
+
+
+## Christian 23.12.: Eis am Wasser – Wachsen/Tauen, Bachmitte offen, Löcher, knackende Pfützen, singende Seen.
+func _t_ice_2312() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var ws := WorldState.get_state()
+	var w := IceWorld.current
+	_ok("Eis: System läuft", w != null)
+	w.set_process(false)
+	# Wachsen und Tauen
+	WorldState.ice = 0.0
+	WorldState.snow = 0.8
+	WorldState.weather = "clear"
+	WorldState._update_ice(24.0 * 10 + 12.0, 10.0)
+	var grown := WorldState.ice
+	WorldState.weather = "rain"
+	WorldState._update_ice(24.0 * 10 + 12.0, 4.0)
+	var rained := WorldState.ice
+	WorldState.weather = "clear"
+	WorldState.snow = 0.0
+	WorldState.ice = 0.5
+	TimeManager.set_time(TimeManager.day, 12.0)
+	WorldState._update_ice(24.0 * 10 + 12.0, 6.0)
+	_ok("Eis: wächst bei Schnee (%.2f), taut im Regen (%.2f) und an schneefreien Tagen (%.2f)" % [grown, rained, WorldState.ice], grown > 0.3 and rained < grown and WorldState.ice < 0.2)
+	WorldState.ice = 0.66
+	var st := WorldState.get_state()
+	WorldState.ice = 0.0
+	WorldState.set_state(st)
+	_ok("Eis: wird gespeichert", absf(WorldState.ice - 0.66) < 0.001)
+	# Bach: Rand zu, Mitte immer offen (Wasser holen, Schellenbalg)
+	WorldState.ice = 1.0
+	var mid_open := true
+	var rim := 0
+	for z in range(-90, 100, 5):
+		var cx := Terrain.stream_x_at(z)
+		mid_open = mid_open and not IceWorld.ice_at(cx, z)
+		rim += 1 if IceWorld.ice_at(cx + 1.2, z) else 0
+	_ok("Eis: Bachrand gefroren, Mitte offen (%d)" % rim, mid_open and rim > 30)
+	var b: Dictionary = WorldMap.bogs()[0]
+	var pool: Vector3 = b["pools"][0]
+	_ok("Eis: Moortümpel ganz zu, See in der Mitte offen", IceWorld.ice_at(pool.x, pool.y) and not IceWorld.ice_at((WorldMap.lakes()[0]["pos"] as Vector2).x, (WorldMap.lakes()[0]["pos"] as Vector2).y))
+	# Netz: UV2 stimmt mit der Rechnung überein
+	var ter := _scene().get_node("Terrain") as Terrain
+	var smesh := (ter.get_node("Stream") as MeshInstance3D).mesh
+	var uv2: PackedVector2Array = smesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	var vs: PackedVector3Array = smesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var off := 0
+	for i in range(0, vs.size(), 37):
+		var want := Terrain.WATER_HALF_WIDTH - absf(vs[i].x - Terrain.stream_x_at(vs[i].z))
+		if absf(uv2[i].x - want) > 0.02:
+			off += 1
+	_ok("Eis: Uferabstand im Netz richtig", off == 0 and vs.size() > 100, str(off))
+	# Löcher
+	w.holes.clear()
+	var at := Vector3(pool.x + pool.z * 0.5, 0, pool.y)
+	_ok("Eis: bricht beim Hineinwaten", w.break_at(at) and w.holes.size() == 1)
+	_ok("Eis: dieselbe Stelle bricht nicht dauernd neu", not w.break_at(at) and w.holes.size() == 1)
+	_ok("Eis: auf trockenem Boden bricht nichts", not w.break_at(Vector3(0, 0, 30)))
+	w.holes[0]["born"] = TimeManager.get_total_hours() - 20.0
+	w._update_holes()
+	_ok("Eis: Loch friert wieder zu", w.holes.is_empty())
+	for i in 40:
+		w.break_at(Vector3(pool.x - pool.z * 0.8 + i * 0.35, 0, pool.y + sin(i * 1.0) * 2.0))
+	_ok("Eis: höchstens %d Löcher" % IceWorld.MAX_HOLES, w.holes.size() <= IceWorld.MAX_HOLES and w.holes.size() > 5)
+	w.holes.clear()
+	w._update_holes()
+	# Pfützen auf den Wegen
+	WorldState.wetness = 0.0
+	var pud := Vector3.INF
+	var n := 0
+	var len := 0.0
+	for sg: Array in WorldMap._segments:
+		var a0: Vector2 = sg[0]
+		var a1: Vector2 = sg[1]
+		if int(sg[3]) > 1:
+			continue
+		len += a0.distance_to(a1)
+		for k in int(a0.distance_to(a1)):
+			var q := a0.move_toward(a1, float(k))
+			if IceWorld.puddle_at(q.x, q.y) > 0.9:
+				n += 1
+				if q.length() < pud.length() or pud == Vector3.INF:
+					pud = Vector3(q.x, Terrain.height_at(q.x, q.y), q.y)
+		if len > 4000.0:
+			break
+	_ok("Eis: gefrorene Pfützen auf den Waldwegen (%d Stellen auf %d m)" % [n, int(len)], n > 40)
+	if pud != Vector3.INF:
+		w._crack_at.clear()
+		w._crack_next = 0
+		w._on_step("walk", pud)
+		w._on_step("walk", pud)
+		_ok("Eis: Pfütze knackt und behält einen Sprung", w._crack_at.size() == 1)
+		WorldState.ice = 0.0
+		_ok("Eis: ohne Frost keine Eispfützen", IceWorld.puddle_at(pud.x, pud.z) == 0.0)
+	# Singende Seen
+	for id: String in ["ice_break", "ice_tick", "ice_sing"]:
+		_ok("Eis: Klang %s da" % id, SoundBank.recorded(id).size() >= 5)
+	var lake: Vector2 = WorldMap.lakes()[0]["pos"]
+	p.global_position = Vector3(lake.x + 90.0, Terrain.height_at(lake.x + 90.0, lake.y) + 0.1, lake.y)
+	WorldState.ice = 0.9
+	WorldState.weather = "clear"
+	var sang := w.sing()
+	WorldState.ice = 0.1
+	_ok("Eis: See singt nur, wenn er gefroren ist", sang and not w.sing())
+	WorldState.set_state(ws)
+	p.global_position = keep
+	w.set_process(true)
+	await _frames(2)

@@ -729,6 +729,11 @@ void fragment() {
 	add_child(mi)
 
 
+## Beide Wasser-Materialien (IceWorld meldet ihnen die Löcher im Eis)
+func water_mats() -> Array[ShaderMaterial]:
+	return [_water_mat, _lake_mat]
+
+
 ## Wasser-Shader (shaders/water.gdshader): Bach fließt nach Süden, Seen kräuseln sich im Wind.
 func _build_water_material() -> void:
 	for lake: bool in [false, true]:
@@ -776,6 +781,7 @@ func _build_stream() -> void:
 					var edge := 0.0 if vv.is_equal_approx(m) or vv.is_equal_approx(pm) else 1.0
 					st.set_color(Color(1, 1, 1, edge))
 					st.set_uv(Vector2(vv.x, vv.z) * 0.5)
+					st.set_uv2(Vector2((1.0 - edge) * half_w, IceWorld.reach("stream")))   # Eis: Abstand vom Rand, Reichweite
 					st.add_vertex(vv)
 		prev_l = l
 		prev_r = r
@@ -796,13 +802,13 @@ func _build_stream() -> void:
 func _build_lakes() -> void:
 	for l: Dictionary in WorldMap.lakes():
 		var c: Vector2 = l["pos"]
-		_water_disc("Lake_" + String(l["id"]), Vector3(c.x, WorldMap.lake_level(l), c.y), float(l["r"]) * 1.03)
+		_water_disc("Lake_" + String(l["id"]), Vector3(c.x, WorldMap.lake_level(l), c.y), float(l["r"]) * 1.03, IceWorld.reach("lake"))
 	for l: Dictionary in WorldMap.dam_lakes():
 		_dam_water(l)
 	for b: Dictionary in WorldMap.bogs():
 		var k := 0
 		for pool: Vector3 in b["pools"]:
-			_water_disc("Pool_%s_%d" % [b["id"], k], Vector3(pool.x, WorldMap.water_level(pool.x, pool.y), pool.y), pool.z * 0.92)
+			_water_disc("Pool_%s_%d" % [b["id"], k], Vector3(pool.x, WorldMap.water_level(pool.x, pool.y), pool.y), pool.z * 0.92, IceWorld.reach("pool"))
 			k += 1
 
 
@@ -828,8 +834,12 @@ func _dam_water(l: Dictionary) -> void:
 			var a1: Vector3 = (rows[i][0] as Vector3).lerp(rows[i][1], float(c + 1) / COLS)
 			var b0: Vector3 = (rows[i + 1][0] as Vector3).lerp(rows[i + 1][1], float(c) / COLS)
 			var b1: Vector3 = (rows[i + 1][0] as Vector3).lerp(rows[i + 1][1], float(c + 1) / COLS)
-			for p: Vector3 in [a0, b1, a1, a0, b0, b1]:
+			var wide := (rows[i][0] as Vector3).distance_to(rows[i][1])
+			for k: Array in [[a0, c], [b1, c + 1], [a1, c + 1], [a0, c], [b0, c], [b1, c + 1]]:
+				var p: Vector3 = k[0]
+				var part := float(k[1]) / COLS
 				st.set_normal(Vector3.UP)
+				st.set_uv2(Vector2(minf(part, 1.0 - part) * wide, IceWorld.reach("lake")))
 				st.set_uv(Vector2(p.x, p.z) * 0.3)
 				st.add_vertex(p)
 	st.generate_tangents()
@@ -842,7 +852,7 @@ func _dam_water(l: Dictionary) -> void:
 	add_child(mi)
 
 
-func _water_disc(n: String, center: Vector3, radius: float) -> void:
+func _water_disc(n: String, center: Vector3, radius: float, ice_reach: float) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segs := 40
@@ -852,6 +862,7 @@ func _water_disc(n: String, center: Vector3, radius: float) -> void:
 		for p: Vector2 in [Vector2.ZERO, Vector2(cos(a1), sin(a1)) * radius, Vector2(cos(a0), sin(a0)) * radius]:
 			st.set_normal(Vector3.UP)
 			st.set_uv((p + Vector2(center.x, center.z)) * 0.3)
+			st.set_uv2(Vector2(radius - p.length(), ice_reach))
 			st.add_vertex(Vector3(p.x, 0, p.y))
 	st.generate_tangents()
 	var mesh := st.commit()

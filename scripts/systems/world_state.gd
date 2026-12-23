@@ -41,6 +41,7 @@ var _wet_last: float = 0.0
 ## Spätherbst: Schneedecke und Raureif (0..1), Shader-Globale snow/frost setzt der Wind-Knoten
 var snow: float = 0.0
 var frost: float = 0.0
+var ice: float = 0.0        ## Eis auf dem Wasser 0..1 (IceWorld, Shader-Global ice)
 var first_snow_done: bool = false
 ## Wie viel Schnee seit Spielbeginn gefallen ist (für Spuren, die zugeschneit werden)
 var snowfall_total: float = 0.0
@@ -69,6 +70,7 @@ func _process(_delta: float) -> void:
 	else:
 		wetness = maxf(0.0, wetness - config.dry_per_hour * hours * (0.4 if weather == "fog" else 1.0))
 	_update_snow(now, hours)
+	_update_ice(now, hours)
 
 
 ## Schneedecke und Raureif fortschreiben (auch über Schlaf und Zeitsprünge hinweg).
@@ -104,6 +106,18 @@ func _update_snow(now: float, hours: float) -> void:
 			frost = minf(1.0, frost + config.frost_per_hour * hours * clear)
 		elif h >= config.frost_melt_from_hour:
 			frost = maxf(0.0, frost - config.frost_melt_per_hour * hours * (1.0 if weather == "clear" else 0.6))
+
+
+## Eis: wächst in jeder kalten Stunde langsam, taut im Regen und an Tagen ohne Schnee.
+func _update_ice(now: float, hours: float) -> void:
+	var h := fmod(now, 24.0)
+	if weather == "rain" or weather == "storm":
+		ice -= config.ice_melt_rain_per_hour * hours
+	elif TimeManager.is_night() or snow >= config.ice_snow_from:
+		ice += config.ice_per_hour * hours
+	elif h >= config.frost_melt_from_hour:
+		ice -= config.ice_melt_day_per_hour * hours
+	ice = clampf(ice, 0.0, 1.0)
 
 
 ## Wie stark es gerade schneit (0..1, für Kälte und Sicht)
@@ -315,7 +329,7 @@ func get_state() -> Dictionary:
 	return {"structure_off": structure_off, "pylons_off": pylons_off.duplicate(), "source_alive": source_alive,
 		"patches": patches.duplicate(true), "next_patch_id": next_patch_id, "drone_part": drone_part_dropped,
 		"last_stage": last_stage, "spread_day": spread_day, "weather": weather, "weather_until": weather_until, "wetness": wetness,
-		"snow": snow, "frost": frost, "first_snow": first_snow_done}
+		"snow": snow, "frost": frost, "ice": ice, "first_snow": first_snow_done}
 
 
 func set_state(s: Dictionary) -> void:
@@ -332,6 +346,7 @@ func set_state(s: Dictionary) -> void:
 	wetness = float(s.get("wetness", 0.0))
 	snow = float(s.get("snow", 0.0))
 	frost = float(s.get("frost", 0.0))
+	ice = float(s.get("ice", clampf(snow * 1.1, 0.0, 1.0)))   # alte Spielstände: nach der Schneedecke
 	first_snow_done = bool(s.get("first_snow", false))
 	_wet_last = TimeManager.get_total_hours()
 	changed.emit()

@@ -104,6 +104,7 @@ func _process(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("wetness", WorldState.wetness)
 	RenderingServer.global_shader_parameter_set("snow", WorldState.snow)
 	RenderingServer.global_shader_parameter_set("frost", WorldState.frost)
+	RenderingServer.global_shader_parameter_set("ice", WorldState.ice)
 	_update_snow_load(delta)
 	SnowCover.update(WorldState.snow, WorldState.frost)
 	if _player == null:

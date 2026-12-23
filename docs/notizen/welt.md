@@ -277,3 +277,15 @@ Entferne bei der Textur bitte das KI-Gegagel.“
 - Farn, Gras, Laub, Büsche: Schnee jetzt als Häubchen (`dabs`) statt grauer Flächen; Büsche hatten vorher gar keinen Schnee.
 - Falle: `(dict[k] as PackedFloat32Array).append_array(…)` hängt an eine Kopie an – ohne `as` schreiben.
 - Vorschau `snow_preview -- --forest --noprints --at=-62,-68 [--snow=0 --load=0] [--under=0] --from=x,h,z --to=x,h,z`. Prüfung `_t_under_2312`.
+
+## Eis am Wasser (23.12.2026, Christian: „Fang an“)
+- Wetterwert `WorldState.ice` 0..1 (gespeichert; `WorldConfig.ice_*`): wächst nachts und bei Schneedecke, taut im Regen und an schneefreien Tagen.
+  Shader-Global `ice` (Wind). Nur Optik und Klang – Wassertiefen, Moor, Trinken, Schellenbalg unverändert; **der Bach bleibt in der Mitte immer offen**.
+- `water.gdshader`: Ufereis nach UV2 (x = Abstand vom Rand, y = Reichweite; `Terrain` setzt es, `IceWorld.shore_at` rechnet dasselbe), klares Eis am Rand,
+  Milcheis, Risse, Blasen, Schneeanflug. Reichweiten `live_world.json` „ice“: Bach 0,62 m, Seen 9 m, Moortümpel ganz zu.
+- `IceWorld` (`scripts/world/ice_world.gd`): Löcher mit Schollen, wo man hineinwatet oder am Bach trinkt/abfüllt (`WaterSource._splash`), frieren in
+  `refreeze_hours` zu (max. 24, Shader-Feld `holes`). Pfützen knacken beim Drauftreten + Sprung bleibt. Nachts „singen“ gefrorene Seen (echtes Phänomen).
+- **Pfützen** (`ground.gdshader`): Form jetzt aus `hollow_at` (Ganzzahl-Zufall, auf GPU und CPU gleich – `IceWorld.hollow_at` nur zusammen ändern) statt
+  aus der alten Pixeltextur; gilt auch für Regenpfützen; nicht am Hang. Die Zufahrt ist nur eingefärbt und hat darum keine.
+- Klänge `ice_break|tick|sing` und Rissbild errechnet `python3 -I tools/audio/ice_gen.py $PWD`; eigene Aufnahmen können sie ersetzen.
+- Vorschau `snow_preview -- --noprints --ice=1 --holes=x,z --from=… --to=…` (Weiher -409,335 · Tümpel -650,10 · Weg 5,-38). Prüfung `_t_ice_2312`.

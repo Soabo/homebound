@@ -118,6 +118,8 @@ func interact(player: Node) -> void:
 
 
 func _splash() -> void:
+	if IceWorld.current:
+		IceWorld.current.break_at(to_global(anchor))   # am Bach: erst das Randeis durchstoßen
 	if sound == "step_grass":
 		SoundBank.play_at(self, "step_grass", to_global(anchor) + Vector3(0, 0.5, 0), -6.0, 1.6)
 	else:

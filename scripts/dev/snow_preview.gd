@@ -1,6 +1,7 @@
 extends Node3D
 ## Schnelle Ansicht von Spuren im Schnee, Lampenbild und Farbstimmungen auf echtem Gelände (Christian 23.12.).
 ## godot --path . res://scenes/dev/snow_preview.tscn -- --out=/tmp/schnee.png [--snow=0.9] [--night] [--old] [--at=30,-40]
+##   [--ice=1 [--holes=x,z;x,z]] Eis
 ##   [--forest] echter Talwald + Unterholz, [--load=0.9] Schneelast, [--under=1.0] Regler, [--from=x,h,z --to=x,h,z] Blick (h über Boden)
 ##   [--down] (Blick auf den Boden) [--mood=night|dusk|dawn|day|inside|ORT]
 
@@ -32,7 +33,17 @@ func _ready() -> void:
 		sun.shadow_enabled = true
 		sun.light_energy = 1.1
 		add_child(sun)
-	add_child(Terrain.new())
+	WorldState.ice = float(a.get("ice", "0"))
+	RenderingServer.global_shader_parameter_set("ice", WorldState.ice)
+	var ter := Terrain.new()
+	add_child(ter)
+	if a.has("from"):
+		ter.load_around(Vector3(float(String(a["from"]).get_slice(",", 0)), 0, float(String(a["from"]).get_slice(",", 2))), 70.0)
+	if a.has("holes"):
+		var iw := IceWorld.new()
+		add_child(iw)
+		for h: String in String(a["holes"]).split(";"):
+			print("LOCH ", iw.break_at(Vector3(float(h.get_slice(",", 0)), 0, float(h.get_slice(",", 1)))))
 	var at := Vector2(float(String(a.get("at", "30,-40")).get_slice(",", 0)), float(String(a.get("at", "30,-40")).get_slice(",", 1)))
 	var c := Vector3(at.x, Terrain.height_at(at.x, at.y), at.y)
 	if a.has("forest"):
@@ -58,7 +69,7 @@ func _ready() -> void:
 	if plain:
 		st.visible = false
 	# eigene Stiefel (vom Betrachter weg), daneben Reh, Fuchs, Hase, Krähe, quer die Kreatur
-	for i in 12:
+	for i in (0 if plain else 12):
 		var l := i % 2 == 0
 		st.add_print(st.boots(), c + Vector3(-0.1 + (-0.12 if l else 0.12), 0, 1.9 - i * 0.62), (0.1 if l else -0.1), 1.0, l)
 	for i in 16:

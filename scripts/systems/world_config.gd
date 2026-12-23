@@ -120,6 +120,12 @@ extends Resource
 @export var frost_cloud_factor: float = 0.4
 @export var frost_melt_from_hour: float = 8.5
 @export var frost_melt_per_hour: float = 0.4
+## Eis auf Bachrand, Seen, Tümpeln und Pfützen 0..1 (Christian 23.12.): wächst nachts und solange Schnee liegt, taut im Regen
+## und an schneefreien Tagen. ice_snow_from = ab dieser Schneedecke bleibt es auch tagsüber kalt genug
+@export var ice_per_hour: float = 0.04
+@export var ice_snow_from: float = 0.3
+@export var ice_melt_day_per_hour: float = 0.06
+@export var ice_melt_rain_per_hour: float = 0.05
 ## Spuren im Schnee (Spieler und Wesen): ab dieser Schneedecke, so viele Stunden sichtbar, so viel Neuschnee deckt sie zu
 @export var track_min_snow: float = 0.25
 @export var track_hours: float = 30.0

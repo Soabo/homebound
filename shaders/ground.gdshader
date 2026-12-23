@@ -8,6 +8,7 @@ shader_type spatial;
 global uniform float wetness;
 global uniform float snow;
 global uniform float frost;
+global uniform float ice;           // gefrorene Pfützen auf den Wegen (IceWorld.puddle_at rechnet dasselbe nach)
 
 varying vec3 wnrm;
 varying vec3 wpos;
@@ -21,6 +22,23 @@ float vnoise(vec2 p) {
 	vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(vhash(i), vhash(i + vec2(1.0, 0.0)), u.x), mix(vhash(i + vec2(0.0, 1.0)), vhash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Ganzzahl-Zufall für die Pfützenform: rechnet auf Grafikkarte und Prozessor exakt gleich (IceWorld.puddle_at)
+float ihash(ivec2 c) {
+	uint h = uint(c.x) * 374761393u + uint(c.y) * 668265263u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	h = h ^ (h >> 16u);
+	return float(h & 65535u) / 65535.0;
+}
+float inoise(vec2 p) {
+	ivec2 i = ivec2(floor(p));
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(ihash(i), ihash(i + ivec2(1, 0)), u.x), mix(ihash(i + ivec2(0, 1)), ihash(i + ivec2(1, 1)), u.x), u.y);
+}
+float hollow_at(vec2 p) {
+	return inoise(p * 0.21) * 0.58 + inoise(p * 0.63 + 17.0) * 0.30 + inoise(p * 2.3 + 5.0) * 0.12;
 }
 
 void vertex() {
@@ -103,6 +121,13 @@ void fragment() {
 	// Pfützen: größer auf dem Weg, bei sehr nassem Boden auch kleine in Senken daneben
 	float hollow = noise * 0.6 + big * 0.5;
 	float puddle = smoothstep(0.55, 0.64, hollow) * m * smoothstep(0.3, 0.8, wetness);
+	float dip = 0.0;
+	if (photo > 0.5 && (wetness > 0.25 || ice > 0.2)) {
+		// klarer Stil: runde, weiche Pfützen statt der Form aus der alten Pixeltextur (Christian 23.12.)
+		dip = hollow_at(wpos.xz) * smoothstep(0.94, 0.985, wnrm.y);   // am Hang steht kein Wasser
+		hollow = dip - 0.05;
+		puddle = smoothstep(0.55, 0.64, hollow) * smoothstep(0.4, 0.7, amount) * smoothstep(0.3, 0.8, wetness);
+	}
 	puddle = max(puddle, smoothstep(0.7, 0.76, hollow) * (1.0 - m) * smoothstep(0.7, 1.0, wetness) * 0.8);
 	col *= mix(1.0, 0.58, wetness * 0.85);
 	// Wasserfläche: dunkel, spiegelt flach einfallend den hellen Himmel (Fresnel)
@@ -113,10 +138,24 @@ void fragment() {
 	float patches = vnoise(wpos.xz * 0.18) * 0.6 + vnoise(wpos.xz * 0.9) * 0.3 + noise * 0.1;
 	float cover = smoothstep(0.9 - snow * 1.6, 1.1 - snow * 1.6, patches) * flat_ground;
 	cover *= mix(1.0, 0.7, m * smoothstep(0.3, 1.0, snow));   // Wege: zertreten, Erde schaut durch
-	puddle *= 1.0 - cover;
+	// Milcheis: weiße Ringe, wo das Wasser unter dem Eis weggesackt ist; der Schnee ist hier weggeweht
+	float slab = 0.0;
+	if (ice > 0.2) {
+		slab = smoothstep(0.62, 0.645, dip) * smoothstep(0.55, 0.75, amount) * smoothstep(0.25, 0.6, ice) * (1.0 - smoothstep(0.25, 0.6, wetness));
+	}
+	cover *= 1.0 - slab * 0.8;
+	puddle *= 1.0 - max(cover, slab);
 	col = mix(col, water, puddle);
 	vec3 snow_col = vec3(0.9, 0.92, 0.96) * (0.92 + litter.a * 0.1) * mix(1.0, 0.82, m) * mix(vec3(1.0), snow_tex / 0.93, photo);
 	col = mix(col, snow_col, cover);
+	if (slab > 0.001) {
+		float deep = smoothstep(0.63, 0.78, dip);
+		float rings = smoothstep(0.30, 0.48, abs(fract(dip * 34.0 + (vnoise(wpos.xz * 2.0) - 0.5) * 0.5) - 0.5));
+		vec3 pane = mix(vec3(0.50, 0.57, 0.62), vec3(0.14, 0.17, 0.18), clamp(deep * 0.95 + 0.1, 0.0, 0.9));
+		pane = mix(pane, vec3(0.80, 0.85, 0.89), rings * 0.55 * (0.4 + 0.6 * vnoise(wpos.xz * 1.1)));
+		pane = mix(pane, vec3(0.86, 0.89, 0.94), snow * 0.55 * smoothstep(0.5, 0.75, vnoise(wpos.xz * 1.7 + 4.0)));
+		col = mix(col, pane, slab * 0.92);
+	}
 	// Raureif: weißlicher Hauch auf Gras und Streu (nicht unter Schnee), feines Glitzern
 	float rime = frost * (1.0 - cover) * (0.55 + 0.45 * flat_ground) * mix(1.0, 0.5, m);
 	vec3 rimed = col * 0.55 + vec3(0.36, 0.38, 0.42) * (0.8 + noise * 0.4);
@@ -125,10 +164,11 @@ void fragment() {
 	ALBEDO = col;
 	if (photo > 0.5) {
 		NORMAL_MAP = mix(fnrm, snow_nrm, cover);
-		NORMAL_MAP_DEPTH = (1.0 - puddle) * mix(1.1, 0.8, cover);
+		NORMAL_MAP_DEPTH = (1.0 - max(puddle, slab * 0.92)) * mix(1.1, 0.8, cover);
 	}
 	float base_rough = mix(1.0, frough, fw);
 	ROUGHNESS = mix(mix(mix(base_rough, 0.6, wetness), 0.04, puddle), 0.75, max(cover, rime) * 0.7);
-	SPECULAR = mix(0.5, 0.9, max(puddle, wetness * 0.3)) + glint * max(cover, rime) * 0.5;
+	ROUGHNESS = mix(ROUGHNESS, 0.16, slab * 0.9);
+	SPECULAR = mix(0.5, 0.9, max(max(puddle, slab), wetness * 0.3)) + glint * max(cover, rime) * 0.5;
 	METALLIC = 0.0;
 }

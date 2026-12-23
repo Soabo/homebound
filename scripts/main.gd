@@ -71,6 +71,7 @@ func _ready() -> void:
 	add_child(AlienDrops.new())
 	add_child(BuildController.new())
 	add_child(PauseMenu.new())
+	add_child(IceWorld.new())   # Eis: Löcher, Knacken, singende Seen
 	add_child(Undergrowth.new())   # Unterholz rund um den Spieler
 	add_child(BushLod.new())   # Büsche: nur nah fein
 	# Kleinteile zu großen Netzen zusammenfassen (Bildrate, Christian 23.12.)
