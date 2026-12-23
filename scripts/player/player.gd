@@ -62,6 +62,8 @@ var _shake: float = 0.0
 ## Angst (Christian 23.11.): Herzschlag, Zittern, lauter, weniger Puste – siehe Fear
 var fear := Fear.new()
 var _breath_fear_t: float = 0.0
+var breath_fog: BreathFog         ## sichtbarer Atem in der Kälte
+var focus := FocusBlur.new()
 var _heart_timer: float = 0.0
 var _exhausted: bool = false
 ## Gefahrenzone (z. B. Wucherung): 1 = stark verlangsamt; wird von außen gesetzt und klingt ab
@@ -119,6 +121,10 @@ func _ready() -> void:
 	_ray.add_exception(self)
 	_ray.collide_with_areas = true
 	camera.add_child(_ray)
+
+	breath_fog = BreathFog.new()
+	breath_fog.player = self
+	camera.add_child(breath_fog)
 
 	# Hände im Bild: rechts Faust/Gegenstand, links Smartwatch-Lampe und Bauhammer
 	hands = PlayerHands.new()
@@ -660,15 +666,8 @@ func _update_mind(delta: float) -> void:
 	_zoom = move_toward(_zoom, 1.0 if zooming else 0.0, delta * 4.0)
 	var shown := maxf(mind, mind_extra)
 	camera.fov = lerpf(Settings.fov, 16.0, _zoom * _zoom * (3.0 - 2.0 * _zoom)) + sin(Time.get_ticks_msec() * 0.007) * 5.0 * shown
-	# Fernglas: Nahes verschwimmt, der Blick in die Ferne bleibt scharf
-	if _zoom > 0.05 or (camera.attributes and (camera.attributes as CameraAttributesPractical).dof_blur_near_enabled):
-		if camera.attributes == null:
-			camera.attributes = CameraAttributesPractical.new()
-		var ca := camera.attributes as CameraAttributesPractical
-		ca.dof_blur_near_enabled = _zoom > 0.05
-		ca.dof_blur_near_distance = 18.0
-		ca.dof_blur_near_transition = 10.0
-		ca.dof_blur_amount = 0.12 * _zoom
+	# Fernglas: Nahes verschwimmt; beim Lesen und nahen Hinsehen verschwimmt der Hintergrund (Christian 23.12.)
+	focus.update(self, delta, _zoom)
 	# Christian 20.12.: Das Bild blieb nach einer Begegnung dauerhaft „verschoben“ (Farbsäume). Der letzte kleine Rest
 	# (unter 0,005) wurde nie an den Bildfilter gemeldet – der Filter blieb dann auf z. B. 0,004 stehen. Null wird jetzt immer gemeldet.
 	if absf(shown - _mind_shown) > 0.005 or (shown <= 0.0 and _mind_shown != 0.0):

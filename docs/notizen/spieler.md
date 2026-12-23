@@ -149,3 +149,7 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
 
 - 22.12.: Der Spieler steigt Stufen bis 30 cm von selbst (`Player._step_up`, `STEP_HEIGHT`), der Kopf gleitet nach. Vorher musste man über jede
   Kante ab 11 cm springen. Prüfung `_t_places_2212`.
+
+## Unschärfe (Christian 23.12.2026)
+- `FocusBlur` (`Player.focus`): Hintergrund weich, solange Zettel/Forschung, Inventar, Karte oder Tablet offen sind, die Uhr gehoben ist oder man still ganz nah
+  (< 0,85 m) vor etwas Benutzbarem steht. Fernglas wie bisher (Nahes weich). Schalter Einstellungen → „Unschärfe“ (`Settings.focus_blur`). Vorschau `cabin_preview --blur`.

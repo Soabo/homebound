@@ -293,3 +293,13 @@ Entferne bei der Textur bitte das KI-Gegagel.“
 - **Gegner hören das Eis** (Christian 23.12.): Einbrechen (15 m), knackende Pfütze (9 m), Loch zum Wasserholen (9 m) gehen über `Player.make_noise` wie jedes
   andere Geräusch; geschlichen halb so weit, dünnes Eis leiser, Sturm/Bach übertönen (`Stealth.mask_at`). Werte `live_world.json` „ice“ noise_…,
   Prüfung `_t_house_use_2312`.
+
+## Atem, seltene Himmel, Fledermäuse (Christian 23.12.2026: „Mach 1, 3, 4, 5 und den Kranz“)
+- **Atem** `BreathFog` (an der Spielerkamera, `live_world.json` „breath“): sichtbar draußen, unter Tage und in der ungeheizten Hütte; Tempo nach Anstrengung/Angst,
+  angehaltener Atem = nichts, danach große Wolke. Nur Optik – ob der Hauch im Versteck verraten soll, hat Christian NICHT beantwortet (offen).
+- **Seltene Himmel** `RareSky` („rare_sky“, `sky.gdshader` aurora/halo): Polarlicht ~13 % der Nächte ab Tag 3 (nur klar, abends vor dem Mond), Nebensonnen + Ring
+  ~30 % der Tage bei Schnee/Frost. Zufall aus `WorldState.sky_seed` (je Spiel, gespeichert). Keine Meldung, keine Folgen.
+- **Fledermäuse** `Bats` („bats“): Dämmerung um Schuppen und Kapelle (kreisen, weichen der Hütte aus), 11 hängen in der Bachhöhle und stieben bei Lampe (4,5 m) oder Lärm
+  einmal am Tag zum Ausgang hinaus. Klang `bats_flush` errechnet (`tools/audio/bats_gen.py`).
+- Falle: CPUParticles3D hat als Vorgabe Schwerkraft 9,8 – Rauch/Atem fällt sonst nach unten aus dem Bild.
+- Vorschau `sky_preview -- --hour=22 --aurora=1`, `--hour=11 --halo=1`, `--bare --breath=0.06 --lamp`, `--bats=8`. Prüfung `_t_sky_breath_2312`.

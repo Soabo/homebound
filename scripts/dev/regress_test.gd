@@ -457,6 +457,7 @@ func _t_more() -> void:
 	await _t_under_2312()
 	await _t_ice_2312()
 	await _t_house_use_2312()
+	await _t_sky_breath_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -9188,4 +9189,188 @@ func _t_house_use_2312() -> void:
 	hu.set_process(true)
 	p.set_physics_process(true)
 	p.global_position = keep
+	WorldState.set_state(ws)
+
+
+## Christian 23.12.: Atem in der Kälte, Unschärfe beim Lesen, seltene Himmel, Fledermäuse, feinerer Adventskranz
+func _t_sky_breath_2312() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var ws := WorldState.get_state()
+	var hour := TimeManager.hour
+	var day := TimeManager.day
+	p.set_physics_process(false)
+	# --- Atem
+	var b := p.breath_fog
+	_ok("Atem: hängt an der Kamera", b != null and b.get_parent() == p.camera)
+	b.set_process(false)
+	p.global_position = Vector3(3.0, Terrain.height_at(3, 17) + 0.1, 17.0)
+	WorldState.snow = 0.8
+	TimeManager.set_time(day, 22.0)
+	var c_out := BreathFog.cold_at(p)
+	p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.02, 3.0)
+	var c_in := BreathFog.cold_at(p)
+	p.global_position = Vector3(3.0, Terrain.height_at(3, 17) + 0.1, 17.0)
+	_ok("Atem: draußen kalt (%.2f), im Haus weniger (%.2f)" % [c_out, c_in], c_out > 0.7 and c_in < c_out - 0.3)
+	var stam := Survival.stamina
+	Survival.stamina = 100.0
+	p._out_of_breath = false
+	p.fear.level = 0.0
+	b.breaths = 0
+	for i in 400:
+		b.step(0.05)
+	var rest := b.breaths
+	Survival.stamina = 5.0
+	p._out_of_breath = true
+	b.breaths = 0
+	for i in 400:
+		b.step(0.05)
+	_ok("Atem: in 20 s ruhig %d, außer Atem %d Züge" % [rest, b.breaths], rest >= 3 and rest <= 8 and b.breaths > rest * 2)
+	var was := p.holding_breath
+	p.holding_breath = true
+	var any := false
+	for i in 60:
+		b.step(0.05)
+		any = any or b.emitting
+	p.holding_breath = false
+	b.step(0.1)
+	_ok("Atem: angehalten kein Hauch, danach eine große Wolke", not any and b.emitting and b._t > 1.2)
+	p.holding_breath = was
+	p._out_of_breath = false
+	Survival.stamina = stam
+	b.cold = 0.0
+	b._check = 9.0
+	b.step(0.1)
+	_ok("Atem: im Warmen nichts", not b.emitting)
+	b._check = 0.0
+	b.set_process(true)
+	# --- Unschärfe
+	var fb := FocusBlur.new()
+	var lock := p.input_locked
+	p.input_locked = false
+	p.hands.log_raise = 0.0
+	for i in 20:
+		fb.update(p, 0.1, 0.0)
+	_ok("Unschärfe: im normalen Spiel aus", p.camera.attributes == null or not (p.camera.attributes as CameraAttributesPractical).dof_blur_far_enabled)
+	var rm := get_tree().get_first_node_in_group("research_menu")
+	rm.call("open_note", "ranger_note3")
+	await get_tree().process_frame
+	_ok("Unschärfe: Zettel ist offen", bool(rm.call("is_open")) and p.input_locked)
+	for i in 10:
+		fb.update(p, 0.1, 0.0)
+	var ca := p.camera.attributes as CameraAttributesPractical
+	_ok("Unschärfe: beim Lesen wird der Hintergrund weich", ca != null and ca.dof_blur_far_enabled and ca.dof_blur_far_distance < 1.2)
+	Settings.focus_blur = false
+	for i in 10:
+		fb.update(p, 0.1, 0.0)
+	_ok("Unschärfe: Schalter schaltet sie ab", not ca.dof_blur_far_enabled)
+	Settings.focus_blur = true
+	fb.update(p, 0.1, 1.0)
+	_ok("Unschärfe: Fernglas macht weiter Nahes weich", ca.dof_blur_near_enabled and not ca.dof_blur_far_enabled)
+	fb.update(p, 0.1, 0.0)
+	rm.call("close")
+	p.input_locked = lock
+	# --- seltene Himmel
+	var seed_was := WorldState.sky_seed
+	var nights := 0
+	var halos := 0
+	var early := 0
+	for i in 400:
+		WorldState.sky_seed = i
+		for d in range(1, 21):
+			nights += 0 if RareSky.window("aurora", d).is_empty() else 1
+			halos += 0 if RareSky.window("halo", d).is_empty() else 1
+			early += 0 if d >= 2 or RareSky.window("aurora", d).is_empty() else 1
+	_ok("Himmel: Polarlicht selten (%.1f je 20 Nächte), Nebensonnen %.1f je 20 Tage" % [nights / 400.0, halos / 400.0], nights / 400.0 > 1.2 and nights / 400.0 < 4.0 and halos / 400.0 > 3.0 and halos / 400.0 < 8.0 and early == 0)
+	var found := 0
+	TimeManager.set_time(day, 12.0)
+	for i in 200:
+		WorldState.sky_seed = i
+		TimeManager.set_time(day, 12.0)
+		var win := RareSky.window("aurora", 5)
+		if win.is_empty():
+			continue
+		found += 1
+		var mid := (float(win[0]) + float(win[1])) * 0.5
+		TimeManager.set_time(int(mid / 24.0) + (day - int(TimeManager.get_total_hours() / 24.0)), fmod(mid, 24.0))
+		if RareSky.aurora(1.0) < 0.5 or RareSky.aurora(0.0) > 0.0:
+			found = -999
+	_ok("Himmel: Polarlicht leuchtet mitten im Fenster und nie hinter Wolken (%d)" % found, found > 5)
+	TimeManager.set_time(day, 12.0)
+	WorldState.snow = 0.0
+	WorldState.frost = 0.0
+	_ok("Himmel: Nebensonnen nur bei Kälte", RareSky.halo(1.0) == 0.0)
+	WorldState.sky_seed = 4711
+	var st := WorldState.get_state()
+	WorldState.sky_seed = 1
+	WorldState.set_state(st)
+	_ok("Himmel: Zufall wird gespeichert", WorldState.sky_seed == 4711)
+	WorldState.sky_seed = seed_was
+	# --- Fledermäuse
+	var bt := Bats.current
+	_ok("Fledermäuse: System läuft, %d hängen in der Höhle" % (bt.roost.size() if bt else 0), bt != null and bt.roost.size() >= 6)
+	bt.set_process(false)
+	var bad := 0
+	var fl := StreamCave.floor_height()
+	for e: Dictionary in bt.roost:
+		var o := (e["base"] as Transform3D).origin
+		bad += 0 if o.y > fl + 1.3 and o.y < fl + 5.0 and -((e["base"] as Transform3D).basis.z).y < -0.9 else 1
+	_ok("Fledermäuse: hängen kopfüber oben an der Decke", bad == 0, str(bad))
+	bt.flushed_day = -1
+	bt._update_roost(Vector3(StreamCave.SITE.x + 3.0, fl, StreamCave.SITE.z) + Vector3(-20, 0, 0))
+	_ok("Fledermäuse: von weitem bleiben sie hängen", bt.flushed_day == -1 and bt.flying.is_empty())
+	bt.flush()
+	_ok("Fledermäuse: aufgeschreckt fliegen alle los", bt.flying.size() == bt.roost.size())
+	var pp := Vector3(StreamCave.SITE.x + 5.0, fl, StreamCave.SITE.z)
+	var out_of := 0
+	for i in 600:
+		bt._t += 1.0 / 60.0
+		bt._update_flying(1.0 / 60.0, pp)
+		for e: Dictionary in bt.flying:
+			var q := (e["at"] as Vector3) - Vector3(StreamCave.SITE.x, fl, StreamCave.SITE.z)
+			if q.x > 1.5 and q.x < 14.0 and (absf(q.z) > 2.6 or q.y > 4.5 or q.y < 0.1):
+				out_of += 1
+	_ok("Fledermäuse: fliegen durch den Gang hinaus und sind weg (Rest %d, im Fels %d)" % [bt.flying.size(), out_of], bt.flying.is_empty() and out_of == 0)
+	WorldState.weather = "clear"
+	TimeManager.set_time(day, 17.0)
+	var d1 := Bats.dusk()
+	TimeManager.set_time(day, 12.0)
+	var d2 := Bats.dusk()
+	TimeManager.set_time(day, 23.0)
+	var d3 := Bats.dusk()
+	TimeManager.set_time(day, 17.0)
+	WorldState.weather = "storm"
+	_ok("Fledermäuse: nur in der Dämmerung, nicht im Sturm", d1 and not d2 and not d3 and not Bats.dusk())
+	bt.start_dusk(0)
+	var inside := 0
+	pp = Vector3(10, Terrain.height_at(10, 12), 12)
+	for i in 1500:
+		bt._t += 1.0 / 60.0
+		bt._update_flying(1.0 / 60.0, pp)
+		for e: Dictionary in bt.flying:
+			if float(e["wait"]) <= 0.0 and (Shed.is_inside(e["at"]) or Cabin.is_inside(e["at"])):
+				inside += 1
+	_ok("Fledermäuse: kreisen um den Schuppen, nie hindurch (%d Tiere, %d drin)" % [bt.flying.size(), inside], bt.flying.size() >= 2 and inside == 0)
+	for e: Dictionary in bt.flying:
+		e["leave"] = true
+	for i in 900:
+		bt._update_flying(1.0 / 60.0, pp)
+	_ok("Fledermäuse: ziehen ab, wenn es ganz dunkel ist", bt.flying.is_empty())
+	_ok("Fledermäuse: kein Körper", bt.find_children("*", "CollisionObject3D", true, false).is_empty())
+	bt.flushed_day = -1
+	bt._home = -1
+	for e: Dictionary in bt.roost:
+		(e["node"] as Node3D).visible = true
+	bt.set_process(true)
+	# --- Kranz
+	var tris := 0
+	var wr := (load("res://assets/models/xmas/wreath.glb") as PackedScene).instantiate()
+	for mi in wr.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			tris += ((mi as MeshInstance3D).mesh as ArrayMesh).surface_get_array_index_len(i) / 3
+	wr.free()
+	_ok("Kranz: fein genug (%d Dreiecke)" % tris, tris > 20000 and tris < 40000)
+	p.set_physics_process(true)
+	p.global_position = keep
+	TimeManager.set_time(day, hour)
 	WorldState.set_state(ws)

@@ -251,6 +251,9 @@ func _apply(h: float, delta: float) -> void:
 	sky_mat.set_shader_parameter("moon_phase", phase)
 	sky_mat.set_shader_parameter("night", night * (1.0 - foggy * 0.85))
 	sky_mat.set_shader_parameter("clouds", clouds)
+	var aurora := RareSky.aurora(_w("clear")) * night
+	sky_mat.set_shader_parameter("aurora", aurora)
+	sky_mat.set_shader_parameter("halo", RareSky.halo(_w("clear") + _w("cloudy") * 0.35) * day)
 	# Endspurt: die Saat färbt den Himmel immer stärker
 	sky_mat.set_shader_parameter("alien", clampf(maxf(float(WorldState.stage()) / 4.0, Story.saat_progress() * 1.2), 0.0, 1.0))
 
@@ -270,6 +273,7 @@ func _apply(h: float, delta: float) -> void:
 	env.ambient_light_energy = lerpf(lerpf(0.02, 0.07, moon_up * moon_clear), 0.6 - clouds * 0.15, day) * lerpf(1.0, 0.85, _indoor) + _flash * 0.4
 	# Schnee wirft nachts das wenige Licht zurück: draußen etwas heller
 	env.ambient_light_energy += WorldState.snow * lerpf(0.04 + 0.1 * moon_up * moon_clear, 0.08, day) * (1.0 - _indoor)
+	env.ambient_light_energy += aurora * 0.03 * (1.0 - _indoor)   # der Schnee nimmt das Polarlicht an
 	var underground := _player_underground()
 	if underground:
 		env.ambient_light_energy = 0.015

@@ -84,6 +84,12 @@ func _ready() -> void:
 	sh.tooltip_text = "Kleines Auge über dem Schnellplatz: wie sehr dich etwas bemerkt, wie sichtbar und wie laut du bist."
 	sh.toggled.connect(func(on: bool) -> void: Settings.set_value("stealth_hud", on))
 	r3.add_child(sh)
+	var r4 := _row("Unschärfe")
+	var fb := CheckBox.new()
+	fb.button_pressed = Settings.focus_blur
+	fb.tooltip_text = "Beim Lesen, beim Blick auf die Uhr und ganz nah vor etwas verschwimmt der Hintergrund weich."
+	fb.toggled.connect(func(on: bool) -> void: Settings.set_value("focus_blur", on))
+	r4.add_child(fb)
 	# Christian 26.11.: Intro und geführter erster Tag (gelten für das nächste neue Spiel)
 	for pair: Array in [["intro", "Intro vor neuem Spiel", "Telefonat mit Stefanie und wie alles kam. Lässt sich mit Esc (halten) überspringen."],
 			["tutorial", "Geführter erster Tag", "Am ersten Tag Schritt für Schritt: Wärme, Durst, Hunger, Tablet, Uhr, Bauen, Schleichen, Schlafen."]]:

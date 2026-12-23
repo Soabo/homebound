@@ -325,11 +325,15 @@ func shut_down_structure() -> void:
 	changed.emit()
 
 
+## Zufall für seltene Himmel (RareSky) – je Spiel anders, wird gespeichert
+var sky_seed: int = randi() % 1000000
+
+
 func get_state() -> Dictionary:
 	return {"structure_off": structure_off, "pylons_off": pylons_off.duplicate(), "source_alive": source_alive,
 		"patches": patches.duplicate(true), "next_patch_id": next_patch_id, "drone_part": drone_part_dropped,
 		"last_stage": last_stage, "spread_day": spread_day, "weather": weather, "weather_until": weather_until, "wetness": wetness,
-		"snow": snow, "frost": frost, "ice": ice, "first_snow": first_snow_done}
+		"snow": snow, "frost": frost, "ice": ice, "sky_seed": sky_seed, "first_snow": first_snow_done}
 
 
 func set_state(s: Dictionary) -> void:
@@ -347,6 +351,7 @@ func set_state(s: Dictionary) -> void:
 	snow = float(s.get("snow", 0.0))
 	frost = float(s.get("frost", 0.0))
 	ice = float(s.get("ice", clampf(snow * 1.1, 0.0, 1.0)))   # alte Spielstände: nach der Schneedecke
+	sky_seed = int(s.get("sky_seed", sky_seed))
 	first_snow_done = bool(s.get("first_snow", false))
 	_wet_last = TimeManager.get_total_hours()
 	changed.emit()

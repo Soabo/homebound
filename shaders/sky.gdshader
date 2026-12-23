@@ -36,6 +36,53 @@ float hash3(vec3 p) {
 	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
 
+uniform float aurora = 0.0;            // Polarlicht 0..1 (RareSky)
+uniform float halo = 0.0;              // Nebensonnen und Ring um die Sonne 0..1
+
+// Polarlicht: drei Vorhänge, die sich falten und wandern; scharfe Unterkante, Strahlen nach oben, im Norden am stärksten.
+// So weit im Süden sieht man vor allem Rot oben, wenig Grün unten. Alle Vielfachen von az sind ganzzahlig (keine Naht).
+vec3 aurora_at(vec3 d) {
+	float az = atan(d.x, -d.z) / TAU;
+	float el = asin(clamp(d.y, -1.0, 1.0));
+	float t = TIME * 0.004;
+	float north = smoothstep(-0.45, 0.55, cos(az * TAU));
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 3; i++) {
+		float f = float(i);
+		float bend = texture(cloud_noise, vec2(az * (1.0 + f) + f * 0.37 + t * (0.5 + 0.2 * f), 0.13 + f * 0.31 + t * 0.6)).r;
+		float fold = texture(cloud_noise, vec2(az * (6.0 + f * 2.0) - t * 1.3, 0.7 + f * 0.2 - t)).r;
+		float base = 0.20 + f * 0.15 + (bend - 0.5) * 0.55 + (fold - 0.5) * 0.16;
+		float h = el - base;
+		float rays = smoothstep(0.28, 0.75, texture(cloud_noise, vec2(az * (22.0 + f * 7.0) + fold * 0.6 + t * 4.0, f * 0.21 + t * 3.0)).r);
+		float body = smoothstep(-0.02, 0.025, h) * exp(-max(h, 0.0) / (0.09 + 0.24 * rays));
+		float part = smoothstep(0.36, 0.62, texture(cloud_noise, vec2(az * 2.0 + f * 0.5 - t * 0.9, 0.5 + f * 0.17 + t * 0.4)).r);
+		vec3 hue = mix(vec3(0.10, 0.62, 0.34), vec3(0.62, 0.09, 0.17), smoothstep(0.0, 0.22, h));
+		sum += hue * body * (0.3 + 0.7 * rays) * part * (1.0 - 0.2 * f);
+	}
+	// zartes rotes Glimmen darüber
+	sum += vec3(0.30, 0.03, 0.08) * smoothstep(0.0, 0.35, el) * (1.0 - smoothstep(0.5, 1.2, el)) * 0.35;
+	return sum * north;
+}
+
+// Eiskristalle in der Luft: 22-Grad-Ring, zwei Nebensonnen in Höhe der Sonne, feine Lichtsäule.
+vec3 halo_at(vec3 d, vec3 s, float sd) {
+	const float R = 0.384;
+	float a = acos(clamp(sd, -1.0, 1.0));
+	float r = a - R;
+	vec3 tint = mix(vec3(1.0, 0.45, 0.25), vec3(0.85, 0.92, 1.0), smoothstep(-0.005, 0.035, r));
+	vec3 sum = tint * smoothstep(-0.014, 0.004, r) * exp(-max(r, 0.0) * 16.0) * 0.20;
+	float salt = asin(clamp(s.y, -1.0, 1.0));
+	float el = asin(clamp(d.y, -1.0, 1.0));
+	float taz = atan(d.x, d.z) - atan(s.x, s.z);
+	taz = (taz - TAU * floor(taz / TAU + 0.5)) * cos(salt);
+	float u = abs(taz) - R;
+	float v = el - salt;
+	float dog = exp(-v * v / 0.00028) * smoothstep(-0.016, 0.004, u) * exp(-max(u, 0.0) * 13.0);
+	sum += mix(vec3(1.0, 0.42, 0.18), vec3(1.0, 0.97, 0.9), smoothstep(-0.008, 0.028, u)) * dog * 1.5;
+	sum += vec3(1.0, 0.92, 0.8) * exp(-taz * taz / 0.00012) * exp(-abs(v) * 7.0) * 0.28;
+	return sum;
+}
+
 float cloud_at(vec3 d) {
 	if (d.y < 0.0) return 0.0;
 	vec2 uv = d.xz / (d.y + 0.12) * 0.22 + wind_dir * wind_time * 0.004;
@@ -79,6 +126,12 @@ void sky() {
 			col += vec3(0.32, 0.34, 0.42) * mw * (0.25 + dust * 0.75) * night * night * night * 0.35 * smoothstep(0.0, 0.25, y);
 			col += vec3(0.6, 0.65, 0.8) * fine * mw * night * night * night * 0.4;
 		}
+	}
+	if (aurora > 0.003 && y > 0.0) {
+		col += aurora_at(d) * aurora * night * 0.5;
+	}
+	if (halo > 0.003 && y > 0.0) {
+		col += sun_color * halo_at(d, normalize(sun_dir), sd) * halo * sun_vis;
 	}
 	// Mond: Scheibe mit Mare (dunkle Flecken), Kratern, Randverdunklung und Schattenseite
 	vec3 md = normalize(moon_dir);

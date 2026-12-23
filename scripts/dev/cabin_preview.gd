@@ -128,6 +128,13 @@ func _ready() -> void:
 	add_child(cam)
 	cam.position = cam_p
 	cam.look_at(look)
+	if "--blur" in OS.get_cmdline_user_args():   # Unschärfe wie beim Lesen (FocusBlur)
+		var ca := CameraAttributesPractical.new()
+		ca.dof_blur_far_enabled = true
+		ca.dof_blur_far_distance = 0.9
+		ca.dof_blur_far_transition = 1.6
+		ca.dof_blur_amount = 0.09
+		cam.attributes = ca
 	if "--occlusion" in OS.get_cmdline_user_args():
 		# zählt Zeichen-Objekte mit und ohne Sichtverdeckung (Christian 23.12.); dahinter ein Ersatzwald
 		for k in 900:

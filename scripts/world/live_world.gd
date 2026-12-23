@@ -94,6 +94,7 @@ func _ready() -> void:
 	_treefall.scale_amount_min = 0.5
 	_treefall.scale_amount_max = 1.6
 	add_child(LiveMore.new())      # Schwebeflocken, sichtbare Böen, Lichtbahnen im Wald, Krähen (Christian 23.12.)
+	add_child(Bats.new())          # Fledermäuse: Dämmerung und Höhle (Christian 23.12.)
 	add_child(LiveDetails.new())   # Mücken, Falter, Mäuse, kleine Vögel, Nebelbänke, Rauch, Tropfen, Sternschnuppen
 
 

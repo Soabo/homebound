@@ -152,7 +152,7 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Wunsch: Geschenk gelb/rot für alle Geschenke (auch Bens im Schlafzimmer), Farben variieren, Bodenplatte der KI weg; Christbaum und
   Adventskranz ohne Schmuck/Kerzen (die setzt das Spiel); drei Figuren für Wildkamera und Zweifel; Wendt für Zweifel entstellen;
   Stefanies Gesicht schöner.
-- Dateien: `assets/models/xmas/` (`wreath.glb` 6000, `tree.glb` 30 000 Dreiecke – mit 10 000 sah er zerfetzt aus, `gift_gelb.glb`,
+- Dateien: `assets/models/xmas/` (`wreath.glb` seit 23.12. 30 000 mit `loose` – mit 6000 zerknittert, `bake_lowpoly` verschmiert die Farben, `tree.glb` 30 000 Dreiecke – mit 10 000 sah er zerfetzt aus, `gift_gelb.glb`,
   `gift_rot.glb` je 2500, Farbbilder `gift_blue/green/red/purple.jpg`), `assets/models/people/` (`wendt`, `stefanie`, `anzug` je 9000).
   Einträge in `vehicles.json`: `xmas_wreath`, `xmas_tree`, `gift_yellow/blue/green/orange/red/purple`, `person_wendt` (mit `neck` =
   Halshöhe für den Verdreh-Shader), `person_stefanie` (mit `albedo` = bearbeitetes Bild), `person_suit`.

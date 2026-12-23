@@ -13,6 +13,7 @@ var quality: String = "high"
 var fullscreen: bool = true
 ## Schleich-Anzeige (Auge/Licht/Geräusch über dem Schnellplatz)
 var stealth_hud: bool = true
+var focus_blur: bool = true   ## Hintergrund weich beim Lesen und ganz nahen Hinsehen (FocusBlur)
 var intro: bool = true      ## Intro (Telefonat) vor einem neuen Spiel
 var tutorial: bool = true   ## geführter erster Tag
 ## Bilder pro Sekunde: Obergrenze (0 = unbegrenzt), Bildsynchronisierung, Anzeige oben rechts (Christian 23.11.)
@@ -44,6 +45,7 @@ func _ready() -> void:
 	quality = String(d.get("quality", quality))
 	fullscreen = bool(d.get("fullscreen", fullscreen))
 	stealth_hud = bool(d.get("stealth_hud", stealth_hud))
+	focus_blur = bool(d.get("focus_blur", focus_blur))
 	intro = bool(d.get("intro", intro))
 	tutorial = bool(d.get("tutorial", tutorial))
 	max_fps = int(d.get("max_fps", max_fps))
@@ -61,6 +63,7 @@ func _ready() -> void:
 		quality = String(cfg.get_value("video", "quality", quality))
 		fullscreen = bool(cfg.get_value("video", "fullscreen", fullscreen))
 		stealth_hud = bool(cfg.get_value("game", "stealth_hud", stealth_hud))
+		focus_blur = bool(cfg.get_value("video", "focus_blur", focus_blur))
 		intro = bool(cfg.get_value("game", "intro", intro))
 		tutorial = bool(cfg.get_value("game", "tutorial", tutorial))
 		max_fps = int(cfg.get_value("video", "max_fps", max_fps))
@@ -104,6 +107,7 @@ func save() -> void:
 	cfg.set_value("video", "render_scale", render_scale)
 	cfg.set_value("video", "fov", fov)
 	cfg.set_value("video", "undergrowth", undergrowth)
+	cfg.set_value("video", "focus_blur", focus_blur)
 	cfg.set_value("profile", "endings", endings_seen)
 	cfg.save(FILE)
 
