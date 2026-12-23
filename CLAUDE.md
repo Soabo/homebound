@@ -140,7 +140,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 | `orte.md` | Baukasten `PlaceDetail`/`PlaceKit`, alle neu gebauten Orte (Kapelle, Messstelle, Klause, Kontrollpunkt, Rasthaus, Ferienlager, Außenstelle, Lusenschutzhaus, Tunnel, Wetterwarte, Wal, Grenze, Orte 1–9) |
 | `spieler.md` | Hände + Hand-Gegenstände, Schleichen, Aufgaben auf der Uhr, Stefanies Kamera, Speichern + Hauptmenü + Einstellungen, Steckbriefe, Stimmen (`Voice`), Musik, **Wildkamera** (`TrailCams`, Wendts Speicherkarten) |
 | `modelle.md` | Fahrzeuge, Funkgerät, Tiere, Axt, Drohne, Opel, Rinden, weitere Modelle (`vehicles.json`), **Figuren + Weihnachtsmodelle** (Wendt, Stefanie, Schutzanzug, Geschenke; `strip_floor`, `face_symmetry`), Klänge und ihre Aufbereitung (`tools/audio/*`) |
-| `technik.md` | Alle Test-Arten, behobene Fehler im 15-Tage-Durchlauf, Bildrate (Zählwerk, Sichtweiten, Detailstufen), Fehler-Taste F8, Orts-Prüfer, Durchspiel-Roboter + seine Funde, Sperre Säulen/Höhlenknoten, **Optik-Runde 23.12.** (`Look.STAND_IN`, Sichtverdeckung), **Kleinteile zusammengefasst** (`StaticBatcher`) |
+| `technik.md` | Alle Test-Arten, behobene Fehler im 15-Tage-Durchlauf, Bildrate (Zählwerk, Sichtweiten, Detailstufen), Fehler-Taste F8, Orts-Prüfer, Durchspiel-Roboter + seine Funde, Sperre Säulen/Höhlenknoten, **Optik-Runde 23.12.** (`Look.STAND_IN`, Sichtverdeckung), **Kleinteile zusammengefasst** (`StaticBatcher`), **Büsche** (`BushLod`) |
 | `listen-2026-11.md` | Christians gemischte Listen 12.11.–29.11. (u. a. Grafikstil klar, Foto-Texturen, Bauen aus der Hand, Türspion, Kochen, Holzlager, Bildrate/Auflösung, Tablet-Nachrichten, Babyfon 2.0) |
 | `listen-2026-12.md` | Christians gemischte Listen 09.12.–20.12. (u. a. 20.12.: Dunkel-Gewöhnung, Karte deckt Namen auf, Belagerungs-Warnung, Verband in der Hand, Felsen/Totholz-Modelle, Karte, Weckgrenzen, offene Haustür, Analysegerät als eigenes Ziel, Menüs, Vogelscheuche, Forschungsfunken) |
 
@@ -148,7 +148,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 
 ## Offen (Stand 23.12.2026)
 - Compounds sollen sich lohnen (20.12.): nur Ideen besprochen. „Jemand lag im Bett“: Modell zerwühlte Decke erbeten.
-- Bildrate: Sichtverdeckung ist drin (23.12.) – Christians neue FPS in der Hütte abwarten (vorher 21–25). Kleinteile sind zusammengefasst (23.12., `StaticBatcher`). Noch offen: 6 (schwere Modelle verkleinern, v. a. Büsche). Regler 3D-Auflösung (FSR) + Sichtfeld sind drin, seine CPU/GPU-Zahlen stehen aus.
+- Bildrate: Sichtverdeckung ist drin (23.12.) – Christians neue FPS in der Hütte abwarten (vorher 21–25). Kleinteile sind zusammengefasst (23.12., `StaticBatcher`). Büsche sind außer der Nähe einfach (23.12., `BushLod`). Regler 3D-Auflösung (FSR) + Sichtfeld sind drin, seine CPU/GPU-Zahlen stehen aus.
 - Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).

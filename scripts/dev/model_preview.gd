@@ -100,7 +100,7 @@ func _ready() -> void:
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.use_colors = true
-				mm.mesh = Forest.bush_mesh(300 + v * 7)
+				mm.mesh = PropMeshes.bush(v, true) if args.has("far") else Forest.bush_mesh(300 + v * 7)
 				mm.instance_count = 1
 				mm.set_instance_transform(0, Transform3D(Basis.from_euler(Vector3(0, k * 1.1, 0)).scaled(scs[k]), Vector3(-4.0 + v * 4.0, 0, -k * 3.2)))
 				mm.set_instance_color(0, cols[k])

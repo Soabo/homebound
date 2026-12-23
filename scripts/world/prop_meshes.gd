@@ -43,27 +43,37 @@ static func split_rocks(transforms: Array[Transform3D], cols: Array[Color]) -> A
 const BUSHES := ["bush_1", "bush_2", "bush_3"]
 
 
-static func bush(variant: int) -> Mesh:
-	var key := "bush_%d" % variant
+## far = einfache Form für die Entfernung (BushLod); null, wenn es keine gibt.
+static func bush(variant: int, far: bool = false) -> Mesh:
+	var key := "bush_%d%s" % [variant % BUSHES.size(), "_far" if far else ""]
 	if _cache.has(key):
 		return _cache[key]
 	var path := String(VehicleModel.cfg(BUSHES[variant % BUSHES.size()]).get("file", ""))
+	if far:
+		path = path.replace(".glb", "_far.glb")
 	var mesh: Mesh = null
 	if ResourceLoader.exists(path):
 		var scn := (load(path) as PackedScene).instantiate()
 		var mis := scn.find_children("*", "MeshInstance3D", true, false)
 		if not mis.is_empty():
-			mesh = _bush_from(mis[0] as MeshInstance3D)
+			var src := (mis[0] as MeshInstance3D).mesh.get_aabb()
+			if not far:
+				_bush_box[variant % BUSHES.size()] = src
+			elif _bush_box.has(variant % BUSHES.size()) or bush(variant) != null:
+				src = _bush_box.get(variant % BUSHES.size(), src)   # gleiche Maße wie die feine Form, sonst springt der Busch beim Umschalten
+			mesh = _bush_from(mis[0] as MeshInstance3D, src)
 		scn.free()
 	_cache[key] = mesh
 	return mesh
 
 
-static func _bush_from(mi: MeshInstance3D) -> Mesh:
+static var _bush_box: Dictionary = {}   ## Buschform → Maße der feinen Datei
+
+
+static func _bush_from(mi: MeshInstance3D, ab: AABB) -> Mesh:
 	var src := mi.mesh
 	var arr := src.surface_get_arrays(0)
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var ab := src.get_aabb()
 	var s := 1.44 / maxf(ab.size.x, ab.size.z)
 	var sy := 1.2 / (ab.size.y * 0.94)   # gleiche Höhe wie der alte Busch (Deckung im Gebüsch rechnet damit)
 	var mid := ab.get_center()

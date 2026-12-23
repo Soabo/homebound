@@ -187,3 +187,12 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - Gezählt (`--night-test=scene`, 120 m): Rasthaus 2974 → 915 Objekte, Schattenwerfer 730 → 287; Hof 6436 → 4263, Schatten 3500 → 2306,
   Stamm-Dreiecke im Tal 3,3 Mio → 0,3 Mio (mit Wurzeln). Vergleichsbilder mit/ohne: gleich (< 0,2 % der Punkte anders).
 - Schalter: `-- --no-batch` (ohne), `--batch-why` (mit `scene`: warum etwas einzeln blieb). Prüfung `_t_batch_2312`.
+
+## Büsche in zwei Feinheiten (23.12., Christian: „kümmere dich um die Büsche“)
+- `BushLod` (`scripts/world/bush_lod.gd`, in `Main`): Felder (Tal, großer Wald, Garten) zeichnen `bush_N_far.glb` (~450 Dreiecke, Bild 512); nur
+  Büsche bis 22 m um den Spieler sind fein (`bush_N.glb`, 2500), Rückweg bei 25 m. Einzeln umgeschaltet: fein dazu, im Feld auf null geschrumpft.
+  Neues Buschfeld → `BushLod.adopt(mmi, form, stellen, farben)`. Entfernungen: `live_world.json` „bushes“.
+- Einfache Form neu bauen: Kern `tools/bake_lowpoly.py QUELLE KERN 230 512 12` (Quelle = fein aufgelöste Datei, git 763eec2), dann
+  `tools/bush_far.py KERN FEIN ZIEL 230 0.93 2.0` (lose Blätter außen, sonst glatte Kugel). Vergleich: `model_preview -- --bushes [--far]`.
+- Gezählt am Hof (120 m): Büsche ~5 Mio → ~1 Mio Dreiecke, dasselbe je Schattenausschnitt; Summe 15,7 → 11,8 Mio.
+- Prüfung `_t_bushes_2312`.

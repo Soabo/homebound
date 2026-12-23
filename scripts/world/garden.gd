@@ -343,7 +343,8 @@ func _build_planting() -> void:
 		for i in range(v, shrubs.size(), 2):
 			tv.append(shrubs[i])
 			cv.append(cols[i])
-		_multimesh(Forest.bush_mesh(500 + v * 11), tv, cv, null)
+		var gb := _multimesh(Forest.bush_mesh(500 + v * 11), tv, cv, null)
+		BushLod.adopt(gb, int((200 + v * 11) / 7.0), tv, cv)
 	var sphere := SphereMesh.new()
 	sphere.radius = 1.0
 	sphere.height = 2.0
@@ -354,7 +355,7 @@ func _build_planting() -> void:
 	_multimesh(sphere, flowers, flower_cols, fm)
 
 
-func _multimesh(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color], mat: Material) -> void:
+func _multimesh(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color], mat: Material) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -367,3 +368,4 @@ func _multimesh(mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color]
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	add_child(mmi)
+	return mmi

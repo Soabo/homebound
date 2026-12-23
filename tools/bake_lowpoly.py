@@ -4,7 +4,7 @@
 # ohne die Textur zu zerstören. Hier: Form ohne Rücksicht auf die Bildteile verkleinern, jedes neue Dreieck bekommt
 # einen eigenen Platz in einem neuen Bild, und MeshLab überträgt die Farbe vom Original (nächste Stelle) hinein.
 # Nur die Farbe (kein Normalenbild) – für Laub reicht das.
-# Aufruf: python3 tools/bake_lowpoly.py QUELLE ZIEL DREIECKE [BILDGRÖSSE=2048]
+# Aufruf: python3 tools/bake_lowpoly.py QUELLE ZIEL DREIECKE [BILDGRÖSSE=2048] [SUCHWEITE_PROZENT=3]
 import sys, os, io, tempfile, numpy as np, trimesh, pymeshlab
 from pygltflib import GLTF2
 from PIL import Image
@@ -60,7 +60,7 @@ ms.meshing_decimation_quadric_edge_collapse(targetfacenum=target, qualitythr=0.3
 ms.compute_texcoord_parametrization_triangle_trivial_per_wedge(textdim=tex_size, border=3, method="Basic")
 os.chdir(tmp)
 ms.transfer_attributes_to_texture_per_vertex(sourcemesh=0, targetmesh=1, attributeenum="Texture Color",
-		upperbound=pymeshlab.PercentageValue(3.0), textname="baked.png", textw=tex_size, texth=tex_size, overwrite=False, pullpush=True)
+		upperbound=pymeshlab.PercentageValue(float(sys.argv[5]) if len(sys.argv) > 5 else 3.0), textname="baked.png", textw=tex_size, texth=tex_size, overwrite=False, pullpush=True)
 ms.set_current_mesh(1)
 ms.save_current_mesh(os.path.join(tmp, "out.obj"), save_textures=True)
 m = ms.mesh(1)

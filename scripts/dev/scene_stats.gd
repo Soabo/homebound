@@ -37,6 +37,9 @@ static func run(host: Node) -> int:
 			for r: Dictionary in StaticBatcher.current._roots:
 				print("SZENE warum %s: %s" % [r["name"], str(StaticBatcher.current.why(r["root"])) if is_instance_valid(r["root"]) else "GELÖSCHT"])
 		print("SZENE Zusammengefasst: %s in %d ms" % [str(StaticBatcher.current.stats()), Time.get_ticks_msec() - t0])
+	if BushLod.current:
+		BushLod.current.update(at, true)
+		print("SZENE Büsche: ", BushLod.stats())
 	var groups: Dictionary = {}
 	var big: Array = []
 	var all: Array = tree.root.find_children("*", "GeometryInstance3D", true, false)

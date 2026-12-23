@@ -452,6 +452,7 @@ func _t_more() -> void:
 	await _t_snowman_2312()
 	await _t_look_2312()
 	await _t_batch_2312()
+	await _t_bushes_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -8669,3 +8670,50 @@ func _t_batch_2312() -> void:
 		if (g as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or (g as GeometryInstance3D).visibility_range_end <= 0.0:
 			bad += 1
 	_ok("Kleinteile: Baumwurzeln ohne Schatten und nur nah (%d Felder)" % roots, roots > 0 and bad == 0)
+
+
+## Christian 23.12.: Büsche – in der Entfernung einfache Form, fein nur nah um den Spieler.
+func _t_bushes_2312() -> void:
+	var worst := 0
+	var same := true
+	for v in 3:
+		var far := PropMeshes.bush(v, true)
+		var fine := PropMeshes.bush(v)
+		if far == null:
+			same = false
+			continue
+		worst = maxi(worst, (far.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3)
+		var a := far.get_aabb()
+		var b := fine.get_aabb()
+		same = same and (a.size - b.size).length() < 0.15 and (a.get_center() - b.get_center()).length() < 0.1
+	_ok("Büsche: einfache Form höchstens 600 Dreiecke (%d)" % worst, worst > 0 and worst <= 600)
+	_ok("Büsche: einfache Form gleich groß wie die feine", same)
+	var lod := BushLod.current
+	var st := BushLod.stats()
+	_ok("Büsche: Felder angemeldet (%s)" % str(st), lod != null and int(st["fields"]) > 60 and int(st["all"]) > 800)
+	var plain := true
+	for f: Dictionary in BushLod._fields:
+		if is_instance_valid(f["node"]):
+			plain = plain and (f["node"] as MultiMeshInstance3D).multimesh.mesh == PropMeshes.bush(int(f["v"]), true)
+	_ok("Büsche: alle Felder in einfacher Form", plain)
+	lod.set_process(false)
+	var count := func(eye: Vector3, r: float) -> int:
+		var n := 0
+		for f: Dictionary in BushLod._fields:
+			if is_instance_valid(f["node"]):
+				for t: Transform3D in f["xf"]:
+					n += 1 if ((f["node"] as Node3D).global_transform * t.origin).distance_to(eye) < r else 0
+		return n
+	var sum := func() -> int:
+		var n := 0
+		for m in lod._near:
+			n += (m as MultiMeshInstance3D).multimesh.instance_count if (m as MultiMeshInstance3D).multimesh else 0
+		return n
+	for eye: Vector3 in [Vector3(30, 2, -50), Vector3(-60, 2, 60), Vector3(33, 2, -52)]:
+		lod.update(eye)
+		var n: int = sum.call()
+		_ok("Büsche: rund um den Spieler fein, jeder genau einmal (%d)" % n,
+			n == int(BushLod.stats()["near"]) and n >= int(count.call(eye, lod.near_in)) and n <= int(count.call(eye, lod.near_out)) and n > 0)
+	lod.update(Vector3(0, 900, 0))
+	_ok("Büsche: weit weg ist keiner mehr fein", int(sum.call()) == 0 and int(BushLod.stats()["near"]) == 0)
+	lod.set_process(true)

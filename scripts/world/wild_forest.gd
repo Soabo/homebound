@@ -618,6 +618,8 @@ func _ground_bushes(root: Node3D, gp: GroundParts) -> void:
 			bv.append(gp.bushes[i])
 			cv.append(gp.bush_cols[i])
 		_mm(root, "Bushes%d" % v, _meshes["bush%d" % v], bv, cv, null, true)
+		if not bv.is_empty():
+			BushLod.adopt(root.get_child(root.get_child_count() - 1) as MultiMeshInstance3D, v, bv, cv)
 
 
 func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:

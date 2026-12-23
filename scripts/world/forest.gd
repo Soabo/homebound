@@ -889,3 +889,10 @@ func _add_multimesh(node_name: String, mesh: Mesh, transforms: Array[Transform3D
 			mmi.visibility_range_end = PLANT_RANGE
 			mmi.visibility_range_end_margin = 6.0
 		group.add_child(mmi)
+		if node_name.begins_with("Bushes"):
+			var bt: Array[Transform3D] = []
+			var bc: Array[Color] = []
+			for k in idx:
+				bt.append(transforms[k])
+				bc.append(colors[k])
+			BushLod.adopt(mmi, int(node_name.right(1)), bt, bc)

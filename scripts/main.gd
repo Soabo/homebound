@@ -71,6 +71,7 @@ func _ready() -> void:
 	add_child(AlienDrops.new())
 	add_child(BuildController.new())
 	add_child(PauseMenu.new())
+	add_child(BushLod.new())   # Büsche: nur nah fein
 	# Kleinteile zu großen Netzen zusammenfassen (Bildrate, Christian 23.12.)
 	var batcher := StaticBatcher.new()
 	add_child(batcher)
