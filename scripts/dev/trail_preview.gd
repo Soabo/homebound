@@ -55,6 +55,7 @@ func _ready() -> void:
 			"creature_near": shot.merge({"kind": "creature", "dist": 1.6, "side": 0.05, "heading": "toward"}, true)
 			"figure": shot.merge({"dist": 11.0, "heading": "toward"}, true)
 			"self": shot.merge({"dist": 6.0, "heading": "away"}, true)
+			"wolpertinger": shot.merge({"dist": 3.4, "side": 0.1, "heading": "toward"}, true)
 			"scurrier": shot.merge({"dist": 5.0}, true)
 			"stefanie": shot.merge({"dist": 5.5, "side": -0.05}, true)
 		var img := await tc.render(xf, shot)

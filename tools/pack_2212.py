@@ -150,3 +150,7 @@ if want("chair"):
     rear = clip(m, 2, -0.1, False)
     finish(clip(rear, 1, -0.3), "office_chair_back", 2200, 1024)
     finish(join(clip(m, 2, -0.1), clip(rear, 1, -0.3, False)), "office_chair_base", 3300, 1024)
+# Christians Modelle vom 23.12.2026: Schneemann, Alien-Schneemann (flache Bodenplatte der KI weg), Wolpertinger
+if only:
+    for n, t, x, y0 in [("snowman", 8000, 1024, -0.965), ("snowman_alien", 8000, 1024, -0.965), ("wolpertinger", 9000, 1024, None)]:
+        if n in only: finish(L(n) if y0 is None else clip(L(n), 1, y0), n, t, x)

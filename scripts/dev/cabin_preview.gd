@@ -72,6 +72,13 @@ func _ready() -> void:
 			xm.wreath_fifth = true
 			xm.tree_odd = true
 		xm.refresh()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--snowman="):   # --snowman=x,z[,1]: (Alien-)Schneemann am Haus zeigen
+			var sv := a.get_slice("=", 1).split(",")
+			var sm := OddGuests.build_snowman(sv.size() > 2)
+			sm.position = Vector3(float(sv[0]), 0, float(sv[1]))
+			sm.rotation.y = atan2(-sm.position.x, -sm.position.z)
+			add_child(sm)
 	if "--truck" in OS.get_cmdline_user_args():   # Christians Auto auf dem Hof (Opel, 15.12.)
 		var tr := EscapeTruck.new()
 		tr.position = EscapeTruck.HOME

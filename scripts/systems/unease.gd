@@ -91,6 +91,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--night-test") or a.begins_with("--walk-test") or a.begins_with("--screenshot-tour"):
 			auto = false
+	GameState.restore(self)
 	_ensure_bus()
 	_connect_player.call_deferred()
 
@@ -246,7 +247,10 @@ func _roll() -> void:
 			if k == last_kind or recent.has(k):
 				continue
 			# was man schon kennt, kommt seltener – Neues zuerst
-			pool[k] = [float(def.get("weight", 1.0)) / (1.0 + _f("known_penalty", 1.5) * float(shown.get(k, 0))), g]
+			var often := float(def.get("weight", 1.0))
+			if k == "wolpertinger" and OddGuests.stuffed_gone():
+				often *= float(OddGuests.cfg("wolpertinger").get("loose_factor", 4.0))   # sein Brett im Rasthaus ist leer
+			pool[k] = [often / (1.0 + _f("known_penalty", 1.5) * float(shown.get(k, 0))), g]
 	var total := 0.0
 	for k: String in pool:
 		total += float(pool[k][0])

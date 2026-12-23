@@ -39,6 +39,10 @@ func _ready() -> void:
 	if teddy:
 		teddy.position = Vector3(3.4, 0, -2.2)
 		add_child(teddy)
+	var wolp := UneaseMore.build_wolpertinger()
+	wolp.position = Vector3(-0.2, 0, -1.6)
+	wolp.rotation.y = 0.4
+	add_child(wolp)
 	var rock := MeshInstance3D.new()
 	rock.mesh = PropMeshes.rock(0.8, 0)
 	rock.material_override = PlaceKit.mat("stone")

@@ -10,7 +10,7 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "toy_blocks", "ceiling_chair",
 	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost",
-	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost"]
+	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
 	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
@@ -75,6 +75,7 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"gift_lost":
 			# ein eingepacktes Geschenk liegt im Wald
 			return _model_thing(u, ["gift_red", "gift_blue", "gift_yellow", "gift_green", "gift_purple"][u._rng.randi() % 5], 9.0, 22.0, "")
+		"wolpertinger": return _wolpertinger(u)
 		"marterl_lost":
 			# ein Marterl, wo keins hingehört: mitten im Wald, schaut zu einem her (Christian 20.12.)
 			var md := _model_thing(u, "marterl_%d" % u._rng.randi_range(1, 3), 16.0, 38.0, "")
@@ -666,6 +667,33 @@ static func _ring_of(u: Unease, what: String) -> Dictionary:
 						holder.scale = Vector3.ONE * (0.3 / sz.y)
 	u._place(n, p, true)
 	return _thing(n, p + Vector3(0, 0.3, 0), u, 3.0, 25.0, r + 1.0)
+
+
+## Ein Wolpertinger sitzt auf einem Baumstumpf und schaut her (Christian 23.12.). Er bewegt sich nur, wenn man wegsieht.
+static func _wolpertinger(u: Unease) -> Dictionary:
+	var p := u.spot_outside(11.0, 22.0)
+	if p == Vector3.INF:
+		return {}
+	var n := build_wolpertinger()
+	u._place(n, p - Vector3(0, 0.05, 0), true)
+	n.rotation.y = _face_player(u, p) + u._rng.randf_range(-0.9, 0.9)
+	var t := _thing(n, p + Vector3(0, 0.75, 0), u, 5.0, 25.0, 5.0)
+	t["tick"] = func(d: Dictionary, seen: bool, _dt: float) -> void:
+		if not seen and float(d["seen"]) > 0.0:
+			n.rotation.y = _face_player(u, n.global_position)
+	return t
+
+
+static func build_wolpertinger() -> Node3D:
+	var n := Node3D.new()
+	n.name = "DoubtWolpertinger"
+	BuildKit.cylinder(n, 0.3, 0.42, Vector3(0, 0.2, 0), PlaceKit.mat("wood_old"), false, Vector3.ZERO, 0.27, 12)
+	BuildKit.cylinder(n, 0.265, 0.02, Vector3(0, 0.42, 0), BuildKit.color_mat(Color(0.62, 0.5, 0.34), 1.0), false, Vector3.ZERO, -1.0, 12)
+	var beast := Node3D.new()
+	beast.position = Vector3(0, 0.43, 0)
+	n.add_child(beast)
+	VehicleModel.build(beast, "wolpertinger", false)
+	return n
 
 
 ## Holzscheite liegen als Pfeil im Schnee. Er zeigt auf den Spieler – oder zurück zum Haus.

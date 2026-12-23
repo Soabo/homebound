@@ -44,7 +44,8 @@
    "self",
    "figure",
    "lens",
-   "figure_close"
+   "figure_close",
+   "wolpertinger"
   ]
  },
  "intro": [
@@ -81,6 +82,7 @@
   "fox": 0.42,
   "creature": 1.4,
   "mauler": 1.55,
+  "wolpertinger": 0.55,
   "seeker": 2.5,
   "scurrier": 0.95,
   "manipulator": 2.9,
@@ -91,6 +93,7 @@
   "fox": "res://assets/models/animals/fox.glb",
   "creature": "res://assets/models/creature/creature.glb",
   "mauler": "res://assets/models/mauler/mauler.glb",
+  "wolpertinger": "res://assets/models/props/wolpertinger.glb",
   "seeker": "res://assets/models/seeker/seeker.glb",
   "scurrier": "res://assets/models/scurrier/scurrier.glb",
   "manipulator": "res://assets/models/manipulator/manipulator.glb",

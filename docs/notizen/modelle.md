@@ -186,3 +186,8 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Bürostuhl aus zwei Teilen (Unterteil/Lehne), auch im Büro der Hütte; der Wechselbalg tarnt sich mit demselben Modell und verdrehter Lehne
   (`model_preview --changeling=office_chair`). Reines Schwarz der Textur leicht aufgehellt.
 - Prüfung `_t_models_2212`.
+
+## Christians Modelle vom 23.12.: Schneemann, Alien-Schneemann, Wolpertinger
+- `python3 tools/pack_2212.py QUELLORDNER snowman,snowman_alien,wolpertinger` (Bodenplatte abgeschnitten, 40 000 → 8000/8000/9000 Dreiecke,
+  Bilder 1024). `vehicles.json`: `snowman`, `snowman_alien` (1,72 m), `wolpertinger` (0,52 m). Einbau: `naechte.md` „Schneemann und Wolpertinger“.
+- Nebenbei im Rasthaus: die drei Geweihe hingen vor der Fensterscheibe, jetzt darüber.

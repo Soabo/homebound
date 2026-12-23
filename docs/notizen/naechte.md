@@ -199,3 +199,16 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   am Tag, Aufnahme `CreatureSounds` „child“, ohne Text – anders als in der Belagerungsnacht).
 
 - 20.12. (abends): Christians neue Modelle eingebaut (Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug; Zweifel `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost`) – Einzelheiten in `modelle.md`, Abschnitt „Christians Modelle vom 20.12.“.
+
+## Schneemann und Wolpertinger (Christian 23.12.2026)
+- Wunsch: drei Modelle für Zweifel-Momente. Der Schneemann steht bei längerem Schnee einfach so am Haus, nach einer Nacht ist er der
+  Alien-Schneemann; der Wolpertinger soll „irgendwie cool“ hinein (in Bayern verwurzelt).
+- `OddGuests` (`scripts/systems/odd_guests.gd`, Spielstand „odd_guests“, Werte `data/threat/unease.json` „snowman“/„wolpertinger“):
+  drei Morgen in Folge Schneedecke ≥ 0,55 → jeden Morgen 50 % → ungesehen an einem von 8 Plätzen am Haus, Blick zum Haus. Nach der nächsten
+  Nacht (ab 1 Uhr) Tausch gegen das Alien-Modell am selben Fleck; wer 25 s nicht hinsieht, dem schaut er danach hinterher.
+  Zwei Nächte später weg, 9–16 Tage Ruhe. Taut mit dem Schnee. Kein Tausch, wenn man hinsieht oder näher als 5 m ist. Kein Körper, kein Text.
+- Ausgestopfter Wolpertinger (`StuffedWolpertinger`) über der Schank im Rasthaus mit Schild „erlegt am Rachel, 1931“. Nach jedem Besuch
+  (man ist > 28 m weg) wird gewürfelt: schaut anders / ab Besuch 2 Brett leer / wie immer. Brett leer → er sitzt 4-mal so oft im Wald.
+- Zweifel `wolpertinger` (`UneaseMore._wolpertinger`, auf einem Baumstumpf, 11–22 m), Wildkamera-Motiv `wolpertinger` (Gruppe „odd“).
+- Behoben: `Unease` hat seinen Spielstand (welche Zweifel schon kamen) nach dem Laden nie zurückbekommen – `GameState.restore` fehlte.
+- Prüfung `_t_snowman_2312`. Vorschau: `cabin_preview --snowman=x,z[,1]`, `doubt_preview`, `trail_preview --kinds=wolpertinger`.

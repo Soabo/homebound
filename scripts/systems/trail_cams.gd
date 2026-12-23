@@ -209,6 +209,7 @@ func _night_shot(kind: String, day: int) -> Dictionary:
 	match kind:
 		"self": s.merge({"dist": _rng.randf_range(5.0, 8.0), "heading": "away", "hour": _rng.randi_range(1, 4)}, true)
 		"figure": s.merge({"dist": _rng.randf_range(9.0, 13.0), "heading": "toward"}, true)
+		"wolpertinger": s.merge({"dist": _rng.randf_range(2.6, 4.5), "heading": ["toward", "cross"][_rng.randi() % 2]}, true)
 		"figure_close": s.merge({"dist": 2.2, "side": 0.1, "heading": "toward"}, true)
 	return s
 

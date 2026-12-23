@@ -236,6 +236,11 @@
     "when": "day",
     "weight": 1.0
    },
+   "wolpertinger": {
+    "where": "outside",
+    "when": "any",
+    "weight": 1.3
+   },
    "marterl_lost": {
     "where": "outside",
     "when": "any",
@@ -338,6 +343,29 @@
     "weight": 1.0
    }
   }
+ },
+ "snowman": {
+  "_info": "Schneemann (Christian 23.12.): nach snow_days Morgen in Folge mit Schneedecke >= min_snow steht er mit chance je Morgen ungesehen an einem der spots [x, z] am Haus; nach nights_snowman Nächten wird er zum Alien-Schneemann, nach nights_alien weiteren ist er weg (oder bei Schnee < melt_snow). Danach again_days Ruhe. turn_seconds: so lange nicht hingesehen, dann schaut er dem Spieler nach.",
+  "snow_days": 3,
+  "min_snow": 0.55,
+  "melt_snow": 0.2,
+  "chance": 0.5,
+  "morning_hour": 5.0,
+  "change_hour": 1.0,
+  "nights_snowman": 1,
+  "nights_alien": 2,
+  "turn_seconds": 25.0,
+  "again_days": [9, 16],
+  "spots": [[2.0, 12.5], [9.0, 15.0], [-7.5, 14.5], [-12.0, 1.0], [11.0, -4.0], [4.0, -11.5], [-4.5, -11.5], [-13.0, 13.0]]
+ },
+ "wolpertinger": {
+  "_info": "Ausgestopfter Wolpertinger im Rasthaus (Christian 23.12.): nach jedem Besuch, sobald man weiter als leave_distance weg ist, schaut er mit turn_chance woanders hin oder ist (ab Besuch gone_from_visit) mit gone_chance fort. Solange das Brett leer ist, sitzt er loose_factor-mal so oft im Wald.",
+  "see_distance": 8.0,
+  "leave_distance": 28.0,
+  "turn_chance": 0.45,
+  "gone_chance": 0.3,
+  "gone_from_visit": 2,
+  "loose_factor": 4.0
  },
  "hush_seconds": [
   6,

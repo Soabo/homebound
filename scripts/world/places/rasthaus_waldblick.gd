@@ -442,15 +442,20 @@ static func _restaurant_inside(h: Node3D) -> void:
 		BuildKit.box(h, Vector3(4.6, 0.04, 0.3), Vector3(-5.0, 1.5 + lv * 0.4, -4.73), PlaceKit.mat("furn"), false)
 		PlaceDetail.clutter(h, Vector3(-5.0, 1.52 + lv * 0.4, -4.73), Vector2(4.4, 0.22), 780 + lv, 12, ["bottles"])
 	BuildKit.box(h, Vector3(0.5, 0.55, 0.45), Vector3(-7.2, 1.45, -3.4), PlaceDetail.col(Color(0.65, 0.66, 0.68), 0.3, 0.7), false)
+	# der ausgestopfte Wolpertinger über den Flaschen (Christian 23.12.)
+	var wolp := StuffedWolpertinger.new()
+	wolp.name = "StuffedWolpertinger"
+	wolp.position = Vector3(-5.0, 2.72, -4.88)
+	h.add_child(wolp)
 	PlaceDetail.sign(h, "STAMMTISCH", Vector3(-7.4, 2.75, 2.2), Vector2(0.7, 0.2), 90.0, Color(0.3, 0.2, 0.12), Color(0.9, 0.8, 0.55), 24)
 	BuildKit.cylinder(h, 0.004, 0.5, Vector3(-7.4, 3.1, 2.2), PlaceKit.mat("metal"), false, Vector3.ZERO, -1.0, 4)
 	# Wände: Geweihe, Bilder vom Lusen, Uhr (steht auf 22:31), Garderobe mit vergessener Jacke
 	for k in 3:
 		var ant := VehicleModel.build(h, "antler")
-		ant.position = Vector3(-8.8, 2.4, -3.0 + k * 1.2)
+		ant.position = Vector3(-8.8, 2.9, -3.0 + k * 1.2)
 		ant.rotation_degrees.y = 90.0
 		ant.scale = Vector3.ONE * 0.7
-		BuildKit.box(h, Vector3(0.04, 0.26, 0.2), Vector3(-8.85, 2.35, -3.0 + k * 1.2), PlaceKit.mat("cabinet"), false)
+		BuildKit.box(h, Vector3(0.04, 0.26, 0.2), Vector3(-8.85, 2.85, -3.0 + k * 1.2), PlaceKit.mat("cabinet"), false)
 	PlaceDetail.picture(h, Vector3(-4.0, 2.0, 4.86), Vector2(0.7, 0.5), 180.0)
 	PlaceDetail.picture(h, Vector3(-1.2, 1.9, -1.6), Vector2(0.5, 0.65), -90.0)
 	var clock := Node3D.new()

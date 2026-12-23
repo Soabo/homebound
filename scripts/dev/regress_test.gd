@@ -449,6 +449,7 @@ func _t_more() -> void:
 	await _t_list_2012b()
 	await _t_places_2212()
 	await _t_models_2212()
+	await _t_snowman_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -8274,3 +8275,132 @@ func _t_models_2212() -> void:
 		_ok("Wechselbalg als Bürostuhl nutzt dasselbe Modell (%s)" % ("fein" if sub else "deutlich"), hold.find_children("*", "MeshInstance3D", true, false).size() == 2)
 		hold.queue_free()
 	await get_tree().process_frame
+
+
+## Schneemann am Haus und Wolpertinger (Christian 23.12.2026)
+func _t_snowman_2312() -> void:
+	var o := OddGuests.current
+	_ok("Schneemann: System läuft, in Tests nichts von selbst", o != null and not o.auto)
+	if o == null:
+		return
+	var p := _player()
+	var keep := o.get_state()
+	var keep_pos := p.global_position
+	var keep_day := TimeManager.day
+	var keep_hour := TimeManager.hour
+	var keep_snow := WorldState.snow
+	var c: Dictionary = Unease.data()["snowman"]
+	var keep_chance: float = c["chance"]
+	c["chance"] = 1.0
+	o.set_state({})
+	# der Spieler sitzt drinnen in der Werkstatt-Ecke, Blick zur Innenwand
+	p.global_position = Vector3(-4.5, Cabin.FLOOR_Y + 0.1, -2.5)
+	p.velocity = Vector3.ZERO
+	await _frames(4)
+	# alle Plätze: frei von Festem, und nichts Sichtbares steht mitten drin
+	var bad: Array = []
+	for s: Array in c["spots"]:
+		var q := Vector3(float(s[0]), Terrain.height_at(float(s[0]), float(s[1])), float(s[1]))
+		if not o.spot_free(q):
+			bad.append("fest %s" % str(s))
+		var box := AABB(q + Vector3(-0.5, 0.35, -0.5), Vector3(1.0, 1.3, 1.0))
+		for g in _scene().find_children("*", "MeshInstance3D", true, false):
+			var m := g as MeshInstance3D
+			if m.mesh == null or not m.is_visible_in_tree():
+				continue
+			var bb := m.global_transform * m.get_aabb()
+			if bb.size.length() < 9.0 and bb.intersects(box):
+				bad.append("%s in %s" % [str(s), m.get_path()])
+	_ok("Schneemann: alle Plätze am Haus frei", bad.is_empty(), str(bad.slice(0, 6)))
+	# zu wenig Schnee: nichts
+	TimeManager.hour = 6.0
+	for d in 5:
+		TimeManager.day = 100 + d
+		WorldState.snow = 0.3
+		o.step(0.5)
+	_ok("Schneemann: ohne geschlossene Schneedecke kommt keiner", o.stage == OddGuests.NONE and o.snow_days == 0)
+	# lange Schneeperiode
+	WorldState.snow = 0.9
+	var came := -1
+	for d in 4:
+		TimeManager.day = 110 + d
+		o.step(0.5)
+		if o.stage == OddGuests.SNOWMAN and came < 0:
+			came = d + 1
+	_ok("Schneemann: steht erst nach mehreren Schneetagen da", came == int(c["snow_days"]), str(came))
+	# (der vierte Morgen war schon der nächste Tag – zurück auf den Tag, an dem er kam)
+	TimeManager.day = o.since
+	TimeManager.hour = 22.0
+	o.stage = OddGuests.SNOWMAN
+	o._show()
+	o.step(0.5)
+	_ok("Schneemann: am selben Abend noch der gleiche", o.stage == OddGuests.SNOWMAN)
+	var body := o.get_node_or_null("Snowman")
+	await _frames(2)
+	_ok("Schneemann: Modell da, kein fester Körper", o._node != null and o._node.find_children("*", "MeshInstance3D", true, false).size() > 0
+		and o._node.find_children("*", "CollisionObject3D", true, false).is_empty(), str(body))
+	# Spieler steht daneben: er verwandelt sich nicht vor seinen Augen
+	var spot := o.at
+	TimeManager.day += 1
+	TimeManager.hour = 7.0
+	p.global_position = spot + Vector3(2.0, 0.3, 0)
+	o.step(0.5)
+	_ok("Schneemann: ändert sich nie, solange jemand danebensteht", o.stage == OddGuests.SNOWMAN)
+	p.global_position = Vector3(-4.5, Cabin.FLOOR_Y + 0.1, -2.5)
+	await _frames(4)
+	o.step(0.5)
+	_ok("Schneemann: nach einer Nacht ist es der andere, am selben Fleck", o.stage == OddGuests.ALIEN and o.at.is_equal_approx(spot))
+	# Speichern und Laden
+	var st: Dictionary = JSON.parse_string(JSON.stringify(o.get_state()))
+	o.set_state({})
+	var empty := o._node == null
+	o.set_state(st)
+	_ok("Schneemann: Spielstand merkt sich Zustand und Fleck", empty and o.stage == OddGuests.ALIEN and o.at.distance_to(spot) < 0.01 and o._node != null)
+	TimeManager.day += int(c["nights_alien"])
+	o.step(0.5)
+	_ok("Schneemann: später ist er weg und kommt nicht gleich wieder", o.stage == OddGuests.NONE and o._node == null and o.next_day > TimeManager.day + 5)
+	# Tauwetter
+	o.set_state({"stage": OddGuests.SNOWMAN, "since": TimeManager.day, "at": [spot.x, spot.y, spot.z]})
+	WorldState.snow = 0.1
+	o.step(0.5)
+	_ok("Schneemann: taut mit dem Schnee weg", o.stage == OddGuests.NONE)
+	# Wolpertinger: ausgestopft im Rasthaus
+	var w := get_tree().get_first_node_in_group("stuffed_wolpertinger") as StuffedWolpertinger
+	_ok("Wolpertinger: steht ausgestopft im Rasthaus", w != null and w.get_node("Beast").get_child_count() > 0)
+	if w:
+		o.set_state({})
+		o.visits = 1
+		var first_gone := false
+		for i in 60:
+			o.roll_pose()
+			first_gone = first_gone or o.pose == 3
+		_ok("Wolpertinger: nach dem ersten Besuch noch da", not first_gone)
+		o.visits = 3
+		var poses := {}
+		for i in 200:
+			o.roll_pose()
+			poses[o.pose] = true
+		_ok("Wolpertinger: schaut mal anders, mal ist das Brett leer", poses.size() == 4)
+		o.pose = 3
+		o._pose_stuffed()
+		_ok("Wolpertinger: leeres Brett", not (w.get_node("Beast") as Node3D).visible and OddGuests.stuffed_gone())
+	# lebendig im Wald
+	var u := Unease.current
+	u.clear_all()
+	p.global_position = Vector3(-45.0, Terrain.height_at(-45.0, 60.0) + 0.2, 60.0)
+	await _frames(4)
+	var made := false
+	for i in 6:
+		made = made or u.force("wolpertinger")
+	_ok("Wolpertinger: sitzt im Wald (Zweifel)", made and u.count("wolpertinger") >= 1)
+	u.clear_all()
+	var shot := TrailCams.current._night_shot("wolpertinger", 9)
+	_ok("Wolpertinger: Wildkamera kennt ihn", float(shot["dist"]) < 5.0 and TrailCams.current._model("wolpertinger", 1) != null)
+	c["chance"] = keep_chance
+	o.set_state(keep)
+	WorldState.snow = keep_snow
+	TimeManager.day = keep_day
+	TimeManager.hour = keep_hour
+	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO
+	await _frames(2)
