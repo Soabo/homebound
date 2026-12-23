@@ -711,6 +711,8 @@ func take_damage(amount: float, from: Vector3, cause: String = "", floor_health:
 	if floor_health > -INF:
 		amount = minf(amount, maxf(health - floor_health, 0.0))
 	health -= amount
+	if HandGrime.current and cause != "":
+		HandGrime.current.hurt(amount)
 	fear.add_spike(clampf(amount / Fear.cfg().hurt_scale, 0.3, 1.0))
 	if cause == "trap" or (amount >= Survival.cfg.leg_hit_min and randf() < Survival.cfg.leg_chance):
 		Survival.hurt_leg()

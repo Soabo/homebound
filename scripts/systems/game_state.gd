@@ -91,6 +91,10 @@ func bed_save() -> void:
 		EventBus.notify("Gespeichert.", 2.0)
 
 
+## Zustand der Hände für die neu geladene Szene (HandGrime liest ihn beim Start)
+var pending_hands: Dictionary = {}
+
+
 func take_snapshot() -> void:
 	_snapshot = take_state()
 	bed_day = int(_snapshot.get("day", 1))
@@ -113,6 +117,7 @@ func take_state() -> Dictionary:
 		"tasks": Tasks.get_state(),
 		"story": Story.get_state(),
 		"journal": Journal.get_state(),
+		"hands": HandGrime.current.get_state() if HandGrime.current else pending_hands,
 		"world": collect_world(),
 	}
 
@@ -188,6 +193,7 @@ func _apply(snap: Dictionary, morning: Dictionary) -> void:
 	Story.set_state(snap.get("story", {}))
 	Journal.set_state(snap.get("journal", {}))
 	_pending_world = snap.get("world", {})
+	pending_hands = snap.get("hands", {})
 	_snapshot = morning
 	bed_day = int(morning.get("day", 1))
 	bed_hour = float(morning.get("hour", 7.0))

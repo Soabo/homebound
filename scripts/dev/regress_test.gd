@@ -460,6 +460,7 @@ func _t_more() -> void:
 	await _t_sky_breath_2312()
 	await _t_gastro_2312()
 	await _t_skin_hands_2312()
+	await _t_grime_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -9480,3 +9481,85 @@ func _t_skin_hands_2312() -> void:
 	var d: Vector3 = w.basis * (r._skel.get_bone_pose(31).basis * Vector3(0, 0, 1))
 	_ok("Hände: Unterarm bleibt im Ärmel", d.distance_to(Vector3(0, 0, 1)) < 0.01)
 	holder.queue_free()
+
+
+## Christian 23.12.: dreckige Hände – Erde, Ruß, Blut, Gewebe, Nässe, Schnee am Ärmel; Waschen macht sauber
+func _t_grime_2312() -> void:
+	var p := _player()
+	var g := HandGrime.current
+	_ok("Dreck: System läuft, Haut ist der neue Shader", g != null and (p.hands._r_hand.find_child("HandMesh", true, false) as MeshInstance3D).material_override == HandRig.skin_material())
+	g.set_process(false)
+	var keep := g.get_state()
+	var pos := p.global_position
+	var ws := WorldState.get_state()
+	var day := TimeManager.day
+	g.reset()
+	var cam := p.camera.global_position
+	Fx.burst(_scene(), cam + Vector3(0, -0.5, -1.0), "dirt", Vector3.UP, 1.0)
+	var near := float(g.v["dirt"])
+	Fx.burst(_scene(), cam + Vector3(0, 0, -9.0), "dirt", Vector3.UP, 1.0)
+	_ok("Dreck: Erde vor den Händen bleibt hängen, weit weg nicht (%.2f)" % near, near > 0.1 and is_equal_approx(near, float(g.v["dirt"])))
+	for i in 40:
+		HandGrime.touch("dirt")
+	_ok("Dreck: wird mehr, aber nie über 1", float(g.v["dirt"]) > 0.7 and float(g.v["dirt"]) <= 1.0 and float(g.v["sleeve_dirt"]) > 0.4)
+	Inventory.add("wood", 2)
+	Inventory.remove_fuel(1)
+	_ok("Dreck: Nachlegen macht Ruß", float(g.v["soot"]) > 0.05)
+	Inventory.remove("wood", 1)
+	g.hurt(30.0)
+	_ok("Dreck: Treffer = Blut an den Händen (%.2f)" % float(g.v["blood"]), float(g.v["blood"]) > 0.15)
+	WorldState.weather = "clear"
+	for i in 200:
+		g.step(1.0)
+	_ok("Dreck: Blut trocknet, bleibt aber", float(g.v["blood_dry"]) > 0.95 and float(g.v["blood"]) > 0.15)
+	HandGrime.wash()
+	for i in 60:
+		g.step(0.05)
+	_ok("Dreck: Waschen macht sauber und nass", float(g.v["dirt"]) < 0.05 and float(g.v["blood"]) < 0.05 and float(g.v["soot"]) < 0.05 and float(g.v["wet"]) > 0.9, str(g.v))
+	for i in 130:
+		g.step(1.0)
+	_ok("Dreck: Hände trocknen", float(g.v["wet"]) < 0.05)
+	# Wetter
+	p.set_physics_process(false)
+	p.global_position = Vector3(3.0, Terrain.height_at(3, 17) + 0.1, 17.0)
+	for i in 3:
+		await get_tree().physics_frame
+	WorldState.weather = "snow"
+	g._check = 0.0
+	for i in 60:
+		g.step(1.0)
+	var snow := float(g.v["sleeve_snow"])
+	var arms := get_tree().get_nodes_in_group("sleeve_mesh")
+	_ok("Ärmel: im Schneetreiben bleibt Schnee hängen (%.2f, %d Teile)" % [snow, arms.size()], snow > 0.6 and arms.size() >= 4 and arms.all(func(n: Node) -> bool: return (n as MeshInstance3D).material_overlay != null))
+	p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.02, 3.0)
+	await get_tree().physics_frame
+	g._check = 0.0
+	for i in 40:
+		g.step(1.0)
+	_ok("Ärmel: im Haus taut er und macht nass", float(g.v["sleeve_snow"]) < 0.05 and float(g.v["sleeve_wet"]) > 0.05)
+	# Aufwachen mit Erde an den Händen
+	TimeManager.set_time(2, 8.0)
+	g.reset()
+	for i in 200:
+		g._on_woke()
+	var early := float(g.v["dirt"])
+	TimeManager.set_time(10, 8.0)
+	var n := 0
+	for i in 600:
+		g.reset()
+		g._on_woke()
+		n += 1 if float(g.v["dirt"]) > 0.5 else 0
+	_ok("Zweifel: selten dreckig aufgewacht (%d von 600), nie in den ersten Tagen" % n, early == 0.0 and n > 15 and n < 80)
+	# Speichern
+	g.v["soot"] = 0.44
+	var st := GameState.take_state()
+	_ok("Dreck: wird gespeichert", absf(float((st["hands"] as Dictionary)["soot"]) - 0.44) < 0.001)
+	g.reset()
+	g.show_now()
+	_ok("Ärmel: sauber = keine Zusatzschicht (kostet nichts)", arms.all(func(m: Node) -> bool: return not is_instance_valid(m) or (m as MeshInstance3D).material_overlay == null))
+	TimeManager.set_time(day, 12.0)
+	WorldState.set_state(ws)
+	g.set_state(keep)
+	p.global_position = pos
+	p.set_physics_process(true)
+	g.set_process(true)

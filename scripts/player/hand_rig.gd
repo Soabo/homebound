@@ -35,7 +35,7 @@ var _t: Array = []
 var _pose: Dictionary = {}
 var _skel: Skeleton3D          ## Hand aus einem Stück (Christian 23.12.); fehlt die Datei oder ist plain an: die alte Hand aus Röhren
 static var plain := false
-static var _skin_mat: StandardMaterial3D
+static var _skin_mat: ShaderMaterial
 
 const MESH := "res://assets/models/hand/hand_%s.res"
 
@@ -155,17 +155,20 @@ func _build_skinned() -> void:
 	mi.mesh = mesh
 	mi.skin = sk
 	mi.custom_aabb = AABB(Vector3(-0.14, -0.16, -0.22), Vector3(0.28, 0.28, 0.32))
-	if _skin_mat == null:
-		_skin_mat = StandardMaterial3D.new()
-		_skin_mat.albedo_texture = load("res://assets/textures/hand/hand_albedo.png")
-		_skin_mat.albedo_color = Color(0.86, 0.82, 0.80)
-		_skin_mat.normal_enabled = true
-		_skin_mat.normal_texture = load("res://assets/textures/hand/hand_normal.png")
-		_skin_mat.roughness = 0.62
-		_skin_mat.metallic_specular = 0.35
-	mi.material_override = _skin_mat
+	mi.material_override = skin_material()
 	_skel.add_child(mi)
 	mi.skeleton = mi.get_path_to(_skel)
+
+
+## Gemeinsame Haut beider Hände; HandGrime stellt daran Schmutz, Ruß, Blut, Nässe, Kälte ein.
+static func skin_material() -> ShaderMaterial:
+	if _skin_mat == null:
+		_skin_mat = ShaderMaterial.new()
+		_skin_mat.shader = load("res://shaders/hand_skin.gdshader")
+		_skin_mat.set_shader_parameter("albedo_tex", load("res://assets/textures/hand/hand_albedo.png"))
+		_skin_mat.set_shader_parameter("normal_tex", load("res://assets/textures/hand/hand_normal.png"))
+		_skin_mat.set_shader_parameter("masks", load("res://assets/textures/hand/hand_masks.png"))
+	return _skin_mat
 
 
 var _rest_local: Array = []

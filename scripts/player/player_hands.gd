@@ -162,6 +162,7 @@ func _update_fill(delta: float) -> void:
 
 func _ready() -> void:
 	name = "Hands"
+	add_child(HandGrime.new())   # was an den Händen hängen bleibt (Christian 23.12.)
 	_skin = BuildKit.color_mat(Color(0.62, 0.46, 0.38), 0.8)
 	_sleeve = BuildKit.tex_mat("fabric", 0.15, Color(0.55, 0.65, 0.6))
 	_right = Node3D.new()
@@ -212,11 +213,13 @@ func _tag_layers(n: Node) -> void:
 
 ## Unterarm im Ärmel: runder Stoffärmel mit Bündchen, läuft nach hinten-unten aus dem Bild.
 func _forearm(parent: Node3D) -> void:
-	HandKit.loft(parent, PackedVector3Array([Vector3(0, -0.002, 0.052), Vector3(0, -0.012, 0.16), Vector3(0, -0.04, 0.32), Vector3(0, -0.075, 0.5)]),
+	var arm := HandKit.loft(parent, PackedVector3Array([Vector3(0, -0.002, 0.052), Vector3(0, -0.012, 0.16), Vector3(0, -0.04, 0.32), Vector3(0, -0.075, 0.5)]),
 			PackedVector2Array([Vector2(0.0365, 0.0325), Vector2(0.041, 0.038), Vector2(0.047, 0.044), Vector2(0.052, 0.049)]), _sleeve, 10)
 	var cuff := BuildKit.tex_mat("fabric", 0.15, Color(0.42, 0.5, 0.47))
-	HandKit.loft(parent, PackedVector3Array([Vector3(0, -0.001, 0.036), Vector3(0, -0.002, 0.044), Vector3(0, -0.003, 0.074), Vector3(0, -0.004, 0.08)]),
+	var band := HandKit.loft(parent, PackedVector3Array([Vector3(0, -0.001, 0.036), Vector3(0, -0.002, 0.044), Vector3(0, -0.003, 0.074), Vector3(0, -0.004, 0.08)]),
 			PackedVector2Array([Vector2(0.033, 0.028), Vector2(0.0385, 0.0345), Vector2(0.0385, 0.0345), Vector2(0.037, 0.033)]), cuff, 10)
+	HandGrime.register_sleeve(arm)   # Schnee, Nässe, Schmutz am Ärmel
+	HandGrime.register_sleeve(band)
 
 
 ## Blechschere für die Welt (Werkzeugwand): Backen zeigen nach +y, Drehpunkt etwa im Ursprung.
@@ -1270,6 +1273,8 @@ func _pose_right(delta: float) -> void:
 					_action_hit_done = true
 					_use_equipped()
 					SoundBank.play_ui(player, "rustle", -12.0, 1.3)
+					if HandGrime.current:
+						HandGrime.current.bandaged()
 			"pour":
 				# Kanne anheben und nach vorn kippen; solange die Maustaste gehalten wird, läuft es weiter
 				if p > 0.6 and p < 0.7 and Input.is_action_pressed("attack") and delta > 0.0 and _pour_wet \

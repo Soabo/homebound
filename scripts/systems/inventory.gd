@@ -179,6 +179,7 @@ func remove_fuel(n: int) -> bool:
 		remove("wood", from_wood)
 	if n - from_wood > 0:
 		remove("peat", n - from_wood)
+	HandGrime.touch("fuel")   # Ofen, Lagerfeuer: Ruß an den Fingern
 	return true
 
 

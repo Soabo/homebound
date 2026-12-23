@@ -22,6 +22,7 @@ const KINDS := {
 static func burst(parent: Node, pos: Vector3, kind: String, normal: Vector3 = Vector3.UP, scale: float = 1.0) -> void:
 	if parent == null or not parent.is_inside_tree() or not KINDS.has(kind):
 		return
+	HandGrime.on_burst(kind, pos, scale)   # bleibt an den Händen hängen, wenn es direkt vor einem passiert
 	var d: Dictionary = KINDS[kind]
 	var p := CPUParticles3D.new()
 	p.one_shot = true

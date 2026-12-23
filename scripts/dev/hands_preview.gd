@@ -122,6 +122,11 @@ func _run_fp() -> void:
 		Inventory.select(0)
 	if item == "watering_can":
 		Supplies.can_water = int(_arg("water", "4"))
+	if _args.has("grime") and HandGrime.current:   # --grime=dirt:0.8,wet:0.5 (Schlüssel wie HandGrime.KEYS)
+		HandGrime.current.set_process(false)
+		for kv: String in _arg("grime").split(","):
+			HandGrime.current.v[kv.get_slice(":", 0)] = float(kv.get_slice(":", 1))
+		HandGrime.current.show_now()
 	var left := _arg("left", "none")
 	if left == "watch":
 		hands.set_watch(true)

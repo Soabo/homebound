@@ -12,6 +12,7 @@ FING = [(-.0290, .003, (.040, .025, .021), .0112), (-.0095, 0., (.044, .029, .02
 TL = (.042, .032, .026); TR = (.0135, .0112, .0102); TB = (-.033, -.006, -.022); PL = .090
 REST_F = [30, 32, 18]; REST_S = [17, 5, -7, -20]; REST_T = [40, 20, -30, 16, 20]
 rad = np.deg2rad
+THUMB_ROLL = (-30, -70, -92)      # Christian 23.12. „Check nochmal den Daumen“: Nagel zeigt schräg nach außen statt vom Betrachter weg (je Glied, Grad um die Längsachse)
 def Rx(a): c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
 def Ry(a): c, s = np.cos(a), np.sin(a); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 def Rz(a): c, s = np.cos(a), np.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
@@ -51,17 +52,22 @@ for i, (x, z, l, r) in enumerate(FING):
     q = loc(G[2 + 3 * i]); d = smin(d, cone(q, (0, 0, 0), (0, 0, -l[1]), r * .93, r * .84, .95), .003); d = smin(d, ell(q, (0, r * .16, .0005), (r * .93, r * .90, r * .82)), .003); d = smin(d, ell(q, (0, -.0024, -l[1] * .52), (r * .84, r * .78, l[1] * .36)), .003)
     q = loc(G[3 + 3 * i]); e = l[2] - r * .74; d = smin(d, cone(q, (0, 0, 0), (0, -.0008, -e), r * .84, r * .74, .90), .003); d = smin(d, ell(q, (0, -.0022, -l[2] * .55), (r * .80, r * .72, l[2] * .46)), .003)
     digits.append(d)
-q = loc(G[13]); th = cone(q, (0, 0, .002), (0, 0, -TL[0]), .0140, TR[1] * 1.12, 1.); th = smin(th, ell(q, (0, .003, -.018), (.0145, .0125, .022)), .008)
-q = loc(G[14]); th = smin(th, cone(q, (0, 0, 0), (0, 0, -TL[1]), TR[1] * 1.10, TR[1] * .92, .96), .004); th = smin(th, ell(q, (0, .002, -TL[1] * .5), (TR[1], TR[1] * .92, TL[1] * .4)), .004)
-q = loc(G[15]); e = TL[2] - TR[2] * .78; th = smin(th, cone(q, (0, 0, 0), (0, .0010, -e), TR[2] * 1.0, TR[2] * .86, .84), .003); th = smin(th, ell(q, (0, .0024, -TL[2] * .52), (TR[2] * 1.05, TR[2] * .74, TL[2] * .48)), .003)
+TG = [G[13 + k] @ T(Rz(rad(THUMB_ROLL[k])), (0, 0, 0)) for k in range(3)]      # gedrehte Form- und Bildachsen, die Gelenke selbst bleiben
+q = loc(TG[0]); th = cone(q, (0, 0, .002), (0, 0, -TL[0]), .0140, TR[1] * 1.12, 1.); th = smin(th, ell(q, (0, .003, -.018), (.0145, .0125, .022)), .008)
+q = loc(TG[1]); th = smin(th, cone(q, (0, 0, 0), (0, 0, -TL[1]), TR[1] * 1.12, TR[1] * .90, .92), .004); th = smin(th, ell(q, (0, .0025, -TL[1] * .48), (TR[1] * .98, TR[1] * .88, TL[1] * .36)), .004); th = smin(th, ell(q, (0, -.0022, -TL[1]), (TR[1] * .92, TR[1] * .86, .008)), .003)
+q = loc(TG[2]); e = TL[2] - TR[2] * .80; th = smin(th, cone(q, (0, 0, 0), (0, .0012, -e), TR[2] * .98, TR[2] * .84, .76), .003); th = smin(th, ell(q, (0, .0030, -TL[2] * .50), (TR[2] * 1.10, TR[2] * .72, TL[2] * .46)), .003)
+NAIL = [(G[3 + 3 * i], 1., FING[i][2][2], FING[i][3] * .74) for i in range(4)] + [(TG[2], -1., TL[2], TR[2] * .84)]
+def nail_xy(q, sg, l, r): return q[..., 0] / (r * .74), (-q[..., 2] - l * .70) / (l * .27)      # Nagel in eigenen Koordinaten -1..1
 f = palm
 for d in digits: f = smin(f, d, .0045)
 f = smin(f, th, .010)
+for M, sg, l, rr in NAIL:      # Nagelbett leicht abgeflacht mit feiner Kante
+    q = loc(M); nx, nz = nail_xy(q, sg, l, rr); inside = np.clip(1.25 - np.maximum(np.abs(nx), np.abs(nz)), 0, 1) * (q[..., 1] * sg > 0); f = f + .0007 * np.clip(inside * 4, 0, 1)
 a = np.array(G[14][:3, 3]); web = cone(X, a * .55 + np.array([-.0215, -.004, -.060]) * .45, (-.0225, -.0035, -.052), .0068, .0090, .9); f = smin(f, web, .012)   # Schwimmhaut zum Zeigefinger
 f = ndi.gaussian_filter(f, .7)
 V, F, _, _ = measure.marching_cubes(f, 0.); V = V * H + lo; F = F[:, ::-1]
 ms = pymeshlab.MeshSet(); ms.add_mesh(pymeshlab.Mesh(V, F)); ms.apply_coord_taubin_smoothing(stepsmoothnum=8)
-ms.meshing_decimation_quadric_edge_collapse(targetfacenum=9000, preservenormal=True, qualitythr=.5); ms.meshing_remove_unreferenced_vertices()
+ms.meshing_decimation_quadric_edge_collapse(targetfacenum=11000, preservenormal=True, qualitythr=.5); ms.meshing_remove_unreferenced_vertices()
 V, F = ms.current_mesh().vertex_matrix(), ms.current_mesh().face_matrix()
 FN = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
 if (FN * (V[F].mean(1) - np.array([0, 0, .03]))).sum() < 0: F = F[:, ::-1]; FN = -FN
@@ -108,16 +114,33 @@ def to_photo(k, V, W):
     for c in range(5):
         pts = lm['f'][c] if c < 4 else lm['t']; r = FING[c][3] if c < 4 else TR[1]
         for q in range(3):
-            j = 1 + 3 * c + q; L = (V - G[j][:3, 3]) @ G[j][:3, :3]; a, b = np.array(pts[q], float), np.array(pts[q + 1], float); u = (b - a) / np.linalg.norm(b - a); v = np.array([-u[1], u[0]])
+            j = 1 + 3 * c + q; M = G[j] if c < 4 else TG[q]; L = (V - M[:3, 3]) @ M[:3, :3]; a, b = np.array(pts[q], float), np.array(pts[q + 1], float); u = (b - a) / np.linalg.norm(b - a); v = np.array([-u[1], u[0]])
             lat = L[:, 0] * (1 if c < 4 else -1) / r; along = -L[:, 2] / LEN[j]
             out += (a + (b - a) * along[:, None] * (1 if q < 2 else .97) + v * lat[:, None] * lm['hw'][c] * .90) * B[:, j:j + 1]
     return out
+def thumb_photo():      # Daumenrücken: im Foto halb verdeckt und schattig – Haut vom Mittelfinger (gleiche Falten, ganzer Nagel)
+    pts = LM['d']['f'][1]; out = np.zeros((len(V), 2)); w = np.zeros(len(V))
+    for q, (pa, pb) in enumerate(((None, None), (pts[1], pts[2]), (pts[2], pts[3]))):
+        if q == 0: continue
+        L = (V - TG[q][:3, 3]) @ TG[q][:3, :3]; a, b = np.array(pa, float), np.array(pb, float); u = (b - a) / np.linalg.norm(b - a); v = np.array([-u[1], u[0]]); B = W[:, 13 + q] + W[:, 28 + q] * (.5 if q == 1 else .5) + (W[:, 30] * .5 if q == 1 else 0) + 1e-6
+        out += (a + (b - a) * (-L[:, 2] / TL[q])[:, None] + v * (-L[:, 0] / TR[1])[:, None] * 35 * .92) * B[:, None]; w += B
+    return out / w[:, None], np.clip(W[:, 14] + W[:, 15] + W[:, 30] + W[:, 29] * .6, 0, 1)
 up = N[:, 1].copy()
 for c in range(5):
     for q in range(3):
-        j = 1 + 3 * c + q; w = W[:, j] + W[:, 15 + j]; up = up * (1 - w) + (N @ G[j][:3, 1]) * (1 if c < 4 else -1) * w      # Handrücken- oder Innenseite, im Finger gemessen
+        j = 1 + 3 * c + q; w = W[:, j] + W[:, 15 + j]; up = up * (1 - w) + (N @ (G[j] if c < 4 else TG[q])[:3, 1]) * (1 if c < 4 else -1) * w      # Handrücken- oder Innenseite, im Finger gemessen
+def spread(a, n):
+    for _ in range(n): S = np.zeros(len(V)); np.add.at(S, E[:, 0], a[E[:, 1]]); np.add.at(S, E[:, 1], a[E[:, 0]]); a = .5 * a + .5 * S / deg[:, 0]
+    return a
+up = spread(up, 6)
+# Kälte-Röte: Fingerkuppen, Knöchel, Daumenspitze
+cold = np.zeros(len(V))
+for c in range(5):
+    for q in range(3):
+        M = G[1 + 3 * c + q]; L = (V - M[:3, 3]) @ M[:3, :3]; cold = np.maximum(cold, np.exp(-((L ** 2).sum(1)) / .0085 ** 2) * (.75 if q < 2 else .5) * (up > -.2))
+    M = G[3 + 3 * c]; L = (V - M[:3, 3]) @ M[:3, :3]; cold = np.maximum(cold, np.clip((-L[:, 2] / LEN[3 + 3 * c] - .25) * 1.6, 0, 1) * (W[:, 3 + 3 * c] > .4))
+cold = np.clip(spread(cold, 4), 0, 1)
 SZ = 2048
-vm, ix, uv = xatlas.parametrize(V.astype(np.float32), F.astype(np.uint32), N.astype(np.float32))
 at = xatlas.Atlas(); at.add_mesh(V.astype(np.float32), F.astype(np.uint32), N.astype(np.float32)); co = xatlas.ChartOptions(); co.max_iterations = 4; co.normal_deviation_weight = 1.0; co.max_cost = 6.0
 po = xatlas.PackOptions(); po.resolution = SZ; po.padding = 8; po.bilinear = True; at.generate(co, po); vm, ix, uv = at[0]; print("Bildinseln", at.chart_count, "Punkte", len(vm))
 Pd, md = photo("dorsal.png"); Pp, mp = photo("palm.png")
@@ -128,8 +151,8 @@ def even(im, m):      # Beleuchtung des Fotos herausnehmen: Schattenflecken zäh
     g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); L = (g[m].mean() / np.maximum(bl(g, 26), 20)) ** .85; im = im * L[..., None]
     C = np.stack([(mean[k] / np.maximum(bl(im[..., k], 60), 10)) ** .7 for k in range(3)], -1); return cv2.GaussianBlur(im * C, (0, 0), .5)
 Pd, Pp = even(Pd, md), even(Pp, mp); md_, mp_ = Pd[md].mean(0), Pp[mp].mean(0); Pp = Pp * (md_ / mp_) ** .75
-cd, cp = to_photo('d', V, W), to_photo('p', V, W)
-tex = np.zeros((SZ, SZ, 3), np.float32); hit = np.zeros((SZ, SZ), bool); at_ = np.zeros((SZ, SZ, 5), np.float32); val = np.c_[cd, cp, up].astype(np.float32)[vm]; pix = uv * SZ - .5
+cd, cp = to_photo('d', V, W), to_photo('p', V, W); ct, wt = thumb_photo(); wt = spread(wt, 5)
+tex = np.zeros((SZ, SZ, 3), np.float32); hit = np.zeros((SZ, SZ), bool); at_ = np.zeros((SZ, SZ, 11), np.float32); val = np.c_[cd, cp, up, ct, wt, V].astype(np.float32)[vm]; pix = uv * SZ - .5
 for t in ix:
     p = pix[t]; x0, y0 = np.floor(p.min(0)).astype(int); x1, y1 = np.ceil(p.max(0)).astype(int); x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, SZ - 1), min(y1, SZ - 1)
     gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); d = (p[1, 0] - p[0, 0]) * (p[2, 1] - p[0, 1]) - (p[2, 0] - p[0, 0]) * (p[1, 1] - p[0, 1])
@@ -138,15 +161,30 @@ for t in ix:
     k = (b0 > -.02) & (b1 > -.02) & (b2 > -.02); at_[gy[k], gx[k]] = b0[k][:, None] * val[t[0]] + b1[k][:, None] * val[t[1]] + b2[k][:, None] * val[t[2]]; hit[gy[k], gx[k]] = True
 def samp(im, xy): return cv2.remap(im, xy[..., 0].astype(np.float32), xy[..., 1].astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 def relief(im): g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY); return (cv2.GaussianBlur(g, (0, 0), .8) - cv2.GaussianBlur(g, (0, 0), 9)) / (cv2.GaussianBlur(g, (0, 0), 9) + 1)
-w = np.clip(at_[..., 4] * 2.2 + .5, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
-tex = samp(Pd, at_[..., :2]) * w + samp(Pp, at_[..., 2:4]) * (1 - w)
-hgt = samp(relief(Pd), at_[..., :2]) * w[..., 0] + samp(relief(Pp), at_[..., 2:4]) * (1 - w[..., 0])
-idx = ndi.distance_transform_edt(~hit, return_distances=False, return_indices=True); tex = np.clip(tex[idx[0], idx[1]], 0, 255); hgt = np.clip(hgt[idx[0], idx[1]], -.25, .18)
+w = np.clip(at_[..., 4] * 1.25 + .5, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
+tw = at_[..., 7:8]; tw = tw * tw * (3 - 2 * tw)
+D_ = samp(Pd, at_[..., :2]) * (1 - tw) + samp(Pd, at_[..., 5:7]) * tw; rd = samp(relief(Pd), at_[..., :2]) * (1 - tw[..., 0]) + samp(relief(Pd), at_[..., 5:7]) * tw[..., 0]; rp = samp(relief(Pp), at_[..., 2:4])
+tex = D_ * w + samp(Pp, at_[..., 2:4]) * (1 - w); hgt = rd * w[..., 0] + rp * (1 - w[..., 0])
+# ---------- Masken für Schmutz (R), Blut (G), Falten und Nagelrand (B), Tropfen/Schnee (A) – Rauschen im Raum, darum ohne Nähte
+XYZ = at_[..., 8:11]
+def noise(sc, seed):
+    g = np.random.default_rng(seed).random((48, 48, 48)).astype(np.float32); q = (XYZ / sc) % 48; return ndi.map_coordinates(g, [q[..., k].ravel() for k in range(3)], order=1, mode="grid-wrap").reshape(SZ, SZ)
+def fbm(sc, seed): return (noise(sc, seed) * .5 + noise(sc / 2.1, seed + 1) * .28 + noise(sc / 4.3, seed + 2) * .15 + noise(sc / 9, seed + 3) * .07)
+def eq(a): o = np.zeros_like(a); k = hit; o[k] = np.interp(a[k], np.quantile(a[k], np.linspace(0, 1, 257)), np.linspace(0, 1, 257)); return o      # gleichmäßig 0..1: Schwelle = Anteil der Haut
+nail = np.zeros((SZ, SZ), np.float32)
+for M, sg, l, rr in NAIL:
+    q = (XYZ - M[:3, 3].astype(np.float32)) @ M[:3, :3].astype(np.float32); nx, nz = nail_xy(q, sg, l, rr); ok = (q[..., 1] * sg > .001) & (np.abs(nx) < 1.6) & (np.abs(nz) < 1.6)
+    d = np.maximum(np.abs(nx), np.where(nz < 0, np.sqrt(nx ** 2 + nz ** 2), np.abs(nz))); nail = np.maximum(nail, np.where(ok, np.exp(-((d - 1.02) / .12) ** 2) * np.where(nz > .5, 1., .7), 0))
+crease = np.clip(-hgt * 9 - .05, 0, 1)
+palmside = 1 - w[..., 0]
+mR = eq(fbm(.016, 5) + palmside * .10 + crease * .22 + nail * .3); mG = eq(fbm(.022, 40) + (noise(.0045, 60) > .80) * .16 + palmside * .05); mB = np.clip(np.maximum(crease, nail), 0, 1); mA = eq(fbm(.0045, 80) + w[..., 0] * .12)
+masks = np.stack([mR, mG, mB, mA], -1)
+idx = ndi.distance_transform_edt(~hit, return_distances=False, return_indices=True); tex = np.clip(tex[idx[0], idx[1]], 0, 255); masks = masks[idx[0], idx[1]]; hgt = np.clip(hgt[idx[0], idx[1]], -.25, .18)
 gy, gx = np.gradient(cv2.GaussianBlur(hgt, (0, 0), 1.0)); K = 14.; nm = np.stack([-gx * K, gy * K, np.ones_like(gx)], -1); nm /= np.linalg.norm(nm, axis=-1, keepdims=True); edge = ndi.binary_erosion(hit, iterations=2); nm[~edge] = (0, 0, 1)
 out = P + "/assets/textures/hand/"; half = lambda a: cv2.resize(a, (1024, 1024), interpolation=cv2.INTER_AREA)
-cv2.imwrite(out + "hand_albedo.png", half(tex).astype(np.uint8)); cv2.imwrite(out + "hand_normal.png", (half(nm)[..., ::-1] * 127.5 + 127.5).astype(np.uint8))
+cv2.imwrite(out + "hand_masks.png", (half(masks)[..., [2, 1, 0, 3]] * 255).astype(np.uint8)); cv2.imwrite(out + "hand_albedo.png", half(tex).astype(np.uint8)); cv2.imwrite(out + "hand_normal.png", (half(nm)[..., ::-1] * 127.5 + 127.5).astype(np.uint8))
 # ---------- Ausgabe: höchstens 4 Knochen je Punkt
 o = np.argsort(-W, 1)[:, :4]; ww = np.take_along_axis(W, o, 1); ww /= ww.sum(1, keepdims=True)
 g = lambda a, d=6: np.round(np.asarray(a, float).ravel(), d).tolist()
-json.dump({"v": g(V[vm]), "n": g(N[vm], 4), "uv": g(uv), "bones": o[vm].ravel().tolist(), "weights": g(ww[vm], 4), "idx": ix.ravel().tolist(), "rest_f": REST_F, "rest_s": REST_S, "rest_t": REST_T}, open("/tmp/hand/hand.json", "w"))
+json.dump({"v": g(V[vm]), "n": g(N[vm], 4), "uv": g(uv), "bones": o[vm].ravel().tolist(), "weights": g(ww[vm], 4), "idx": ix.ravel().tolist(), "cold": g(cold[vm], 3), "rest_f": REST_F, "rest_s": REST_S, "rest_t": REST_T}, open("/tmp/hand/hand.json", "w"))
 print("fertig")

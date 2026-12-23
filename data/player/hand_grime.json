@@ -1,0 +1,33 @@
+{
+ "_info": "Dreckige Hände (Christian 23.12.2026, HandGrime). touch = was beim Anfassen hängen bleibt (Art → Anteile 0..1), burst_reach = so nah müssen Späne/Erde/… am Spieler fliegen. *_seconds = echte Sekunden bis voll / wieder weg. Nur Optik, keine Meldungen, keine Folgen.",
+ "burst_reach": 2.3,
+ "touch": {
+  "wood": {"dirt": 0.035},
+  "stone": {"dirt": 0.05},
+  "dirt": {"dirt": 0.17},
+  "dust": {"dirt": 0.06},
+  "metal": {"dirt": 0.03, "soot": 0.05},
+  "growth": {"slime": 0.22},
+  "water": {"wet": 0.25},
+  "fuel": {"soot": 0.13, "dirt": 0.05},
+  "oil": {"soot": 0.35},
+  "meat": {"blood": 0.4}
+ },
+ "torch_soot_per_minute": 0.05,
+ "hurt_blood_per_damage": 0.011,
+ "hurt_blood_max": 0.55,
+ "bandage_keeps_blood": 0.3,
+ "blood_dry_seconds": 150,
+ "wash_seconds": 2.2,
+ "wash_keeps": 0.03,
+ "rain_wet_seconds": 25,
+ "rain_clean_seconds": 420,
+ "dry_seconds": 110,
+ "dry_fire_seconds": 30,
+ "sleeve_snow_seconds": 70,
+ "sleeve_melt_seconds": 30,
+ "sleeve_dry_seconds": 260,
+ "cold_from_warmth": 72,
+ "night_dirt_from_day": 6,
+ "night_dirt_chance": 0.07
+}

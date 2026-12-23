@@ -70,6 +70,7 @@ func interact(_p: Node) -> void:
 		return
 	var msg := Supplies.service("motor_oil")
 	if msg != "":
+		HandGrime.touch("oil")
 		SoundBank.play_at(self, "faucet", global_position, -14.0, 0.6)
 		EventBus.notify(msg, 2.5)
 
@@ -77,6 +78,7 @@ func interact(_p: Node) -> void:
 func secondary_interact(_p: Node) -> void:
 	var msg := Supplies.service("spark_plug")
 	if msg != "":
+		HandGrime.touch("oil")
 		SoundBank.play_at(self, "collect_metal", global_position, -6.0, 1.6)
 		EventBus.notify(msg, 2.5)
 

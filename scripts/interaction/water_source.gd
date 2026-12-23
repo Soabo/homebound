@@ -118,6 +118,7 @@ func interact(player: Node) -> void:
 
 
 func _splash() -> void:
+	HandGrime.wash()
 	if IceWorld.current:
 		IceWorld.current.fetch_at(to_global(anchor))   # am Bach: erst das Randeis durchstoßen
 	if sound == "step_grass":

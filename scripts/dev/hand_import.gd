@@ -11,6 +11,7 @@ func _init() -> void:
 		for i in n:
 			st.set_normal(Vector3(d["n"][i * 3] * side, d["n"][i * 3 + 1], d["n"][i * 3 + 2]))
 			st.set_uv(Vector2(d["uv"][i * 2], d["uv"][i * 2 + 1]))
+			st.set_color(Color(float(d["cold"][i]), 0, 0, 1))   # r = Röte bei Kälte
 			st.set_bones(PackedInt32Array([int(d["bones"][i * 4]), int(d["bones"][i * 4 + 1]), int(d["bones"][i * 4 + 2]), int(d["bones"][i * 4 + 3])]))
 			st.set_weights(PackedFloat32Array([d["weights"][i * 4], d["weights"][i * 4 + 1], d["weights"][i * 4 + 2], d["weights"][i * 4 + 3]]))
 			st.add_vertex(Vector3(d["v"][i * 3] * side, d["v"][i * 3 + 1], d["v"][i * 3 + 2]))

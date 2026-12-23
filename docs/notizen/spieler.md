@@ -161,3 +161,16 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
   `godot --headless --path . --script res://scripts/dev/hand_import.gd` → `assets/models/hand/hand_r|l.res`, dann `--import`. Maße FINGERS/THUMB_* stehen doppelt (HandRig + hand_build).
 - Die zwei Fotos sind mit Z-Image erzeugt (keine echte Person). Neue Haut (Schmutz, Blut, Handschuh) = anderes `hand_albedo.png` mit gleicher Aufteilung.
 - Alte Hand zum Vergleich: `hands_preview -- --plain`. Prüfung `_t_skin_hands_2312`.
+- Daumen (23.12., Christian: „Check nochmal den Daumen“): Form und Haut sind gegen die Gelenkachsen gedreht (`THUMB_ROLL` in `hand_build.py`), damit der Nagel nach außen zeigt;
+  Daumenrücken nimmt die Haut des Mittelfingers (im Foto lag er im Schatten); Übergang Rücken/Innenseite weich.
+
+## Dreckige Hände (Christian 23.12.2026: „realisier dann bitte dreckige Hände etc.“)
+- `HandGrime` (Kind von `PlayerHands`, Werte `data/player/hand_grime.json`): dirt, soot, blood (+ blood_dry), slime, wet, cold und Ärmel (snow, wet, dirt, blood). Nur Optik, keine Meldung.
+  Wird gespeichert (`GameState` „hands“).
+- Anlässe: `Fx.burst` meldet Späne/Erde/Staub/Metall/Wucherung im Umkreis 2,3 m von selbst; `Inventory.remove_fuel` = Ruß; Generator-Wartung = Öl; brennende Fackel; `take_damage` = Blut;
+  rohes Fleisch = Blut; Regen/Schneetreiben draußen ohne Dach. Neuer Anlass: `HandGrime.touch("art")` + Eintrag in „touch“.
+- Sauber: jede `WaterSource` (Spüle, Bad, Regentonne, Bach) beim Trinken/Füllen, Regen langsam, Verband nimmt Blut weg.
+- Zeichnen: `shaders/hand_skin.gdshader` (Masken `hand_masks.png`: r Schmutz, g Blut, b Falten + Nagelränder, a Tropfen; Eckfarbe r = Kälte-Röte), Ärmel `sleeve_overlay.gdshader`
+  (nur an, wenn etwas dran ist; Gruppe „sleeve_mesh“).
+- Zweifel: ab Tag 6 wacht man selten (7 %) mit Erde an sauberen Händen auf (`night_dirt_*`).
+- Vorschau `hands_preview -- --mode=fp --left=watch --item=axe --grime=dirt:0.8,wet:0.5` (Fenstergröße nur mit `xvfb-run -s "-screen 0 2560x1440x24"`). Prüfung `_t_grime_2312`.
