@@ -1,5 +1,5 @@
 {
-  "_info": "Startwerte der Einstellungen (Hauptmenü/Pause). Gespeichert wird beim Spieler in user://settings.cfg. volume 0..1, mouse = Faktor auf die Mausempfindlichkeit, brightness = Faktor auf die Belichtung, quality low|medium|high (Auflösungsfaktor, Schatten, SSAO, Volumennebel, Kantenglättung msaa 0/2/4, lod_pixels = ab wie vielen Pixeln Abweichung Modelle auf ihre einfachere Fassung umschalten – 1 = spät, höher = früher), fullscreen nur Windows. stealth_hud = Schleich-Anzeige (Auge, Licht, Geräusch) ein/aus. intro = Intro-Szene (Telefonat) vor neuem Spiel, tutorial = geführter erster Tag. max_fps = Obergrenze Bilder pro Sekunde (0 = unbegrenzt; mit vsync = Bildwiederholrate des Bildschirms), vsync = Bildsynchronisierung, show_fps = Anzeige oben rechts (Bilder/s, Rechenzeit CPU und Grafikkarte, Bildschirm-Hz). look = Grafikstil retro (grobe Pixel, Pixel-Texturen, scharfe Kanten) | klar (volle Auflösung, weiche Texturen, abgeschrägte Kanten).",
+  "_info": "Startwerte der Einstellungen (Hauptmenü/Pause). Gespeichert wird beim Spieler in user://settings.cfg. volume 0..1, mouse = Faktor auf die Mausempfindlichkeit, brightness = Faktor auf die Belichtung, quality low|medium|high (Auflösungsfaktor, Schatten, SSAO, Volumennebel, Kantenglättung msaa 0/2/4, lod_pixels = ab wie vielen Pixeln Abweichung Modelle auf ihre einfachere Fassung umschalten – 1 = spät, höher = früher), fullscreen nur Windows. stealth_hud = Schleich-Anzeige (Auge, Licht, Geräusch) ein/aus. intro = Intro-Szene (Telefonat) vor neuem Spiel, tutorial = geführter erster Tag. max_fps = Obergrenze Bilder pro Sekunde (0 = unbegrenzt; mit vsync = Bildwiederholrate des Bildschirms), vsync = Bildsynchronisierung, show_fps = Anzeige oben rechts (Bilder/s, Rechenzeit CPU und Grafikkarte, Bildschirm-Hz). render_scale = 3D-Auflösung als Anteil des Bildschirms (0.5..1, darunter FSR-Hochrechnung), fov = Sichtfeld senkrecht in Grad (55..90). look = Grafikstil retro (grobe Pixel, Pixel-Texturen, scharfe Kanten) | klar (volle Auflösung, weiche Texturen, abgeschrägte Kanten).",
   "volume": 0.85,
   "mouse": 1.0,
   "brightness": 1.0,
@@ -12,6 +12,8 @@
   "vsync": true,
   "show_fps": false,
   "look": "klar",
+  "render_scale": 1.0,
+  "fov": 75.0,
   "quality_levels": {
     "low": {"scale": 0.6, "shadow_size": 1024, "ssao": false, "volumetric": false, "msaa": 0, "retro_oversample": 1.0, "shadow_splits": 2, "lod_pixels": 4.0},
     "medium": {"scale": 0.8, "shadow_size": 2048, "ssao": true, "volumetric": false, "msaa": 0, "retro_oversample": 1.25, "shadow_splits": 2, "lod_pixels": 3.0},

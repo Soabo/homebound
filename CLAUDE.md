@@ -147,7 +147,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 
 ## Offen (Stand 23.12.2026)
 - Compounds sollen sich lohnen (20.12.): nur Ideen besprochen. „Jemand lag im Bett“: Modell zerwühlte Decke erbeten.
-- Bildrate: Sichtverdeckung ist drin (23.12.) – Christians neue FPS in der Hütte abwarten (vorher 21–25). Noch offen: 4 (Kleinteile zusammenfassen), 6 (schwere Modelle verkleinern), FSR für 5120×1440.
+- Bildrate: Sichtverdeckung ist drin (23.12.) – Christians neue FPS in der Hütte abwarten (vorher 21–25). Noch offen: 4 (Kleinteile zusammenfassen), 6 (schwere Modelle verkleinern). Regler 3D-Auflösung (FSR) + Sichtfeld sind drin, seine CPU/GPU-Zahlen stehen aus.
 - Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).

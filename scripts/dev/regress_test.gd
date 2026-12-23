@@ -451,6 +451,7 @@ func _t_more() -> void:
 	await _t_models_2212()
 	await _t_snowman_2312()
 	await _t_look_2312()
+	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -8347,7 +8348,8 @@ func _t_snowman_2312() -> void:
 	p.global_position = spot + Vector3(2.0, 0.3, 0)
 	o.step(0.5)
 	_ok("Schneemann: ändert sich nie, solange jemand danebensteht", o.stage == OddGuests.SNOWMAN)
-	p.global_position = Vector3(-4.5, Cabin.FLOOR_Y + 0.1, -2.5)
+	# weit weg (durchs Schlafzimmerfenster sah der Spieler einen der Plätze – dann ändert sich zu Recht nichts)
+	p.global_position = Vector3(-95.0, Terrain.height_at(-95.0, 95.0) + 0.2, 95.0)
 	await _frames(4)
 	o.step(0.5)
 	_ok("Schneemann: nach einer Nacht ist es der andere, am selben Fleck", o.stage == OddGuests.ALIEN and o.at.is_equal_approx(spot))
@@ -8533,3 +8535,44 @@ func _t_look_2312() -> void:
 	p.global_position = keep_pos
 	p.velocity = Vector3.ZERO
 	await _frames(2)
+
+
+## Regler „3D-Auflösung“ (Hochrechnen mit Schärfung) und „Sichtfeld“ (Christian 23.12.2026)
+func _t_scale_fov_2312() -> void:
+	var p := _player()
+	var vp := get_viewport()
+	var keep := [Settings.render_scale, Settings.fov, Settings.quality, Settings.look]
+	Settings.look = "klar"
+	Settings.quality = "high"
+	Settings.render_scale = 1.0
+	Settings.apply()
+	_ok("3D-Auflösung: 100 % rechnet voll", is_equal_approx(vp.scaling_3d_scale, 1.0) and vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR)
+	Settings.render_scale = 0.75
+	Settings.apply()
+	_ok("3D-Auflösung: 75 % rechnet kleiner und schärft nach", is_equal_approx(vp.scaling_3d_scale, 0.75) and vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR)
+	Settings.look = "retro"
+	Settings.apply()
+	_ok("3D-Auflösung: Retro-Stil bleibt, wie er war", vp.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR)
+	Settings.look = "klar"
+	for f: float in [60.0, 90.0, 75.0]:
+		Settings.fov = f
+		Settings.apply()
+		var end := Time.get_ticks_msec() + 200
+		while Time.get_ticks_msec() < end:
+			await get_tree().physics_frame
+		var hx := (p.hands.scale.x / tan(deg_to_rad(p.camera.fov) * 0.5)) * tan(deg_to_rad(75.0) * 0.5)
+		_ok("Sichtfeld %d°: Kamera folgt, Hände bleiben gleich groß im Bild" % int(f), absf(p.camera.fov - f) < 1.0 and absf(hx - 1.0) < 0.03, "%.1f / %.2f" % [p.camera.fov, hx])
+	_ok("Einstellungen: Texte zeigen Auflösung und Breite", Settings.scale_text(0.75).begins_with("75 %") and Settings.fov_text(75.0).contains("Breite"))
+	var panel := SettingsPanel.new()
+	add_child(panel)
+	await _frames(1)
+	var sliders := panel.find_children("*", "HSlider", true, false).size()
+	_ok("Einstellungen: zwei neue Regler (%d)" % sliders, sliders == 5)
+	panel.queue_free()
+	await _frames(2)
+	_ok("Einstellungen: geschlossenes Menü hört nicht mehr mit", not Settings.changed.get_connections().any(func(c: Dictionary) -> bool: return not (c["callable"] as Callable).is_valid()))
+	Settings.render_scale = keep[0]
+	Settings.fov = keep[1]
+	Settings.quality = keep[2]
+	Settings.look = keep[3]
+	Settings.apply()

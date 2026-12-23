@@ -161,4 +161,13 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
   565 → 314, von draußen 2479 → 1631. Drinnen reicht der Sonnenschatten nur 42 statt 80 m. Echte FPS nur bei Christian messbar.
 - Vorschau: `scenes/dev/look_preview.tscn -- --out=… [--plants]`. Prüfung `_t_look_2312` (sucht in der ganzen Welt nach alten Pixeltexturen).
 - Falle: poly haven/ambientCG sind im Workspace gesperrt; Christian kann sie unter Einstellungen → Funktionen freigeben oder lädt hoch.
-- IDEEN (Christian vorgelegt): 3D-Auflösung mit Schärfung (FSR) für seinen 5120×1440-Bildschirm, Schafe/Leitungen als Modelle.
+- IDEEN (Christian vorgelegt): Schafe als Modelle, Kleinteile zusammenfassen.
+
+## Regler „3D-Auflösung“ und „Sichtfeld“ (Christian 23.12.2026: „Setze alles um“)
+- `Settings.render_scale` (0,5–1, multipliziert mit `scale` der Grafikstufe, nur Stil „klar“): unter 100 % FSR 1 (`SCALING_3D_MODE_FSR`,
+  `fsr_sharpness` 0,2), im Browser und im Retro-Stil weiter bilinear. Damit schärfen auch „mittel“ und „niedrig“ jetzt nach.
+- `Settings.fov` (senkrecht, 55–90, Vorgabe 75): `Player` liest ihn jedes Bild; `Player._fit_hands` streckt die Hände, damit sie gleich groß bleiben.
+- Die Bildraten-Anzeige und die Regler zeigen die echten Bildpunkte (`Settings.screen_size`; vorher rechnete sie mit gedachten 1080 Zeilen).
+- Christians Bildschirm 5120×1440: 75° = 140° breit, Standard 16:9 = 108°. 75 % = 3840×1080 = 56 % der Bildpunkte.
+- Pausenmenü: Einstellungen/Steuerung ersetzen die Knopfliste („Zurück“) – vorher liefen sie unten aus dem Bild.
+- Prüfung `_t_scale_fov_2312`.

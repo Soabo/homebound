@@ -6,7 +6,17 @@ extends VBoxContainer
 const QUALITY := [["low", "Niedrig"], ["medium", "Mittel"], ["high", "Hoch"]]
 
 
+var _texts: Array = []   ## [Beschriftung, Regler, Textfunktion]
+
+
+## Eigene Methode statt Lambda: die Verbindung zu Settings löst sich von selbst, wenn das Menü verschwindet.
+func _refresh_texts() -> void:
+	for t: Array in _texts:
+		(t[0] as Label).text = (t[2] as Callable).call((t[1] as HSlider).value)
+
+
 func _ready() -> void:
+	Settings.changed.connect(_refresh_texts)
 	add_theme_constant_override("separation", 14)
 	_slider("Lautstärke", "volume", 0.0, 1.0, 0.05, func(v: float) -> String: return "%d %%" % int(round(v * 100.0)))
 	_slider("Mausempfindlichkeit", "mouse", 0.3, 2.5, 0.05, func(v: float) -> String: return ("%.2f" % v).replace(".", ",") + " ×")
@@ -20,6 +30,11 @@ func _ready() -> void:
 	opt.custom_minimum_size = Vector2(220, 36)
 	opt.item_selected.connect(func(i: int) -> void: Settings.set_value("quality", String(QUALITY[i][0])))
 	row.add_child(opt)
+	# 3D-Auflösung und Sichtfeld (Christian 23.12.)
+	_slider("3D-Auflösung", "render_scale", 0.5, 1.0, 0.05, func(v: float) -> String: return Settings.scale_text(v),
+		"Die 3D-Welt wird kleiner berechnet und scharf auf den Bildschirm hochgerechnet. Bringt viel Bildrate, vor allem auf großen Bildschirmen. Empfehlung: 75 %. Schrift und Menüs bleiben voll scharf. Wirkt nur im Grafikstil „Klar“.")
+	_slider("Sichtfeld", "fov", 55.0, 90.0, 1.0, func(v: float) -> String: return Settings.fov_text(v),
+		"Kleiner: weniger Verzerrung am Rand, etwas mehr Bildrate. Größer: mehr Überblick. Vorgabe: 75°.")
 	# Grafikstil (Christian 25.11.): Retro = grobe Pixel wie bisher, Klar = volle Auflösung, weiche Texturen, runde Kanten
 	var rl := _row("Grafikstil")
 	var lo := OptionButton.new()
@@ -77,6 +92,12 @@ func _ready() -> void:
 		cbx.tooltip_text = String(pair[2])
 		cbx.toggled.connect(func(on: bool) -> void: Settings.set_value(key, on))
 		rr.add_child(cbx)
+	# leere Kästchen sind auf dem dunklen Grund kaum zu sehen → „an“/„aus“ dazuschreiben (23.12.)
+	for c in find_children("*", "CheckBox", true, false):
+		var box := c as CheckBox
+		box.add_theme_font_size_override("font_size", 18)
+		box.text = "an" if box.button_pressed else "aus"
+		box.toggled.connect(func(on: bool) -> void: box.text = "an" if on else "aus")
 	var hint := Label.new()
 	hint.text = "Niedrig rechnet mit kleinerer Auflösung und weniger Schatten – gut für ältere Rechner und den Browser."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -98,7 +119,7 @@ func _row(label: String) -> HBoxContainer:
 	return row
 
 
-func _slider(label: String, key: String, lo: float, hi: float, step: float, fmt: Callable) -> void:
+func _slider(label: String, key: String, lo: float, hi: float, step: float, fmt: Callable, tip: String = "") -> void:
 	var row := _row(label)
 	var s := HSlider.new()
 	s.min_value = lo
@@ -107,12 +128,15 @@ func _slider(label: String, key: String, lo: float, hi: float, step: float, fmt:
 	s.value = float(Settings.get(key))
 	s.custom_minimum_size = Vector2(260, 28)
 	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.tooltip_text = tip
 	row.add_child(s)
 	var v := Label.new()
 	v.text = fmt.call(s.value)
 	v.custom_minimum_size = Vector2(80, 0)
 	v.add_theme_font_size_override("font_size", 18)
 	row.add_child(v)
+	# Bildpunkte und Breite hängen auch an Grafikstufe und Fenstergröße
+	_texts.append([v, s, fmt])
 	s.value_changed.connect(func(x: float) -> void:
 		v.text = fmt.call(x)
 		Settings.set_value(key, x))

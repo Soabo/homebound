@@ -122,7 +122,7 @@ func interact(p: Node) -> void:
 	tw.tween_property(pl, "rotation:y", target_yaw, 0.6)
 	tw.tween_property(pl.head, "position:y", SIT_EYE, 0.8).set_ease(Tween.EASE_OUT)
 	tw.tween_property(pl.head, "rotation:x", -0.3, 0.9)
-	tw.tween_property(pl.camera, "fov", 75.0, 0.8)
+	tw.tween_property(pl.camera, "fov", Settings.fov, 0.8)
 	tw.chain().tween_callback(func() -> void:
 		_tablet.visible = false
 		get_tree().call_group("tablet_menu", "open", self))

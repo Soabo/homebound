@@ -21,6 +21,10 @@ var vsync: bool = true
 var show_fps: bool = false
 ## Grafikstil: retro (grobe Pixel, wie bisher) | klar (volle Auflösung, weiche Texturen, abgeschrägte Kanten) – Christian 25.11.
 var look: String = "klar"
+## 3D-Auflösung als Anteil des Bildschirms (Hochrechnen mit Schärfung) und Sichtfeld senkrecht in Grad (Christian 23.12.)
+var render_scale: float = 1.0
+var fov: float = 75.0
+const FOV_BASE := 75.0      ## dafür sind die Hände im Bild gebaut
 const LOOKS := ["retro", "klar"]
 const FPS_CHOICES := [30, 60, 120, 144, 165, 240, 0]
 var _fps_layer: CanvasLayer
@@ -44,6 +48,8 @@ func _ready() -> void:
 	vsync = bool(d.get("vsync", vsync))
 	show_fps = bool(d.get("show_fps", show_fps))
 	look = String(d.get("look", look))
+	render_scale = float(d.get("render_scale", render_scale))
+	fov = float(d.get("fov", fov))
 	var cfg := ConfigFile.new()
 	if cfg.load(FILE) == OK:
 		volume = float(cfg.get_value("audio", "volume", volume))
@@ -58,6 +64,8 @@ func _ready() -> void:
 		vsync = bool(cfg.get_value("video", "vsync", vsync))
 		show_fps = bool(cfg.get_value("video", "show_fps", show_fps))
 		look = String(cfg.get_value("video", "look", look))
+		render_scale = clampf(float(cfg.get_value("video", "render_scale", render_scale)), 0.5, 1.0)
+		fov = clampf(float(cfg.get_value("video", "fov", fov)), 55.0, 90.0)
 		endings_seen = cfg.get_value("profile", "endings", {})
 	# Befehlszeile (Vergleichsbilder, Tests): -- --look=klar
 	for a in OS.get_cmdline_user_args():
@@ -89,6 +97,8 @@ func save() -> void:
 	cfg.set_value("video", "vsync", vsync)
 	cfg.set_value("video", "show_fps", show_fps)
 	cfg.set_value("video", "look", look)
+	cfg.set_value("video", "render_scale", render_scale)
+	cfg.set_value("video", "fov", fov)
 	cfg.set_value("profile", "endings", endings_seen)
 	cfg.save(FILE)
 
@@ -122,7 +132,8 @@ func apply() -> void:
 ## Wie fein die 3D-Welt berechnet wird – EINE Stelle für Grafikstufe und Retro-Filter (vorher überschrieb die
 ## Grafikstufe die Einsparung des Filters: auf Christians 5120×1440-Bildschirm wurde alles in voller Größe + MSAA gerechnet).
 ## Mit Retro-Filter: nur so viele Zeilen, wie der Filter zeigt × retro_oversample (Stufe), ohne MSAA (die Retro-Pixel
-## glätten ohnehin). Ohne Filter: Faktor "scale" der Stufe + MSAA der Stufe.
+## glätten ohnehin). Ohne Filter: Faktor "scale" der Stufe × Regler „3D-Auflösung“ + MSAA der Stufe.
+## Unter 100 % wird mit FSR hochgerechnet (schärft Kanten nach) statt nur weich gestreckt; im Browser gibt es das nicht.
 func apply_render_scale() -> void:
 	var vp := get_viewport()
 	var q := quality_values()
@@ -135,7 +146,11 @@ func apply_render_scale() -> void:
 		var lines := RetroFilter.VIRTUAL_HEIGHT * float(q.get("retro_oversample", 1.5))
 		scale = clampf(lines / h, 0.25, 1.0)
 		msaa = 0
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	else:
+		scale = clampf(scale * render_scale, 0.3, 1.0)
+	var fsr := not retro_on and scale < 0.999 and OS.get_name() != "Web"
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.fsr_sharpness = 0.2   # 0 = am schärfsten
 	vp.scaling_3d_scale = scale
 	vp.msaa_3d = Viewport.MSAA_4X if msaa >= 4 else (Viewport.MSAA_2X if msaa >= 2 else Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if retro_on else Viewport.SCREEN_SPACE_AA_FXAA
@@ -193,9 +208,27 @@ func _process(delta: float) -> void:
 			line2 = "\nObergrenze %d" % max_fps
 		# Welche Grafikkarte rechnet, in welcher Größe (3D-Auflösung nach Grafikstufe/Retro-Filter)
 		var vp := get_viewport()
-		var size := vp.get_visible_rect().size * vp.scaling_3d_scale
+		var size := screen_size() * vp.scaling_3d_scale
 		var line3 := "\n%s – 3D %d×%d" % [RenderingServer.get_video_adapter_name(), int(size.x), int(size.y)]
 		_fps_label.text = "%d FPS   CPU %.1f ms   GPU %.1f ms%s%s" % [fps, cpu, gpu, line2, line3]
+
+
+## Echte Bildpunkte des Fensters (get_visible_rect zählt in den gedachten 1080 Zeilen der Oberfläche).
+func screen_size() -> Vector2:
+	return Vector2(get_tree().root.size)
+
+
+## Berechnete 3D-Größe bei einem Reglerwert, z. B. „75 %  (3840 × 1080)“.
+func scale_text(v: float) -> String:
+	var s := screen_size() * float(quality_values().get("scale", 1.0)) * v
+	return "%d %%  (%d × %d)" % [roundi(v * 100.0), roundi(s.x), roundi(s.y)]
+
+
+## „75°  (Breite 140°)“ – die Breite hängt vom Bildschirm ab.
+func fov_text(v: float) -> String:
+	var s := screen_size()
+	var wide := rad_to_deg(2.0 * atan(tan(deg_to_rad(v) * 0.5) * s.x / maxf(s.y, 1.0)))
+	return "%d°  (Breite %d°)" % [roundi(v), roundi(wide)]
 
 
 func quality_values() -> Dictionary:

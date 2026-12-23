@@ -77,6 +77,12 @@ var last_noise_msec: int = -100000
 var grabbed_by: Node = null
 
 
+## Hände bleiben bei jedem Sichtfeld gleich groß und am gleichen Fleck im Bild (gebaut sind sie für 75°).
+func _fit_hands() -> void:
+	var k := tan(deg_to_rad(Settings.fov) * 0.5) / tan(deg_to_rad(Settings.FOV_BASE) * 0.5)
+	hands.scale = Vector3(k, k, 1.0)
+
+
 func _ready() -> void:
 	name = "Player"
 	add_to_group("player")
@@ -100,7 +106,7 @@ func _ready() -> void:
 	add_child(head)
 
 	camera = Camera3D.new()
-	camera.fov = 75.0
+	camera.fov = Settings.fov
 	camera.near = 0.05
 	camera.far = 1500.0
 	head.add_child(camera)
@@ -118,6 +124,8 @@ func _ready() -> void:
 	hands = PlayerHands.new()
 	hands.player = self
 	camera.add_child(hands)
+	Settings.changed.connect(_fit_hands)
+	_fit_hands()
 	flashlight = hands.watch_light
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -651,7 +659,7 @@ func _update_mind(delta: float) -> void:
 	var zooming := not input_locked and Input.is_action_pressed("zoom") and Inventory.count("binoculars") > 0
 	_zoom = move_toward(_zoom, 1.0 if zooming else 0.0, delta * 4.0)
 	var shown := maxf(mind, mind_extra)
-	camera.fov = lerpf(75.0, 16.0, _zoom * _zoom * (3.0 - 2.0 * _zoom)) + sin(Time.get_ticks_msec() * 0.007) * 5.0 * shown
+	camera.fov = lerpf(Settings.fov, 16.0, _zoom * _zoom * (3.0 - 2.0 * _zoom)) + sin(Time.get_ticks_msec() * 0.007) * 5.0 * shown
 	# Fernglas: Nahes verschwimmt, der Blick in die Ferne bleibt scharf
 	if _zoom > 0.05 or (camera.attributes and (camera.attributes as CameraAttributesPractical).dof_blur_near_enabled):
 		if camera.attributes == null:

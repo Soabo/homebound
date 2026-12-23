@@ -5,6 +5,8 @@ extends CanvasLayer
 var _root: Control
 var _info: Label
 var _settings: SettingsPanel
+var _list: VBoxContainer
+var _back: Button
 var _keys: Control
 var _skip_tut: Button
 var _bugs: Button
@@ -34,33 +36,37 @@ func _ready() -> void:
 	var title := UiStyle.label(box, "type", 52, UiStyle.INK, "Pause")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	var resume := _button(box, "Weiter")
+	# Knöpfe in einer eigenen Liste: Einstellungen und Steuerung ersetzen sie, statt darunter aus dem Bild zu laufen (23.12.)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 18)
+	box.add_child(_list)
+	var resume := _button(_list, "Weiter")
 	resume.pressed.connect(func() -> void: set_paused(false))
-	var keys := _button(box, "Steuerung")
+	var keys := _button(_list, "Steuerung")
 	keys.pressed.connect(_toggle_keys)
-	var settings := _button(box, "Einstellungen")
+	var settings := _button(_list, "Einstellungen")
 	settings.pressed.connect(_toggle_settings)
 	# nur während der Einführung am ersten Tag
-	_skip_tut = _button(box, "Einführung überspringen")
+	_skip_tut = _button(_list, "Einführung überspringen")
 	_skip_tut.pressed.connect(func() -> void:
 		Tutorial.skip()
 		_skip_tut.visible = false)
 	# Fehlerberichte (F8): Ordner öffnen bzw. leeren – nicht im Browser (dort gibt es keinen Ordner)
 	if OS.get_name() != "Web":
-		_bugs = _button(box, "Fehlerberichte")
+		_bugs = _button(_list, "Fehlerberichte")
 		_bugs.pressed.connect(func() -> void:
 			if BugMarker.count() > 0:
 				BugMarker.open_folder())
-		_bugs_clear = _button(box, "Fehlerberichte leeren")
+		_bugs_clear = _button(_list, "Fehlerberichte leeren")
 		_bugs_clear.custom_minimum_size = Vector2(320, 40)
 		_bugs_clear.add_theme_font_size_override("font_size", 18)
 		_bugs_clear.pressed.connect(func() -> void:
 			BugMarker.clear()
 			_update_bugs())
-	var menu := _button(box, "Zum Hauptmenü")
+	var menu := _button(_list, "Zum Hauptmenü")
 	menu.pressed.connect(func() -> void: GameState.to_menu())
 	if OS.get_name() != "Web":
-		var quit := _button(box, "Beenden")
+		var quit := _button(_list, "Beenden")
 		quit.pressed.connect(func() -> void: GameState.quit_game())
 	_info = Label.new()
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -73,6 +79,9 @@ func _ready() -> void:
 	_keys = KeyCard.build_grid(17)
 	_keys.visible = false
 	box.add_child(_keys)
+	_back = _button(box, "Zurück")
+	_back.pressed.connect(_show_list)
+	_back.visible = false
 
 	visible = false
 
@@ -107,21 +116,34 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _toggle_settings() -> void:
-	_settings.visible = not _settings.visible
-	_keys.visible = false
+	_show_list()
+	_settings.visible = true
+	_list.visible = false
+	_info.visible = false
+	_back.visible = true
 
 
 func _toggle_keys() -> void:
-	_keys.visible = not _keys.visible
+	_show_list()
+	_keys.visible = true
+	_list.visible = false
+	_info.visible = false
+	_back.visible = true
+
+
+func _show_list() -> void:
 	_settings.visible = false
+	_keys.visible = false
+	_back.visible = false
+	_list.visible = true
+	_info.visible = true
 
 
 func set_paused(value: bool) -> void:
 	get_tree().paused = value
 	visible = value
 	if value and _info:
-		_settings.visible = false
-		_keys.visible = false
+		_show_list()
 		_skip_tut.visible = Tutorial.active()
 		_update_bugs()
 		_info.text = ("Speicherplatz %d – gespeichert wird bei jedem Schlaf (Bett, Zelt) und jeden Morgen.\nZuletzt: Tag %d (%s), %02d:%02d Uhr. Was seitdem geschah, geht beim Beenden verloren." % [GameState.slot + 1, GameState.bed_day, TimeManager.date_text(GameState.bed_day), int(GameState.bed_hour), int(fmod(GameState.bed_hour, 1.0) * 60.0)]) if GameState.slot >= 0 else "Kein Speicherplatz (Testlauf)."
