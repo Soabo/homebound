@@ -208,6 +208,22 @@ func _next_target(b: Dictionary) -> void:
 	b["turn"] = _rng.randf_range(0.5, 1.1)
 
 
+## Nie durch Schuppen oder Hütte: an der Wand entlang schieben (Mitte x/z, halbe Breite/Tiefe mit Abstand, Höhe).
+static func _outside(p: Vector3) -> Vector3:
+	for w: Array in [[Shed.ORIGIN.x, Shed.ORIGIN.z, Shed.HALF.x + 0.5, Shed.HALF.y + 0.5, 3.6], [0.0, 0.0, Cabin.HALF_X + 0.7, Cabin.HALF_Z + 0.7, 6.5]]:
+		var dx := p.x - float(w[0])
+		var dz := p.z - float(w[1])
+		var ox := float(w[2]) - absf(dx)
+		var oz := float(w[3]) - absf(dz)
+		if ox <= 0.0 or oz <= 0.0 or p.y > Terrain.height_at(p.x, p.z) + float(w[4]):
+			continue
+		if ox < oz:
+			p.x += ox * (1.0 if dx >= 0.0 else -1.0)
+		else:
+			p.z += oz * (1.0 if dz >= 0.0 else -1.0)
+	return p
+
+
 func _update_flying(delta: float, pp: Vector3) -> void:
 	for b: Dictionary in flying.duplicate():
 		var n: Node3D = b["node"]
@@ -232,7 +248,7 @@ func _update_flying(delta: float, pp: Vector3) -> void:
 			jit *= 0.15   # im engen Gang fliegen sie gerade
 		var want := ((b["to"] as Vector3) - at).normalized() * speed + jit
 		var vel := (b["vel"] as Vector3).lerp(want, clampf(delta * 6.0, 0.0, 1.0))
-		at += vel * delta
+		at = _outside(at + vel * delta)
 		b["vel"] = vel
 		b["at"] = at
 		var flat := Vector2(vel.x, vel.z).length()

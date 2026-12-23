@@ -46,6 +46,7 @@ func _world(night: bool) -> Node3D:
 
 func _run() -> void:
 	var mode := _arg("mode", "fp")
+	HandRig.plain = _args.has("plain")   # --plain = alte Hand aus Röhren
 	if mode == "fp":
 		await _run_fp()
 	else:

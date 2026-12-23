@@ -296,7 +296,7 @@ Entferne bei der Textur bitte das KI-Gegagel.“
 
 ## Atem, seltene Himmel, Fledermäuse (Christian 23.12.2026: „Mach 1, 3, 4, 5 und den Kranz“)
 - **Atem** `BreathFog` (an der Spielerkamera, `live_world.json` „breath“): sichtbar draußen, unter Tage und in der ungeheizten Hütte; Tempo nach Anstrengung/Angst,
-  angehaltener Atem = nichts, danach große Wolke. Nur Optik – ob der Hauch im Versteck verraten soll, hat Christian NICHT beantwortet (offen).
+  angehaltener Atem = nichts, danach große Wolke. Nur Optik, er verrät niemanden (Christian 23.12. so entschieden).
 - **Seltene Himmel** `RareSky` („rare_sky“, `sky.gdshader` aurora/halo): Polarlicht ~13 % der Nächte ab Tag 3 (nur klar, abends vor dem Mond), Nebensonnen + Ring
   ~30 % der Tage bei Schnee/Frost. Zufall aus `WorldState.sky_seed` (je Spiel, gespeichert). Keine Meldung, keine Folgen.
 - **Fledermäuse** `Bats` („bats“): Dämmerung um Schuppen und Kapelle (kreisen, weichen der Hütte aus), 11 hängen in der Bachhöhle und stieben bei Lampe (4,5 m) oder Lärm

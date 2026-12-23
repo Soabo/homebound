@@ -459,6 +459,7 @@ func _t_more() -> void:
 	await _t_house_use_2312()
 	await _t_sky_breath_2312()
 	await _t_gastro_2312()
+	await _t_skin_hands_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -9345,7 +9346,7 @@ func _t_sky_breath_2312() -> void:
 	bt.start_dusk(0)
 	var inside := 0
 	pp = Vector3(10, Terrain.height_at(10, 12), 12)
-	for i in 1500:
+	for i in 9000:
 		bt._t += 1.0 / 60.0
 		bt._update_flying(1.0 / 60.0, pp)
 		for e: Dictionary in bt.flying:
@@ -9443,3 +9444,39 @@ func _t_gastro_2312() -> void:
 	w.find_sites()
 	TimeManager.set_time(day, hour)
 	w.set_process(true)
+
+
+## Christian 23.12.: Hände aus einem Stück (Skelett) statt Röhren und Kugeln
+func _t_skin_hands_2312() -> void:
+	var holder := Node3D.new()
+	_scene().add_child(holder)
+	for side: float in [1.0, -1.0]:
+		var h := HandRig.create(holder, side, null)
+		var mi := h.find_child("HandMesh", true, false) as MeshInstance3D
+		_ok("Hände: ein einziges Netz (%s)" % ("rechts" if side > 0.0 else "links"), mi != null and h.find_children("*", "MeshInstance3D", true, false).size() == 1 and h._skel.get_bone_count() == 33)
+		# Gewichte: je Punkt zusammen 1, nur gültige Knochen
+		var a := mi.mesh.surface_get_arrays(0)
+		var ws: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var bs: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var bad := 0
+		for i in range(0, ws.size(), 4):
+			if absf(ws[i] + ws[i + 1] + ws[i + 2] + ws[i + 3] - 1.0) > 0.02 or maxi(maxi(bs[i], bs[i + 1]), maxi(bs[i + 2], bs[i + 3])) > 32:
+				bad += 1
+		_ok("Hände: Gewichte sauber", bad == 0 and ws.size() > 4000, str(bad))
+		# Knochen liegen genau auf den Gelenken – sonst passen die Griffe nicht
+		var off := 0.0
+		for pose: Dictionary in [HandRig.OPEN, HandRig.FIST, HandRig.grip(0.02)]:
+			h.set_pose(pose)
+			for i in 12:
+				var j: Node3D = h._f[i / 3][i % 3]
+				off = maxf(off, (h.global_transform.affine_inverse() * j.global_position).distance_to(h._skel.get_bone_pose_position(1 + i)))
+		_ok("Hände: Knochen auf den Gelenken (%.5f m)" % off, off < 0.0005)
+	# Handgelenk geknickt: der Unterarm bleibt beim Ärmel
+	var w := Node3D.new()
+	holder.add_child(w)
+	var r := HandRig.create(w, 1.0, null)
+	w.rotation_degrees = Vector3(35, 0, 0)
+	r._process(0.0)
+	var d: Vector3 = w.basis * (r._skel.get_bone_pose(31).basis * Vector3(0, 0, 1))
+	_ok("Hände: Unterarm bleibt im Ärmel", d.distance_to(Vector3(0, 0, 1)) < 0.01)
+	holder.queue_free()

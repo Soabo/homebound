@@ -33,6 +33,11 @@ var skin: StandardMaterial3D
 var _f: Array = []
 var _t: Array = []
 var _pose: Dictionary = {}
+var _skel: Skeleton3D          ## Hand aus einem Stück (Christian 23.12.); fehlt die Datei oder ist plain an: die alte Hand aus Röhren
+static var plain := false
+static var _skin_mat: StandardMaterial3D
+
+const MESH := "res://assets/models/hand/hand_%s.res"
 
 
 static func create(parent: Node, hand_side: float, skin_mat: StandardMaterial3D) -> HandRig:
@@ -46,6 +51,10 @@ static func create(parent: Node, hand_side: float, skin_mat: StandardMaterial3D)
 
 
 func _build() -> void:
+	if not plain and ResourceLoader.exists(MESH % ("r" if side > 0.0 else "l")):
+		_build_joints()
+		_build_skinned()
+		return
 	var crease := BuildKit.color_mat(Color(0.44, 0.31, 0.25), 0.9)
 	# Fingernägel entfernt (Christian 10.12.: sahen unnatürlich aus)
 	# Handgelenk und Handfläche: hinten schmal, an den Knöcheln breit und flach
@@ -105,7 +114,117 @@ func _build() -> void:
 		tat = Vector3(0, 0, -l)
 
 
+## Nur die Gelenke (leere Knoten) – gleiche Stellen wie bei der alten Hand.
+func _build_joints() -> void:
+	for i in FINGERS.size():
+		var d: Dictionary = FINGERS[i]
+		_f.append(_chain(Vector3(side * float(d["x"]), 0.0, -PALM_LEN + float(d["z"])), d["len"]))
+	_t = _chain(Vector3(side * THUMB_BASE.x, THUMB_BASE.y, THUMB_BASE.z), THUMB_LEN)
+
+
+func _chain(at: Vector3, lens: Array) -> Array:
+	var out: Array = []
+	var parent: Node3D = self
+	for k in 3:
+		var j := Node3D.new()
+		j.position = at
+		parent.add_child(j)
+		out.append(j)
+		parent = j
+		at = Vector3(0, 0, -float(lens[k]))
+	return out
+
+
+## Netz aus tools/hand/hand_build.py. Knochen: 0 Handfläche, 1..15 Gelenke (Finger 1–12, Daumen 13–15), 16..30 halbe Knochen, 31 Unterarm, 32 halbes Handgelenk. Halbe Knochen
+## drehen sich je Gelenk nur halb mit und halten Knöchel und Innenseite beim Beugen rund.
+func _build_skinned() -> void:
+	var mesh := load(MESH % ("r" if side > 0.0 else "l")) as ArrayMesh
+	_skel = Skeleton3D.new()
+	_skel.name = "Skeleton"
+	add_child(_skel)
+	for i in 33:
+		_skel.add_bone("b%d" % i)
+	_apply_pose(mesh.get_meta("rest"))
+	var rest := _bone_globals({})
+	var sk := Skin.new()
+	for i in 33:
+		sk.add_bind(i, rest[i].affine_inverse())
+	_rest_local = _locals()
+	var mi := MeshInstance3D.new()
+	mi.name = "HandMesh"
+	mi.mesh = mesh
+	mi.skin = sk
+	mi.custom_aabb = AABB(Vector3(-0.14, -0.16, -0.22), Vector3(0.28, 0.28, 0.32))
+	if _skin_mat == null:
+		_skin_mat = StandardMaterial3D.new()
+		_skin_mat.albedo_texture = load("res://assets/textures/hand/hand_albedo.png")
+		_skin_mat.albedo_color = Color(0.86, 0.82, 0.80)
+		_skin_mat.normal_enabled = true
+		_skin_mat.normal_texture = load("res://assets/textures/hand/hand_normal.png")
+		_skin_mat.roughness = 0.62
+		_skin_mat.metallic_specular = 0.35
+	mi.material_override = _skin_mat
+	_skel.add_child(mi)
+	mi.skeleton = mi.get_path_to(_skel)
+
+
+var _rest_local: Array = []
+var _arm := Quaternion.IDENTITY   ## Unterarm gegenüber der Hand: knickt das Handgelenk, bleibt der Stumpf im Ärmel
+
+
+## Der Elternknoten ist das Handgelenk (dreht sich gegen den Ärmel). Nur der Knick zählt, nicht die Drehung um die eigene Achse.
+## Links sitzt die Uhr am Handgelenk und dreht mit der Hand – dort bleibt der Unterarm bei der Hand.
+func _process(_delta: float) -> void:
+	if _skel == null or side < 0.0:
+		return
+	var wrist := get_parent() as Node3D
+	if wrist == null:
+		return
+	var dir := (wrist.basis.orthonormalized().inverse() * Vector3(0, 0, 1)).normalized()
+	var q := Quaternion(Vector3(0, 0, 1), dir) if dir.z > -0.95 else Quaternion.IDENTITY
+	if q.is_equal_approx(_arm):
+		return
+	_arm = q
+	_skel.set_bone_pose(31, Transform3D(Basis(q), Vector3.ZERO))
+	_skel.set_bone_pose(32, Transform3D(Basis(Quaternion.IDENTITY.slerp(q, 0.5)), Vector3.ZERO))
+
+
+func _joints() -> Array:
+	return _f[0] + _f[1] + _f[2] + _f[3] + _t
+
+
+func _locals() -> Array:
+	return _joints().map(func(j: Node3D) -> Quaternion: return j.basis.get_rotation_quaternion())
+
+
+## Lage aller 33 Knochen im Raum der Hand. rest = Ruhedrehungen der Gelenke (leer: halbe Knochen = Gelenk selbst).
+func _bone_globals(rest: Variant) -> Array:
+	var out: Array = []
+	out.resize(33)
+	out[0] = Transform3D.IDENTITY
+	out[31] = Transform3D(Basis(_arm), Vector3.ZERO)
+	out[32] = Transform3D(Basis(Quaternion.IDENTITY.slerp(_arm, 0.5)), Vector3.ZERO)
+	var js := _joints()
+	for i in 15:
+		var j: Node3D = js[i]
+		var par: Transform3D = out[0] if i % 3 == 0 else out[i]
+		out[1 + i] = par * j.transform
+		var q := j.basis.get_rotation_quaternion()
+		if rest is Array:
+			q = (rest[i] as Quaternion).slerp(q, 0.5)
+		out[16 + i] = par * Transform3D(Basis(q), j.position)
+	return out
+
+
 func set_pose(p: Dictionary) -> void:
+	_apply_pose(p)
+	if _skel:
+		var g := _bone_globals(_rest_local)
+		for i in 33:
+			_skel.set_bone_pose(i, g[i])
+
+
+func _apply_pose(p: Dictionary) -> void:
 	_pose = p
 	var f: Array = p["f"]
 	var s: Array = p.get("s", [0, 0, 0, 0])

@@ -153,3 +153,11 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
 ## Unschärfe (Christian 23.12.2026)
 - `FocusBlur` (`Player.focus`): Hintergrund weich, solange Zettel/Forschung, Inventar, Karte oder Tablet offen sind, die Uhr gehoben ist oder man still ganz nah
   (< 0,85 m) vor etwas Benutzbarem steht. Fernglas wie bisher (Nahes weich). Schalter Einstellungen → „Unschärfe“ (`Settings.focus_blur`). Vorschau `cabin_preview --blur`.
+
+## Hände aus einem Stück (Christian 23.12.2026: „Ich hätte gerne schönere Hände“, „Mach mal nen Versuch“)
+- `HandRig` baut statt Röhren und Kugeln ein Netz (~9000 Dreiecke) mit Skelett. Gelenke, `grip`, `FIST`, `RELAXED`, `set_pose` sind unverändert – alle Griffe passen weiter.
+  33 Knochen: 0 Handfläche, 1–15 Gelenke, 16–30 halbe Knochen (halten Knöchel beim Beugen rund), 31/32 Unterarm (bleibt rechts im Ärmel, wenn das Handgelenk knickt).
+- Herstellung: `python3 -I tools/hand/hand_build.py $PWD` (Form als Abstandsfunktion um die Gelenke, Gewichte, Haut aus `tools/hand/dorsal.png` + `palm.png`), danach
+  `godot --headless --path . --script res://scripts/dev/hand_import.gd` → `assets/models/hand/hand_r|l.res`, dann `--import`. Maße FINGERS/THUMB_* stehen doppelt (HandRig + hand_build).
+- Die zwei Fotos sind mit Z-Image erzeugt (keine echte Person). Neue Haut (Schmutz, Blut, Handschuh) = anderes `hand_albedo.png` mit gleicher Aufteilung.
+- Alte Hand zum Vergleich: `hands_preview -- --plain`. Prüfung `_t_skin_hands_2312`.
