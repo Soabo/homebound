@@ -674,6 +674,7 @@
     "stack": 6,
     "category": "Ressource"
   },
+  "bee_hive": {"name": "Bienenkasten (lebt)", "weight": 11.0, "stack": 1, "category": "Werkzeug"},
   "shaft_winch": {
     "name": "Schachtwinde",
     "weight": 9.0,

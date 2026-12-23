@@ -21,6 +21,7 @@ static func build(root: Node3D) -> void:
 	var shop := _building(root)
 	_shop_inside(shop)
 	_restaurant_inside(shop)
+	PlaceBenefits.rasthaus_power(shop)   # Notstrom, Licht, Wärme, Werkbank (Christian 23.12.)
 	_terrace(shop)
 	var canopy := _fuel_station(root)
 	_price_pylon(root, Vector3(3.5, 0, 35.5))

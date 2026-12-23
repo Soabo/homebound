@@ -612,6 +612,7 @@ static func _steinbruch(root: Node3D) -> void:
 	PlaceKit.blueprint(office, "bp_charge", "Sprengladung", Vector3(1.4, 0.06, -0.8))
 	PlaceKit.loot(office, "Nails", "nails", 20, Vector3(1.6, 0.06, 0.6), "box", 10)
 	_steinbruch_details(root, dig, office)
+	PlaceBenefits.quarry_winch(root, Vector2(-3.0, 15.0), 160.0)   # Seilwinde (Christian 23.12.)
 
 
 ## Kontrollpunkt an der Straße: Schranke, Armeezelte, Sandsäcke, umgekippter LKW. Niemand mehr da.

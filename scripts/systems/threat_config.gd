@@ -230,6 +230,9 @@ extends Resource
 @export var roam_camp_radius: float = 25.0
 ## Tagsüber weit draußen (ab mauler_day_from_hour): Chance × diesen Faktor, nur der Zerfleischer kommt
 @export var roam_day_factor: float = 0.5
+## Beleuchtetes Rasthaus (Notstrom an): Licht sieht man weit – so viel eher kommt nachts etwas vorbei
+@export var roam_lit_factor: float = 1.5
+@export var roam_lit_radius: float = 45.0
 
 @export_group("Signatur (Forschung 2.0)")
 ## Zusatzchance pro Signaturpunkt, dass die Drohne kommt (Fremdes tragen, nachts forschen).

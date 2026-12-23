@@ -41,7 +41,8 @@ func update(pl: Player, delta: float) -> void:
 		_scan_threats(pl)
 	var t := _threat_target
 	var p := pl.global_position
-	var inside := Cabin.is_inside(p) or Shed.is_inside(p)
+	var shelter := Shelter.id_at(p)   # hergerichtete Orte (Christian 23.12.)
+	var inside := Cabin.is_inside(p) or Shed.is_inside(p) or shelter != ""
 	var night := TimeManager.is_night()
 	if night and not inside:
 		if not pl.light_shining() and not Stealth.near_light(pl.get_tree(), p, c.calm_light_range):
@@ -61,10 +62,16 @@ func update(pl: Player, delta: float) -> void:
 		elif Stealth.near_light(pl.get_tree(), p, c.calm_light_range):
 			t *= c.calm_light_factor
 			calm = true
+		# Waldkapelle mit brennenden Kerzen: der ruhigste Ort im Tal
+		if shelter == "kapelle" and PlaceWork.running("kapelle"):
+			t *= float(PlaceWork.data("kapelle").get("calm_factor", 0.3))
+			calm = true
 	base = t
 	spike = maxf(spike - c.spike_decay * delta, 0.0)
 	var target := maxf(t, spike)
 	var fall := c.fall_speed_calm if calm else c.fall_speed
+	if calm and shelter == "kapelle" and PlaceWork.running("kapelle"):
+		fall *= float(PlaceWork.data("kapelle").get("calm_fall", 2.2))
 	level = move_toward(level, target, delta * (c.rise_speed if target > level else fall))
 
 

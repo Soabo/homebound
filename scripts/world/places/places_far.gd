@@ -156,6 +156,11 @@ static func _gewaechshaus(root: Node3D) -> void:
 			var p := Vector3(rng.randf_range(-3.5, 3.5), 0, rng.randf_range(-13.0, 13.0))
 			var pl := Node3D.new()
 			pl.position = p
+			if gh == 2 and absf(p.x) < 2.3 and p.z > -7.5 and p.z < 6.0:
+				rng.randf_range(0.7, 1.5)   # hier stehen später die Winterbeete (Zufallsfolge bleibt gleich)
+				rng.randf()
+				pl.free()
+				continue
 			house.add_child(pl)
 			# Christians Fremdpflanzen-Modell (11.12.)
 			pl.scale = Vector3.ONE * rng.randf_range(0.7, 1.5)
@@ -169,6 +174,7 @@ static func _gewaechshaus(root: Node3D) -> void:
 	PlaceKit.loot(office, "Food", "food", 2, Vector3(1.6, 0.06, 0.6), "cans")
 	PlaceKit.loot(office, "Nails", "nails", 10, Vector3(-1.6, 0.06, 0.8), "box", 10)
 	_gewaechshaus_details(root, office)
+	PlaceBenefits.greenhouse(root.get_node("Greenhouse_2"))   # Winterbeete (Christian 23.12.)
 
 
 ## Der Wal – seit 14.12. neu gebaut (eigene Klasse DerWal).

@@ -256,7 +256,25 @@ Alle Orte mit dem Orts-Prüfer und mit Übersichtsbildern (`place_preview --surv
 - **Alter Brunnen** (`WellSpring`): NICHT der Brunnen selbst (darunter der Schacht zum Wurzelknoten, Phase 5!), sondern die alte Quellfassung daneben:
   ausräumen, Holzrohr legen → Quellwasser im Granittrog, immer trinkbar, auch wenn Bach und Leitung verfärbt sind. Friert bei starkem Frost zu.
   Ab und zu liegt morgens eine Murmel, ein Knopf oder ein Zahn im Trog (`TroughGift`).
-- Noch offen aus der Liste: Rasthaus (Notstrom), Funkmast (Warnung), Hochsitz (Ausguck), Granitbruch (Winde), Ferienlager (Küche/Lager), Kapelle (Ruhe),
-  Gewächshäuser. **Imkerei: Christian will statt Honig/Wachs etwas anderes** (Vorschläge im Chat 23.12.).
 - Prüfungen: `_t_place_works_2312`, `_t_wagon_walk_2312`; `--night-test=data` prüft Material und Klänge. Vorschau: `place_preview … --work=klause:ice`
   (`id`, `id:ausfall`, `id@schritt`), `--sleeps=2`, `--fire`. Der Orts-Prüfer öffnet jetzt echte Türen (`Door`) an Orten.
+
+### Zweite Runde (Christian 23.12. abends: „Idee 1 für die Imkerei. Fahre mit den anderen fort“)
+Bauteile an den Orten: `PlaceBenefits` (`scripts/world/places/place_benefits.gd`), Hochsitz in `RangerTower._blind`. Neu im JSON: `gives`, `only_with`, `fix.needs`.
+- **Imkerei / Das letzte Volk**: Kasten Hive_0_3 summt noch. Flugloch verschließen, aufschnallen (Gegenstand `bee_hive`, 11 kg), an der Südwand der Hütte
+  aufstellen (`HomeHive`, Hinweis dort erst mit Kasten). [E] Ohr anlegen. Das Volk verstummt oft vor etwas Echtem (72 %, 0,3–1,2 Std. vorher), manchmal grundlos,
+  manchmal gar nicht. NIE ein Wort dazu. Alle 6 Tage ein Glas Honig, sonst werden sie leiser (sterben nie). Klang `bee_hum` errechnet (`tools/audio/bees_gen.py`).
+- **Talwache** (`ValleyWatch`): gemeinsame Stelle für Bienen, Ilse und Ausguck. Schaut auf `ThreatDirector.events` (HOSTILE), jeder mit eigenen Fehlern
+  (`roll(schlüssel)` = fester Zufall je Spiel). Wer die Trefferquoten ändert: `place_works.json` „volk_daheim“, „funkmast“, „hochsitz“.
+- **Funkmast**: keine neue Arbeit; seit der Reparatur meldet sich Ilse an manchen Abenden („Do ziagt wos übern Hang …“), höchstens zweimal je Nacht, 62 % je
+  Ereignis, 40 % Fehlalarm. Ab Talstufe 2 sehr selten ein Satz, der nicht von ihr sein kann (`odd`, jeder nur einmal). Nur Text; Aufnahmen gäbe es noch keine.
+- **Hochsitz**: Brüstung + Tuch (getarnt, solange still und ohne Licht: `RangerTower.blind_covers`), Spektiv → abends Blick ins Tal, zu 75 % richtig.
+- **Rasthaus**: Aggregat hinter dem Haus (Zündkerze + Kanister) → Licht, Wärme (`PlaceHeat`), Werkbank im Laden. Nach ein paar Tagen leer (1 Kanister).
+  Das Licht sieht man weit: nachts 1,5-fache Begegnungs-Chance im Umkreis von 45 m (`ThreatConfig.roam_lit_*`).
+- **Granitbruch**: Seilwinde → Lore (`StoneCart`) füllt sich um 4 Steine am Tag (höchstens 12).
+- **Ferienlager**: Küche → Herd (`CookStove.remote`, heizt die Hütte nicht) + zweite Truhe. An manchen Tagen fehlt ein Essen, und auf dem Tisch steht ein Teller mehr.
+- **Kapelle**: Dach flicken, Kerzen → Angst fällt dort viel schneller. Kerzen gehen manchmal aus.
+- **Gewächshaus** (Greenhouse_2): Folie + Heizung → drei Beete (`Supplies.HOME_BEDS` = 4: Beet 4–6), wachsen ohne Gießen, werden aber doppelt so oft fremd.
+- `Shelter`: Räume an fertigen Orten zählen für Kälte wie ein Zelt und für die Angst als drinnen; Gegner hält das nicht auf.
+- Bildchen für Gegenstände selbst machen: `scenes/dev/icon_shot.tscn --kind=…`. Vorschau Hütte mit Bienenstock: `cabin_preview --hive`.
+- Prüfungen: `_t_place_benefits_2312`, `_t_valley_watch_2312`.

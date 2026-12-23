@@ -47,6 +47,11 @@ func _ready() -> void:
 	shed.name = "Shed"
 	shed.position = Vector3(14.0, 0.0, 6.5)
 	add_child(shed)
+	if "--hive" in OS.get_cmdline_user_args():   # Bienenstock am Haus (Christian 23.12.)
+		var hv := HomeHive.new()
+		add_child(hv)
+		hv.position.y = 0.0
+		hv.work.set_state({"step": 1})
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--intrusion="):   # Haustür-Überraschung zeigen (ransack|growth|theft|sleeper|gift|cold)
 			var hi := cabin.get_node("HomeIntrusion") as HomeIntrusion

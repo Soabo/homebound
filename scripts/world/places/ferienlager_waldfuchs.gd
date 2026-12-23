@@ -288,6 +288,7 @@ static func _canteen(root: Node3D) -> Node3D:
 	PlaceDetail.lamp(c, Vector3(-2.6, 2.4, 0.4), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.35)
 	PlaceDetail.lamp(c, Vector3(1.6, 2.4, 0.4), "hanging", false, 0.0, Color(1.0, 0.85, 0.6), 1.2, 7.0, 1.6)
 	PlaceDetail.cobweb(c, Vector3(5.85, 2.7, -3.35), Vector3(-1, 0, 0), Vector3(0, 0, 1), 0.4)
+	PlaceBenefits.camp_kitchen(c)   # Herd und Truhe (Christian 23.12.)
 	return c
 
 

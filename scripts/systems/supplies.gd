@@ -11,7 +11,8 @@ extends Node
 signal changed
 
 const CONFIG_PATH := "res://data/supplies/supplies.tres"
-const BED_COUNT := 4
+const BED_COUNT := 7            ## 0–3 im Garten, ab HOME_BEDS im Gewächshaus (Christian 23.12.)
+const HOME_BEDS := 4
 const WRECK := Vector3(2.0, 0, 33.0)
 
 var config: SupplyConfig
@@ -104,9 +105,15 @@ func _process(_delta: float) -> void:
 func _on_day_changed(_day: int) -> void:
 	var stage := WorldState.stage()
 	# Beete wachsen über Nacht – nur gegossene
-	for b: Dictionary in beds:
+	for bi in beds.size():
+		var b: Dictionary = beds[bi]
 		if b["crop"] == "" or b["withered"]:
 			continue
+		var remote := bi >= HOME_BEDS
+		if remote:
+			if not PlaceWork.running("gewaechshaus"):
+				continue   # Heizung aus: nichts wächst, nichts geht ein
+			b["watered"] = true   # die Bewässerung läuft von selbst
 		var crop: Dictionary = config.crops.get(b["crop"], {})
 		if bool(crop.get("no_water", false)):
 			# Fremdpflanze: braucht kein Wasser, wird nie grau, wächst auf verwandeltem Boden schneller
@@ -124,7 +131,7 @@ func _on_day_changed(_day: int) -> void:
 			if int(b["dry"]) >= config.dry_days_to_wither:
 				b["withered"] = true
 		b["watered"] = false
-		if not b["alien"] and _rng.randf() < config.alien_spoil_chance[clampi(stage, 0, config.alien_spoil_chance.size() - 1)]:
+		if not b["alien"] and _rng.randf() < config.alien_spoil_chance[clampi(stage, 0, config.alien_spoil_chance.size() - 1)] * (float(PlaceWork.data("gewaechshaus").get("spoil_factor", 2.0)) if remote else 1.0):
 			b["alien"] = true
 		if float(b["growth"]) >= float(crop.get("days", 3)) and not b["withered"]:
 			b["growth"] = float(crop.get("days", 3))
@@ -193,7 +200,7 @@ func plant(i: int, seed_item: String) -> bool:
 ## Nachts leuchtende Fremdpflanzen in den Beeten (für Research.home_signature)
 func alien_bed_signature() -> float:
 	var s := 0.0
-	for b: Dictionary in beds:
+	for b: Dictionary in beds.slice(0, HOME_BEDS):
 		if b["crop"] != "" and not b["withered"]:
 			s += float(config.crops.get(b["crop"], {}).get("signature", 0.0))
 	return s

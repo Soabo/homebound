@@ -118,6 +118,7 @@ static func _kapelle(root: Node3D) -> void:
 	for k in 4:
 		BuildKit.box(h, Vector3(HX * 2.0 - T * 2.0, 0.14, 0.14), Vector3(0, ceil_y - 0.09, -2.4 + k * 1.6), PlaceKit.mat("wood_old"), false)
 	_kapelle_inside(h, FLOOR, HX - T, HZ - T, ceil_y)
+	PlaceBenefits.chapel(h, FLOOR, ceil_y, HZ - T, ridge_y, PITCH)   # Loch im Dach, Altarkerzen (Christian 23.12.)
 	# Außen: Bank, Feldkreuz, Weg aus Granitplatten, Laub, Unkraut am Sockel
 	var bench := Node3D.new()
 	bench.name = "OutsideBench"
@@ -213,7 +214,6 @@ static func _kapelle_inside(h: Node3D, y: float, ix: float, iz: float, ceil_y: f
 	for sx: float in [-1.0, 1.0]:
 		BuildKit.lathe(h, PackedVector2Array([Vector2(0, 0), Vector2(0.07, 0), Vector2(0.06, 0.02), Vector2(0.015, 0.06), Vector2(0.02, 0.2), Vector2(0.04, 0.24), Vector2(0, 0.24)]),
 				Vector3(sx * 0.5, ay + 0.97, -iz + 0.42), gold, 10)
-		PlaceDetail.candle(h, Vector3(sx * 0.5, ay + 1.21, -iz + 0.42), 0.26, true, sx > 0.0, 0.02)
 		BuildKit.lathe(h, PackedVector2Array([Vector2(0, 0), Vector2(0.05, 0), Vector2(0.07, 0.08), Vector2(0.04, 0.2), Vector2(0.05, 0.24), Vector2(0, 0.24)]),
 				Vector3(sx * 0.28, ay + 0.97, -iz + 0.62), PlaceDetail.col(Color(0.82, 0.8, 0.75), 0.3), 10)
 		for f in 6:
@@ -788,6 +788,8 @@ static func _imkerei(root: Node3D) -> void:
 			root.add_child(hive)
 			var open := (row == 1 and k == 2) or (row == 0 and k == 0)
 			_magazine_hive(hive, HIVE_COLS[(row * 3 + k) % 4], open, row * 4 + k)
+			if row == 0 and k == 3:
+				PlaceBenefits.last_hive(root, hive)   # in diesem Kasten summt es noch (Christian 23.12.)
 	PlaceKit.loot(root, "Comb", "alien_comb", 1, PlaceKit.on_ground(root, 1.5, 5.2, 1.06), "alien")
 	PlaceKit.loot(root, "Comb2", "alien_comb", 1, PlaceKit.on_ground(root, -4.5, 2.0, 1.06), "alien")
 	_imkerei_details(root, h)

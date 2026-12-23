@@ -463,6 +463,8 @@ func _t_more() -> void:
 	await _t_grime_2312()
 	await _t_place_works_2312()
 	await _t_wagon_walk_2312()
+	await _t_place_benefits_2312()
+	await _t_valley_watch_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -9813,3 +9815,265 @@ func _t_wagon_walk_2312() -> void:
 	door.set_open(false)
 	p.global_position = pos
 	await _frames(3)
+
+
+## Arbeit an einem Ort von Anfang bis Ende (Material wird hingelegt). true = fertig.
+func _do_work(id: String) -> bool:
+	var p := _player()
+	var w := PlaceWork.all[id] as PlaceWork
+	w.set_state({"looked": true})
+	for st: Dictionary in w.steps():
+		for n: String in st.get("needs", {}):
+			Inventory.add(n, int(st["needs"][n]))
+		if st.has("tool"):
+			Inventory.add(String(st["tool"]), 1)
+		for i in int(st.get("work", 1)):
+			w._pause = 0.0
+			w.interact(p)
+	return w.is_done()
+
+
+## 23.12. (zweite Runde): Imkerei, Rasthaus, Hochsitz, Granitbruch, Ferienlager, Kapelle, Gewächshaus
+func _t_place_benefits_2312() -> void:
+	var p := _player()
+	var keep := {}
+	for id: String in PlaceWork.all:
+		keep[id] = (PlaceWork.all[id] as PlaceWork).get_state()
+	var inv := Inventory.get_state()
+	var sup := Supplies.get_state()
+	var ws := WorldState.get_state()
+	var pos := p.global_position
+	var fear := p.fear.level
+	Inventory.set_state({})
+	for id: String in ["volk", "hochsitz", "raststation", "steinbruch", "ferienlager", "kapelle", "gewaechshaus"]:
+		_ok("Ort „%s“: lässt sich ganz herrichten" % id, PlaceWork.all.has(id) and _do_work(id))
+	p.set_physics_process(false)
+
+	# --- Bienen: Kasten mitnehmen, daheim aufstellen
+	var hive := HomeHive.current
+	_ok("Bienen: Kasten ist im Rucksack, in der Imkerei weg", Inventory.count("bee_hive") == 1 and not (_scene().get_node("Places/imkerei/Hive_0_3") as Node3D).visible)
+	hive.work.set_state({})
+	_ok("Bienen: am Haus erst mit Kasten etwas zu sehen", hive.work.get_prompt(p) != "")
+	Inventory.remove("bee_hive", 1)
+	_ok("Bienen: ohne Kasten kein Hinweis am Haus", hive.work.get_prompt(p) == "" and not (hive.get_node("HiveBox") as Node3D).visible)
+	_ok("Bienen: aufgestellt", _do_work("volk_daheim") and (hive.get_node("HiveBox") as Node3D).visible and Inventory.count("bee_hive") == 0)
+	_ok("Bienen: Summen ist da und läuft endlos", SoundBank.has_recording("bee_hum") and (SoundBank.get_sound("bee_hum") as AudioStreamOggVorbis).loop)
+	var day := TimeManager.day
+	hive.fed_day = day - 30
+	var weak := hive.strength()
+	_ok("Bienen: hungrig = leiser, aber nie tot", weak > 0.2 and weak < 0.3 and hive.get_secondary_prompt(p).contains("Honig"))
+	Inventory.add("honey", 1)
+	hive.secondary_interact(p)
+	_ok("Bienen: ein Glas Honig hilft", hive.strength() == 1.0 and Inventory.count("honey") == 0 and hive.get_secondary_prompt(p) == "")
+	p.global_position = hive.global_position + Vector3(0, 0.05, 1.0)
+	p.set_physics_process(true)
+	hive.interact(p)
+	_ok("Bienen: Ohr anlegen sperrt kurz die Bewegung", hive.listening and p.input_locked)
+	await _wait(9.0)
+	_ok("Bienen: danach wieder frei, Kopf gerade", not hive.listening and not p.input_locked and absf(p.head.rotation.z) < 0.001 and p.is_physics_processing())
+	p.set_physics_process(false)
+	# steht der Kasten frei (nicht in der Wand, nicht in etwas anderem)?
+	var space := (_scene() as Node3D).get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(0.6, 1.2, 0.5)
+	q.shape = bx
+	q.transform = Transform3D(Basis.IDENTITY, hive.global_position + Vector3(0, 0.85, 0))
+	await _frames(3)
+	var hits := space.intersect_shape(q, 16).filter(func(h: Dictionary) -> bool: return not hive.is_ancestor_of(h["collider"] as Node) and not (h["collider"] is Player))
+	_ok("Bienen: Kasten steht frei an der Wand", hits.is_empty(), str(hits.map(func(h: Dictionary) -> String: return str((h["collider"] as Node).get_path()))))
+
+	# --- Rasthaus
+	var shop := _scene().get_node("Places/raststation/Shop") as Node3D
+	_ok("Rasthaus: Licht an, Werkbank da", (shop.get_node("PowerLights") as Node3D).visible and shop.get_node_or_null("BenchTable/Workbench") is Workbench)
+	p.global_position = shop.to_global(Vector3(-5.0, 0.1, 1.0))
+	var warm := Survival.warmth_rate(p)
+	_ok("Rasthaus: drinnen wird einem warm (%.0f/Std.)" % warm, warm > 5.0 and Shelter.id_at(p.global_position) == "raststation")
+	var rw := PlaceWork.all["raststation"] as PlaceWork
+	rw.set_fault("leer")
+	_ok("Rasthaus: Tank leer = dunkel und kalt", not (shop.get_node("PowerLights") as Node3D).visible and Survival.warmth_rate(p) < 0.0)
+	Inventory.remove("fuel_can", Inventory.count("fuel_can"))
+	rw._pause = 0.0
+	rw.interact(p)
+	_ok("Rasthaus: ohne Kanister geht es nicht weiter", rw.fault != "" and rw.get_prompt(p).contains("braucht"))
+	Inventory.add("fuel_can", 1)
+	rw._pause = 0.0
+	rw.interact(p)
+	_ok("Rasthaus: nachgetankt läuft es wieder", rw.fault == "" and Inventory.count("fuel_can") == 0)
+
+	# --- Granitbruch
+	var cart := _scene().find_child("StoneCart", true, false) as StoneCart
+	cart.set_state({"stock": 0})
+	for i in 5:
+		cart._on_day(day + i)
+	_ok("Granitbruch: Lore füllt sich, läuft aber nicht über (%d)" % cart.stock, cart.stock == 12)
+	Inventory.remove("stone", Inventory.count("stone"))
+	cart.interact(p)
+	_ok("Granitbruch: Steine aufgeladen", Inventory.count("stone") > 0 and Inventory.count("stone") + cart.stock == 12)
+	Inventory.remove("stone", Inventory.count("stone"))
+	(PlaceWork.all["steinbruch"] as PlaceWork).set_fault("seil")
+	cart.set_state({"stock": 0})
+	cart._on_day(day)
+	_ok("Granitbruch: verklemmt = keine Steine", cart.stock == 0)
+
+	# --- Ferienlager
+	var can := _scene().get_node("Places/ferienlager/Canteen") as Node3D
+	var stove := can.get_node("CampStove") as CookStove
+	var chest := can.get_node("CampChest") as StorageChest
+	_ok("Ferienlager: Herd und Truhe stehen da", stove.visible and chest.visible)
+	Inventory.add("wood", 2)
+	stove._add_wood()
+	_ok("Ferienlager: der Herd heizt nicht die Hütte", stove.lit() and not stove.heats_cabin() and not stove.is_in_group("cook_stove"))
+	stove.burn_until = -1.0
+	chest.items = {"food": 2, "nails": 5}
+	p.global_position = can.to_global(Vector3(0, 0.1, 1.0))
+	_ok("Ferienlager: solange man da ist, fehlt nichts", not PlaceBenefits.camp_theft(can, 0.0) and int(chest.items["food"]) == 2)
+	p.global_position = pos
+	_ok("Ferienlager: meistens fehlt nichts", not PlaceBenefits.camp_theft(can, 0.9) and not (can.get_node("SeventhPlate") as Node3D).visible)
+	_ok("Ferienlager: manchmal ein Essen weniger, ein Teller mehr", PlaceBenefits.camp_theft(can, 0.0) and int(chest.items["food"]) == 1 and int(chest.items["nails"]) == 5 and (can.get_node("SeventhPlate") as Node3D).visible)
+	PlaceBenefits.camp_theft(can, 0.9)
+	chest.items = {}
+
+	# --- Kapelle
+	var ch := _scene().get_node("Places/kapelle/Chapel") as Node3D
+	_ok("Kapelle: Dach dicht, Kerzen brennen", not (ch.get_node("RoofHole") as Node3D).visible and (ch.get_node("CandlesLit") as Node3D).visible)
+	p.global_position = ch.to_global(Vector3(0, 0.25, 0.5))
+	var falls: Array[float] = []
+	for running: bool in [true, false]:
+		(PlaceWork.all["kapelle"] as PlaceWork).fault = "" if running else "aus"
+		p.fear.level = 0.9
+		p.fear.spike = 0.0
+		for i in 20:
+			p.fear.update(p, 0.1)
+		falls.append(0.9 - p.fear.level)
+	_ok("Kapelle: mit Kerzen fällt die Angst viel schneller (%.2f statt %.2f)" % falls, falls[0] > falls[1] * 1.6)
+
+	# --- Gewächshaus
+	var gh := _scene().get_node("Places/gewaechshaus/Greenhouse_2") as Node3D
+	var b0 := Supplies.HOME_BEDS
+	Supplies.beds[b0] = Supplies._empty_bed()
+	Inventory.add("seeds_spinach", 1)
+	var gb := gh.get_node("WinterBeds/GreenBed0") as GardenBed
+	_ok("Gewächshaus: Beet ohne Folientunnel, eigener Platz", gb.index == b0 and gb.get_node_or_null("Tunnel") == null and Supplies.plant(b0, "seeds_spinach"))
+	WorldState.first_snow_done = true
+	Supplies._on_day_changed(day)
+	_ok("Gewächshaus: wächst ohne Gießen", float(Supplies.beds[b0]["growth"]) >= 1.0 and not gb.needs_water())
+	(PlaceWork.all["gewaechshaus"] as PlaceWork).set_fault("kalt")
+	var g0 := float(Supplies.beds[b0]["growth"])
+	Supplies._on_day_changed(day)
+	_ok("Gewächshaus: Heizung aus = nichts wächst, nichts geht ein", float(Supplies.beds[b0]["growth"]) == g0 and Supplies.bed_state(b0) == "growing")
+	for i in 4:
+		Supplies.beds[i] = Supplies._empty_bed()
+	_ok("Gewächshaus: zählt nicht für die Gieß-Aufgabe daheim", Tasks.check("beds_watered") and not Tasks.check("beds_planted"))
+
+	# --- Hochsitz
+	var tower := _scene().get_node("RangerTower") as RangerTower
+	_ok("Hochsitz: Tuch und Spektiv stehen", (tower.get_node("Blind") as Node3D).visible and (tower.get_node("ScopeStand") as Node3D).visible)
+	p.global_position = tower.to_global(Vector3(0.0, RangerTower.DECK + 0.1, 0.0))
+	p.velocity = Vector3.ZERO
+	p.set_flashlight(false)
+	p._update_concealment()
+	var hid := p.is_concealed()
+	p.set_flashlight(true)
+	p._update_concealment()
+	_ok("Hochsitz: oben getarnt, mit Licht nicht", hid and not p.is_concealed())
+	p.set_flashlight(false)
+
+	p.global_position = pos
+	p.fear.level = fear
+	p.set_physics_process(true)
+	for id: String in keep:
+		(PlaceWork.all[id] as PlaceWork).set_state(keep[id])
+	Inventory.set_state(inv)
+	Supplies.set_state(sup)
+	WorldState.set_state(ws)
+
+
+## 23.12.: Bienen, Ilse und Ausguck – oft richtig, aber nie verlässlich
+func _t_valley_watch_2312() -> void:
+	var v := ValleyWatch.current
+	var keep_ev: Array[Dictionary] = ThreatDirector.events.duplicate(true)
+	var keep := v.get_state()
+	var ws := WorldState.get_state()
+	var flags := Tasks.flags.duplicate()
+	ThreatDirector.events.clear()
+	# Bienen: 300 Nächte mit Ereignis um 23 Uhr, 300 ohne
+	var warned := 0
+	var quiet_h := 0.0
+	var hours := 0
+	for d in range(2, 302):
+		var at := d * 24.0 + 23.0
+		ThreatDirector.events.assign([{"type": "creature", "at": at, "done": false}] as Array[Dictionary])
+		var before := false
+		var t := at - 1.2
+		while t < at:
+			before = before or v._quiet_for_events(t)
+			t += 0.05
+		warned += 1 if before else 0
+	ThreatDirector.events.clear()
+	for d in range(2, 302):
+		for h in 48:
+			hours += 1
+			quiet_h += 1.0 if v._quiet_for_nothing(d * 24.0 + h * 0.5) else 0.0
+	_ok("Bienen: schweigen oft vor etwas Echtem, nicht immer (%d von 300)" % warned, warned > 180 and warned < 255)
+	_ok("Bienen: schweigen auch grundlos, aber selten (%.1f %% der Zeit)" % (quiet_h / hours * 100.0), quiet_h / hours > 0.02 and quiet_h / hours < 0.09)
+	ThreatDirector.events.assign([{"type": "twig", "at": 100.0, "done": false}, {"type": "steps", "at": 101.0, "done": false}] as Array[Dictionary])
+	_ok("Talwache: Kleinigkeiten zählen nicht als Gefahr", ValleyWatch.hostile_times().is_empty())
+	# Ilse
+	var p := _player()
+	var pos := p.global_position
+	p.set_physics_process(false)
+	p.global_position = Vector3(0, 0.6, 0)
+	var real := 0
+	var false_alarm := 0
+	var most := 0
+	var texts := {}
+	WorldState.structure_off = false
+	for n in range(5, 205):
+		v.set_state({})
+		var at := n * 24.0 + 22.0
+		if n % 2 == 0:
+			ThreatDirector.events.assign([{"type": "seeker", "at": at, "done": false}, {"type": "drone", "at": at + 3.0, "done": false}, {"type": "creature", "at": at + 6.0, "done": false}] as Array[Dictionary])
+		else:
+			ThreatDirector.events.clear()
+		var c := 0
+		var t := n * 24.0 + 16.0
+		while t < n * 24.0 + 30.0:
+			var s := v.ilse_call(t)
+			if s != "":
+				c += 1
+				texts[s] = true
+			t += 0.05
+		most = maxi(most, c)
+		if n % 2 == 0:
+			real += 1 if c > 0 else 0
+		else:
+			false_alarm += 1 if c > 0 else 0
+	_ok("Ilse: warnt oft (%d von 100), aber auch grundlos (%d von 100)" % [real, false_alarm], real > 60 and false_alarm > 20 and false_alarm < 60)
+	_ok("Ilse: nie mehr als zweimal je Nacht, verschiedene Sätze (%d)" % texts.size(), most <= 2 and texts.size() >= 6)
+	v.set_state({})
+	p.global_position = Vector3(500, 5, 500)
+	var far_quiet := true
+	var tt := 40.0
+	while tt < 200.0:
+		far_quiet = far_quiet and v.ilse_call(tt) == ""
+		tt += 0.1
+	_ok("Ilse: schweigt, wenn man weit weg ist", far_quiet)
+	p.global_position = pos
+	p.set_physics_process(true)
+	# Ausguck
+	WorldState.weather = "clear"
+	var c := PlaceWork.data("hochsitz")
+	var right := 0
+	for d in range(3, 203):
+		var now := d * 24.0 + 18.0
+		var danger := d % 2 == 0
+		ThreatDirector.events.assign(([{"type": "creature", "at": now + 4.0, "done": false}] if danger else []) as Array[Dictionary])
+		var text := v.lookout(now)
+		right += 1 if (c["busy"] as Array).has(text) == danger else 0
+	_ok("Ausguck: stimmt meistens, nicht immer (%d von 200)" % right, right > 125 and right < 175)
+	_ok("Ausguck: bei Tag nur Landschaft", (c["day"] as Array).has(v.lookout(24.0 * 5 + 12.0)))
+	ThreatDirector.events = keep_ev
+	Tasks.flags = flags
+	v.set_state(keep)
+	WorldState.set_state(ws)

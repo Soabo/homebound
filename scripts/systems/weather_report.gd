@@ -63,4 +63,4 @@ static func ground_line() -> String:
 
 
 static func odd_day(day: int) -> bool:
-	return WorldState.stage() >= 2 and posmod(hash("boden%d_%d" % [day, WorldState.sky_seed]), 100) < 22
+	return WorldState.stage() >= 2 and ValleyWatch.roll("boden%d" % day) < 0.22

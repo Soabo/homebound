@@ -8,6 +8,9 @@ extends Interactable
 @export var anchor: Vector3 = Vector3.ZERO
 @export var door_center: Vector3 = Vector3.ZERO
 
+## Steht nicht in der Hütte (Küche im Ferienlager): heizt die Hütte nicht
+@export var remote: bool = false
+
 var burn_until: float = -1.0
 var _glow: StandardMaterial3D
 var _light: OmniLight3D
@@ -19,8 +22,11 @@ var _last_h: float = -1.0
 func _ready() -> void:
 	add_to_group("heat_source")
 	add_to_group("persistent")
-	add_to_group("cook_stove")
+	if not remote:
+		add_to_group("cook_stove")
 	_glow = BuildKit.emissive_mat(Color(1.0, 0.4, 0.1), 0.0)
+	if remote:
+		_glow.albedo_color = Color(0.05, 0.03, 0.02)   # kalt = dunkel
 	BuildKit.box(self, Vector3(0.3, 0.24, 0.005), door_center, _glow, false)
 	_light = OmniLight3D.new()
 	_light.position = door_center + Vector3(0, 0, 0.25)
@@ -43,7 +49,7 @@ func _ready() -> void:
 
 
 func heats_cabin() -> bool:
-	return lit()
+	return lit() and not remote
 
 
 ## Wärme am Küchenofen (schwächer als der Kamin).

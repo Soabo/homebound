@@ -122,6 +122,111 @@ func _ready() -> void:
 	round_note.hide_paper = true
 	add_child(round_note)
 	_details()
+	_blind()
+
+
+# --- Ausguck (Christian 23.12.2026) -------------------------------------------------------------------------------
+
+static var _tower: RangerTower
+
+
+func _enter_tree() -> void:
+	_tower = self
+
+
+func _exit_tree() -> void:
+	if _tower == self:
+		_tower = null
+
+
+## Steht dieser Punkt oben hinter dem gespannten Tuch? (Tarnung wie im Gebüsch, solange man still ist und kein Licht macht)
+static func blind_covers(p: Vector3) -> bool:
+	if _tower == null or not PlaceWork.all.has("hochsitz") or (PlaceWork.all["hochsitz"] as PlaceWork).step < 1:
+		return false
+	var q := _tower.to_local(p)
+	return absf(q.x) < 1.5 and absf(q.z) < 1.5 and q.y > DECK - 0.3 and q.y < DECK + 2.0
+
+
+## Höhere Brüstung mit Sehschlitz und Tuch, Wendts Spektiv auf dem Stativ. Ablauf: PlaceWork „hochsitz“.
+func _blind() -> void:
+	var boards := PlaceKit.mat("wood_old")
+	var cloth := PlaceKit.mat("canvas")
+	var blind := Node3D.new()
+	blind.name = "Blind"
+	add_child(blind)
+	for sx: float in [-1.0, 1.0]:
+		for k in 3:
+			BuildKit.box(blind, Vector3(0.03, 0.14, 2.86), Vector3(sx * 1.44, DECK + 1.1 + k * 0.15, 0), boards, false, Vector3((k % 2) * 0.8 - 0.4, 0, 0))
+		# Tuch von oben bis auf Augenhöhe, Schlitz dazwischen
+		BuildKit.box(blind, Vector3(0.012, 0.36, 2.8), Vector3(sx * 1.43, DECK + 1.9, 0), cloth, false, Vector3(0, 0, sx * 3.0))
+		BuildKit.box(blind, Vector3(0.95, 0.52, 0.03), Vector3(sx * 1.0, DECK + 1.26, 1.45), boards, false)
+		BuildKit.box(blind, Vector3(0.95, 0.42, 0.012), Vector3(sx * 1.0, DECK + 1.82, 1.44), cloth, false)
+		BuildKit.box(blind, Vector3(0.95, 0.5, 0.02), Vector3(sx * 1.0, DECK + 0.62, 1.46), cloth, false)
+	# Spektiv: liegt unter der Bank, später auf dem Stativ an der Westseite
+	var lying := Node3D.new()
+	lying.name = "ScopeLying"
+	lying.position = Vector3(0.35, DECK + 0.11, -1.2)
+	lying.rotation_degrees = Vector3(0, 78, 0)
+	add_child(lying)
+	_spotting_scope(lying)
+	var stand := Node3D.new()
+	stand.name = "ScopeStand"
+	stand.position = Vector3(-1.02, DECK + 0.06, 0.55)
+	add_child(stand)
+	var metal := PlaceDetail.col(Color(0.12, 0.13, 0.12), 0.5, 0.5)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		BuildKit.beam_between(stand, Vector3(0, 1.28, 0), Vector3(cos(a) * 0.28, 0, sin(a) * 0.28), 0.022, metal)
+	var tube := Node3D.new()
+	tube.position = Vector3(0, 1.38, 0)
+	tube.rotation_degrees = Vector3(-4, 90, 0)   # schaut nach Westen über die Hütte ins Tal
+	stand.add_child(tube)
+	_spotting_scope(tube)
+	var work := PlaceWork.add(self, "BlindWork", "hochsitz", Vector3(-1.15, DECK + 0.95, -0.2), Vector3(0.45, 0.75, 1.0))
+	var look := Lookout.new()
+	look.name = "Lookout"
+	look.position = stand.position + Vector3(0, 1.05, 0)
+	add_child(look)
+	Shelter.add(self, AABB(Vector3(-1.5, DECK - 0.1, -1.5), Vector3(3.0, 2.4, 3.0)), "hochsitz")
+	var apply := func() -> void:
+		blind.visible = work.step >= 1
+		lying.visible = not work.is_done()
+		stand.visible = work.is_done()
+		PlaceBenefits.set_active(look, work.is_done())
+	work.changed.connect(apply)
+	apply.call()
+
+
+## Altes Spektiv (Blick nach −z, Okular bei +z), etwa 38 cm lang
+static func _spotting_scope(n: Node3D) -> void:
+	var green := PlaceDetail.col(Color(0.16, 0.22, 0.15), 0.55, 0.2)
+	var black := PlaceDetail.col(Color(0.05, 0.05, 0.05), 0.5, 0.3)
+	BuildKit.cylinder(n, 0.045, 0.2, Vector3(0, 0, -0.11), green, false, Vector3(90, 0, 0), 0.038, 14)
+	BuildKit.cylinder(n, 0.05, 0.05, Vector3(0, 0, -0.22), black, false, Vector3(90, 0, 0), -1.0, 14)
+	BuildKit.cylinder(n, 0.036, 0.003, Vector3(0, 0, -0.246), BuildKit.color_mat(Color(0.12, 0.16, 0.22), 0.05, 0.6), false, Vector3(90, 0, 0), -1.0, 14)
+	BuildKit.cylinder(n, 0.03, 0.12, Vector3(0, 0, 0.05), green, false, Vector3(90, 0, 0), -1.0, 12)
+	BuildKit.cylinder(n, 0.024, 0.06, Vector3(0, 0, 0.13), black, false, Vector3(90, 0, 0), 0.028, 12)
+	BuildKit.box(n, Vector3(0.03, 0.05, 0.08), Vector3(0, -0.055, -0.05), black, false)
+
+
+## [E] durchs Spektiv schauen (Text: ValleyWatch.lookout)
+class Lookout extends Interactable:
+	func _ready() -> void:
+		var area := Area3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(0.6, 0.6, 0.6)
+		cs.shape = sh
+		cs.position = Vector3(0, 0.3, 0)
+		area.add_child(cs)
+		add_child(area)
+
+	func get_prompt(_p: Node) -> String:
+		return "[E] Durchs Spektiv ins Tal schauen"
+
+	func interact(_p: Node) -> void:
+		if ValleyWatch.current:
+			EventBus.notify(ValleyWatch.current.lookout(TimeManager.get_total_hours()), 6.0)
 
 
 ## Lebendige Orte: Sitzbrett mit Kissen, Thermoskanne, Patronenschachtel-Dose als Aschenbecher, Geweih am Pfosten,

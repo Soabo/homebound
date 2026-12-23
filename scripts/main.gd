@@ -28,6 +28,7 @@ func _ready() -> void:
 	add_child(Wildlife.new())
 	add_child(ScrapField.new())
 	add_child(SupplyProps.new())
+	add_child(HomeHive.new())   # das letzte Volk aus der Imkerei, sobald man es heimgetragen hat (Christian 23.12.)
 	add_child(Places.new())
 	add_child(StoryProps.new())
 	_limit_views()
@@ -38,6 +39,7 @@ func _ready() -> void:
 	add_child(Tutorial.new())
 	add_child(Unease.new())      # Zweifel: stille Abweichungen, Töne, Gestalt in der Ferne (Christian 18.12.)
 	add_child(OddGuests.new())   # Schneemann am Haus, ausgestopfter Wolpertinger (Christian 23.12.)
+	add_child(ValleyWatch.new())   # Bienen, Ilses Warnungen, Ausguck (Christian 23.12.)
 	add_child(TrailCams.new())   # Wildkameras: Bilder der Nacht, Wendts Speicherkarten (Christian 20.12.)
 	add_child(WildXmas.new())    # geschmückte Bäumchen am Wegrand (Christian 23.12.)
 	add_child(Xmas.new())        # Weihnachten: Kranz, Kalender, Christbaum, Lichter (Christian 20.12.)
@@ -78,7 +80,7 @@ func _ready() -> void:
 	# Kleinteile zu großen Netzen zusammenfassen (Bildrate, Christian 23.12.)
 	var batcher := StaticBatcher.new()
 	add_child(batcher)
-	for n: String in ["Cabin", "Shed", "Garden", "CrashSite", "AlienStructure", "RangerTower", "StreamCave", "CarWreck", "SupplyProps", "WorldTrails"]:
+	for n: String in ["Cabin", "Shed", "Garden", "CrashSite", "AlienStructure", "RangerTower", "StreamCave", "CarWreck", "SupplyProps", "WorldTrails", "HomeHive"]:
 		batcher.add_root(get_node_or_null(n) as Node3D, 5.0 if n == "Cabin" or n == "Shed" else 0.0)
 	for c in get_node("Places").get_children():
 		batcher.add_root(c as Node3D)
@@ -95,7 +97,7 @@ func _ready() -> void:
 ## Bildrate 17.12.: Kleinkram nur aus der Nähe zeichnen und keine Schatten werfen lassen (Größen-Staffel in PlaceKit).
 ## Hütte/Schuppen/Garten: nur wirklich Kleines; Orte im Tal: wie die übrigen Orte.
 func _limit_views() -> void:
-	for n: String in ["Cabin", "Shed", "Garden", "CornField"]:
+	for n: String in ["Cabin", "Shed", "Garden", "CornField", "HomeHive"]:
 		var home := get_node_or_null(n)
 		if home:
 			PlaceKit.limit_small(home)

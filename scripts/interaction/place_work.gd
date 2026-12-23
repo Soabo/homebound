@@ -100,16 +100,22 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Gegenstand, ohne den hier gar nichts zu sehen ist (z. B. der Bienenkasten am Hausplatz)
+func _hidden() -> bool:
+	var need := String(cfg().get("only_with", ""))
+	return need != "" and not is_done() and hits == 0 and Inventory.count(need) <= 0
+
+
 func get_prompt(_player: Node) -> String:
 	var c := cfg()
-	if is_done():
-		if fault == "":
-			return String(c.get("done_prompt", ""))
-		return "[E] " + String(c.get("stopped_prompt", "Freimachen")) + _count(int(_current().get("work", 1)))
+	if _hidden():
+		return ""
+	if is_done() and fault == "":
+		return String(c.get("done_prompt", ""))
 	var s := _current()
-	if not looked:
+	if not looked and not is_done():
 		return "[E] Ansehen"
-	var text := "[E] " + String(s.get("prompt", "")) + _count(int(s.get("work", 1)))
+	var text := "[E] " + String(c.get("stopped_prompt", "Freimachen") if is_done() else s.get("prompt", "")) + _count(int(s.get("work", 1)))
 	var parts: PackedStringArray = []
 	var tool := String(s.get("tool", ""))
 	if tool != "" and Inventory.count(tool) <= 0:
@@ -127,9 +133,9 @@ func _count(total: int) -> String:
 
 func interact(_player: Node) -> void:
 	var c := cfg()
-	if is_done() and fault == "":
+	if is_done() and fault == "" or _hidden():
 		return
-	if not looked:
+	if not looked and not is_done():
 		looked = true
 		EventBus.notify(String(c.get("look", "")), 7.0)
 		return
@@ -140,7 +146,7 @@ func interact(_player: Node) -> void:
 	if tool != "" and Inventory.count(tool) <= 0:
 		EventBus.notify("Mit bloßen Händen geht das nicht. (%s)" % Inventory.display_name(tool), 2.5)
 		return
-	if hits == 0 and not is_done():
+	if hits == 0:
 		var needs: Dictionary = {}
 		for id: String in s.get("needs", {}):
 			needs[id] = int(s["needs"][id])
@@ -160,6 +166,8 @@ func interact(_player: Node) -> void:
 	if is_done():
 		clear_fault()
 		return
+	for id: String in s.get("gives", {}):
+		Inventory.add(id, int(s["gives"][id]))
 	step += 1
 	free_from = TimeManager.day + int((c.get("fail", {}) as Dictionary).get("free_days", 2))
 	EventBus.notify(String(s.get("done", "")), 5.0)

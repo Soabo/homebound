@@ -206,8 +206,10 @@ func _update_concealment() -> void:
 			var wc := TreeKit.cfg()
 			var still := Vector2(velocity.x, velocity.z).length() <= wc.cover_max_speed
 			_concealed = still and (_height < STAND_HEIGHT - 0.3 or h >= wc.cover_stand_height)
+		elif RangerTower.blind_covers(global_position):
+			_concealed = Vector2(velocity.x, velocity.z).length() <= TreeKit.cfg().cover_max_speed   # hinter dem Tuch auf dem Hochsitz
 	var now := Time.get_ticks_msec()
-	if _concealed and not was and now - _cover_note_msec > 25000:
+	if _concealed and not was and now - _cover_note_msec > 25000 and Cover.at(global_position) > 0.0:
 		_cover_note_msec = now
 		EventBus.notify("Im dichten Gebüsch – getarnt, solange du still bleibst und kein Licht machst.", 2.5)
 	# Wer schnell durchs Gebüsch läuft, raschelt (Gegner hören das)

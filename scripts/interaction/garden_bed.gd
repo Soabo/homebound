@@ -18,6 +18,8 @@ const TUNNEL_HOOPS := 4
 const SEEDS := ["seeds_radish", "seeds_lettuce", "seeds_spinach", "alien_seeds", "seeds_carrot", "seed_potato"]
 
 @export var index: int = 0
+## Im Gewächshaus: kein Folientunnel, wird von selbst gegossen
+@export var indoor: bool = false
 @export var size: Vector3 = Vector3(2.4, 0.42, 1.4)
 
 var _seed: int = 0
@@ -58,7 +60,8 @@ func _ready() -> void:
 	_leaf_dry = BuildKit.color_mat(Color(0.45, 0.36, 0.2), 1.0)
 	_plants = Node3D.new()
 	add_child(_plants)
-	_build_tunnel()
+	if not indoor:
+		_build_tunnel()
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
@@ -174,6 +177,8 @@ func get_prompt(_p: Node) -> String:
 				info += ", die Blätter sind grau"
 			if bool(crop.get("no_water", false)):
 				return "Hochbeet: %s  (wächst von selbst, braucht kein Wasser)" % info
+			if indoor:
+				return "Beet: %s  (die Bewässerung läuft)" % info
 			if b["watered"]:
 				return "Hochbeet: %s  (heute gegossen)" % info
 			if Inventory.count("watering_can") <= 0:
@@ -208,7 +213,7 @@ func interact(_p: Node) -> void:
 			if sid != "" and Supplies.plant(index, sid):
 				SoundBank.play_at(self, "step_soil" if SoundBank.has_recording("step_soil") else "pickup", global_position + Vector3(0, 0.5, 0), -6.0, 0.8)
 				Fx.burst(get_parent(), global_position + Vector3(0, size.y + 0.05, 0), "dirt", Vector3.UP, 0.6)
-				EventBus.notify("Gesät. Jeden Tag gießen!", 2.5)
+				EventBus.notify("Gesät. Gießen muss ich hier nicht." if indoor else "Gesät. Jeden Tag gießen!", 2.5)
 		"growing":
 			# gegossen wird mit der Kanne in der Hand per Linksklick halten (PlayerHands._update_bed_pour)
 			if needs_water() and Inventory.equipped() == "watering_can":
@@ -223,7 +228,7 @@ func interact(_p: Node) -> void:
 
 ## Braucht das Beet heute noch Wasser (und hat man eine gefüllte Kanne in der Hand)?
 func needs_water() -> bool:
-	if bool(Supplies.config.crops.get(_bed()["crop"], {}).get("no_water", false)):
+	if indoor or bool(Supplies.config.crops.get(_bed()["crop"], {}).get("no_water", false)):
 		return false
 	return Supplies.bed_state(index) == "growing" and not bool(_bed()["watered"]) \
 		and Inventory.equipped() == "watering_can" and Supplies.can_water > 0

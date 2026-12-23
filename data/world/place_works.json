@@ -1,61 +1,524 @@
 {
-  "_info": "Orte, die man instand setzt und die danach dauerhaft etwas bringen (Christian 23.12.2026, Klasse PlaceWork). look = Text beim ersten Ansehen. steps = Schritte der Reihe nach: prompt, work = wie oft anpacken, tool = Gegenstand, den man dabeihaben muss (wird nicht verbraucht), needs = Material (wird verbraucht), sound, noise = wie weit man es hoert, done = Text danach. fail = Ausfaelle: chance je Tag, ice_bonus bei viel Eis, free_days = so lange nach dem Bauen/Freimachen passiert nichts; kinds = woran es liegt (w = Gewicht, ice = erst ab so viel Eis, stage = erst ab Talstufe, once = nur einmal). Woran es liegt, sagt das Spiel NIE - man sieht es nur.",
-  "klause": {
-    "title": "Wasserrad an der Reschbachklause",
-    "look": "Das Tor sitzt fest, verkeilt mit altem Treibholz. Im Holz eingeschnitzt: »G. W. 1998« – und darunter, frisch, dieselben Buchstaben. Am Pfeiler endet ein altes Erdkabel. Es führt bachabwärts, zur Hütte.",
-    "steps": [
-      {"prompt": "Treibholz losschlagen", "work": 5, "tool": "axe", "sound": "chop", "noise": 26, "done": "Das Tor ist frei. Der Strahl ist kräftig genug für ein kleines Wasserrad."},
-      {"prompt": "Wasserrad einbauen", "work": 3, "needs": {"planks": 6, "nails": 10, "scrap": 4, "electronics": 1}, "sound": "hammer", "noise": 24, "done": "Das Rad dreht sich. Irgendwo im Boden läuft jetzt Strom zur Hütte."}
-    ],
-    "done_prompt": "Wasserrad  –  es läuft",
-    "stopped_prompt": "Wasserrad freimachen",
-    "fix": {"work": 4, "sound": "wood_crack", "noise": 18},
-    "fail": {"chance": 0.14, "ice_bonus": 0.12, "free_days": 2, "kinds": [
-      {"id": "drift", "w": 5}, {"id": "ice", "w": 5, "ice": 0.5}, {"id": "weave", "w": 3, "stage": 2}, {"id": "scarf", "w": 1.2, "once": true}, {"id": "still", "w": 1}
-    ]},
-    "power_cap": 4,
-    "generator_saving": 0.7
+ "_info": "Orte, die man instand setzt und die danach dauerhaft etwas bringen (Christian 23.12.2026, Klasse PlaceWork). look = Text beim ersten Ansehen. steps = Schritte der Reihe nach: prompt, work = wie oft anpacken, tool = Gegenstand, den man dabeihaben muss (wird nicht verbraucht), needs = Material (wird verbraucht), sound, noise = wie weit man es hoert, done = Text danach. fail = Ausfaelle: chance je Tag, ice_bonus bei viel Eis, gives = was man bekommt. only_with = Hinweis erscheint nur, wenn man diesen Gegenstand dabeihat. fix kann auch needs haben. free_days = so lange nach dem Bauen/Freimachen passiert nichts; kinds = woran es liegt (w = Gewicht, ice = erst ab so viel Eis, stage = erst ab Talstufe, once = nur einmal). Woran es liegt, sagt das Spiel NIE - man sieht es nur.",
+ "klause": {
+  "title": "Wasserrad an der Reschbachklause",
+  "look": "Das Tor sitzt fest, verkeilt mit altem Treibholz. Im Holz eingeschnitzt: »G. W. 1998« – und darunter, frisch, dieselben Buchstaben. Am Pfeiler endet ein altes Erdkabel. Es führt bachabwärts, zur Hütte.",
+  "steps": [
+   {
+    "prompt": "Treibholz losschlagen",
+    "work": 5,
+    "tool": "axe",
+    "sound": "chop",
+    "noise": 26,
+    "done": "Das Tor ist frei. Der Strahl ist kräftig genug für ein kleines Wasserrad."
+   },
+   {
+    "prompt": "Wasserrad einbauen",
+    "work": 3,
+    "needs": {
+     "planks": 6,
+     "nails": 10,
+     "scrap": 4,
+     "electronics": 1
+    },
+    "sound": "hammer",
+    "noise": 24,
+    "done": "Das Rad dreht sich. Irgendwo im Boden läuft jetzt Strom zur Hütte."
+   }
+  ],
+  "done_prompt": "Wasserrad  –  es läuft",
+  "stopped_prompt": "Wasserrad freimachen",
+  "fix": {
+   "work": 4,
+   "sound": "wood_crack",
+   "noise": 18
   },
-  "wetter_fuehler": {
-    "title": "Wetterhütte am Rachel",
-    "look": "Die Messfühler sind tot, das Kabel ist durchgescheuert. Oben auf dem Turm steht das Windrad still, obwohl es weht.",
-    "steps": [
-      {"prompt": "Messfühler und Kabel ersetzen", "work": 2, "needs": {"electronics": 2, "scrap": 1}, "sound": "collect_metal", "noise": 8, "done": "Der Fühler tickt. Oben läuft das Windrad wieder an."}
-    ],
-    "done_prompt": "Wetterhütte  –  misst",
-    "stopped_prompt": "Vereiste Fühler freiklopfen",
-    "fix": {"work": 3, "sound": "ice_tick", "noise": 6},
-    "fail": {"chance": 0.03, "ice_bonus": 0.05, "free_days": 4, "kinds": [{"id": "ice", "w": 1, "ice": 0.3}]}
+  "fail": {
+   "chance": 0.14,
+   "ice_bonus": 0.12,
+   "free_days": 2,
+   "kinds": [
+    {
+     "id": "drift",
+     "w": 5
+    },
+    {
+     "id": "ice",
+     "w": 5,
+     "ice": 0.5
+    },
+    {
+     "id": "weave",
+     "w": 3,
+     "stage": 2
+    },
+    {
+     "id": "scarf",
+     "w": 1.2,
+     "once": true
+    },
+    {
+     "id": "still",
+     "w": 1
+    }
+   ]
   },
-  "wetter_funk": {
-    "title": "Funkgerät der Wetterwarte",
-    "look": "Das Gerät hat früher die Messwerte ins Tal gefunkt. Ohne Strom und mit ausgebautem Sendeteil bleibt es stumm.",
-    "steps": [
-      {"prompt": "Sendeteil und Batterie einsetzen", "work": 1, "needs": {"radio_parts": 1, "battery": 1}, "sound": "switch", "noise": 6, "done": "Es sendet. Die Wetterwerte sollten jetzt auf dem Tablet ankommen."}
-    ],
-    "done_prompt": "Funkgerät  –  sendet"
+  "power_cap": 4,
+  "generator_saving": 0.7
+ },
+ "wetter_fuehler": {
+  "title": "Wetterhütte am Rachel",
+  "look": "Die Messfühler sind tot, das Kabel ist durchgescheuert. Oben auf dem Turm steht das Windrad still, obwohl es weht.",
+  "steps": [
+   {
+    "prompt": "Messfühler und Kabel ersetzen",
+    "work": 2,
+    "needs": {
+     "electronics": 2,
+     "scrap": 1
+    },
+    "sound": "collect_metal",
+    "noise": 8,
+    "done": "Der Fühler tickt. Oben läuft das Windrad wieder an."
+   }
+  ],
+  "done_prompt": "Wetterhütte  –  misst",
+  "stopped_prompt": "Vereiste Fühler freiklopfen",
+  "fix": {
+   "work": 3,
+   "sound": "ice_tick",
+   "noise": 6
   },
-  "schaefer": {
-    "title": "Ofen im Schäferkarren",
-    "look": "Das Ofenrohr ist abgerissen, der Rost durchgebrannt. Ein Feuer hier drin würde einen ersticken.",
-    "steps": [
-      {"prompt": "Rost und Ofenrohr richten", "work": 4, "needs": {"scrap": 3, "nails": 4}, "sound": "hammer", "noise": 22, "done": "Zieht wieder. Mit ein paar Scheiten bleibt es hier drin die ganze Nacht warm."}
-    ],
-    "hours_per_wood": 2.5,
-    "hours_max": 10.0,
-    "rings": [9.0, 5.4, 3.9]
-  },
-  "brunnen": {
-    "title": "Quellfassung am alten Brunnen",
-    "look": "Eine alte Quellfassung, voller Laub und Erde. Darunter gluckst es. Früher lief das Wasser durch ein Holzrohr hinüber in den Trog.",
-    "steps": [
-      {"prompt": "Laub und Erde ausräumen", "work": 5, "sound": "rustle", "noise": 6, "done": "Klares Wasser steigt nach. Jetzt fehlt nur noch das Rohr zum Trog."},
-      {"prompt": "Holzrohr zum Trog legen", "work": 3, "needs": {"planks": 3, "nails": 4}, "sound": "hammer", "noise": 22, "done": "Es läuft. Eiskalt und klar, direkt aus dem Berg."}
-    ],
-    "done_prompt": "Quellfassung  –  das Wasser läuft",
-    "stopped_prompt": "Zugefrorenes Rohr freiklopfen",
-    "fix": {"work": 3, "sound": "ice_tick", "noise": 8},
-    "fail": {"chance": 0.0, "ice_bonus": 0.28, "free_days": 1, "kinds": [{"id": "ice", "w": 1, "ice": 0.4}]},
-    "gift_chance": 0.1
+  "fail": {
+   "chance": 0.03,
+   "ice_bonus": 0.05,
+   "free_days": 4,
+   "kinds": [
+    {
+     "id": "ice",
+     "w": 1,
+     "ice": 0.3
+    }
+   ]
   }
+ },
+ "wetter_funk": {
+  "title": "Funkgerät der Wetterwarte",
+  "look": "Das Gerät hat früher die Messwerte ins Tal gefunkt. Ohne Strom und mit ausgebautem Sendeteil bleibt es stumm.",
+  "steps": [
+   {
+    "prompt": "Sendeteil und Batterie einsetzen",
+    "work": 1,
+    "needs": {
+     "radio_parts": 1,
+     "battery": 1
+    },
+    "sound": "switch",
+    "noise": 6,
+    "done": "Es sendet. Die Wetterwerte sollten jetzt auf dem Tablet ankommen."
+   }
+  ],
+  "done_prompt": "Funkgerät  –  sendet"
+ },
+ "schaefer": {
+  "title": "Ofen im Schäferkarren",
+  "look": "Das Ofenrohr ist abgerissen, der Rost durchgebrannt. Ein Feuer hier drin würde einen ersticken.",
+  "steps": [
+   {
+    "prompt": "Rost und Ofenrohr richten",
+    "work": 4,
+    "needs": {
+     "scrap": 3,
+     "nails": 4
+    },
+    "sound": "hammer",
+    "noise": 22,
+    "done": "Zieht wieder. Mit ein paar Scheiten bleibt es hier drin die ganze Nacht warm."
+   }
+  ],
+  "hours_per_wood": 2.5,
+  "hours_max": 10.0,
+  "rings": [
+   9.0,
+   5.4,
+   3.9
+  ]
+ },
+ "brunnen": {
+  "title": "Quellfassung am alten Brunnen",
+  "look": "Eine alte Quellfassung, voller Laub und Erde. Darunter gluckst es. Früher lief das Wasser durch ein Holzrohr hinüber in den Trog.",
+  "steps": [
+   {
+    "prompt": "Laub und Erde ausräumen",
+    "work": 5,
+    "sound": "rustle",
+    "noise": 6,
+    "done": "Klares Wasser steigt nach. Jetzt fehlt nur noch das Rohr zum Trog."
+   },
+   {
+    "prompt": "Holzrohr zum Trog legen",
+    "work": 3,
+    "needs": {
+     "planks": 3,
+     "nails": 4
+    },
+    "sound": "hammer",
+    "noise": 22,
+    "done": "Es läuft. Eiskalt und klar, direkt aus dem Berg."
+   }
+  ],
+  "done_prompt": "Quellfassung  –  das Wasser läuft",
+  "stopped_prompt": "Zugefrorenes Rohr freiklopfen",
+  "fix": {
+   "work": 3,
+   "sound": "ice_tick",
+   "noise": 8
+  },
+  "fail": {
+   "chance": 0.0,
+   "ice_bonus": 0.28,
+   "free_days": 1,
+   "kinds": [
+    {
+     "id": "ice",
+     "w": 1,
+     "ice": 0.4
+    }
+   ]
+  },
+  "gift_chance": 0.1
+ },
+ "volk": {
+  "title": "Das letzte Volk der Imkerei Brandl",
+  "look": "Dieser Kasten ist warm. Drinnen summt es, tief und ruhig. Eines der Völker lebt noch. Auf dem Deckel klebt ein Zettel in Brandls Schrift: »Stirbt einer im Haus, muss man es den Bienen sagen. Sonst gehen sie.«",
+  "steps": [
+   {
+    "prompt": "Flugloch mit Stoff verschließen",
+    "work": 2,
+    "needs": {
+     "cloth_dirty": 1
+    },
+    "sound": "rustle",
+    "noise": 4,
+    "done": "Zu. Es summt jetzt lauter. Vorsichtig jetzt."
+   },
+   {
+    "prompt": "Kasten auf den Rücken schnallen",
+    "work": 2,
+    "gives": {
+     "bee_hive": 1
+    },
+    "sound": "backpack",
+    "noise": 6,
+    "done": "Schwer. Und warm am Rücken. An der Hauswand, neben der Gred, stünde er windgeschützt."
+   }
+  ]
+ },
+ "volk_daheim": {
+  "title": "Bienenstock am Haus",
+  "only_with": "bee_hive",
+  "look": "Hier an der Südwand, windgeschützt und trocken. Brandl hätte es so gemacht.",
+  "steps": [
+   {
+    "prompt": "Bienenstock aufstellen",
+    "work": 3,
+    "needs": {
+     "bee_hive": 1,
+     "planks": 2,
+     "nails": 4
+    },
+    "sound": "hammer",
+    "noise": 22,
+    "done": "Das Flugloch ist wieder offen. Eine einzelne Biene kommt heraus, dreht eine Runde und geht wieder hinein."
+   }
+  ],
+  "true_chance": 0.72,
+  "lead_min": 0.3,
+  "lead_max": 1.2,
+  "after": 0.35,
+  "false_night": 0.5,
+  "false_day": 0.3,
+  "feed_days": 6,
+  "weak_days": 5
+ },
+ "funkmast": {
+  "title": "Ilses Warnungen",
+  "max_calls": 2,
+  "pause": 2.5,
+  "true_chance": 0.62,
+  "false_chance": 0.4,
+  "odd_from_stage": 2,
+  "odd_chance": 0.12,
+  "warn": [
+   "Bua? Do ziagt wos übern Hang, Richtung Reschbach. Bleib drin.",
+   "I hob grod a Liacht gseng, ned weit vo dir. Mach dei Liacht aus.",
+   "D' Reh san alle am Berg auffa grennt. Weg vo dir.",
+   "Drunt bei dir is grod da Nebl aufgrissn. Und wieda zua.",
+   "I woaß ned, wos des is. Aba geh tuat's ned wia a Mensch.",
+   "Host du dei Haustür zua? Schaug liaba nomoi nach.",
+   "Mir is, ois war do drunt wer unterwegs. Vielleicht täusch i mi.",
+   "Do pfeift wos im Woid. Hörst des aa?"
+  ],
+  "odd": [
+   "Mach auf, Bua. I steh vor da Tür.",
+   "Wer spricht da? Auf dem Kanal ist seit Jahren niemand.",
+   "Papa? Uns is kalt."
+  ]
+ },
+ "hochsitz": {
+  "title": "Ausguck auf Wendts Hochsitz",
+  "look": "Der Wind pfeift durch die Bretter, und jeder sieht einen hier oben sitzen. Mit einer höheren Brüstung und einem Tuch davor wäre das ein ordentlicher Ausguck. Wendts Spektiv liegt noch unter der Bank, das Stativ ist gebrochen.",
+  "steps": [
+   {
+    "prompt": "Brüstung erhöhen und Tuch spannen",
+    "work": 4,
+    "needs": {
+     "planks": 5,
+     "nails": 10,
+     "cloth_dirty": 2
+    },
+    "sound": "hammer",
+    "noise": 24,
+    "done": "Dicht. Von unten sieht man jetzt nur noch Bretter."
+   },
+   {
+    "prompt": "Stativ flicken und Spektiv aufstellen",
+    "work": 2,
+    "needs": {
+     "scrap": 1
+    },
+    "sound": "collect_metal",
+    "noise": 8,
+    "done": "Das Spektiv sitzt. Man sieht bis hinüber zum Rachel."
+   }
+  ],
+  "true_chance": 0.75,
+  "day": [
+   "Der Wald liegt still. Über der Hütte steht ein dünner Rauchfaden.",
+   "Zwei Rehe an der Raufe. Sie heben die Köpfe, alle beide in dieselbe Richtung.",
+   "Bei Tag sieht man die Wege im Tal wie Fäden. Auf keinem geht jemand.",
+   "Ein Bussard kreist über der Lichtung und kommt nicht herunter."
+  ],
+  "blind": [
+   "Nichts als Grau. Man sieht kaum bis zum Bach.",
+   "Das Glas beschlägt. Da draußen ist nur Weiß."
+  ],
+  "quiet": [
+   "Nichts. Nebel in den Senken, ein Kauz ruft.",
+   "Die Rehe fressen ruhig. Der Wald ist schwarz und still.",
+   "Nur das Licht meiner Hütte da unten. Sonst nichts.",
+   "Ein Fuchs schnürt über den Weg. Er hat es nicht eilig."
+  ],
+  "busy": [
+   "Drüben am Hang bewegt sich etwas. Zu groß für ein Reh, zu langsam für einen Menschen.",
+   "Zwischen den Bäumen steht ein Licht. Es wandert nicht. Es wartet.",
+   "Am Bach geht etwas auf und ab. Immer dieselben zwanzig Meter.",
+   "Die Vögel fliegen auf, erst am Lagerweg, dann näher. Als ginge jemand darunter entlang.",
+   "Die Raufe ist leer. Kein Reh, nirgends."
+  ]
+ },
+ "raststation": {
+  "title": "Notstrom im Rasthaus Waldblick",
+  "look": "Das Notstromaggregat hinter dem Rasthaus. Tank leer, Zündkerze verrußt. Wenn es liefe, hätte ich drinnen Licht und Wärme, auf halbem Weg nach Süden.",
+  "steps": [
+   {
+    "prompt": "Zündkerze wechseln und auftanken",
+    "work": 3,
+    "needs": {
+     "spark_plug": 1,
+     "fuel_can": 1
+    },
+    "sound": "collect_metal",
+    "noise": 16,
+    "done": "Es springt an. Drinnen gehen die Lampen an, eine nach der anderen."
+   }
+  ],
+  "done_prompt": "Notstromaggregat  –  es läuft",
+  "stopped_prompt": "Aggregat nachtanken und anwerfen",
+  "fix": {
+   "work": 1,
+   "needs": {
+    "fuel_can": 1
+   },
+   "sound": "collect_metal",
+   "noise": 16
+  },
+  "fail": {
+   "chance": 0.24,
+   "ice_bonus": 0.0,
+   "free_days": 3,
+   "kinds": [
+    {
+     "id": "leer",
+     "w": 1
+    }
+   ]
+  }
+ },
+ "steinbruch": {
+  "title": "Seilwinde im Granitbruch",
+  "look": "Eine alte Seilwinde mit Förderkübel. Das Getriebe ist fest, das Seil vom Rad gesprungen.",
+  "steps": [
+   {
+    "prompt": "Seil wieder auflegen",
+    "work": 3,
+    "sound": "collect_metal",
+    "noise": 14,
+    "done": "Das Seil sitzt. Jetzt noch das Getriebe."
+   },
+   {
+    "prompt": "Getriebe richten und schmieren",
+    "work": 4,
+    "needs": {
+     "car_parts": 1,
+     "motor_oil": 1,
+     "scrap": 2
+    },
+    "sound": "collect_metal",
+    "noise": 20,
+    "done": "Die Trommel dreht sich wieder. Unten im Schacht poltert es, dann ist der Kübel schwer."
+   }
+  ],
+  "stopped_prompt": "Verklemmtes Seil lösen",
+  "fix": {
+   "work": 3,
+   "sound": "collect_metal",
+   "noise": 16
+  },
+  "fail": {
+   "chance": 0.08,
+   "ice_bonus": 0.08,
+   "free_days": 3,
+   "kinds": [
+    {
+     "id": "seil",
+     "w": 1
+    }
+   ]
+  },
+  "stones_per_day": 4,
+  "stones_max": 12
+ },
+ "ferienlager": {
+  "title": "Küche der Speisehütte im Ferienlager",
+  "look": "Zugestaubt und voller Mäusedreck, aber der alte Holzherd ist heil. Nur das Ofenrohr hat sich gelöst. In der Ecke stünde Platz für eine Truhe.",
+  "steps": [
+   {
+    "prompt": "Küche ausräumen und putzen",
+    "work": 5,
+    "sound": "rustle",
+    "noise": 8,
+    "done": "Schon besser. Das Geschirr auf den Tischen habe ich stehen lassen."
+   },
+   {
+    "prompt": "Ofenrohr richten, Truhe zimmern",
+    "work": 4,
+    "needs": {
+     "planks": 5,
+     "nails": 10,
+     "scrap": 2
+    },
+    "sound": "hammer",
+    "noise": 24,
+    "done": "Ein Herd zum Kochen und eine Truhe für Vorräte. Ein zweites Lager im Westen."
+   }
+  ],
+  "theft_chance": 0.13
+ },
+ "kapelle": {
+  "title": "Waldkapelle St. Gunther",
+  "look": "Durch ein Loch im Dach fällt Schnee auf die Bänke. Die Kerzen am Altar sind heruntergebrannt.",
+  "steps": [
+   {
+    "prompt": "Loch im Dach flicken",
+    "work": 4,
+    "needs": {
+     "planks": 4,
+     "nails": 8
+    },
+    "sound": "hammer",
+    "noise": 24,
+    "done": "Dicht. Es ist sofort stiller hier drin."
+   },
+   {
+    "prompt": "Neue Kerzen aufstecken und anzünden",
+    "work": 1,
+    "tool": "matches",
+    "needs": {
+     "candles": 2
+    },
+    "sound": "pickup",
+    "noise": 2,
+    "done": "Die Kerzen brennen. Zum ersten Mal seit Tagen atme ich ruhig."
+   }
+  ],
+  "stopped_prompt": "Kerzen wieder anzünden",
+  "fix": {
+   "work": 1,
+   "tool": "matches",
+   "sound": "pickup",
+   "noise": 2
+  },
+  "fail": {
+   "chance": 0.16,
+   "ice_bonus": 0.0,
+   "free_days": 2,
+   "kinds": [
+    {
+     "id": "aus",
+     "w": 1
+    }
+   ]
+  },
+  "calm_factor": 0.3,
+  "calm_fall": 2.2
+ },
+ "gewaechshaus": {
+  "title": "Östliches Gewächshaus",
+  "look": "Die Hälfte der Scheiben fehlt, die Heizung ist kalt. Aber die Bewässerung tropft noch. Mit Folie und etwas Wärme würde hier auch im Winter etwas wachsen.",
+  "steps": [
+   {
+    "prompt": "Lücken mit Brettern und Tuch schließen",
+    "work": 5,
+    "needs": {
+     "planks": 5,
+     "nails": 12,
+     "cloth_dirty": 3
+    },
+    "sound": "hammer",
+    "noise": 24,
+    "done": "Zu. Es zieht nicht mehr. Drei Beete lassen sich noch retten."
+   },
+   {
+    "prompt": "Heizung in Gang setzen",
+    "work": 3,
+    "needs": {
+     "scrap": 2,
+     "fuel_can": 1
+    },
+    "sound": "collect_metal",
+    "noise": 14,
+    "done": "Die Rohre knacken und werden warm. Hier wächst jetzt etwas, ganz ohne mich."
+   }
+  ],
+  "done_prompt": "Heizung  –  läuft",
+  "stopped_prompt": "Heizung wieder in Gang setzen",
+  "fix": {
+   "work": 3,
+   "sound": "collect_metal",
+   "noise": 14
+  },
+  "fail": {
+   "chance": 0.07,
+   "ice_bonus": 0.07,
+   "free_days": 4,
+   "kinds": [
+    {
+     "id": "kalt",
+     "w": 1
+    }
+   ]
+  },
+  "spoil_factor": 2.0
+ }
 }

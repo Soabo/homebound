@@ -105,8 +105,14 @@ static func run(tree: SceneTree) -> int:
 	# --- Instand gesetzte Orte (PlaceWork)
 	var works: Dictionary = DataDB.load_json(PlaceWork.DATA_PATH)
 	for id: String in works:
-		if id.begins_with("_"):
+		if id.begins_with("_") or not works[id].has("steps"):
 			continue
+		var fix: Dictionary = works[id].get("fix", {})
+		for n: String in fix.get("needs", {}):
+			if not items.has(n):
+				errs.append("Ort-Arbeit %s: zum Freimachen fehlt Gegenstand %s" % [id, n])
+		if not (works[id].get("fail", {}) as Dictionary).is_empty() and (fix.is_empty() or String(works[id].get("stopped_prompt", "")) == ""):
+			errs.append("Ort-Arbeit %s: kann ausfallen, aber nicht wieder in Gang gesetzt werden" % id)
 		if (works[id].get("steps", []) as Array).is_empty() or String(works[id].get("look", "")) == "":
 			errs.append("Ort-Arbeit %s: Schritte oder Text zum Ansehen fehlen" % id)
 		for st: Dictionary in works[id].get("steps", []):
@@ -115,6 +121,9 @@ static func run(tree: SceneTree) -> int:
 					errs.append("Ort-Arbeit %s: braucht %s, das es nicht gibt" % [id, n])
 				elif int(st["needs"][n]) > int(items[n].get("stack", 99)):
 					errs.append("Ort-Arbeit %s: braucht %d x %s, mehr kann man nicht tragen" % [id, int(st["needs"][n]), n])
+			for n: String in st.get("gives", {}):
+				if not items.has(n):
+					errs.append("Ort-Arbeit %s: gibt %s, das es nicht gibt" % [id, n])
 			if st.has("tool") and not items.has(String(st["tool"])):
 				errs.append("Ort-Arbeit %s: Werkzeug %s gibt es nicht" % [id, st["tool"]])
 			if not SoundBank.has_recording(String(st.get("sound", "hammer"))):

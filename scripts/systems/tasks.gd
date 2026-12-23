@@ -147,12 +147,12 @@ func check(c: String) -> bool:
 	if c.begins_with("item:"):
 		return _compare(c.substr(5), func(id: String) -> float: return Inventory.count(id))
 	if c == "beds_planted":
-		for i in Supplies.beds.size():
+		for i in Supplies.HOME_BEDS:
 			if Supplies.bed_state(i) == "growing":
 				return true
 		return false
 	if c == "beds_watered":
-		for i in Supplies.beds.size():
+		for i in Supplies.HOME_BEDS:
 			if Supplies.bed_state(i) == "growing" and not Supplies.beds[i]["watered"]:
 				return false
 		return true

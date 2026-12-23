@@ -695,6 +695,8 @@ func roam_chance() -> float:
 		c *= config.roam_run_factor
 	if day:
 		c *= config.roam_day_factor
+	elif PlaceWork.running("raststation") and WorldMap.place_point("raststation").distance_to(p) < config.roam_lit_radius:
+		c *= config.roam_lit_factor
 	return minf(c, config.roam_max_chance)
 
 
