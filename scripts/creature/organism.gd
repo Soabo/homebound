@@ -26,6 +26,8 @@ func _ready() -> void:
 	_mat.emission = Color(0.6, 0.35, 0.9)
 	_mat.emission_energy_multiplier = 0.4
 	_mat.uv1_triplanar = true
+	if Look.dress(_mat, "alien_skin", 0.8):
+		_mat.roughness = 0.6
 	if Patch.has_model():
 		# Christian 09.12.: sein Wucherungs-Modell, hier groß und hoch aufgewölbt
 		var big := VehicleModel.build(_mass, "growth")

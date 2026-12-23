@@ -495,6 +495,8 @@ func _add_col_cylinder(body: StaticBody3D, r: float, h: float, pos: Vector3) -> 
 ## Eine Astebene einer Tanne: gezackter Stern mit hängenden Zweigspitzen.
 ## Fußpunkt bei y = 0, Spitze bei y = 1, Radius 1.
 static func _fir_layer_mesh(branches: int) -> ArrayMesh:
+	if fir_cards():
+		return _fir_card_mesh(branches)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r := RandomNumberGenerator.new()
@@ -520,6 +522,55 @@ static func _fir_layer_mesh(branches: int) -> ArrayMesh:
 			st.set_color(Color(0.45, 0.45, 0.45))
 			st.add_vertex(v)
 	st.generate_normals()
+	return st.commit()
+
+
+## Echte Fichtenäste (Bild mit Nadeln und Lücken) statt gezackter Flächen – im klaren Stil, außer auf Grafikstufe „niedrig“
+## (Christian 23.12.: das Spiel optisch massiv aufwerten).
+static func fir_cards() -> bool:
+	return Look.smooth and Look.forest_photo and Settings.quality != "low"
+
+
+## Astebene aus geknickten Ast-Karten (vom Stamm nach außen, Spitze leicht angehoben) um einen dunklen Kern.
+## Gleiche Maße wie _fir_layer_mesh: Fuß y = 0, Spitze y = 1, Radius 1.
+static func _fir_card_mesh(branches: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = branches * 31
+	# Kern: verdeckt den Durchblick zum Stamm (deckender Bildstreifen ab v = 0,8)
+	var sides := 6 if branches > 6 else 4
+	for i in sides:
+		var a0 := TAU * float(i) / float(sides)
+		var a1 := TAU * float(i + 1) / float(sides)
+		var p0 := Vector3(cos(a0) * 0.36, 0.12, sin(a0) * 0.36)
+		var p1 := Vector3(cos(a1) * 0.36, 0.12, sin(a1) * 0.36)
+		for q: Array in [[Vector3(0, 0.98, 0), Vector2(0.5, 0.82), 0.5], [p0, Vector2(float(i) / sides, 0.98), 0.3], [p1, Vector2(float(i + 1) / sides, 0.98), 0.3]]:
+			st.set_color(Color(1, 1, 1) * float(q[2]))
+			st.set_normal(((q[0] as Vector3) * Vector3(1, 0, 1) + Vector3(0, 0.5, 0)).normalized())
+			st.set_uv(q[1])
+			st.add_vertex(q[0])
+	for i in branches:
+		var a := TAU * float(i) / float(branches) + r.randf_range(-0.12, 0.12)
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-sin(a), 0, cos(a))
+		var long := r.randf_range(0.92, 1.12) if i % 2 == 0 else r.randf_range(0.74, 0.92)
+		var w := r.randf_range(0.36, 0.44) * (1.0 if branches > 6 else 1.45)
+		var lift := r.randf_range(-0.03, 0.05) + (0.0 if i % 2 == 0 else 0.16)
+		# drei Stützstellen: am Stamm, Ellbogen (tiefster Punkt der Biegung), Spitze
+		var mid := [Vector3(0, 0.62 + lift, 0) + out * 0.02, Vector3(0, 0.24 + lift, 0) + out * long * 0.56, Vector3(0, 0.02 + lift, 0) + out * long]
+		var us := [0.0, 0.55, 1.0]
+		var hw := [w * 0.75, w, w * 0.8]
+		var shade := [0.45, 0.76, 0.98]
+		for s in 2:
+			for idx: Array in [[s, -1], [s + 1, -1], [s + 1, 1], [s, -1], [s + 1, 1], [s, 1]]:
+				var k: int = idx[0]
+				var sd: float = idx[1]
+				# Seiten hängen etwas herab
+				st.set_color(Color(1, 1, 1) * float(shade[k]))
+				st.set_normal((Vector3.UP * 0.85 + out * 0.45 + side * sd * 0.35).normalized())
+				st.set_uv(Vector2(float(us[k]), 0.375 + sd * 0.37))
+				st.add_vertex((mid[k] as Vector3) + side * sd * float(hw[k]) - Vector3(0, 0.07, 0))
 	return st.commit()
 
 
@@ -702,6 +753,9 @@ static func _plant_mat(kind: String) -> ShaderMaterial:
 		"reeds": return BuildKit.foliage_mat("grass_blades", 0.3, 1.0, 0.0, true, false, 1.0, 0.06)
 		"fern": return BuildKit.foliage_mat("fern", 0.15, 1.0, 0.0, true, false, 1.0, 0.04)
 		"crowns": return BuildKit.foliage_mat("leaves", 0.3, 1.0, 1.0, true, false, 1.0, 0.06)
+		"needles", "needles_small" when fir_cards():
+			var near := kind == "needles_small"
+			return BuildKit.foliage_mat("fir_branch", 0.12 if near else 0.22, 1.0, 0.3 if near else 0.55, true, false, 1.0, 0.025)
 		"needles": return BuildKit.foliage_mat("needles", 0.22, 1.0, 0.55, false, true, 1.0 / 0.9, 0.01)
 		"needles_small": return BuildKit.foliage_mat("needles", 0.12, 1.0, 0.3, false, true, 1.0 / 0.6, 0.01)
 		"bush_leaves": return BuildKit.foliage_mat("leaves", 0.12, 1.2, 0.0, true, false, 1.0, 0.05)
@@ -766,6 +820,8 @@ func _textured(kind: String, repeat_m: float) -> StandardMaterial3D:
 	var s := 1.0 / repeat_m
 	m.uv1_scale = Vector3(s, s, s)
 	m.roughness = 0.95
+	if kind != "stone":
+		Look.dress(m, kind, repeat_m)
 	if kind == "stone":
 		Look.apply_photo(m, "rock")   # Felsbrocken: Foto-Fels im klaren Stil
 	return m

@@ -58,6 +58,7 @@ class RestFire extends Interactable:
 	var burn_until: float = 0.0
 	var _light: OmniLight3D
 	var _flame: MeshInstance3D
+	var _sparks: CPUParticles3D
 	var _t: float = 0.0
 	var _cfg: SurvivalConfig
 
@@ -74,7 +75,8 @@ class RestFire extends Interactable:
 		var logs := BuildKit.tex_mat("bark", 0.4)
 		for k in 3:
 			BuildKit.cylinder(self, 0.05, 0.6, Vector3(0, 0.1, 0), logs, false, Vector3(70, k * 60.0, 0), 0.04, 6)
-		_flame = BuildKit.cylinder(self, 0.2, 0.55, Vector3(0, 0.36, 0), BuildKit.emissive_mat(Color(1.0, 0.55, 0.15), 3.0), false, Vector3.ZERO, 0.0, 8)
+		_flame = FlameKit.flame(self, 0.76, 0.82, Vector3(0, 0.46, 0), 1.7)
+		_sparks = FlameKit.sparks(self, 0.16, 1.5, Vector3(0, 0.3, 0), 18)
 		_light = OmniLight3D.new()
 		_light.light_color = Color(1.0, 0.62, 0.3)
 		_light.omni_range = 9.0
@@ -134,6 +136,7 @@ class RestFire extends Interactable:
 		_t += delta
 		var s := clampf(hours_left() / 0.4, 0.0, 1.0)
 		_flame.visible = s > 0.02
+		_sparks.emitting = s > 0.25
 		_flame.scale = Vector3(1.0, 0.6 + 0.4 * s + sin(_t * 9.0) * 0.08, 1.0) * maxf(s, 0.3)
 		_light.visible = s > 0.02
 		_light.light_energy = s * (1.6 + sin(_t * 11.0) * 0.25)

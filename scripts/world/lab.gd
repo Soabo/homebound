@@ -96,7 +96,7 @@ func _build_counter() -> void:
 		var h := 0.08 + (k % 3) * 0.04
 		BuildKit.cylinder(_counter, 0.035, h, Vector3(X1 - 0.12, Y + 1.53 + h * 0.5, -4.15 + k * 0.22), glass, false, Vector3.ZERO, -1.0, 10)
 	BuildKit.box(_counter, Vector3(0.25, 0.3, 0.2), Vector3(X1 - 0.25, Y + 0.43, -3.9), BuildKit.color_mat(Color(0.75, 0.75, 0.7), 0.5), false)
-	BuildKit.box(_counter, Vector3(0.3, 0.18, 0.3), Vector3(X1 - 0.25, Y + 0.37, -3.2), BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85)), false)
+	BuildKit.box(_counter, Vector3(0.3, 0.18, 0.3), Vector3(X1 - 0.25, Y + 0.37, -3.2), BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85)), false)
 	# Schreibzettel mit Skizzen an der Wand
 	for k in 3:
 		BuildKit.box(_counter, Vector3(0.005, 0.2, 0.15), Vector3(X1 - 0.01, Y + 1.25, -3.9 + k * 0.4), BuildKit.color_mat(Color(0.9, 0.88, 0.8), 0.9), false, Vector3(k * 4.0 - 4.0, 0, 0))

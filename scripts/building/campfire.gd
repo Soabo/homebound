@@ -7,6 +7,7 @@ extends Node3D
 var structure: Structure
 var _light: OmniLight3D
 var _flame: MeshInstance3D
+var _sparks: CPUParticles3D
 var _crackle: FireCrackle
 var _t: float = 0.0
 var _cfg: SurvivalConfig
@@ -24,8 +25,8 @@ func _ready() -> void:
 	for k in 4:
 		BuildKit.cylinder(self, 0.05, 0.6, Vector3(0, 0.12, 0), logs, false, Vector3(70, k * 45.0, 0), 0.04, 6)
 	BuildKit.cylinder(self, 0.3, 0.02, Vector3(0, 0.01, 0), BuildKit.color_mat(Color(0.05, 0.04, 0.03)), false, Vector3.ZERO, -1.0, 12)
-	var flame_mat := BuildKit.emissive_mat(Color(1.0, 0.55, 0.15), 3.0)
-	_flame = BuildKit.cylinder(self, 0.18, 0.5, Vector3(0, 0.35, 0), flame_mat, false, Vector3.ZERO, 0.0, 8)
+	_flame = FlameKit.flame(self, 0.72, 0.78, Vector3(0, 0.44, 0), 1.7)
+	_sparks = FlameKit.sparks(self, 0.16, 1.5, Vector3(0, 0.3, 0), 18)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.62, 0.3)
 	_light.omni_range = 9.0
@@ -102,6 +103,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var s := clampf(hours_left() / 0.4, 0.0, 1.0)
 	_flame.visible = s > 0.02
+	_sparks.emitting = s > 0.25
 	_flame.scale = Vector3(1.0, 0.6 + 0.4 * s + sin(_t * 9.0) * 0.08, 1.0) * maxf(s, 0.3)
 	_light.light_energy = s * (1.6 + sin(_t * 11.0) * 0.25 + sin(_t * 23.0) * 0.12)
 	_light.visible = s > 0.02

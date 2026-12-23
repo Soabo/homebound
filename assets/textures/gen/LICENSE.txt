@@ -1,0 +1,2 @@
+Eigene Bilder für Homebound, erzeugt mit tools/textures_gen2.py (23.12.2026).
+Teile davon entstehen aus den CC0-Fotos in assets/textures/ground (Poly Haven, ambientCG).

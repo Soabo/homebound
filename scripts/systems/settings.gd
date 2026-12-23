@@ -108,6 +108,9 @@ func apply() -> void:
 	# Detailstufen der Modelle etwas früher umschalten (Bildrate 17.12.; Godot-Vorgabe 1 Pixel ist sehr vorsichtig)
 	if is_inside_tree():
 		get_tree().root.mesh_lod_threshold = float(q.get("lod_pixels", 2.0))
+		# Sichtverdeckung: was hinter Wänden liegt, wird nicht gezeichnet (im Browser gibt es das nicht)
+		if OS.get_name() != "Web":
+			get_tree().root.use_occlusion_culling = not ("--no-occlusion" in OS.get_cmdline_user_args())
 	var rf := get_tree().get_first_node_in_group("retro_filter") if is_inside_tree() else null
 	if rf:
 		rf.call("set_look", look)

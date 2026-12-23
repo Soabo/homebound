@@ -328,6 +328,9 @@ func _apply(h: float, delta: float) -> void:
 		f.call("set_grade", tint, lift, sat, contrast)
 
 	# Augen-Anpassung: aus dem dunklen Haus in die Sonne blendet es kurz, aus dem Hellen ins Dunkle sieht man erst wenig
+	# Drinnen reicht der Sonnenschatten kürzer: Bäume weit draußen werden sonst für den Blick durchs Fenster mitgezeichnet (23.12.)
+	sun.directional_shadow_max_distance = lerpf(80.0, 42.0, _indoor)
+	moon.directional_shadow_max_distance = lerpf(60.0, 36.0, _indoor)
 	if indoor != _was_indoor and delta > 0.0:
 		if not indoor and day > 0.6:
 			_adapt = 2.1

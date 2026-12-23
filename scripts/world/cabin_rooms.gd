@@ -243,7 +243,7 @@ func _office_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 	BuildKit.box_mm(c, Vector3(-0.55, y + 1.2, z1 - 0.18), Vector3(-0.15, y + 1.65, z1 - 0.16), BuildKit.color_mat(Color(0.92, 0.9, 0.85), 0.9), false)
 	BuildKit.box_mm(c, Vector3(-0.55, y + 1.55, z1 - 0.185), Vector3(-0.15, y + 1.65, z1 - 0.178), BuildKit.color_mat(Color(0.6, 0.15, 0.12), 0.7), false)
 	# Umzugskartons mit ihrem Namen
-	var card := BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85))
+	var card := BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85))
 	for b: Array in [[Vector3(-1.6, y, -5.3), 0.0], [Vector3(-1.55, y + 0.4, -5.32), 8.0], [Vector3(-1.0, y, -5.0), -12.0]]:
 		var box := BuildKit.box(c, Vector3(0.5, 0.4, 0.4), (b[0] as Vector3) + Vector3(0, 0.2, 0), card, b[0].y < y + 0.1, Vector3(0, b[1], 0))
 		var lab := Label3D.new()
@@ -344,7 +344,7 @@ func _kids_furniture(x0: float, x1: float, z0: float, z1: float) -> void:
 	fort.area_center = Vector3(0, 0.43, 0)
 	c.add_child(fort)
 	# Kisten mit den Namen der Kinder (nie ausgepackt)
-	var card := BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85))
+	var card := BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85))
 	for b: Array in [[Vector3(-6.75, y, -3.1), "LENA", 4.0], [Vector3(-6.75, y, -2.4), "BEN", -6.0], [Vector3(-6.7, y + 0.4, -2.75), "SPIELZEUG", 2.0]]:
 		var box := BuildKit.box(c, Vector3(0.5, 0.4, 0.55), (b[0] as Vector3) + Vector3(0, 0.2, 0), card, (b[0] as Vector3).y < y + 0.1, Vector3(0, b[2], 0))
 		var lab := Label3D.new()

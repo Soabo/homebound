@@ -19,6 +19,7 @@ static func color_mat(color: Color, roughness: float = 0.9, metallic: float = 0.
 	m.albedo_color = color
 	m.roughness = roughness
 	m.metallic = metallic
+	Look.grime(m)
 	_materials[key] = m
 	return m
 
@@ -97,6 +98,8 @@ static func tex_mat(kind: String, repeat_m: float = 1.0, tint: Color = Color.WHI
 	_materials[key] = m
 	if kind == "rock":
 		Look.apply_photo(m, "rock")   # Höhle, Steine: Foto-Fels im klaren Stil
+	else:
+		Look.dress(m, kind, repeat_m)   # alle übrigen Pixeltexturen → Foto-Satz (Christian 23.12.)
 	if kind == "shingles":
 		SnowCover.register(m)   # Schnee auf allen Schindeldächern
 	return m
@@ -136,6 +139,8 @@ static func log_end_mat(diameter: float = 0.32) -> StandardMaterial3D:
 	m.uv1_scale = Vector3(1.0 / diameter, 1.0 / diameter, 1.0 / diameter)
 	m.uv1_offset = Vector3(0.5, 0.5, 0.5)
 	m.roughness = 0.9
+	if Look.apply_photo(m, "log_end"):
+		m.normal_scale = 0.6
 	_materials[key] = m
 	return m
 
@@ -149,7 +154,7 @@ static func cutout_mat(kind: String, tint: Color = Color.WHITE) -> StandardMater
 	m.albedo_texture = TextureFactory.get_texture(kind)
 	m.albedo_color = tint
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.alpha_scissor_threshold = 0.5
+	m.alpha_scissor_threshold = 0.4 if Look.smooth else 0.5
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.texture_filter = Look.tex_filter()
 	m.roughness = 1.0
@@ -198,11 +203,52 @@ static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, collid
 	if node_name != "":
 		mi.name = node_name
 	parent.add_child(mi)
+	if size.y < 0.25 and size.x > 1.5 and size.z > 1.5 and PlaceKit.is_shingles(mat):
+		# Dach: von unten sieht man die Schalung, nicht die Schindeln (Christian 23.12.)
+		box(mi, Vector3(size.x - 0.06, 0.02, size.z - 0.06), Vector3(0, -size.y * 0.5 - 0.012, 0), PlaceKit.mat("wood_h"), false)
 	if collide:
 		var shape := BoxShape3D.new()
 		shape.size = size
 		_attach_collider(mi, shape)
+		_auto_occluder(mi, size, mat)
 	return mi
+
+
+# --- Sichtverdeckung (Christian 23.12.2026: „Berechnung von Haus innen und außen“) ------------------------
+## Feste, undurchsichtige große Flächen (Wände, Decken, Dächer, Böden) verdecken, was dahinter liegt: Die Engine zeichnet
+## es dann gar nicht erst. Drinnen fällt so der Wald hinter den Wänden weg, draußen die ganze Einrichtung.
+const OCCLUDER_MIN := 1.4           ## Kisten: zwei Seiten mindestens so groß (m)
+const OCCLUDER_WALL_MIN := 0.45     ## Wandstücke dürfen kleiner sein – sie stehen lückenlos nebeneinander
+static var _occluder_shapes: Dictionary = {}
+static var occluder_count: int = 0
+
+
+static func _opaque(mat: Material) -> bool:
+	var m := mat as BaseMaterial3D
+	return m != null and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and m.albedo_color.a > 0.99
+
+
+static func _auto_occluder(mi: MeshInstance3D, size: Vector3, mat: Material) -> void:
+	var big := int(size.x >= OCCLUDER_MIN) + int(size.y >= OCCLUDER_MIN) + int(size.z >= OCCLUDER_MIN)
+	if big >= 2 and _opaque(mat):
+		occluder(mi, size, Vector3.ZERO)
+
+
+## Verdecker etwas kleiner als die Fläche selbst, damit an Kanten nie etwas Sichtbares verschwindet.
+static func occluder(parent: Node, size: Vector3, pos: Vector3) -> OccluderInstance3D:
+	var s := Vector3(maxf(size.x - 0.04, size.x * 0.5), maxf(size.y - 0.04, size.y * 0.5), maxf(size.z - 0.04, size.z * 0.5))
+	var key := s.snapped(Vector3.ONE * 0.005)
+	if not _occluder_shapes.has(key):
+		var b := BoxOccluder3D.new()
+		b.size = s
+		_occluder_shapes[key] = b
+	var o := OccluderInstance3D.new()
+	o.name = "Occluder"
+	o.occluder = _occluder_shapes[key]
+	o.position = pos
+	parent.add_child(o)
+	occluder_count += 1
+	return o
 
 
 ## Kiste über zwei Eckpunkte (min/max) – praktisch für Räume und Möbel.
@@ -336,6 +382,7 @@ static func collider_box(parent: Node, size: Vector3, pos: Vector3, rot_deg: Vec
 ## openings: Liste von Vector4(mitte_entlang_wand, breite, unterkante, oberkante)
 static func wall(parent: Node, a: Vector2, b: Vector2, y0: float, height: float, thickness: float,
 		mat: Material, openings: Array = [], node_name: String = "Wall") -> Node3D:
+	mat = PlaceKit.wall_mat(mat)
 	var root := Node3D.new()
 	root.name = node_name
 	parent.add_child(root)
@@ -465,8 +512,13 @@ static func _wall_piece(root: Node3D, s: float, e: float, y_from: float, y_to: f
 	var pos := Vector3((s + e) * 0.5, (y_from + y_to) * 0.5, 0.0)
 	if mat == null:
 		collider_box(root, size, pos)
+		if size.x >= OCCLUDER_WALL_MIN and size.y >= OCCLUDER_WALL_MIN:
+			occluder(root, size, pos)
 	else:
 		box(root, size, pos, mat, true)
+		# box() nimmt nur große Flächen – schmale Wandstücke neben Fenstern hier dazu
+		if minf(size.x, size.y) < OCCLUDER_MIN and size.x >= OCCLUDER_WALL_MIN and size.y >= OCCLUDER_WALL_MIN and _opaque(mat):
+			occluder(root, size, pos)
 
 
 static func _attach_collider(mi: MeshInstance3D, shape: Shape3D) -> void:

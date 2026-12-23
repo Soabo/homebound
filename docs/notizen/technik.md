@@ -142,3 +142,23 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
   eigener Lauf** (mehrere zusammen sprengen den Speicher, ein Lauf braucht bis 3 GB), Kante `LIP` 0,29 (Spieler steigt Stufen selbst), 40 statt
   10 Treffer je Säule (unter Turm/Giebel wurde der Boden nicht gefunden → falsches „unerreichbar“).
 - `BuildKit.wall` kann Öffnungen übereinander.
+
+## Optik-Runde 23.12.2026 (Christian: „grobe Texturen“, „optisch massiv aufwerten“, „Haus innen/außen“, „voluminöser“)
+- **Texturen zentral ersetzt**: `Look.STAND_IN` ordnet jeder alten 64-px-Pixeltextur einen Foto-Satz zu, `Look.dress(m, art, wiederholung)`
+  setzt ihn (aufgerufen von `BuildKit.tex_mat`, also überall). Der Farbstich wird aus den Mittelfarben umgerechnet – alles behält seine Farbe.
+  Ab `BIG_FROM` m Wiederholung = große Fläche (Bretterwand/Bruchstein statt Möbelholz/Einzelstein). Neue Bilder: `assets/textures/gen/`,
+  Werkzeug `python3 -I tools/textures_gen2.py $PWD [namen]` (danach Import mit Mipmaps + VRAM, siehe die `.import`-Dateien dort).
+- `TextureFactory.DRAWN`: gezeichnete Pflanzen (Gras, Farn, Laub, Nadeln, Maisblatt), Wasser, Moos, Fremdhaut. `foliage.gdshader` hebt Alpha
+  in fernen Stufen an, sonst lösen sich feine Fiedern auf (mit `fwidth`, weil der Browser kein `textureQueryLod` kennt).
+- **Fichten**: `Forest._fir_card_mesh` (Ast-Karten mit `fir_branch.png` um einen dunklen Kern) statt gezackter Flächen, gleich viele Dreiecke;
+  Grafikstufe „niedrig“ behält die alten (`Forest.fir_cards()`).
+- `Look.grime`: leichter Schmutz auf allem Einfarbigen (`BuildKit.color_mat`), am Objekt festgemacht. `PlaceKit.wall_mat`: gemauerte Wände aus
+  Bruchstein (`BuildKit.wall` fragt nach). Schindeldächer zeigen von unten Bretter (`BuildKit.box` + `PlaceKit.is_shingles`).
+- Möbelholz `furn_cabinet`/`furn_table`: gleiche Fotos, Orange herausgenommen (`gen/oak`, `gen/oak_top`).
+- **Sichtverdeckung** (Vorschlag 1): `BuildKit.occluder` – jede feste, undurchsichtige Kiste ab 1,4 × 1,4 m und jedes Wandstück ab 0,45 m bekommt
+  einen Verdecker. `Settings.apply` schaltet es ein (nicht im Browser; `-- --no-occlusion` = aus). KEINE Verdecker an Türen (Türspion-Kamera).
+  Gemessen in der Hütten-Vorschau (`cabin_preview --occlusion`, 900 Ersatzstämme): Blick zur Wand 1050 → 292 Objekte, zum Fenster
+  565 → 314, von draußen 2479 → 1631. Drinnen reicht der Sonnenschatten nur 42 statt 80 m. Echte FPS nur bei Christian messbar.
+- Vorschau: `scenes/dev/look_preview.tscn -- --out=… [--plants]`. Prüfung `_t_look_2312` (sucht in der ganzen Welt nach alten Pixeltexturen).
+- Falle: poly haven/ambientCG sind im Workspace gesperrt; Christian kann sie unter Einstellungen → Funktionen freigeben oder lädt hoch.
+- IDEEN (Christian vorgelegt): 3D-Auflösung mit Schärfung (FSR) für seinen 5120×1440-Bildschirm, Schafe/Leitungen als Modelle.

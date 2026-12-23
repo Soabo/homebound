@@ -40,6 +40,8 @@ static func hull_material() -> StandardMaterial3D:
 		_hull.texture_filter = Look.tex_filter()
 		_hull.uv1_triplanar = true
 		_hull.uv1_scale = Vector3(3, 3, 3)
+		if Look.dress(_hull, "metal", 0.6):
+			_hull.roughness = 0.45   # die Struktur liegt jetzt im Rauheitsbild
 	return _hull
 
 
@@ -130,6 +132,8 @@ func _build_scorch() -> void:
 	m.albedo_texture = TextureFactory.get_texture("grass_ground")
 	m.texture_filter = Look.tex_filter()
 	m.roughness = 1.0
+	Look.dress(m, "grass_ground", 1.0)
+	m.uv1_scale = Vector3.ONE   # hier über die Bildkoordinaten des Netzes
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -452,6 +456,8 @@ func _build_impact() -> void:
 	dirt.texture_filter = Look.tex_filter()
 	dirt.roughness = 1.0
 	dirt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	Look.dress(dirt, "grass_ground", 1.0)
+	dirt.uv1_scale = Vector3.ONE
 	wall.material_override = dirt
 	add_child(wall)
 	# Erdbrocken und Steine auf dem Wall

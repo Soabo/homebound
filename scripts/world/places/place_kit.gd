@@ -40,6 +40,8 @@ static func mat(kind: String) -> Material:
 		"mud": m = BuildKit.color_mat(Color(0.18, 0.15, 0.11), 1.0)
 		# neu 27.11.: Orte mit Foto-Materialien (im Retro-Stil die gezeichneten Ersatzstoffe)
 		"plaster": m = BuildKit.color_mat(Color(0.86, 0.84, 0.78), 0.9)
+		"masonry": m = BuildKit.tex_mat("stone", 0.7)
+		"masonry_dark": m = BuildKit.tex_mat("stone_dark", 0.7)
 		"gravel": m = BuildKit.tex_mat("stone", 0.5, Color(0.75, 0.73, 0.7))
 		"paving": m = BuildKit.tex_mat("stone", 0.8, Color(0.8, 0.78, 0.75))
 		"corrugated": m = BuildKit.tex_mat("metal", 0.3, Color(0.6, 0.7, 0.62), 0.5)
@@ -65,6 +67,8 @@ const PHOTO := {
 	"stone": ["rock", 1.6, Color(0.92, 0.9, 0.88)],
 	"stone_dark": ["rock", 1.6, Color(0.6, 0.6, 0.6)],
 	"rock": ["rock", 2.0, Color.WHITE],
+	"masonry": ["masonry", 1.35, Color(1.12, 1.1, 1.06)],
+	"masonry_dark": ["masonry", 1.35, Color(0.72, 0.72, 0.72)],
 	"concrete": ["concrete", 2.2, Color.WHITE],
 	"rust": ["rust", 1.0, Color.WHITE],
 	"shingles": ["shingles_wood", 1.0, Color.WHITE],
@@ -74,13 +78,27 @@ const PHOTO := {
 	"gravel": ["gravel", 1.2, Color.WHITE],
 	"paving": ["gred", 1.6, Color.WHITE],
 	"asphalt": ["concrete", 2.5, Color(0.42, 0.42, 0.44)],
-	"furn": ["furn_fine", 1.0, Color.WHITE],
-	"table": ["furn_table", 1.2, Color.WHITE],
-	"cabinet": ["furn_cabinet", 1.2, Color.WHITE],
+	"furn": ["oak_top", 1.2, Color(1.06, 1.02, 0.98)],
+	"table": ["oak_top", 1.2, Color(0.88, 0.84, 0.8)],
+	"cabinet": ["oak", 1.2, Color.WHITE],
 	"cloth": ["fab_bed", 0.6, Color(1.05, 1.0, 0.95)],
 	"sackcloth": ["fab_sack", 0.5, Color.WHITE],
 	"canvas": ["fab_sack", 0.8, Color(0.6, 0.7, 0.45)],
 }
+
+
+## Gemauerte Wände aus Bruchstein statt einer durchgehenden Felsfläche (Christian 23.12.) – BuildKit.wall fragt hier nach.
+static func wall_mat(m: Material) -> Material:
+	if Look.smooth and m != null:
+		if m == _m.get("stone"):
+			return mat("masonry")
+		if m == _m.get("stone_dark"):
+			return mat("masonry_dark")
+	return m
+
+
+static func is_shingles(m: Material) -> bool:
+	return Look.smooth and m != null and m == _m.get("shingles")
 
 
 static func _photo(kind: String, m: Material) -> Material:
@@ -154,7 +172,7 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 				BuildKit.box(v, Vector3(0.04, 0.46, 0.48), Vector3(sx * 0.3, 0.23, 0), mat("wood"), false)
 		"box":
 			var v: Node3D = piece.call()
-			BuildKit.box(v, Vector3(0.45, 0.32, 0.35), Vector3(0, 0.16, 0), BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85)), false)
+			BuildKit.box(v, Vector3(0.45, 0.32, 0.35), Vector3(0, 0.16, 0), BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85)), false)
 			BuildKit.box(v, Vector3(0.47, 0.02, 0.06), Vector3(0, 0.32, 0), BuildKit.color_mat(Color(0.75, 0.7, 0.5)), false)
 		"sack", "peat", "wool":
 			var col := Color(1.2, 1.05, 0.75) if look == "sack" else (Color(0.5, 0.38, 0.25) if look == "peat" else Color(1.8, 1.75, 1.6))

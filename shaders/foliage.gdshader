@@ -98,7 +98,9 @@ void fragment() {
 	col = mix(col, vec3(0.72, 0.76, 0.82), frost * 0.3 * (0.4 + 0.6 * n));
 	ALBEDO = col;
 	if (use_alpha) {
-		ALPHA = tex.a;
+		// ferne Verkleinerungen verlieren Deckung (feine Farnfiedern, Halme lösten sich auf) → Alpha mit der Stufe anheben
+		vec2 px = fwidth(UV * tex_scale) * vec2(textureSize(albedo_tex, 0));
+		ALPHA = clamp(tex.a * (1.0 + 0.32 * max(log2(max(max(px.x, px.y), 0.001)), 0.0)), 0.0, 1.0);
 		ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	}
 	ROUGHNESS = mix(1.0, 0.5, wetness);

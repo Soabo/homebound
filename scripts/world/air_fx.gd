@@ -50,10 +50,11 @@ func _ready() -> void:
 	_leaves.damping_min = 0.4
 	_leaves.damping_max = 0.9
 	var lc := Gradient.new()
-	lc.colors = PackedColorArray([Color(0.62, 0.42, 0.14), Color(0.48, 0.28, 0.1), Color(0.7, 0.6, 0.2)])
+	lc.colors = PackedColorArray([Color(0.95, 0.8, 0.6), Color(0.7, 0.5, 0.4), Color(1.1, 1.0, 0.6)])
 	lc.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 	_leaves.color_initial_ramp = lc
-	(_leaves.mesh.surface_get_material(0) as StandardMaterial3D).billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	_leaves.mesh = LiveMore.leaf_mesh(0.07)   # echte Blattform (Christian 23.12.)
+	_leaves.particle_flag_rotate_y = true
 	_breath = _particles("Breath", 10, 1.6, Vector3(0.03, 0.03, 0.03), Color(0.9, 0.92, 0.95, 0.22), 0.09, true)
 	_breath.one_shot = true
 	_breath.explosiveness = 0.7

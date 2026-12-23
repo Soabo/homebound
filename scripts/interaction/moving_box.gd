@@ -13,7 +13,7 @@ var _w17_vis: Node3D
 func _ready() -> void:
 	add_to_group("persistent")
 	GameState.restore(self)
-	var card := BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85))
+	var card := BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85))
 	BuildKit.box(self, Vector3(0.5, 0.012, 0.38), Vector3(0, 0.006, 0), card, false)
 	for s: float in [-1.0, 1.0]:
 		BuildKit.box(self, Vector3(0.5, 0.3, 0.012), Vector3(0, 0.15, s * 0.19), card, false)

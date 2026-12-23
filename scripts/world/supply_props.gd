@@ -69,8 +69,8 @@ func _camera_box(n: String, item: String, number: int, at: Vector3, yaw: float) 
 	p.add_child(v)
 	v.position = at
 	v.rotation_degrees.y = yaw
-	var card := BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85))
-	var card_in := BuildKit.tex_mat("fabric", 0.3, Color(1.2, 0.98, 0.7))
+	var card := BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85))
+	var card_in := BuildKit.tex_mat("cardboard", 0.3, Color(1.2, 0.98, 0.7))
 	# offener Karton (Christian 14.12.): Boden, Wände, vier aufgeklappte Laschen, Klebeband-Reste, Polster
 	var bx := 0.42
 	var bz := 0.28

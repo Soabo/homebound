@@ -450,6 +450,7 @@ func _t_more() -> void:
 	await _t_places_2212()
 	await _t_models_2212()
 	await _t_snowman_2312()
+	await _t_look_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
 	await _t_creature_glb_0712()
@@ -8400,6 +8401,134 @@ func _t_snowman_2312() -> void:
 	o.set_state(keep)
 	WorldState.snow = keep_snow
 	TimeManager.day = keep_day
+	TimeManager.hour = keep_hour
+	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO
+	await _frames(2)
+
+
+## Schönere Texturen, Sichtverdeckung, mehr Leben (Christian 23.12.2026)
+func _t_look_2312() -> void:
+	var p := _player()
+	_ok("Optik: Tests laufen im klaren Stil", Look.smooth)
+	# 1. Nirgends mehr eine der alten Pixeltexturen (alle Orte, Hütte, Wald)
+	var old := {}
+	for k: String in Look.STAND_IN:
+		if TextureFactory._cache.has(k) and not TextureFactory.DRAWN.has(k):
+			old[TextureFactory._cache[k]] = k
+	for k: String in ["birch_bark", "smooth_bark", "log_end", "car_paint", "tiles"]:
+		if TextureFactory._cache.has(k):
+			old[TextureFactory._cache[k]] = k
+	var left := {}
+	var seen := 0
+	for g in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		var mats: Array = [gi.material_override]
+		var mesh: Mesh = (gi as MeshInstance3D).mesh if gi is MeshInstance3D else null
+		if gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh:
+			mesh = (gi as MultiMeshInstance3D).multimesh.mesh
+		if mesh and gi.material_override == null:
+			for i in mesh.get_surface_count():
+				mats.append(mesh.surface_get_material(i))
+		for m in mats:
+			var t: Texture2D = null
+			if m is BaseMaterial3D:
+				t = (m as BaseMaterial3D).albedo_texture
+			elif m is ShaderMaterial:
+				t = (m as ShaderMaterial).get_shader_parameter("albedo_tex") as Texture2D
+			if t:
+				seen += 1
+				if old.has(t):
+					left["%s: %s" % [old[t], String(gi.get_path()).right(80)]] = true
+	_ok("Optik: keine alte Pixeltextur mehr in der Welt (%d Flächen geprüft)" % seen, seen > 500 and left.is_empty(), "%d – %s" % [left.size(), str(left.keys().slice(0, 8))])
+	var c1 := BuildKit.tex_mat("planks_h", 0.7)
+	_ok("Optik: Holz hat Relief und Foto", c1.normal_enabled and c1.albedo_texture.resource_path.contains("oak"))
+	_ok("Optik: Fichten haben echte Äste", Forest.fir_cards() and TextureFactory.get_texture("fir_branch").get_width() == 1024)
+	# 2. Sichtverdeckung: viele Verdecker, aber keiner in Fenstern, Türen oder offenen Durchgängen
+	var occ := get_tree().root.find_children("*", "OccluderInstance3D", true, false)
+	_ok("Sichtverdeckung: Wände verdecken (%d)" % occ.size(), occ.size() > 100 and get_tree().root.use_occlusion_culling)
+	var holes: Array = []
+	for w in get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow:
+			holes.append((w as CabinWindow).to_global(Vector3(0, (w as CabinWindow).height * 0.5, 0)))
+	holes.append(Vector3(-3.0, Cabin.FLOOR_Y + 1.0, Cabin.HALF_Z))
+	for x: float in [-2.5, 0.5, 4.0]:
+		holes.append(Vector3(x, Cabin.FLOOR_Y + 1.0, -1.0))
+	holes.append(Vector3(2.0, Cabin.FLOOR_Y + 1.0, 1.5))
+	var blocked: Array = []
+	for o: OccluderInstance3D in occ:
+		var half := (o.occluder as BoxOccluder3D).size * 0.5
+		for h: Vector3 in holes:
+			var l := o.global_transform.affine_inverse() * h
+			if absf(l.x) < half.x + 0.1 and absf(l.y) < half.y + 0.1 and absf(l.z) < half.z + 0.05:
+				blocked.append("%s in %s" % [str(h), o.get_path()])
+	_ok("Sichtverdeckung: Fenster und Türen bleiben frei (%d geprüft)" % holes.size(), holes.size() > 8 and blocked.is_empty(), str(blocked.slice(0, 4)))
+	# 3. Stimmung im Haus
+	var hm := HouseMood.current
+	var keep_pos := p.global_position
+	var keep_hour := TimeManager.hour
+	var keep_snow := WorldState.snow
+	var keep_frost := WorldState.frost
+	_ok("Haus: Lichtbahn an jedem Fenster (%d)" % (hm.windows() if hm else 0), hm != null and hm.windows() >= 5)
+	if hm:
+		p.global_position = Vector3(0, Cabin.FLOOR_Y + 0.1, 1.0)
+		await _frames(3)
+		TimeManager.hour = 11.0
+		hm.force_sun = Vector3(0.35, -0.42, -0.85).normalized()
+		WorldState.snow = 0.8
+		WorldState.frost = 0.6
+		hm._update_slow()
+		_ok("Haus: Sonne fällt sichtbar herein", hm.shafts_on() >= 2)
+		_ok("Haus: Eisblumen und Eiszapfen bei Schnee und Frost", hm.pane_on() and hm.icicles_on())
+		var win: CabinWindow = hm._wins[0]["win"]
+		win.covered = true
+		hm._update_slow()
+		_ok("Haus: verhängtes Fenster lässt kein Licht herein", is_zero_approx(float(hm._wins[0]["goal"])))
+		win.covered = false
+		WorldState.snow = 0.0
+		WorldState.frost = 0.0
+		hm._update_slow()
+		_ok("Haus: ohne Schnee keine Eiszapfen", not hm.icicles_on())
+		_ok("Haus: Maus huscht an der Wand entlang", hm.spawn_mouse(true) and hm._mouse != null)
+		for i in 400:
+			hm._update_mouse(0.05)
+		_ok("Haus: Maus verschwindet wieder", hm._mouse == null)
+		_ok("Haus: nichts davon hat einen Körper", hm.find_children("*", "CollisionObject3D", true, false).is_empty())
+		hm.force_sun = Vector3.ZERO
+	# 4. Leben draußen
+	var lm := LiveMore.current
+	_ok("Draußen: System läuft", lm != null)
+	if lm:
+		p.global_position = Vector3(-3.0, Terrain.height_at(-3.0, 12.0) + 0.2, 12.0)
+		await _frames(3)
+		WorldState.snow = 0.5
+		var keep_w := WorldState.weather
+		WorldState.weather = "clear"
+		lm._update_flakes(p.global_position, true, Vector3.RIGHT, 0.3)
+		_ok("Draußen: Schwebeflocken, solange Schnee liegt", lm._flakes.emitting)
+		lm.blow(p.global_position, Vector3.RIGHT, 0.4)
+		_ok("Draußen: Böe wirbelt Laub und Schneestaub auf", lm._gust.emitting and lm._gust_snow.emitting)
+		for d: Dictionary in lm._crows:
+			(d["node"] as Node).queue_free()
+		lm._crows.clear()
+		var made := 0
+		for i in 8:
+			if made == 0:
+				made = lm.spawn_crows(true)
+		_ok("Draußen: Krähen sitzen auf Dach oder Zaun", made >= 1)
+		if made >= 1:
+			var cr: Node3D = lm._crows[0]["node"]
+			_ok("Draußen: Krähe sitzt erhöht, ohne Körper", cr.global_position.y > Terrain.height_at(cr.global_position.x, cr.global_position.z) + 0.6
+				and cr.find_children("*", "CollisionObject3D", true, false).is_empty())
+			lm._crows[0]["alert"] = 0.0
+			lm._update_crows(0.05, cr.global_position + Vector3(3, 0, 0), true)
+			_ok("Draußen: Krähe fliegt auf, wenn man kommt", String(lm._crows[0]["mode"]) == "go")
+		for d: Dictionary in lm._crows:
+			(d["node"] as Node).queue_free()
+		lm._crows.clear()
+		WorldState.weather = keep_w
+	WorldState.snow = keep_snow
+	WorldState.frost = keep_frost
 	TimeManager.hour = keep_hour
 	p.global_position = keep_pos
 	p.velocity = Vector3.ZERO

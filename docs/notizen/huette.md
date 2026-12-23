@@ -137,3 +137,9 @@ Thomasnacht 36, Heiligabend 39.
 - Prüfung `_t_xmas_2012`, Vorschau `cabin_preview -- --xmas [--odd]`.
 
 - 20.12. (abends): Christians neue Modelle eingebaut (Geschenke, Kranz, Christbaum, Wendt, Stefanie, Schutzanzug; Zweifel `wendt_wrong`, `stefanie_far`, `suit_watch`, `gift_lost`) – Einzelheiten in `modelle.md`, Abschnitt „Christians Modelle vom 20.12.“.
+
+## Stimmung im Haus (Christian 23.12.2026: „Auch im Haus darf es etwas mehr Atmosphäre geben, vielleicht durch Licht“)
+- `HouseMood` (Kind von Cabin, Werte `live_world.json` house_…): Lichtbahn an jedem Fenster (Sonne/Mond/trüber Himmel; verhängt = keins, vernagelt = 1/4),
+  Staub tanzt in der nächsten Sonnenbahn, Eisblumen (`frost_pane.png`, höchstens 70 %) und Regentropfen auf den Scheiben (`pane.gdshader`),
+  Eiszapfen an der Traufe + Tropfen bei Sonne, Winterfliegen am sonnigen Fenster (jeden 2. Tag), Maus an der Wand (Wege `mouse_paths`).
+- Vorschau `cabin_preview --sun=x,y,z`. Prüfung `_t_look_2312`.

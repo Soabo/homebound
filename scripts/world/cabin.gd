@@ -159,6 +159,7 @@ func _ready() -> void:
 	_build_workshop()
 	CabinRooms.build(self)   # Büro, Kinderzimmer, Dachboden, Keller
 	_build_reflection_probe()
+	add_child(HouseMood.new())       # Licht durch die Fenster, Eisblumen, Eiszapfen, Fliegen, Maus (Christian 23.12.)
 	add_child(HomeIntrusion.new())   # Haustür offen gelassen → Überraschung bei der Rückkehr (Christian 14.12.)
 	_build_wear()
 	# Staub in der Luft (sichtbar im Licht) und Rauch aus dem Schornstein
@@ -1548,7 +1549,7 @@ func _crate_pickup(n: String, item: String, amount: int, per_take: int, at: Vect
 	add_child(p)
 	var crate := Node3D.new()
 	p.add_child(crate)
-	var card := BuildKit.tex_mat("fabric", 0.3, Color(1.45, 1.2, 0.85))
+	var card := BuildKit.tex_mat("cardboard", 0.3, Color(1.45, 1.2, 0.85))
 	var hx := box_size.x * 0.5
 	var hz := box_size.z * 0.5
 	BuildKit.box_mm(crate, at + Vector3(-hx, 0, -hz), at + Vector3(hx, 0.012, hz), card, false)

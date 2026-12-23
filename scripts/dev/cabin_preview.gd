@@ -79,6 +79,21 @@ func _ready() -> void:
 			sm.position = Vector3(float(sv[0]), 0, float(sv[1]))
 			sm.rotation.y = atan2(-sm.position.x, -sm.position.z)
 			add_child(sm)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sun=") and HouseMood.current:   # --sun=x,y,z: Sonnenrichtung (Lichtbahnen, Eisblumen, Eiszapfen)
+			HouseMood.current.force_sun = _v(a.get_slice("=", 1)).normalized()
+			sun.look_at_from_position(Vector3.ZERO, HouseMood.current.force_sun, Vector3.UP)
+			e.ambient_light_energy = 0.35
+			lamp.light_energy = 0.3
+			WorldState.snow = 0.8
+			WorldState.frost = 0.5
+			TimeManager.hour = 11.0
+			RenderingServer.global_shader_parameter_set("snow", 0.8)
+			sun.shadow_enabled = true
+			for i in 14:
+				await get_tree().create_timer(0.1).timeout
+			for d: Dictionary in HouseMood.current._wins:
+				d["k"] = d["goal"]
 	if "--truck" in OS.get_cmdline_user_args():   # Christians Auto auf dem Hof (Opel, 15.12.)
 		var tr := EscapeTruck.new()
 		tr.position = EscapeTruck.HOME
@@ -113,6 +128,20 @@ func _ready() -> void:
 	add_child(cam)
 	cam.position = cam_p
 	cam.look_at(look)
+	if "--occlusion" in OS.get_cmdline_user_args():
+		# zählt Zeichen-Objekte mit und ohne Sichtverdeckung (Christian 23.12.); dahinter ein Ersatzwald
+		for k in 900:
+			var a := k * 2.399
+			var d := 12.0 + k * 0.05
+			BuildKit.cylinder(self, 0.25, 12.0, Vector3(cos(a) * d, 6.0, sin(a) * d), BuildKit.color_mat(Color(0.3, 0.25, 0.2)), false)
+		var vp := get_viewport()
+		for on: bool in [false, true]:
+			vp.use_occlusion_culling = on
+			for i in 12:
+				await get_tree().process_frame
+			var n := RenderingServer.viewport_get_render_info(vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,
+				RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME)
+			print("SICHTVERDECKUNG %s: %d Objekte im Bild (%d Verdecker)" % ["an" if on else "aus", n, BuildKit.occluder_count])
 	for i in 20:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)

@@ -5,12 +5,30 @@ extends RefCounted
 
 const SIZE := 64
 
+const DRAWN := {
+	"grass_blades": "res://assets/textures/gen/grass_blades.png",
+	"fern": "res://assets/textures/gen/fern.png",
+	"leaves": "res://assets/textures/gen/leaves.png",
+	"fir_branch": "res://assets/textures/gen/fir_branch.png",
+	"needles": "res://assets/textures/gen/needles.png",
+	"corn_leaf": "res://assets/textures/gen/corn_leaf.png",
+	"water": "res://assets/textures/gen/water.png",
+	"moss": "res://assets/textures/gen/moss_color.jpg",
+	"alien_skin": "res://assets/textures/gen/alien_skin_color.jpg",
+}
+
 static var _cache: Dictionary = {}
 
 
 static func get_texture(kind: String) -> Texture2D:
 	if _cache.has(kind):
 		return _cache[kind]
+	# Klarer Stil: hochaufgelöste Bilder statt der Pixelmuster (Christian 23.12., tools/textures_gen2.py)
+	if Look.smooth and Look.forest_photo and DRAWN.has(kind):
+		var drawn := load(String(DRAWN[kind])) as Texture2D
+		if drawn:
+			_cache[kind] = drawn
+			return drawn
 	var img: Image
 	match kind:
 		"planks_v": img = _planks(false, Color(0.5, 0.33, 0.19), 8)
@@ -26,7 +44,7 @@ static func get_texture(kind: String) -> Texture2D:
 		"rock": img = _rock()
 		"tiles": img = _tiles()
 		"shingles": img = _shingles()
-		"fabric": img = _fabric(Color(0.42, 0.42, 0.36))
+		"fabric", "cardboard": img = _fabric(Color(0.42, 0.42, 0.36))
 		"fabric_red": img = _fabric(Color(0.45, 0.14, 0.12))
 		"blanket": img = _checker(Color(0.32, 0.16, 0.14), Color(0.22, 0.24, 0.3))
 		"rug": img = _rug()

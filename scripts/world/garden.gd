@@ -227,6 +227,7 @@ func _build_rain_barrel(at: Vector3) -> void:
 	wood.uv1_triplanar = true
 	wood.uv1_world_triplanar = true
 	wood.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	Look.dress(wood, "planks_v", 0.5)
 	wood.cull_mode = BaseMaterial3D.CULL_DISABLED
 	wood.roughness = 0.95
 	staves_mi.material_override = wood

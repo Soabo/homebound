@@ -10,6 +10,7 @@ var burn_until: float = -1.0  ## Gesamtstunde, bis zu der es brennt
 var _cfg: Dictionary = {}
 var _strength: float = 1.0
 var _flame: MeshInstance3D
+var _sparks: CPUParticles3D
 var _crackle: FireCrackle
 var _light: OmniLight3D
 var _ember_mat: StandardMaterial3D
@@ -27,11 +28,8 @@ func _ready() -> void:
 	var log_mat := BuildKit.color_mat(Color(0.12, 0.08, 0.06), 0.95)
 	BuildKit.cylinder(self, 0.06, 0.55, Vector3(-0.12, 0.1, -0.05), log_mat, false, Vector3(90, 15, 0), -1.0, 8)
 	BuildKit.cylinder(self, 0.055, 0.5, Vector3(-0.05, 0.17, 0.06), log_mat, false, Vector3(90, -20, 0), -1.0, 8)
-	var flame_mat := BuildKit.emissive_mat(Color(1.0, 0.55, 0.15), 5.0)
-	flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	flame_mat.albedo_color = Color(1.0, 0.6, 0.2, 0.6)
-	flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flame = BuildKit.cylinder(self, 0.12, 0.3, Vector3(-0.08, 0.32, 0), flame_mat, false, Vector3.ZERO, 0.0, 8)
+	_flame = FlameKit.flame(self, 0.5, 0.42, Vector3(-0.06, 0.3, 0), 1.7)
+	_sparks = FlameKit.sparks(self, 0.1, 0.45, Vector3(-0.02, 0.18, 0), 10)
 
 	_light = OmniLight3D.new()
 	_light.position = Vector3(0.35, 0.45, 0)
@@ -193,6 +191,7 @@ func _process(delta: float) -> void:
 	# Glut glimmt am längsten, Flammen werden kleiner und verschwinden zuerst
 	_ember_mat.emission_energy_multiplier = (2.2 + n * 1.6) * sqrt(s)
 	_flame.visible = s > 0.15
+	_sparks.emitting = s > 0.35
 	_flame.scale = Vector3(lerpf(0.5, 1.0, s), maxf(s, 0.05), lerpf(0.5, 1.0, s))
 	_crackle.set_strength(s)
 

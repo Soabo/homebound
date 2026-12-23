@@ -26,6 +26,13 @@ static func dust(extents: Vector3, amount: int = 220) -> CPUParticles3D:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.albedo_color = Color(0.95, 0.92, 0.85)
 	m.roughness = 1.0
+	if Look.smooth:
+		# weiche Körnchen statt weißer Quadrate, dicht vor den Augen ausgeblendet (Christian 23.12.)
+		m.albedo_texture = _soft_dot()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+		m.distance_fade_min_distance = 0.25
+		m.distance_fade_max_distance = 1.2
 	q.material = m
 	p.mesh = q
 	return p
@@ -96,7 +103,7 @@ static func smoke() -> CPUParticles3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = _soft_dot()
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR if Look.smooth else BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.roughness = 1.0
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	q.material = m
@@ -105,7 +112,7 @@ static func smoke() -> CPUParticles3D:
 
 
 static func _soft_dot() -> ImageTexture:
-	var s := 16
+	var s := 64 if Look.smooth else 16   # 16 Punkte zeigten sich in großen Rauchballen als Karos (23.12.)
 	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
 	for y in s:
 		for x in s:

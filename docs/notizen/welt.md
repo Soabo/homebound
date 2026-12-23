@@ -242,3 +242,10 @@ Entferne bei der Textur bitte das KI-Gegagel.“
 - Grablicht: `XmasGlow` kind „grave“ vor jedem Marterl – rotes Glas, brennt im Advent (ab Tag 12), bis das Tal Stufe 3 erreicht.
 - Zweifel: `UneaseMore` „marterl_lost“ – ein Marterl steht mitten im Wald, wo keins hingehört, und schaut zu einem her.
 - Prüfung `_t_marterl_2012`. Nicht in der Welt angesehen (nur die Modelle einzeln).
+
+## Noch mehr Leben (Christian 23.12.2026: „es soll immer irgendwie Partikeleffekte geben, Bewegung, Wind, Tiere“)
+- `LiveMore` (Kind von LiveWorld, Werte `live_world.json`): `float_flakes` (Flocken treiben immer, sobald Schnee liegt), `gust` (sichtbare Böen: Laub mit
+  Blattform + Schneestaub alle 7–18 s), `sun_beams` (Lichtbahnen zwischen den Stämmen, Sonne und Mond; nicht auf „niedrig“), `crows` (Krähen
+  suchen sich per Strahl Dächer/Zäune/Mauern im Umkreis – klappt an jedem Ort –, hüpfen, fliegen auf).
+- `LightShafts` + `light_shaft.gdshader` (auch im Haus), `FlameKit` + `flame.gdshader` (lodernde Flamme + Funken statt Kegel: Kachelofen, Lagerfeuer, Rastplätze).
+- `Wildlife`: Tiere etwa doppelt so häufig (Tag alle 8–20 s, bis 7; Nacht alle 35–95 s, bis 3).
