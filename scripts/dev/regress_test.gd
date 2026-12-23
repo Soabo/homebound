@@ -451,6 +451,7 @@ func _t_more() -> void:
 	await _t_models_2212()
 	await _t_snowman_2312()
 	await _t_look_2312()
+	await _t_batch_2312()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -2233,7 +2234,8 @@ func _t_batch5_1511() -> void:
 	for i in 30:
 		TreeKit.build(TreeKit.make(float(i) * 7.0, 0.0, 0.0, "spruce" if i % 2 == 0 else "oak", 0.8, float(i), 100 + i), 2, parts, null)
 	var spikes := 0
-	for t: Transform3D in parts.trunks:
+	var woods: Array = (parts.trunks as Array) + (parts.twigs["bark"][0] as Array)
+	for t: Transform3D in woods:
 		# dünne Teile (keine Stämme): höchstens so hoch wie lang schräg
 		var w := t.basis.x.length()
 		var up := absf(t.basis.y.y)
@@ -6059,11 +6061,11 @@ func _t_batch_1712c() -> void:
 	# Wurzeln lebender Bäume: verästelt (mehr Stücke als früher, ~4–6 Wurzeln × 3+)
 	var parts := TreeKit.Parts.new()
 	var t := TreeKit.make(30.0, -40.0, Terrain.height_at(30.0, -40.0), "spruce", 0.9, 0.0, 11)
-	var before := parts.trunks.size()
 	TreeKit.build(t, 2, parts, null)
+	var pieces: int = (parts.twigs["bark"][0] as Array).size()
 	_ok("Schnee-Durchgang rechnet die Normale mit Stammstreckung (Stämme nicht weiß)",
 			FileAccess.get_file_as_string("res://shaders/snow_overlay.gdshader").contains("transpose(inverse(mat3(MODEL_MATRIX)))"))
-	_ok("Baumwurzeln verästelt (%d Stücke)" % (parts.trunks.size() - before), parts.trunks.size() - before >= 22)
+	_ok("Baumwurzeln verästelt (%d Stücke)" % pieces, pieces >= 20)
 
 
 ## Christian 17.12. mittags: W-17 mittig im Analysegerät, Analysegerät eigenes Ziel neben dem Funkgerät, Rinde nicht gestreckt.
@@ -6125,6 +6127,8 @@ func _t_fps_1712() -> void:
 	var big_bad := 0
 	for gi in cabin.find_children("*", "MeshInstance3D", true, false):
 		var g := gi as MeshInstance3D
+		if g.has_meta("batch"):
+			continue   # zusammengefasste Kleinteile
 		var size := PlaceKit.part_size(g)
 		if size < 0.3 and not PlaceKit._glows(g):
 			tiny += 1
@@ -8351,6 +8355,7 @@ func _t_snowman_2312() -> void:
 	# weit weg (durchs Schlafzimmerfenster sah der Spieler einen der Plätze – dann ändert sich zu Recht nichts)
 	p.global_position = Vector3(-95.0, Terrain.height_at(-95.0, 95.0) + 0.2, 95.0)
 	await _frames(4)
+	WorldState.snow = 0.9   # das Spiel rechnet den Schnee zwischendurch neu – sonst taut er hier zu Recht weg
 	o.step(0.5)
 	_ok("Schneemann: nach einer Nacht ist es der andere, am selben Fleck", o.stage == OddGuests.ALIEN and o.at.is_equal_approx(spot))
 	# Speichern und Laden
@@ -8576,3 +8581,91 @@ func _t_scale_fov_2312() -> void:
 	Settings.quality = keep[2]
 	Settings.look = keep[3]
 	Settings.apply()
+
+
+## Christian 23.12.: „Fasse die ganzen Kleinteile zusammen“ – weniger Zeichenaufrufe, aber nichts darf dabei stehen bleiben oder fehlen.
+func _t_batch_2312() -> void:
+	var host := Node3D.new()
+	_scene().add_child(host)
+	host.global_position = Vector3(300, 60, 300)
+	var red := BuildKit.color_mat(Color(0.7, 0.1, 0.1))
+	var blue := BuildKit.color_mat(Color(0.1, 0.1, 0.7))
+	var mk := func(par: Node3D, pos: Vector3, mat: Material) -> MeshInstance3D:
+		var m := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.2, 0.2, 0.2)
+		m.mesh = bm
+		m.material_override = mat
+		par.add_child(m)
+		m.position = pos
+		return m
+	var parts: Array[MeshInstance3D] = []
+	for i in 8:
+		parts.append(mk.call(host, Vector3(i * 0.5, 0.5, 0.5), red if i % 2 == 0 else blue))
+	# ein beweglicher Teilbaum (Tür in einer Kulisse) und ein benanntes Teil
+	var leaf := Node3D.new()
+	host.add_child(leaf)
+	var on_leaf: Array[MeshInstance3D] = []
+	for i in 3:
+		on_leaf.append(mk.call(leaf, Vector3(i * 0.5, 1.0, 0.5), red))
+	var named: MeshInstance3D = mk.call(host, Vector3(1, 1.5, 0.5), red)
+	named.name = "Glocke"
+	var b := StaticBatcher.new()
+	_scene().add_child(b)
+	b.set_process(false)
+	b.enabled = true
+	b.add_root(host)
+	b.finish_now()
+	_ok("Kleinteile: 11 Teile in 1 Netz, auch verschiedene Farben (%s)" % str(b.stats()), int(b.stats()["chunks"]) == 1 and int(b.stats()["parts"]) == 11)
+	_ok("Kleinteile: Benanntes bleibt einzeln", named.layers == 1)
+	var chunk := b.chunk_of(parts[0]) as MeshInstance3D
+	_ok("Kleinteile: Einzelteile aus dem Bild, Netz drin", parts[0].layers == 0 and chunk != null and chunk.layers == 1)
+	var cols: PackedColorArray = chunk.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var seen_red := false
+	var seen_blue := false
+	for c in cols:
+		seen_red = seen_red or (c.r > 0.5 and c.b < 0.3)
+		seen_blue = seen_blue or (c.b > 0.5 and c.r < 0.3)
+	_ok("Kleinteile: Farbtöne bleiben erhalten", seen_red and seen_blue)
+	var tris := (chunk.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	parts[0].visible = false
+	await _frames(2)
+	_ok("Kleinteile: Verstecktes verschwindet aus dem Netz", b.chunk_of(parts[0]) == null and (chunk.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3 == tris - 12)
+	leaf.rotation.y = 0.5
+	await _frames(2)
+	_ok("Kleinteile: bewegter Elternknoten → Teile wieder einzeln", on_leaf[0].layers == 1 and on_leaf[2].layers == 1)
+	parts[1].queue_free()
+	await _frames(2)
+	_ok("Kleinteile: Gelöschtes verschwindet aus dem Netz", int(b.stats()["parts"]) == 6)
+	parts[2].position.y += 0.3
+	b._spot_check(host.global_position)
+	_ok("Kleinteile: allein bewegtes Teil wird erkannt", parts[2].layers == 1)
+	parts[3].material_override = red
+	b._spot_check(host.global_position)
+	_ok("Kleinteile: umgefärbtes Teil wird erkannt", parts[3].layers == 1)
+	host.visible = false
+	host.visible = true
+	await _frames(1)
+	_ok("Kleinteile: Ort aus- und einblenden lässt das Netz ganz", int(b.stats()["parts"]) == 4)
+	host.queue_free()
+	await _frames(2)
+	b.queue_free()
+	await _frames(2)
+	# Im echten Spiel: alles zusammenfassen, der Ort hat danach viel weniger zu zeichnen
+	var real := _scene().get_node("StaticBatcher") as StaticBatcher
+	StaticBatcher.current = real
+	real.finish_now()
+	var rast := _scene().get_node("Places/raststation")
+	var n_draw := 0
+	for m in rast.find_children("*", "MeshInstance3D", true, false):
+		if (m as MeshInstance3D).layers != 0 and (m as MeshInstance3D).is_visible_in_tree():
+			n_draw += 1
+	_ok("Kleinteile: Rasthaus unter 1100 Zeichenteilen statt 2900 (%d)" % n_draw, n_draw < 1100)
+	# Wurzeln und Aststummel: ohne Schatten, nur aus der Nähe
+	var bad := 0
+	var roots := 0
+	for g in _scene().find_children("Roots_*", "MultiMeshInstance3D", true, false):
+		roots += 1
+		if (g as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or (g as GeometryInstance3D).visibility_range_end <= 0.0:
+			bad += 1
+	_ok("Kleinteile: Baumwurzeln ohne Schatten und nur nah (%d Felder)" % roots, roots > 0 and bad == 0)

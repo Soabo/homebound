@@ -125,6 +125,8 @@ func _build_trees() -> void:
 	_add_multimesh("BeechTrunks", trunk_mesh, p.smooth, p.smooth_cols, smooth_mat, true)
 	_add_multimesh("PineTrunks", trunk_mesh, p.pine, p.pine_cols, TreeKit.bark_mat("pine"), true)
 	_add_multimesh("DeadTrunks", trunk_mesh, p.dead, p.dead_cols, TreeKit.bark_mat("dead"), true)
+	for k: String in p.twigs:
+		_add_multimesh("Roots_" + k, TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], TreeKit.bark_mat(k), false)
 	_add_multimesh("Needles", cone_mesh, p.cones, p.cone_cols, needle_mat, true)
 	_add_multimesh("Crowns", crown_mesh, p.crowns, p.crown_cols, leaf_mat, true)
 

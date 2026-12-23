@@ -286,7 +286,7 @@ static func _collect(scene: Node, root: Node3D) -> Array:
 	var parts: Array = []
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
-		if m.mesh == null or not m.is_visible_in_tree():
+		if m.mesh == null or not m.is_visible_in_tree() or m.has_meta("batch"):
 			continue
 		var skip := false
 		for s: String in SKIP_NAMES:

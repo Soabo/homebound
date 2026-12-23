@@ -144,6 +144,9 @@ func _ready() -> void:
 			print("SICHTVERDECKUNG %s: %d Objekte im Bild (%d Verdecker)" % ["an" if on else "aus", n, BuildKit.occluder_count])
 	for i in 20:
 		await get_tree().process_frame
+	StaticBatcher.preview(self, cabin, 5.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(out)
 	get_tree().quit()
 

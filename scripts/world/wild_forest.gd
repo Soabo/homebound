@@ -23,6 +23,10 @@ var _loading: bool = false
 var _job: NearJob = null           ## nahes Stück, das gerade gebaut wird
 
 
+## Wurzeln und Aststummel (Sichtweite ab Feldmitte, darum großzügig)
+const ROOT_RANGE := 75.0
+
+
 func _ready() -> void:
 	name = "WildForest"
 	FallenTree.warm()   # Christians Totholz-Modelle vorab laden (kein Ruckler beim ersten Waldstück)
@@ -250,6 +254,8 @@ func _work_job(limit: int) -> bool:
 				_mm(j.root, "BeechTrunks", _meshes["trunk"], p.smooth, p.smooth_cols, _mats["smooth"], true)
 				_mm(j.root, "PineTrunks", _meshes["trunk"], p.pine, p.pine_cols, _mats["pine"], true)
 				_mm(j.root, "DeadTrunks", _meshes["trunk"], p.dead, p.dead_cols, _mats["dead"], true)
+				for k: String in p.twigs:
+					_mm(j.root, "Roots_" + k, TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], _mats[k], false, ROOT_RANGE)
 			elif j.stage == 3:
 				_mm(j.root, "Needles", _meshes["cone"], p.cones, p.cone_cols, _mats["needles"], true)
 			else:
@@ -398,6 +404,8 @@ func _build_chunk(key: Vector2i, lod: int) -> void:
 	_mm(root, "BeechTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.smooth, p.smooth_cols, _mats["smooth"], shadows)
 	_mm(root, "PineTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.pine, p.pine_cols, _mats["pine"], shadows)
 	_mm(root, "DeadTrunks", _meshes["trunk" if lod == 2 else "trunk_lod"], p.dead, p.dead_cols, _mats["dead"], shadows)
+	for k: String in p.twigs:
+		_mm(root, "Roots_" + k, TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], _mats[k], false, ROOT_RANGE)
 	_mm(root, "Needles", _meshes["cone" if lod == 2 else "cone_lod"], p.cones, p.cone_cols, _mats["needles"], shadows)
 	_mm(root, "Crowns", _meshes["crown"], p.crowns, p.crown_cols, _mats["leaves"], shadows)
 	add_child(root)
@@ -758,7 +766,7 @@ func _stone_pile(key: Vector2i, root: Node3D, rng: RandomNumberGenerator) -> voi
 				Vector3(1.2, 0.6, 1.0), 6)
 
 
-func _mm(root: Node3D, n: String, mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color], mat: Material, shadows: bool) -> void:
+func _mm(root: Node3D, n: String, mesh: Mesh, transforms: Array[Transform3D], colors: Array[Color], mat: Material, shadows: bool, view: float = 0.0) -> void:
 	if transforms.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -774,4 +782,7 @@ func _mm(root: Node3D, n: String, mesh: Mesh, transforms: Array[Transform3D], co
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if view > 0.0:
+		mmi.visibility_range_end = view
+		mmi.visibility_range_end_margin = 6.0
 	root.add_child(mmi)

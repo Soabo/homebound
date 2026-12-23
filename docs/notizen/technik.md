@@ -171,3 +171,19 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - Christians Bildschirm 5120×1440: 75° = 140° breit, Standard 16:9 = 108°. 75 % = 3840×1080 = 56 % der Bildpunkte.
 - Pausenmenü: Einstellungen/Steuerung ersetzen die Knopfliste („Zurück“) – vorher liefen sie unten aus dem Bild.
 - Prüfung `_t_scale_fov_2312`.
+
+## Kleinteile zusammengefasst (23.12., Christian: „Fasse die ganzen Kleinteile zusammen“)
+- `StaticBatcher` (`scripts/world/static_batcher.gd`, in `Main` nach `_limit_views()`): verschmilzt unbewegliche Teile je Ort und Feld zu
+  einem Netz. Die Einzelteile bleiben im Baum (Körper, Namen, Verdecker), haben aber `layers = 0`. Netze heißen „Batch“ (Meta `batch`,
+  internes Kind) – Prüfungen, die mit `find_children` über alle Netze gehen, müssen das Meta überspringen.
+- Nur: automatischer Name („@…“), kein Skript, keine Gruppe, 1 Fläche, deckendes `BaseMaterial3D`, ≤ 420 Dreiecke. Nicht: lokales Triplanar
+  (außer `grime.jpg`), Normalenbild über UV, Shader, Durchsichtiges. Ausnehmen: Meta `no_batch` am Teil oder an einem Knoten darüber.
+- Kulisse: Farbtöne desselben Materials kommen zusammen (Ton in den Eckfarben, Material ohne Leuchten/Schnee). Unter einem Ding mit Skript
+  wird nur untereinander verschmolzen, am direkten Elternknoten (geht mit, wenn er sich dreht).
+- Bewegt/versteckt/gelöscht/umgefärbt → Teil wird wieder einzeln gezeichnet: `BatchWatch` (Lage/Sichtbarkeit des Elternknotens), Signale,
+  Stichproben (20/35 m um den Spieler). Benannte Teile bleiben immer einzeln: **Was sich in einer Kulisse allein bewegt, braucht einen Namen.**
+- Läuft erst ab 190 m Nähe, 1,8 ms je Bild. Hütte/Schuppen: 5-m-Felder, sonst würden Innenräume von draußen nicht mehr verdeckt.
+- Wurzelstücke/Aststummel der Bäume: eigenes Netz `TreeKit.root_mesh()` (`Parts.twigs`), ohne Schatten, nur nah.
+- Gezählt (`--night-test=scene`, 120 m): Rasthaus 2974 → 915 Objekte, Schattenwerfer 730 → 287; Hof 6436 → 4263, Schatten 3500 → 2306,
+  Stamm-Dreiecke im Tal 3,3 Mio → 0,3 Mio (mit Wurzeln). Vergleichsbilder mit/ohne: gleich (< 0,2 % der Punkte anders).
+- Schalter: `-- --no-batch` (ohne), `--batch-why` (mit `scene`: warum etwas einzeln blieb). Prüfung `_t_batch_2312`.

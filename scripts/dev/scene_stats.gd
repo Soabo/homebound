@@ -30,11 +30,19 @@ static func run(host: Node) -> int:
 	while waited < 3000 and (waited < 60 or terrain.is_loading() or (wild and wild.is_loading())):
 		waited += 1
 		await tree.process_frame
+	if StaticBatcher.current and StaticBatcher.current.enabled:
+		var t0 := Time.get_ticks_msec()
+		StaticBatcher.current.finish_now()
+		if "--batch-why" in OS.get_cmdline_user_args():
+			for r: Dictionary in StaticBatcher.current._roots:
+				print("SZENE warum %s: %s" % [r["name"], str(StaticBatcher.current.why(r["root"])) if is_instance_valid(r["root"]) else "GELÖSCHT"])
+		print("SZENE Zusammengefasst: %s in %d ms" % [str(StaticBatcher.current.stats()), Time.get_ticks_msec() - t0])
 	var groups: Dictionary = {}
 	var big: Array = []
-	for gi in tree.root.find_children("*", "GeometryInstance3D", true, false):
+	var all: Array = tree.root.find_children("*", "GeometryInstance3D", true, false)
+	for gi in all:
 		var g := gi as GeometryInstance3D
-		if not g.is_visible_in_tree():
+		if not g.is_visible_in_tree() or g.layers == 0:
 			continue
 		var aabb := g.get_aabb()
 		var mid := aabb.get_center()

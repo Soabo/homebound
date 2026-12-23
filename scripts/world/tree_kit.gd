@@ -26,9 +26,28 @@ class Parts:
 	var cone_cols: Array[Color] = []
 	var crowns: Array[Transform3D] = []      ## Laubbüschel
 	var crown_cols: Array[Color] = []
+	## Kleinteile am Baum (Wurzelstücke, Aststummel) je Rinde – eigenes, einfaches Netz, ohne Schatten, nur aus der Nähe
+	## (Bildrate 23.12.: im Tal waren das 50 000 Stück, die überall und viermal in die Schatten gezeichnet wurden)
+	var twigs := {"bark": [[] as Array[Transform3D], [] as Array[Color]], "smooth": [[] as Array[Transform3D], [] as Array[Color]],
+		"pine": [[] as Array[Transform3D], [] as Array[Color]], "dead": [[] as Array[Transform3D], [] as Array[Color]]}
 
 
 static var _cfg: WorldConfig
+static var _root_mesh: CylinderMesh
+
+
+## Netz für Wurzelstücke und Aststummel: sechs Seiten, ohne Deckel (12 statt 60 Dreiecke).
+static func root_mesh() -> CylinderMesh:
+	if _root_mesh == null:
+		_root_mesh = CylinderMesh.new()
+		_root_mesh.top_radius = 0.55
+		_root_mesh.bottom_radius = 1.0
+		_root_mesh.height = 1.0
+		_root_mesh.radial_segments = 6
+		_root_mesh.rings = 0
+		_root_mesh.cap_top = false
+		_root_mesh.cap_bottom = false
+	return _root_mesh
 
 ## Rinde je Art (Christian 17.12.: eigene Fotos für Fichte, Kiefer, Buche, Birke, Totholz).
 ## [gezeichnete Textur, Foto-Satz, Kachel waagrecht m, Kachel senkrecht m]
@@ -269,6 +288,9 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 		var n := rng.randi_range(4, 6)
 		# Stammfuß wird nach unten breiter (Wurzelhals), damit die Wurzeln nicht wie angesteckt wirken
 		_root_seg(arr, cols, Vector3(x, g - 0.15, z), Vector3(x, g + r * 2.2, z), r * 1.3, bark_col, rng)
+		var tw: Array = p.twigs["smooth" if smooth_bark else ("dead" if kind == "snag" or kind == "dead" else ("pine" if kind == "pine" or kind == "bog_pine" else "bark"))]
+		arr = tw[0]
+		cols = tw[1]
 		for i in n:
 			var a := yaw + TAU * float(i) / float(n) + rng.randf_range(-0.35, 0.35)
 			var d1 := Vector3(cos(a), 0, sin(a))
@@ -286,8 +308,8 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 			var ay := g + h * rng.randf_range(0.12, 0.3)
 			var len := rng.randf_range(0.4, 1.0)
 			var b := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, rng.randf_range(1.3, 1.7))
-			p.trunks.append(Transform3D(b.scaled_local(Vector3(0.025, len, 0.025)), Vector3(x, ay, z) + b * Vector3(0, len * 0.5, 0)))
-			p.trunk_cols.append(Color(0.6, 0.56, 0.52))
+			(p.twigs["bark"][0] as Array[Transform3D]).append(Transform3D(b.scaled_local(Vector3(0.025, len, 0.025)), Vector3(x, ay, z) + b * Vector3(0, len * 0.5, 0)))
+			(p.twigs["bark"][1] as Array[Color]).append(Color(0.6, 0.56, 0.52))
 	if body and r > 0.06:
 		var cs := CollisionShape3D.new()
 		var shape := CylinderShape3D.new()

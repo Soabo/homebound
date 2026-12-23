@@ -58,7 +58,10 @@ func _ready() -> void:
 		trunk.top_radius = 0.5
 		trunk.bottom_radius = 1.0
 		trunk.height = 1.0
-		for g: Array in [[trunk, p.trunks, p.trunk_cols, TreeKit.bark_mat("bark")], [trunk, p.pine, p.pine_cols, TreeKit.bark_mat("pine")],
+		var sets: Array = []
+		for k: String in p.twigs:
+			sets.append([TreeKit.root_mesh(), p.twigs[k][0], p.twigs[k][1], TreeKit.bark_mat(k)])
+		for g: Array in sets + [[trunk, p.trunks, p.trunk_cols, TreeKit.bark_mat("bark")], [trunk, p.pine, p.pine_cols, TreeKit.bark_mat("pine")],
 				[trunk, p.smooth, p.smooth_cols, TreeKit.bark_mat("smooth")], [trunk, p.birch, p.birch_cols, TreeKit.bark_mat("birch")],
 				[Forest._fir_layer_mesh(11), p.cones, p.cone_cols, Forest.plant_mat("needles")], [Forest._leaf_cluster_mesh(), p.crowns, p.crown_cols, Forest.plant_mat("crowns")]]:
 			var mm := MultiMesh.new()
@@ -90,6 +93,10 @@ func _ready() -> void:
 		FlameKit.sparks(self, 0.16, 1.5, Vector3(1.6, 0.3, 0.6), 18)
 		cam.position = Vector3(0, 1.55, 3.6)
 		cam.look_at(Vector3(0, 2.4, -6.0))
+		if "--roots" in OS.get_cmdline_user_args():   # Wurzeln und Aststummel aus der Nähe
+			var t0: Vector3 = p.trunks[0].origin
+			cam.position = Vector3(t0.x + 1.6, 1.7, t0.z + 2.4)
+			cam.look_at(Vector3(t0.x, 0.9, t0.z))
 	else:
 		var list := [["planks_h", 0.7], ["planks_v", 0.7], ["planks_h", 1.2], ["planks_v", 1.2], ["floor", 1.4], ["logs", 0.6], ["bark", 0.8], ["stone", 0.4],
 			["stone", 0.8], ["stone_dark", 0.9], ["concrete", 0.5], ["shingles", 1.3], ["fabric", 0.4], ["fabric_red", 0.4], ["cardboard", 0.3], ["blanket", 0.5],

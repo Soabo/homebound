@@ -83,6 +83,7 @@ func _ready() -> void:
 	_water(root, radius)
 	for i in 5:
 		await get_tree().process_frame
+	StaticBatcher.preview(self, root)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--probe="):
 			for i in 3:

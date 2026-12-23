@@ -71,6 +71,13 @@ func _ready() -> void:
 	add_child(AlienDrops.new())
 	add_child(BuildController.new())
 	add_child(PauseMenu.new())
+	# Kleinteile zu großen Netzen zusammenfassen (Bildrate, Christian 23.12.)
+	var batcher := StaticBatcher.new()
+	add_child(batcher)
+	for n: String in ["Cabin", "Shed", "Garden", "CrashSite", "AlienStructure", "RangerTower", "StreamCave", "CarWreck", "SupplyProps", "WorldTrails"]:
+		batcher.add_root(get_node_or_null(n) as Node3D, 5.0 if n == "Cabin" or n == "Shed" else 0.0)
+	for c in get_node("Places").get_children():
+		batcher.add_root(c as Node3D)
 
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot-tour"):

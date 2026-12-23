@@ -133,6 +133,8 @@ func _ready() -> void:
 		tm.top_radius = 0.55
 		tm.bottom_radius = 1.0
 		tm.height = 1.0
+		for k: String in parts.twigs:
+			({"bark": parts.trunks, "smooth": parts.smooth, "pine": parts.pine, "dead": parts.dead}[k] as Array).append_array(parts.twigs[k][0])
 		for pair in [[parts.trunks, "bark"], [parts.smooth, "smooth"], [parts.pine, "pine"], [parts.birch, "birch"], [parts.dead, "dead"]]:
 			var arr: Array = pair[0]
 			var bm := TreeKit.bark_mat(String(pair[1]))

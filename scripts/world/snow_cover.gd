@@ -36,5 +36,9 @@ static func update(snow: float, frost: float) -> void:
 			m.next_pass = overlay() if active else null
 
 
+static func has(m: Material) -> bool:
+	return _mats.has(m)
+
+
 static func count() -> int:
 	return _mats.size()
