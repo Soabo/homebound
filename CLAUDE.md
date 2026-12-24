@@ -160,6 +160,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).
 - Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
 - Aufhocker: von Christian am 24.12. verworfen – nicht wieder vorschlagen.
+- **Spielname** (24.12.): Christian sucht einen bayerischen Namen statt „Homebound“, Vorschläge liegen bei ihm (`story.md` ganz unten, dort auch die Falle mit den Spielständen).
 - **Sammler** (24.12., `gegner.md`) ist drin: Christians Eindruck abwarten (zu oft/zu selten, Verstecken fair?). Klänge `collector_*` fehlen (Ersatz läuft),
   eigenes Modell möglich. In der Reihe nur Fremde und Tiere (seine Entscheidung).
 - Vertonung fehlt: Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Christian liefert evtl. ein Modell für die Wegpfosten.

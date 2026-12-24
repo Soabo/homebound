@@ -121,3 +121,16 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   Rasthaus, bewusst OHNE target – sonst löst sie die Packliste aus; hint_ilse noch nicht vertont, Datei wäre ilse_n3_opel).
   Prüfung `RegressTest._t_walkthrough_1712`.
 
+
+
+## Intro-Büro neu gebaut (Christian 24.12.2026: „In der Intro Szene sind die regentropfen innerhalb des Gebäudes zu sehen. Bitte optimiere …“)
+- `IntroOffice` (scripts/ui/intro_office.gd) baut die Szene, `IntroScene` nur noch Ablauf. Regen fällt senkrecht und nur in `RAIN_Z` draußen; auf dem Glas
+  laufen Tropfen, die das Bild brechen (`shaders/rain_glass.gdshader`: alles dahinter muss undurchsichtig sein, sonst fehlt es im Bild).
+- Draußen: Parkplatz mit seinem Opel als letztem Auto unter der Laterne, Straße, Häuser; im ersten Gespräch fährt nach 11 s ein Sattelzug vorbei (`pass_truck`,
+  unkommentiert). Drinnen Christians Modelle: Bürostuhl, Röhrenmonitor, Whiteboard, Anorak, Wasserglas, Bierkrug, Fahrrad, Parkbank.
+- Bilder `tools/intro_textures.py` → `assets/textures/house/intro_*`: Bildschirm = Abnahmeprotokoll Baureihe W, **W-17 „Ausschuss“** (passt zu
+  `karton_mappe`), Kinderzeichnung (Hütte, vier Leute, „PAPA“).
+- Prüfung `_t_intro_office_2412`, Ablauf `intro_check.gd`; Vorschau `ui_preview --what=intro [--clean] [--ring] [--truck] [--view=yaw,pitch]` (nicht `--look`, das ist der Stil).
+- **Spielname:** Christian 24.12.: „Homebound“ passt nicht mehr zum bayerischen Setting. Vorschläge gemacht (Favorit „Hoamzua“), Entscheidung offen. Sichtbar steht
+  der Name in hud.gd, main_menu.gd, intro_scene.gd, endings.json, project.godot, export_presets.cfg, build.yml, README/LIESMICH. **Falle:** `config/name` bestimmt den
+  Spielstand-Ordner (app_userdata/Homebound) → beim Umbenennen alten Ordner festhalten oder Spielstände umziehen.

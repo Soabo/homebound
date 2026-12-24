@@ -400,6 +400,7 @@ func _t_more() -> void:
 	await _t_build_hand_2511()
 	await _t_fixes_2511c()
 	await _t_ui_2611()
+	await _t_intro_office_2412()
 	await _t_fixes_2611()
 	await _t_siege_kids_2711()
 	await _t_fixes_2711()
@@ -3989,6 +3990,34 @@ func _t_ui_2611() -> void:
 	_ok("Intro: Gespräch, Polizei, Nachspann", Array(intro.get("call", [])).size() >= 5 and Array(intro.get("police", [])).size() >= 1 and Array(intro.get("epilogue", [])).size() >= 5)
 	_ok("Intro: Klingelton und Vibration", IntroScene._ringtone() != null and IntroScene._vibrate() != null and IntroScene._skid() != null)
 	_ok("Intro: Szene vorhanden", ResourceLoader.exists(GameState.INTRO_SCENE))
+
+
+## Christian 24.12.: Regentropfen waren im Büro zu sehen. Regen darf nur draußen fallen, das Büro nutzt seine Modelle.
+func _t_intro_office_2412() -> void:
+	var o := IntroOffice.new()
+	o.position = Vector3(0, 500, 0)
+	_scene().add_child(o)
+	o.build(IntroScene.PHONE_POS, "18:39")
+	var we := o.find_children("*", "WorldEnvironment", true, false)
+	for n in we:
+		n.queue_free()          # das Bild des laufenden Spiels nicht ändern
+	await _frames(3)
+	var bad := ""
+	for r in o.rain:
+		var front := r.position.z + r.emission_box_extents.z + 0.05
+		if front > IntroOffice.GLASS_Z - 0.3 or r.spread > 0.001 or absf(r.direction.normalized().z) > 0.0001 or absf(r.gravity.z) > 0.0001:
+			bad += "%s bis z %.2f " % [r.name, front]
+	_ok("Intro: Regen fällt nur draußen, senkrecht", o.rain.size() >= 2 and bad == "", bad)
+	var sp := o.find_child("Splashes", true, false) as CPUParticles3D
+	_ok("Intro: Spritzer bleiben auf dem Parkplatz", sp != null and sp.position.z + sp.emission_box_extents.z + sp.initial_velocity_max * sp.lifetime < IntroOffice.GLASS_Z - 1.0)
+	_ok("Intro: drei nasse Scheiben, Kinderzeichnung, Opel draußen", o.panes.size() == 3 and o.find_child("KidsDrawing", true, false) != null and o.find_child("Opel", true, false) != null)
+	o.pass_truck(0.4)
+	_ok("Intro: Sattelzug fährt jenseits des Parkplatzes", o._truck != null and o._truck.position.z < IntroOffice.OPEL.z - 5.0)
+	o.flash()
+	await _wait(1.4)
+	_ok("Intro: Blitz geht wieder aus", o._bolt.light_energy < 0.01 and o._bolt_in.light_energy < 0.01 and not o._bolt.shadow_enabled)
+	o.queue_free()
+	await _frames(2)
 
 
 ## Christians Liste 26.11. mittags

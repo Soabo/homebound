@@ -20,10 +20,9 @@ var _yaw := 0.0
 var _pitch := -0.18
 var _t := 0.0
 var _phone_screen: StandardMaterial3D
-var _phone_text: Label3D
 var _clock3d: Label3D
-var _window_mat: StandardMaterial3D
-var _lamp: OmniLight3D
+var office: IntroOffice
+var _caller := ""
 
 # Bildschirm
 var _ui: CanvasLayer
@@ -52,6 +51,7 @@ var _flash_t := 6.0
 func _ready() -> void:
 	Music.set_override("")   # Büro/Telefon ohne Musik, erst der Nachspann
 	data = DataDB.load_json("res://data/story/intro.json")
+	_caller = String(data.get("caller", ""))
 	_build_room()
 	_build_ui()
 	_build_sound()
@@ -67,92 +67,12 @@ func _ready() -> void:
 # --- Raum ---------------------------------------------------------------------------------
 
 func _build_room() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0, 0, 0)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.28, 0.32, 0.4)
-	e.ambient_light_energy = 0.18
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.glow_enabled = true
-	e.glow_intensity = 0.6
-	env.environment = e
-	add_child(env)
-
-	var wall := BuildKit.color_mat(Color(0.2, 0.2, 0.21), 0.95)
-	var floor_m := BuildKit.color_mat(Color(0.12, 0.12, 0.13), 0.9)
-	var desk := BuildKit.color_mat(Color(0.32, 0.24, 0.17), 0.7)
-	var black := BuildKit.color_mat(Color(0.03, 0.03, 0.035), 0.4)
-	var grey := BuildKit.color_mat(Color(0.35, 0.35, 0.37), 0.6)
-	var paper := BuildKit.color_mat(Color(0.82, 0.8, 0.74), 0.95)
-
-	# Büro: Boden, Decke, Wände, Fenster hinter dem Schreibtisch
-	BuildKit.box_mm(self, Vector3(-2.2, -0.05, -1.4), Vector3(2.2, 0.0, 2.0), floor_m, false)
-	BuildKit.box_mm(self, Vector3(-2.2, 2.7, -1.4), Vector3(2.2, 2.75, 2.0), wall, false)
-	BuildKit.box_mm(self, Vector3(-2.3, 0, -1.4), Vector3(-2.2, 2.7, 2.0), wall, false)
-	BuildKit.box_mm(self, Vector3(2.2, 0, -1.4), Vector3(2.3, 2.7, 2.0), wall, false)
-	BuildKit.box_mm(self, Vector3(-2.2, 0, 2.0), Vector3(2.2, 2.7, 2.1), wall, false)
-	BuildKit.box_mm(self, Vector3(-2.2, 0, -1.5), Vector3(2.2, 0.95, -1.4), wall, false)
-	BuildKit.box_mm(self, Vector3(-2.2, 2.25, -1.5), Vector3(2.2, 2.7, -1.4), wall, false)
-	BuildKit.box_mm(self, Vector3(-2.2, 0.95, -1.5), Vector3(-1.3, 2.25, -1.4), wall, false)
-	BuildKit.box_mm(self, Vector3(1.3, 0.95, -1.5), Vector3(2.2, 2.25, -1.4), wall, false)
-	# Nachtstadt hinter nassem Glas
-	_window_mat = BuildKit.emissive_mat(Color(0.05, 0.07, 0.12), 0.6)
-	BuildKit.box_mm(self, Vector3(-1.3, 0.95, -1.6), Vector3(1.3, 2.25, -1.58), _window_mat, false)
-	var lights := BuildKit.emissive_mat(Color(1.0, 0.75, 0.4), 1.6)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1842
-	for i in 26:
-		var p := Vector3(rng.randf_range(-1.25, 1.25), rng.randf_range(1.0, 1.55), -1.57)
-		BuildKit.box(self, Vector3(0.012, 0.012, 0.004), p, lights, false)
-	BuildKit.box_mm(self, Vector3(-0.02, 0.95, -1.47), Vector3(0.02, 2.25, -1.44), grey, false)   # Fenstersprosse
-	_build_rain()
-
-	# Schreibtisch
-	BuildKit.box_mm(self, Vector3(-0.95, 0.74, -1.0), Vector3(0.95, 0.78, -0.2), desk, false)
-	for x in [-0.9, 0.9]:
-		BuildKit.box_mm(self, Vector3(x - 0.03, 0, -0.95), Vector3(x + 0.03, 0.74, -0.25), black, false)
-	# Bildschirm mit Tabelle und Uhr
-	BuildKit.box(self, Vector3(0.64, 0.4, 0.03), Vector3(-0.12, 1.08, -0.82), black, false)
-	BuildKit.box(self, Vector3(0.05, 0.22, 0.05), Vector3(-0.12, 0.88, -0.84), black, false)
-	var screen := BuildKit.emissive_mat(Color(0.2, 0.24, 0.32), 0.3)
-	BuildKit.box(self, Vector3(0.6, 0.36, 0.004), Vector3(-0.12, 1.08, -0.804), screen, false)
-	var row := BuildKit.emissive_mat(Color(0.55, 0.68, 0.85), 0.55)
-	for i in 9:
-		BuildKit.box(self, Vector3(0.52, 0.012, 0.002), Vector3(-0.12, 1.21 - i * 0.031, -0.8), row, false)
-	_clock3d = _label3d(data.get("office_clock", "18:39"), Vector3(0.12, 0.925, -0.798), 0.016, Color(0.85, 0.9, 1.0))
-	var mon_light := OmniLight3D.new()
-	mon_light.light_color = Color(0.65, 0.75, 0.95)
-	mon_light.light_energy = 0.45
-	mon_light.omni_range = 1.6
-	mon_light.position = Vector3(-0.12, 1.08, -0.6)
-	add_child(mon_light)
-	# Tastatur, Becher, Papierstapel, Ordner
-	BuildKit.box(self, Vector3(0.44, 0.018, 0.14), Vector3(-0.12, 0.789, -0.48), grey, false)
-	BuildKit.cylinder(self, 0.04, 0.1, Vector3(-0.62, 0.83, -0.5), BuildKit.color_mat(Color(0.55, 0.14, 0.12), 0.5), false)
-	for i in 6:
-		BuildKit.box(self, Vector3(0.21, 0.004, 0.297), Vector3(0.62 + rng.randf_range(-0.01, 0.01), 0.782 + i * 0.005, -0.7), paper, false, Vector3(0, rng.randf_range(-6, 6), 0))
-	BuildKit.box(self, Vector3(0.06, 0.3, 0.24), Vector3(0.85, 0.93, -0.92), BuildKit.color_mat(Color(0.15, 0.25, 0.45), 0.7), false)
-	# Schreibtischlampe
-	BuildKit.cylinder(self, 0.07, 0.02, Vector3(0.72, 0.79, -0.3), black, false)
-	BuildKit.cylinder(self, 0.008, 0.36, Vector3(0.72, 0.97, -0.34), black, false, Vector3(-12, 0, 0))
-	BuildKit.cylinder(self, 0.05, 0.08, Vector3(0.72, 1.14, -0.42), black, false, Vector3(-60, 0, 0), 0.02)
-	_lamp = OmniLight3D.new()
-	_lamp.light_color = Color(1.0, 0.78, 0.5)
-	_lamp.light_energy = 1.4
-	_lamp.omni_range = 2.6
-	_lamp.shadow_enabled = true
-	_lamp.position = Vector3(0.68, 1.06, -0.48)
-	add_child(_lamp)
-	# Handy: liegt flach, Display leuchtet beim Klingeln
-	BuildKit.box(self, Vector3(0.078, 0.009, 0.158), PHONE_POS, black, false)
-	_phone_screen = BuildKit.emissive_mat(Color(0.02, 0.02, 0.02), 0.0)
-	_phone_screen = _phone_screen.duplicate() as StandardMaterial3D
-	BuildKit.box(self, Vector3(0.07, 0.002, 0.148), PHONE_POS + Vector3(0, 0.0055, 0), _phone_screen, false)
-	_phone_text = _label3d("", PHONE_POS + Vector3(0, 0.008, 0.01), 0.0045, Color(0.95, 0.95, 0.95))
-	_phone_text.rotation_degrees = Vector3(-90, 0, 0)
-
+	office = IntroOffice.new()
+	office.name = "Office"
+	add_child(office)
+	office.build(PHONE_POS, String(data.get("office_clock", "18:39")))
+	_phone_screen = office.phone_screen
+	_clock3d = office.clock
 	_cam = Camera3D.new()
 	_cam.fov = 62
 	_cam.position = SEAT
@@ -160,40 +80,12 @@ func _build_room() -> void:
 	_apply_look()
 
 
-func _label3d(text: String, pos: Vector3, px: float, col: Color) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font = UiStyle.font("ui_bold")
-	l.font_size = 64
-	l.pixel_size = px / 64.0 * 2.0
-	l.modulate = col
-	l.outline_size = 0
-	l.position = pos
-	l.shaded = false
-	add_child(l)
-	return l
-
-
-func _build_rain() -> void:
-	var p := CPUParticles3D.new()
-	p.amount = 500
-	p.lifetime = 0.6
-	p.position = Vector3(0, 2.6, -2.6)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(3.0, 0.1, 0.8)
-	p.direction = Vector3(0.08, -1, 0)
-	p.spread = 3.0
-	p.initial_velocity_min = 7.0
-	p.initial_velocity_max = 9.0
-	p.gravity = Vector3(0, -6, 0)
-	var m := BoxMesh.new()
-	m.size = Vector3(0.006, 0.18, 0.006)
-	var mat := BuildKit.emissive_mat(Color(0.55, 0.62, 0.75), 0.35)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.6, 0.7, 0.85, 0.35)
-	m.material = mat
-	p.mesh = m
-	add_child(p)
+## Anzeige auf dem Handy: Name groß, darunter der Zustand; Knöpfe nur beim Klingeln
+func _phone(who: String, state: String, ringing: bool = false) -> void:
+	office.phone_name.text = who
+	office.phone_name.pixel_size = minf(0.0185, 0.17 / maxf(who.length(), 1.0)) / 64.0   # lange Namen passen aufs Display
+	office.phone_state.text = state
+	office.show_buttons(ringing)
 
 
 # --- Bildschirm und Ton ------------------------------------------------------------------
@@ -333,15 +225,20 @@ func _set_step(s: int) -> void:
 	_t = 0.0
 	match s:
 		Step.RING:
-			_phone_text.text = String(data.get("caller", ""))
+			_caller = String(data.get("caller", ""))
+			_phone(_caller, "ruft an", true)
 			_ring.play()
 		Step.CALL:
 			_ring.stop()
 			SoundBank.play_ui(self, "switch", -12.0)
-			_phone_text.text = "Anruf · 0:00"
+			_phone(_caller, "0:00")
 			_start_lines(Array(data.get("call", [])))
+			# hinten auf der Straße fährt ein Sattelzug vorbei – kein Wort dazu
+			get_tree().create_timer(11.0).timeout.connect(func() -> void:
+				if step == Step.CALL:
+					office.pass_truck())
 		Step.AFTER:
-			_phone_text.text = "Anruf beendet"
+			_phone(_caller, "Anruf beendet")
 			_show_thought(String(data.get("after_call", "")))
 		Step.CRASH:
 			var tw := create_tween()
@@ -361,14 +258,15 @@ func _set_step(s: int) -> void:
 			tw.tween_callback(func() -> void:
 				_rain.volume_db = -15.0
 				_clock3d.text = String(data.get("later_clock", "19:58"))
-				_phone_text.text = String(data.get("police_caller", ""))
+				_caller = String(data.get("police_caller", ""))
+				_phone(_caller, "ruft an", true)
 				_set_step(Step.RING2))
 			tw.tween_property(_fade, "color:a", 0.0, 1.5)
 		Step.RING2:
 			_buzz.play()
 		Step.POLICE:
 			_buzz.stop()
-			_phone_text.text = "Anruf · 0:00"
+			_phone(_caller, "0:00")
 			_start_lines(Array(data.get("police", [])))
 		Step.EPILOGUE:
 			_who.text = ""
@@ -383,13 +281,14 @@ func _process(delta: float) -> void:
 	if step == Step.EPILOGUE or step == Step.DONE:
 		return
 	_flash(delta)
+	_apply_look()
 	match step:
 		Step.WAIT:
 			if _t > 3.0:
 				_set_step(Step.RING)
 		Step.RING, Step.RING2:
 			var pulse := 0.5 + 0.5 * sin(_t * 7.0)
-			_phone_screen.emission = Color(0.55, 0.85, 0.7) if step == Step.RING else Color(0.8, 0.82, 0.9)
+			_phone_screen.emission = Color(0.07, 0.26, 0.2) if step == Step.RING else Color(0.16, 0.18, 0.24)
 			_phone_screen.emission_energy_multiplier = 0.6 + 1.4 * pulse
 			var looking := _looking_at_phone()
 			_prompt.text = "[E] Abnehmen" if looking or _t > 14.0 else ""
@@ -413,9 +312,7 @@ func _flash(delta: float) -> void:
 	_flash_t -= delta
 	if _flash_t <= 0.0:
 		_flash_t = randf_range(9.0, 16.0)
-		var tw := create_tween()
-		tw.tween_property(_window_mat, "emission_energy_multiplier", 6.0, 0.05)
-		tw.tween_property(_window_mat, "emission_energy_multiplier", 0.6, 0.5)
+		office.flash()
 		get_tree().create_timer(randf_range(1.0, 2.5)).timeout.connect(func() -> void: SoundBank.play_ui(self, "thunder", -14.0))
 
 
@@ -443,7 +340,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _apply_look() -> void:
-	_cam.rotation = Vector3(_pitch, _yaw, 0.0)
+	# er sitzt nicht starr: ganz leichtes Atmen
+	var t := Time.get_ticks_msec() / 1000.0
+	_cam.rotation = Vector3(_pitch + sin(t * 1.1) * 0.0022, _yaw + sin(t * 0.47) * 0.003, sin(t * 0.6) * 0.0015)
 
 
 func _show_thought(text: String) -> void:
@@ -485,7 +384,7 @@ func _update_lines(delta: float) -> void:
 	if _choice_wait or _li < 0 or _li >= _lines.size():
 		return
 	_line_t += delta
-	_phone_text.text = "Anruf · 0:%02d" % mini(59, int(_t))
+	office.phone_state.text = "0:%02d" % mini(59, int(_t))
 	var text := _line.text
 	if _line_t > 1.6 + text.length() / 15.0:
 		_next_line()

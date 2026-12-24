@@ -23,7 +23,19 @@ func _ready() -> void:
 		var intro := IntroScene.new()
 		IntroScene.preview_step = IntroScene.Step.EPILOGUE if what == "intro_epi" else IntroScene.Step.CALL
 		add_child(intro)
-		var frames := 260 if what == "intro_epi" else 90
+		# --view=yaw,pitch (Grad), --truck = Sattelzug in Bildmitte, --bolt = Blitz, --clean = ohne Texte
+		var frames := 260 if what == "intro_epi" else 40
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--view="):
+				intro._yaw = deg_to_rad(float(a.get_slice("=", 1).get_slice(",", 0)))
+				intro._pitch = deg_to_rad(float(a.get_slice("=", 1).get_slice(",", 1)))
+			if a == "--truck":
+				intro.office.pass_truck(1000.0)
+				intro.office._truck.position.x = -5.0
+			if a == "--clean":
+				intro._ui.visible = false
+			if a == "--ring":
+				intro._set_step(IntroScene.Step.RING)
 		for i in frames:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(out)
