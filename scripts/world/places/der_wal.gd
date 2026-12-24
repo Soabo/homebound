@@ -752,7 +752,7 @@ static func _camp(root: Node3D) -> void:
 	for k in 4:
 		var cp := PlaceKit.on_ground(root, -10.0 + k * 0.75, 18.0 + (k % 2) * 0.3)
 		BuildKit.box(root, Vector3(0.6, 0.35, 0.42), cp + Vector3(0, 0.18, 0), PlaceDetail.col(Color(0.85, 0.85, 0.82), 0.5), k == 0, Vector3(0, k * 12.0, 0))
-		PlaceDetail.sign(root, "RZ · PROBE %02d" % (k + 3), cp + Vector3(0, 0.25, 0.22), Vector2(0.32, 0.08), k * 12.0, Color(0.85, 0.85, 0.82), Color(0.7, 0.1, 0.08), 40, false)
+		PlaceDetail.sign(root, "RZ · PROBE %02d" % (k + 3), cp + Vector3(0, 0.25, 0) + Vector3(0, 0, 0.222).rotated(Vector3.UP, deg_to_rad(k * 12.0)), Vector2(0.32, 0.08), k * 12.0, Color(0.85, 0.85, 0.82), Color(0.7, 0.1, 0.08), 40, false)
 	var cb := PlaceKit.on_ground(root, -11.5, 15.5)
 	BuildKit.box(root, Vector3(0.7, 0.45, 0.45), cb + Vector3(0, 0.23, 0), PlaceDetail.col(Color(0.9, 0.85, 0.2), 0.4), true, Vector3(0, -25, 0))
 	PlaceDetail.sign(root, "☣ BIOGEFAHR", cb + Vector3(0, 0.3, 0.24), Vector2(0.4, 0.12), -25.0, Color(0.9, 0.85, 0.2), Color(0.05, 0.05, 0.05), 50, false)

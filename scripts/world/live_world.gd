@@ -57,6 +57,7 @@ func _ready() -> void:
 	_wisps = _particles("Wisps", int(w.get("amount", 16)), 26.0, Vector3(26, 0.9, 26), float(w.get("size_m", 7.0)), Color(0.86, 0.89, 0.93, float(w.get("alpha", 0.075))))
 	_wisps.scale_amount_min = 0.6
 	_wisps.scale_amount_max = 1.5
+	(_wisps.mesh as QuadMesh).material = BreathFog.mist_mat(_soft_dot(), Color(0.86, 0.89, 0.93, float(w.get("alpha", 0.075))), Vector2(0.4, 3.0), 0.6)
 	var d := _sec("snow_drift")
 	_drift = _particles("SnowDrift", int(d.get("amount", 80)), 2.4, Vector3(15, 0.06, 15), 0.07, Color(0.95, 0.97, 1.0, 0.75))
 	_puff = _particles("BranchSnow", 90, 3.4, Vector3(0.7, 0.2, 0.7), 0.06, Color(0.96, 0.97, 1.0, 0.85))

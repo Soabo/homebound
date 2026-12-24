@@ -82,6 +82,15 @@ func warmth_rate(p: Node3D) -> float:
 		"rain", "storm": loss *= lerpf(1.0, cfg.rain_cold_factor, cold_share)
 	loss *= lerpf(1.0, cfg.snow_cover_factor, WorldState.snow * cold_share)
 	loss *= lerpf(1.0, cfg.frost_factor, WorldState.frost * cold_share)
+	# Christian 24.12.: „Nacht, allein, Schnee – schneller kalt werden. Es soll bestrafen, wenn man unvorbereitet rausgeht.“
+	# Zelt, Karren und Feuer schützen (oben/unten), dazu Wärmekristall, brennende Fackel in der Hand und ein Schaffell im Rucksack.
+	if night and not in_tent:
+		var snowy := maxf(clampf(WorldState.snow / 0.4, 0.0, 1.0), 1.0 if WorldState.weather == "snow" else 0.0)
+		loss *= lerpf(1.0, cfg.night_snow_factor, snowy)
+	if not in_tent and Inventory.equipped() == "torch" and p is Player and (p as Player).hands.torch_burning():
+		loss *= cfg.torch_factor
+	if Inventory.count("sheepskin") > 0:
+		loss *= cfg.sheepskin_factor
 	if Inventory.count("heat_stone") > 0:
 		loss *= float(Research.gadget("heat_stone", "loss_factor", 0.55))
 	if in_tent:
@@ -91,7 +100,15 @@ func warmth_rate(p: Node3D) -> float:
 	return heat * cfg.fire_gain - loss
 
 
+## Schauer beim Frieren (0..1): schwillt an und ab, dauert SHIVER_LONG Sekunden – Hände und Blick zittern mit (Player.shiver_wave)
+var shiver: float = 0.0
+var _shiver_age: float = 99.0
+const SHIVER_LONG := 1.3
+
+
 func _update_warmth(hours: float, delta: float) -> void:
+	_shiver_age += delta
+	shiver = pow(sin(PI * _shiver_age / SHIVER_LONG), 2.0) * lerpf(1.0, 0.45, clampf(warmth / cfg.cold_warn, 0.0, 1.0)) if _shiver_age < SHIVER_LONG and warmth < cfg.cold_warn else 0.0
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	if p == null or hours <= 0.0:
 		return
@@ -103,8 +120,8 @@ func _update_warmth(hours: float, delta: float) -> void:
 		# Zittern
 		_shiver -= delta
 		if _shiver <= 0.0:
-			_shiver = lerpf(1.4, 4.0, warmth / cfg.cold_warn)
-			EventBus.screen_shake.emit(lerpf(0.25, 0.08, warmth / cfg.cold_warn))
+			_shiver = lerpf(2.6, 6.0, warmth / cfg.cold_warn)
+			_shiver_age = 0.0
 	elif warmth > cfg.cold_warn + 10.0:
 		_warned_cold = false
 

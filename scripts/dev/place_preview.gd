@@ -97,6 +97,14 @@ func _ready() -> void:
 			ShepherdWagon.current.set_state({"sleeps": int(a.get_slice("=", 1))})
 		if a == "--fire" and ShepherdWagon.current:
 			(ShepherdWagon.current.get_node("Stove") as Interactable).set("burn_until", TimeManager.get_total_hours() + 8.0)
+		# Wetter: --snow=0.6 --frost=0.8 (Schneedecke, Raureif, wie die Werte im Fehlerbericht)
+		if a.begins_with("--snow="):
+			WorldState.snow = float(a.get_slice("=", 1))
+		if a.begins_with("--frost="):
+			WorldState.frost = float(a.get_slice("=", 1))
+	RenderingServer.global_shader_parameter_set("snow", WorldState.snow)
+	RenderingServer.global_shader_parameter_set("frost", WorldState.frost)
+	SnowCover.update(WorldState.snow, WorldState.frost)
 	StaticBatcher.preview(self, root)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--probe="):
@@ -120,6 +128,13 @@ func _ready() -> void:
 			list.append([_v(s.get_slice(":", 0)), _v(s.get_slice(":", 1))])
 	else:
 		list.append([cam_p, look])
+	# --eyes="x,y,z:dx,dy,dz;…": Auge und Blickrichtung in WELT-Koordinaten, wie sie im Fehlerbericht (F8) stehen
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--eyes="):
+			list.clear()
+			for q in a.get_slice("=", 1).split(";"):
+				var eye := _v(q.get_slice(":", 0))
+				list.append([root.to_local(eye), root.to_local(eye + _v(q.get_slice(":", 1)) * 5.0)])
 	for i in list.size():
 		# Orte, die selbst auf y = 0 stehen (Absturzstelle): Blick über dem Gelände
 		var lift := Vector3.ZERO

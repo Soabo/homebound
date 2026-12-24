@@ -279,6 +279,9 @@ static func _site(root: Node3D) -> void:
 	root.add_child(gate)
 	BuildKit.box(gate, Vector3(0.03, 2.0, 3.4), Vector3(0, 1.15, -1.7), PlaceKit.chainlink_mat(), false)
 	BuildKit.box(gate, Vector3(0.05, 0.05, 3.4), Vector3(0, 2.15, -1.7), PlaceKit.mat("metal"), false)
+	BuildKit.box(gate, Vector3(0.05, 0.05, 3.4), Vector3(0, 0.15, -1.7), PlaceKit.mat("metal"), false)
+	BuildKit.box(gate, Vector3(0.05, 2.0, 0.05), Vector3(0, 1.15, -3.4), PlaceKit.mat("metal"), false)
+	BuildKit.box(gate, Vector3(0.09, 2.5, 0.09), Vector3(0, 1.0, 0.0), PlaceKit.mat("metal"), false)   # Torpfosten (24.12.: das Tor hing in der Luft)
 	# Bauschild
 	var bp := PlaceKit.on_ground(root, -19.0, -7.0)
 	var board := Node3D.new()
@@ -343,6 +346,8 @@ static func _office(root: Node3D, at: Vector3) -> Node3D:
 	BuildKit.box(o, Vector3(0.05, 0.03, 0.12), Vector3(3.045, 3.75, -0.45), PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.4), false)
 	BuildKit.box(o, Vector3(1.0, 0.06, 1.0), Vector3(3.6, 2.75, -1.6), PlaceKit.mat("metal"), true)
 	BuildKit.beam_between(o, Vector3(4.05, 1.0, 1.3), Vector3(4.05, 3.6, -1.1), 0.04, PlaceKit.mat("metal"))
+	for q: Vector3 in [Vector3(4.05, 0.45, 1.3), Vector3(4.05, 3.16, -1.12)]:   # Geländerpfosten
+		BuildKit.box(o, Vector3(0.04, 1.1 if q.y < 1.0 else 0.88, 0.04), q, PlaceKit.mat("metal"), false)
 	return o
 
 
@@ -432,6 +437,9 @@ static func _machines(root: Node3D) -> void:
 		BuildKit.box(silo, Vector3(0.45, 0.03, 0.03), Vector3(0, 1.0 + k * 0.34, 1.7), PlaceKit.mat("metal"), false)
 	for sx: float in [-0.25, 0.25]:
 		BuildKit.box(silo, Vector3(0.03, 10.3, 0.03), Vector3(sx, 6.0, 1.7), PlaceKit.mat("metal"), false)
+	for k in 5:
+		for sx: float in [-0.25, 0.25]:
+			BuildKit.box(silo, Vector3(0.03, 0.03, 0.12), Vector3(sx, 4.4 + k * 1.5, 1.64), PlaceKit.mat("metal"), false)   # Halter der Leiter
 	PlacesDay.label(silo, "ReZort\nSPRITZBETON", Vector3(0, 8.5, 1.62), 80, Color(0.12, 0.2, 0.32))
 	# Haufwerk (Ausbruch aus dem Tunnel)
 	var hp := Vector2(-4.0, -15.0)

@@ -77,8 +77,15 @@ void vertex() {
 }
 
 // Weiches Wertrauschen (statt Würfelzellen – die gaben blockige Schneeflecken, Christian 09.12.)
+// Ganzzahl-Zufall (Christian 24.12.: harte Vierecke/Kreuz im Eis): fract(sin(dot(…))) rechnet auf NVIDIA für dieselbe Gitterecke aus zwei
+// Nachbarzellen nicht exakt dasselbe – dann reißt weiches Rauschen an den Zellgrenzen auf. Nie wieder sin-Zufall für Rauschen über Zellen.
 float hash3(vec3 p) {
-	return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+	ivec3 c = ivec3(round(p * 16.0));
+	uint h = uint(c.x) * 374761393u + uint(c.y) * 668265263u + uint(c.z) * 2246822519u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	h = (h ^ (h >> 15u)) * 3266489917u;
+	h = h ^ (h >> 16u);
+	return float(h & 65535u) / 65535.0;
 }
 float vnoise(vec3 p) {
 	vec3 i = floor(p);

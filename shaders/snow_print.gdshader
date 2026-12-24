@@ -17,8 +17,14 @@ varying vec3 az;
 varying vec3 up;
 varying vec3 wpos;
 
+// Ganzzahl-Zufall (Christian 24.12.: harte Vierecke/Kreuz im Eis): fract(sin(dot(…))) rechnet auf NVIDIA für dieselbe Gitterecke aus zwei
+// Nachbarzellen nicht exakt dasselbe – dann reißt weiches Rauschen an den Zellgrenzen auf. Nie wieder sin-Zufall für Rauschen über Zellen.
 float vhash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	ivec2 c = ivec2(round(p * 16.0));
+	uint h = uint(c.x) * 374761393u + uint(c.y) * 668265263u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	h = h ^ (h >> 16u);
+	return float(h & 65535u) / 65535.0;
 }
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -86,7 +92,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	// Liegt hier geschlossener Schnee? (dieselbe Rechnung wie im Boden-Shader)
 	float patches = vnoise(wpos.xz * 0.18) * 0.6 + vnoise(wpos.xz * 0.9) * 0.3 + 0.05;
-	float cover = smoothstep(0.9 - snow * 1.6, 1.1 - snow * 1.6, patches);
+	float cover = smoothstep(0.86 - snow * 1.6, 1.14 - snow * 1.6, patches);
 	float crumbs = vnoise(uv * metres * 90.0 + COLOR.b * 37.0);
 	vec3 white = vec3(0.86, 0.885, 0.93) * (0.94 + 0.08 * crumbs);
 	vec3 packed = mix(vec3(0.40, 0.46, 0.60), vec3(0.54, 0.60, 0.73), crumbs * 0.6);

@@ -246,7 +246,7 @@ static func _tower(ch: Node3D, at: Vector3, mat: Material, dark: Material) -> vo
 	BuildKit.box(tw, Vector3(0.1, 1.4, 0.1), Vector3(0, H + 7.4, 0), PlaceKit.mat("rust"), false)
 	BuildKit.box(tw, Vector3(0.7, 0.1, 0.1), Vector3(0, H + 7.7, 0), PlaceKit.mat("rust"), false)
 	# Glockenstuhl mit schwingender Glocke
-	BuildKit.box(tw, Vector3(s - 0.8, 0.2, 0.25), Vector3(0, 13.9, 0), PlaceKit.mat("wood_old"), false)
+	BuildKit.box(tw, Vector3(s - 0.4, 0.2, 0.25), Vector3(0, 13.9, 0), PlaceKit.mat("wood_old"), false)
 	var bell := Node3D.new()
 	bell.name = "Bell"
 	bell.position = Vector3(0, 13.8, 0)

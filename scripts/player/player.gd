@@ -504,6 +504,17 @@ func _update_lean(delta: float) -> void:
 	head.rotation.z = -_lean * deg_to_rad(LEAN_ROLL) * (0.4 + 0.6 * room / LEAN_OFFSET)
 
 
+var _shake_t: float = 0.0
+
+
+## Frieren (Survival.shiver 0..1): ein Schauer von gut einer Sekunde, der den Körper schüttelt – etwa 7 Mal je Sekunde.
+func shiver_wave() -> Vector2:
+	var k := Survival.shiver
+	if k <= 0.001:
+		return Vector2.ZERO
+	return Vector2(sin(_shake_t * 43.0) + sin(_shake_t * 31.0 + 0.9) * 0.5, sin(_shake_t * 37.0 + 1.7)) * k
+
+
 func _process(delta: float) -> void:
 	# Schleichen: Atem anhalten und Sichtbarkeit laufen auch im Sitzen, auf der Couch oder am Monitor weiter
 	_update_breath_hold(delta)
@@ -515,10 +526,14 @@ func _process(delta: float) -> void:
 	# dazu die ganz leichte Kopfbewegung im Stehen (LiveWorld: Atem + Schwanken)
 	# (als winzige Drehung, nicht als Bildversatz: der Versatz ließ die nahen Hände stark zittern, die ferne Welt
 	# aber gar nicht – Christians Fehler vom 18.12.)
-	camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05
-	camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.05
-	camera.rotation.y = LiveWorld.head.x
-	camera.rotation.x = LiveWorld.head.y
+	# Christian 24.12.: „Ich zittere auf 90.000 BPM“ – das Wackeln sprang in jedem Bild an eine neue Zufallsstelle (bei 70–120 Bildern/s ein
+	# Flimmern). Jetzt schwingt der Kopf in wenigen festen Takten (6–11 Hz) und das Frieren schüttelt ihn nur kurz und langsam.
+	_shake_t += delta
+	var sh := _shake * deg_to_rad(2.0)
+	var sv := shiver_wave()
+	camera.rotation.y = LiveWorld.head.x + (sin(_shake_t * 47.0) + sin(_shake_t * 67.0 + 1.3) * 0.6) * sh + sv.x * deg_to_rad(0.16)
+	camera.rotation.x = LiveWorld.head.y + (sin(_shake_t * 53.0 + 0.7) + sin(_shake_t * 38.0 + 2.1) * 0.6) * sh + sv.y * deg_to_rad(0.12)
+	camera.rotation.z = sin(_shake_t * 41.0) * sh * 0.5
 	# Angst (Fear): Wesen gesehen/gehört, Dunkelheit, Treffer, Schreck – Herzschlag wird schneller und lauter
 	fear.update(self, delta)
 	var fl := fear.level

@@ -168,7 +168,7 @@ static func _gewaechshaus(root: Node3D) -> void:
 			VehicleModel.build(pl, "alien_plant", false)
 	PlaceKit.loot(root.get_node("Greenhouse_1"), "Seeds", "alien_seeds", 4, Vector3(0.0, 0.0, 2.0), "alien", 2)
 	var office := PlaceKit.hut(root, "Office", PlaceKit.on_ground(root, 0, -24.0), Vector2(5.0, 3.0), 2.5, 0.0, "concrete", "flat", "concrete", 1.0, true)
-	BuildKit.box(office, Vector3(1.6, 0.05, 0.7), Vector3(-1.2, 0.76, -0.9), PlaceKit.mat("wood"), true)
+	PlaceDetail.table(office, Vector3(-1.2, 0.04, -0.9), Vector3(1.6, 0.745, 0.7), "table")
 	PlaceKit.note(office, "gw_bericht", Vector3(-1.4, 0.79, -0.9))
 	PlaceKit.loot(office, "Filter", "water_filter", 1, Vector3(1.4, 0.06, -0.9), "box")
 	PlaceKit.loot(office, "Food", "food", 2, Vector3(1.6, 0.06, 0.6), "cans")
@@ -239,7 +239,7 @@ static func _glass_furnace(root: Node3D, at: Vector3, rng: RandomNumberGenerator
 	BuildKit.box(f, Vector3(0.1, 1.4, 0.1), sp + Vector3(0, 0.7, 0), PlaceKit.mat("wood_old"), true)
 	BuildKit.box(f, Vector3(1.3, 0.55, 0.05), sp + Vector3(0, 1.3, 0.06), PlaceKit.mat("wood_old"), false)
 	_label(f, "Glashütte Altenreuth\n1721 – 1898", sp + Vector3(0, 1.3, 0.1), 24, Color(0.92, 0.88, 0.78))
-	PlaceKit.note(f, "dorf_glashuette", Vector3(0.45, 0.08, 3.4))
+	PlaceKit.note(f, "dorf_glashuette", Vector3(0.45, 0.01, 3.4))
 
 
 ## Lebendige Orte: Pflanztische mit Töpfen, Bewässerungsrohre unter dem Dach, Heizungsrohre, Glasscherben, Erdsäcke,

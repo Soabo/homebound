@@ -595,6 +595,7 @@ static func _fuel_station(root: Node3D) -> Vector3:
 		_pump(root, ip + Vector3(0, 0.22, 0), k)
 		# Papiertuchspender, Eimer mit Abzieher, Mülleimer
 		BuildKit.box(root, Vector3(0.3, 0.4, 0.2), ip + Vector3(0.3, 1.1, -1.4), PlaceDetail.col(Color(0.2, 0.35, 0.6), 0.5), false)
+		BuildKit.cylinder(root, 0.03, 0.8, ip + Vector3(0.3, 0.6, -1.4), PlaceKit.mat("metal"), false, Vector3.ZERO, -1.0, 8)
 		PlaceDetail.bucket(root, ip + Vector3(-0.45, 0.22, 1.5), "metal")
 		BuildKit.cylinder(root, 0.015, 0.7, ip + Vector3(-0.45, 0.6, 1.5), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false, Vector3(0, 0, 10), -1.0, 4)
 		BuildKit.cylinder(root, 0.2, 0.75, ip + Vector3(0.3, 0.6, 1.7), PlaceDetail.col(Color(0.2, 0.3, 0.25), 0.6, 0.3), true, Vector3.ZERO, -1.0, 12)
@@ -665,6 +666,7 @@ static func _price_pylon(root: Node3D, pos: Vector3) -> void:
 	# Lampen beleuchten den Mast von unten (aus)
 	for side: float in [-1.0, 1.0]:
 		PlaceDetail.lamp(n, Vector3(0, 0.45, side * 0.4), "flood", false, 0.0 if side > 0 else 180.0)
+		BuildKit.cylinder(n, 0.03, 0.6, Vector3(0, 0.12, side * 0.5), PlaceKit.mat("metal"), false, Vector3.ZERO, -1.0, 8)
 
 
 # --- PKW-Parkplatz ---------------------------------------------------------------------------------------
@@ -696,6 +698,8 @@ static func _car_park(root: Node3D) -> void:
 		PlaceDetail.table(root, tp, Vector3(1.8, 0.75, 0.7), "wood_old", 90.0)
 		for s: float in [-1.0, 1.0]:
 			BuildKit.box(root, Vector3(0.3, 0.05, 1.8), tp + Vector3(s * 0.65, 0.45, 0), PlaceKit.mat("wood_old"), true)
+			for bz: float in [-0.7, 0.7]:
+				BuildKit.box(root, Vector3(0.26, 0.5, 0.06), tp + Vector3(s * 0.65, 0.18, bz), PlaceKit.mat("wood_old"), false)
 	CheckpointMauth._post_sign(root, PlaceKit.on_ground(root, -21.0, 16.0), "Hunde bitte\nan die Leine", 90.0, Color(0.2, 0.45, 0.25), Color(0.95, 0.95, 0.95))
 	# Telefonzelle (Gelb, Hörer hängt herunter)
 	var ph := PlaceKit.on_ground(root, 6.0, -5.0)
@@ -1029,7 +1033,7 @@ static func _sanitary(root: Node3D, pos: Vector3) -> void:
 	BuildKit.cylinder(c, 0.08, 0.02, Vector3(2.0, 2.1, -0.6), PlaceKit.mat("metal"), false, Vector3.ZERO, -1.0, 10)
 	BuildKit.box(c, Vector3(0.04, 1.6, 1.2), Vector3(1.6, 1.3, -0.4), PlaceDetail.col(Color(0.75, 0.8, 0.85, 0.85), 0.6), false, Vector3(0, 12, 0))
 	BuildKit.box(c, Vector3(0.25, 0.35, 0.12), Vector3(2.6, 1.4, 1.1), PlaceDetail.col(Color(0.4, 0.4, 0.42), 0.3, 0.7), false)
-	PlacesDay.label(c, "2 €\n6 Min.", Vector3(2.6, 1.42, 1.04), 18, Color(0.9, 0.9, 0.9), 180.0)
+	PlacesDay.label(c, "2 €\n6 Min.", Vector3(2.6, 1.42, 1.034), 18, Color(0.9, 0.9, 0.9), 180.0)
 	# Licht in der Dusche flackert
 	var tube := BuildKit.emissive_mat(Color(0.85, 0.95, 1.0), 2.5)
 	BuildKit.box(c, Vector3(0.6, 0.04, 0.1), Vector3(2.0, 2.5, 0.0), tube, false)

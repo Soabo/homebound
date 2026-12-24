@@ -468,6 +468,47 @@ static func pallet(parent: Node3D, pos: Vector3, rot_y: float = 0.0, leaning: bo
 		BuildKit.box(n, Vector3(0.1, 0.1, 1.0), Vector3(sx, 0.06, 0), mt, false)
 
 
+## Plane über einem Stapel: liegt oben auf (pos = Oberkante des Stapels, size = seine Breite/Tiefe) und hängt rundum `drop` Meter herunter,
+## mit Falten und durchhängend zwischen den Kanten.
+static func tarp(parent: Node3D, pos: Vector3, size: Vector2, drop: float, mat: Material, rot_y: float = 0.0) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var hx := size.x * 0.5 + 0.02
+	var hz := size.y * 0.5 + 0.02
+	var nx := maxi(int((size.x + drop * 2.0) / 0.09), 8)
+	var nz := maxi(int((size.y + drop * 2.0) / 0.09), 8)
+	var at := func(i: int, j: int) -> Vector3:
+		var s := lerpf(-hx - drop, hx + drop, float(i) / nx)
+		var t := lerpf(-hz - drop, hz + drop, float(j) / nz)
+		var ex := maxf(absf(s) - hx, 0.0)
+		var ez := maxf(absf(t) - hz, 0.0)
+		var fold := sin(s * 9.0 + t * 3.0) * 0.5 + sin(t * 13.0 - s * 4.0) * 0.5
+		var out := (0.05 + 0.035 * fold)
+		var y := 0.012 + 0.010 * sin(s * 5.0) * sin(t * 11.0 + 0.6) - maxf(ex, ez) * (0.94 + 0.05 * fold) - minf(ex, ez) * 0.25
+		return Vector3(clampf(s, -hx, hx) + signf(s) * ex * (0.12 + out * 2.0), y, clampf(t, -hz, hz) + signf(t) * ez * (0.12 + out * 2.0))
+	for i in nx:
+		for j in nz:
+			var q := [at.call(i, j), at.call(i + 1, j), at.call(i + 1, j + 1), at.call(i, j + 1)]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(Vector2(q[k].x, q[k].z))
+				st.add_vertex(q[k])
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	if mat is BaseMaterial3D and (mat as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_DISABLED:
+		var two := mat.duplicate() as BaseMaterial3D
+		two.cull_mode = BaseMaterial3D.CULL_DISABLED
+		two.next_pass = null
+		mat = SnowCover.register(two)
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees.y = rot_y
+	parent.add_child(mi)
+	return mi
+
+
 static func bucket(parent: Node3D, pos: Vector3, kind: String = "metal", tipped := false) -> void:
 	var n := Node3D.new()
 	n.position = pos

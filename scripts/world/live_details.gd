@@ -521,22 +521,9 @@ func _build_banks() -> void:
 	tex.fill_to = Vector2(1.0, 0.5)
 	tex.width = 64
 	tex.height = 64
-	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.86, 0.89, 0.93, float(c.get("alpha", 0.1)))
-	m.albedo_texture = tex
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	# dicht vor der Kamera ausblenden (sonst füllen die großen Flächen das ganze Bild und kosten Bildrate)
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	m.distance_fade_min_distance = 3.0
-	m.distance_fade_max_distance = 12.0
+	# dicht vor der Kamera ausblenden (sonst füllen die großen Flächen das ganze Bild und kosten Bildrate),
 	# weich in den Boden übergehen statt harter Schnittkante
-	m.proximity_fade_enabled = true
-	m.proximity_fade_distance = 1.0
+	var m := BreathFog.mist_mat(tex, Color(0.86, 0.89, 0.93, float(c.get("alpha", 0.1))), Vector2(3.0, 12.0), 1.0)
 	var q := QuadMesh.new()
 	q.size = Vector2(size, size)
 	q.material = m

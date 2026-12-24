@@ -62,7 +62,7 @@ static func _fence(root: Node3D) -> void:
 		var n := int(d.length() / 3.0)
 		for k in n:
 			var p := a + d * (k + 0.5) / n
-			var c := Vector3(p.x, _g(root, p.x, p.y) + 2.85, p.y)
+			var c := Vector3(p.x, _g(root, p.x, p.y) + 2.78, p.y)
 			# Stacheldrahtrolle: Ringe quer zur Zaunlinie
 			var ring := Node3D.new()
 			ring.position = c
@@ -181,10 +181,10 @@ static func _guard(root: Node3D, at: Vector3) -> Node3D:
 	# Drehkreuz neben dem Wachhaus
 	var tp := Vector3(2.4, 0, 0.4)
 	for k in 3:
-		BuildKit.box(g, Vector3(0.05, 1.1, 0.05), tp + Vector3(0, 0.55, -0.4 + k * 0.4), PlaceKit.mat("metal"), true)
+		BuildKit.box(g, Vector3(0.05, 1.4, 0.05), tp + Vector3(0, 0.4, -0.4 + k * 0.4), PlaceKit.mat("metal"), true)
 	for k in 3:
 		var a := k * 120.0
-		BuildKit.box(g, Vector3(0.55, 0.04, 0.04), tp + Vector3(0.3, 0.95 - k * 0.2, 0), PlaceKit.mat("metal"), false, Vector3(0, a, 0))
+		BuildKit.box(g, Vector3(0.55, 0.04, 0.04), tp + Vector3(0.27, 0, 0).rotated(Vector3.UP, deg_to_rad(a)) + Vector3(0, 0.95, 0), PlaceKit.mat("metal"), false, Vector3(0, a, 0))
 	BuildKit.box(g, Vector3(0.2, 0.3, 0.12), tp + Vector3(0, 1.25, 0.45), dark, false)
 	BuildKit.box(g, Vector3(0.05, 0.04, 0.005), tp + Vector3(0, 1.3, 0.513), BuildKit.emissive_mat(Color(1, 0.15, 0.1), 1.2), false)
 	return g
@@ -305,7 +305,9 @@ static func _main_inside(h: Node3D) -> void:
 	BuildKit.box(cart, Vector3(0.9, 0.05, 0.5), Vector3.ZERO, grey, false)
 	BuildKit.box(cart, Vector3(0.9, 0.05, 0.5), Vector3(0, 0.45, 0), grey, false)
 	PlaceDetail.clutter(h, Vector3(1.0, 0.06, 4.2), Vector2(1.2, 0.8), 4005, 6, ["binders"])
-	PlaceDetail.litter(h, Vector3(0, 0.06, 3.8), 7.0, 4006, 70, ["paper", "paper", "paper"])
+	PlaceDetail.litter(h, Vector3(0, 0.06, 3.8), 7.0, 4006, 70, ["paper", "paper", "paper"], func(x: float, z: float) -> float:
+		# drinnen auf dem Boden, draußen im Gras (24.12.: die Zettel vor der Tür schwebten auf Fußbodenhöhe)
+		return 0.042 if absf(x) < MX and absf(z) < MZ + 0.1 else PlaceKit.ground(h.get_parent() as Node3D, x + h.position.x, z + h.position.z) - h.position.y + 0.004)
 	# --- Büro West
 	for k in 3:
 		var dp := Vector3(-10.4 + k * 2.4, 0.04, -4.2)
@@ -327,6 +329,8 @@ static func _main_inside(h: Node3D) -> void:
 		BuildKit.box(fc, Vector3(0.55, 1.3, 0.5), Vector3(0, 0.65, 0), grey, true)
 		for d in 3:
 			BuildKit.box(fc, Vector3(0.44, 0.36, 0.02), Vector3(0, 0.25 + d * 0.42, 0.26 + (0.2 if (k == 1 and d == 1) else 0.0)), grey, false)
+			if k == 1 and d == 1:
+				BuildKit.box(fc, Vector3(0.4, 0.28, 0.26), Vector3(0, 0.25 + d * 0.42, 0.34), PlaceDetail.col(Color(0.3, 0.31, 0.3), 0.7), false)   # offene Lade
 			BuildKit.box(fc, Vector3(0.12, 0.03, 0.03), Vector3(0, 0.38 + d * 0.42, 0.28 + (0.2 if (k == 1 and d == 1) else 0.0)), PlaceKit.mat("metal"), false)
 	PlaceKit.note(h, "ast_risiken", Vector3(-10.9, 0.06, 1.5))
 	PlaceKit.loot(h, "Electronics", "electronics", 4, Vector3(-6.0, 0.06, 1.4), "case")
@@ -510,12 +514,15 @@ static func _utilities(root: Node3D) -> void:
 	for k in 10:
 		BuildKit.box(gen, Vector3(0.02, 0.7, 0.015), Vector3(-1.0 + k * 0.22, 0.75, 0.16), PlaceDetail.col(Color(0.05, 0.05, 0.05)), false)
 	BuildKit.box(gen, Vector3(0.4, 0.5, 0.1), Vector3(0.9, 1.5, -1.42), PlaceDetail.col(Color(0.6, 0.62, 0.62), 0.4, 0.5), false)
-	PlaceDetail.sign(gen, "NETZERSATZANLAGE\nTank leer – Nachfüllung beantragt", Vector3(0, 2.2, 1.55), Vector2(1.4, 0.35), 0.0, Color(0.95, 0.95, 0.92), Color(0.1, 0.1, 0.1), 20)
+	PlaceDetail.sign(gen, "NETZERSATZANLAGE\nTank leer – Nachfüllung beantragt", Vector3(0, 2.42, 1.55), Vector2(1.4, 0.35), 0.0, Color(0.95, 0.95, 0.92), Color(0.1, 0.1, 0.1), 20)
+	BuildKit.box(gen, Vector3(4.0, 0.08, 0.08), Vector3(0, 2.62, 1.5), PlaceKit.mat("metal"), false)   # Träger vorn, daran das Schild
 	var tp := PlaceKit.on_ground(root, -30.0, 15.0)
 	BuildKit.box(root, Vector3(3.8, 0.4, 2.2), tp + Vector3(0, 0.2, 0), PlaceKit.mat("concrete"), true)
-	BuildKit.cylinder(root, 0.85, 3.2, tp + Vector3(0, 1.3, 0), PlaceDetail.col(Color(0.75, 0.75, 0.72), 0.4, 0.4), true, Vector3(0, 0, 90), -1.0, 18)
+	BuildKit.cylinder(root, 0.85, 3.2, tp + Vector3(0, 1.23, 0), PlaceDetail.col(Color(0.75, 0.75, 0.72), 0.4, 0.4), true, Vector3(0, 0, 90), -1.0, 18)
 	for k in 6:
 		BuildKit.box(root, Vector3(0.04, 0.04, 0.5), tp + Vector3(1.75, 0.5 + k * 0.3, 0), PlaceKit.mat("metal"), false)
+	for sz: float in [-0.23, 0.23]:
+		BuildKit.box(root, Vector3(0.04, 1.75, 0.04), tp + Vector3(1.75, 1.25, sz), PlaceKit.mat("metal"), false)   # Holme der Leiter
 	PlacesDay.label(root, "DIESEL", tp + Vector3(0, 1.3, 0.87), 60, Color(0.7, 0.1, 0.08))
 	for k in 2:
 		var cont := Node3D.new()
@@ -540,12 +547,13 @@ static func _utilities(root: Node3D) -> void:
 	var granite := PlaceDetail.col(Color(0.62, 0.6, 0.58), 0.8)
 	var vein := PlaceDetail.col(Color(0.15, 0.3, 0.22), 0.4)
 	for lv in 3:
-		BuildKit.box(core, Vector3(5.0, 0.05, 1.6), Vector3(0, 0.4 + lv * 0.7, 0), wood, false)
+		BuildKit.box(core, Vector3(5.1, 0.05, 1.92), Vector3(0, 0.4 + lv * 0.7, 0), wood, false)
 		for k in 6:
 			var bp := Vector3(-2.1 + k * 0.84, 0.48 + lv * 0.7, 0)
 			BuildKit.box(core, Vector3(0.75, 0.1, 1.4), bp, PlaceKit.mat("cabinet"), false)
 			for j in 4:
 				BuildKit.cylinder(core, 0.06, 1.2, bp + Vector3(-0.27 + j * 0.18, 0.08, 0), vein if (lv == 1 and k == 3 and j == 2) else granite, false, Vector3(90, 0, 0), -1.0, 8)
+	BuildKit.box(core, Vector3(5.3, 0.1, 0.06), Vector3(0, 2.25, 1.06), wood, false)
 	PlaceDetail.sign(core, "BOHRKERNE  B-1 … B-18\nTiefe 12 – 340 m", Vector3(0, 2.25, 1.1), Vector2(1.6, 0.35), 0.0, Color(0.95, 0.95, 0.92), Color(0.1, 0.1, 0.1), 22)
 	# Antennenmast mit Schüssel und Abspannseilen
 	var ap := PlaceKit.on_ground(root, 30.0, -21.0)
@@ -564,7 +572,8 @@ static func _utilities(root: Node3D) -> void:
 			BuildKit.beam_between(mast, Vector3(cos(a) * 0.3, y, sin(a) * 0.3), Vector3(cos(b) * 0.3, y + 1.0, sin(b) * 0.3), 0.02, steel)
 	BuildKit.cylinder(mast, 1.3, 0.15, Vector3(0.6, 13.0, 0.8), PlaceDetail.col(Color(0.9, 0.9, 0.88), 0.4), false, Vector3(60, 30, 0), 0.2, 18)
 	BuildKit.cylinder(mast, 0.5, 0.1, Vector3(-0.4, 15.5, 0.3), PlaceDetail.col(Color(0.9, 0.9, 0.88), 0.4), false, Vector3(75, -60, 0), 0.08, 14)
-	BuildKit.box(mast, Vector3(0.18, 0.18, 0.18), Vector3(0, 18.1, 0), BuildKit.emissive_mat(Color(1, 0.1, 0.05), 2.0), false)
+	BuildKit.cylinder(mast, 0.34, 0.03, Vector3(0, 17.98, 0), steel, false, Vector3.ZERO, -1.0, 12)
+	BuildKit.box(mast, Vector3(0.18, 0.18, 0.18), Vector3(0, 18.08, 0), BuildKit.emissive_mat(Color(1, 0.1, 0.05), 2.0), false)
 	for k in 3:
 		var a := TAU * k / 3.0 + 0.5
 		var anchor := Vector3(cos(a) * 6.5, _g(root, ap.x + cos(a) * 6.5, ap.z + sin(a) * 6.5) - ap.y, sin(a) * 6.5)

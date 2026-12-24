@@ -72,6 +72,7 @@ func _ready() -> void:
 	add_child(W17Locator.new())
 	add_child(GadgetHud.new())
 	add_child(AlienDrops.new())
+	add_child(DropBags.new())   # abgelegte Bündel (Christian 24.12.)
 	add_child(BuildController.new())
 	add_child(PauseMenu.new())
 	add_child(IceWorld.new())   # Eis: Löcher, Knacken, singende Seen

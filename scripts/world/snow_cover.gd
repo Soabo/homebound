@@ -13,6 +13,7 @@ static func overlay() -> ShaderMaterial:
 	if _overlay == null:
 		_overlay = ShaderMaterial.new()
 		_overlay.shader = load("res://shaders/snow_overlay.gdshader")
+		_overlay.render_priority = -20   # halb durchsichtig: vor allem anderen Durchsichtigen zeichnen (Nebel, Rauch, Scheiben)
 	return _overlay
 
 

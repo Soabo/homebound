@@ -196,3 +196,9 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
   `tools/bush_far.py KERN FEIN ZIEL 230 0.93 2.0` (lose Blätter außen, sonst glatte Kugel). Vergleich: `model_preview -- --bushes [--far]`.
 - Gezählt am Hof (120 m): Büsche ~5 Mio → ~1 Mio Dreiecke, dasselbe je Schattenausschnitt; Summe 15,7 → 11,8 Mio.
 - Prüfung `_t_bushes_2312`.
+
+## Schwebe-Prüfer und Wald-Vorschau (24.12.2026)
+- `scenes/dev/float_check.tscn` (`-- --out=/tmp/float.txt`, ~70 s): meldet je Ort SCHWEBT (Teil ohne Berührung), SCHRIFT (liegt im/hinter dem Schild), STECKT (im Modell), mit
+  Quelltextzeile (`BuildKit.trace`). NICHT `--headless` (Sammel-Netze sind dort leer), sondern `xvfb-run … --rendering-method gl_compatibility --rendering-driver opengl3`.
+  372 → 139 Meldungen; der Rest ist geprüft: Schilder am Zaun, Hängelampen, Schilf, schwebende Steine der fremden Struktur, Spalten unter 2 cm.
+- `scenes/dev/wild_preview.tscn`: Bilder aus dem Wald außerhalb der Orte, `--eyes="x,y,z:dx,dy,dz;…" --snow --frost --ice --near=opel_insignia`. `place_preview` kann auch `--eyes --snow --frost`.

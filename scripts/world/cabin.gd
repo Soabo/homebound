@@ -713,8 +713,9 @@ func _build_fireplace() -> void:
 # --- Licht --------------------------------------------------------------
 
 func _build_lights() -> void:
-	var living := _lamp(Vector3(-2.2, WALL_TOP - 0.24, 1.75), 1.5, 8.5, true, "farm")
-	var dining := _lamp(Vector3(-0.2, WALL_TOP, 3.0), 0.9, 5.0, false, "farm")
+	# Christian 24.12.: keine Leuchte mehr über der Couch, dafür die andere genau über dem Esstisch (Tischmitte -0,2 | 2,05).
+	# Sie beleuchtet jetzt die ganze Stube (Stärke der alten Hauptleuchte), über der Couch bleiben die beiden Wandlaternen.
+	var dining := _lamp(Vector3(-0.2, WALL_TOP, 2.05), 1.6, 8.5, true, "farm")
 	var lantern_a := _lantern(Vector3(-HALF_X + CLAD + 0.02, FLOOR_Y + 1.85, 0.68), 90.0)
 	var lantern_b := _lantern(Vector3(-HALF_X + CLAD + 0.02, FLOOR_Y + 1.85, 2.9), 90.0)
 	var bedroom := _lamp(Vector3(-3.5, WALL_TOP, -2.75), 1.0, 5.5, true, "farm")
@@ -730,7 +731,7 @@ func _build_lights() -> void:
 
 	var inside_front := HALF_Z - CLAD - 0.03
 	var hall_back := -1.0 - INT_T * 0.5 - 0.012
-	_switch("living", "Licht Wohnzimmer", Vector3(-3.8, FLOOR_Y + 1.25, inside_front), 180.0, [living, dining, lantern_a, lantern_b])
+	_switch("living", "Licht Wohnzimmer", Vector3(-3.8, FLOOR_Y + 1.25, inside_front), 180.0, [dining, lantern_a, lantern_b])
 	_switch("porch", "Licht Gred", Vector3(-4.05, FLOOR_Y + 1.25, inside_front), 180.0, [porch])
 	_switch("bedroom", "Licht Schlafzimmer", Vector3(-1.75, FLOOR_Y + 1.25, hall_back), 180.0, [bedroom])
 	_switch("storage", "Licht Vorratsraum", Vector3(1.3, FLOOR_Y + 1.25, hall_back), 180.0, [storage])
@@ -1636,7 +1637,11 @@ func _shelf(from: Vector3, to: Vector3, levels: int, books: bool) -> void:
 	var depth := (hi.x - lo.x) if along_z else (hi.z - lo.z)
 	for i in levels:
 		var sy := lo.y + 0.05 + i * ((hi.y - lo.y - 0.05) / float(levels))
-		BuildKit.box_mm(self, Vector3(lo.x, sy - 0.03, lo.z), Vector3(hi.x, sy, hi.z), m_wood, true)
+		# Böden sitzen zwischen den Seiten (24.12.: ihre Enden lagen in derselben Ebene wie die Seitenwand und schimmerten durch)
+		if along_z:
+			BuildKit.box_mm(self, Vector3(lo.x + 0.004, sy - 0.03, lo.z + 0.03), Vector3(hi.x - 0.004, sy, hi.z - 0.03), m_wood, true)
+		else:
+			BuildKit.box_mm(self, Vector3(lo.x + 0.03, sy - 0.03, lo.z + 0.004), Vector3(hi.x - 0.03, sy, hi.z - 0.004), m_wood, true)
 		if books:
 			var t := a0 + 0.06
 			while t < a1 - 0.12:

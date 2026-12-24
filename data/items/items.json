@@ -274,12 +274,14 @@
     "category": "Ressource"
   },
   "gasifier_kit": {
+    "important": true,
     "name": "Holzvergaser-Bausatz",
     "weight": 9.0,
     "stack": 1,
     "category": "Bauteil"
   },
   "cell_adapter": {
+    "important": true,
     "name": "Zellen-Adapter",
     "weight": 1.5,
     "stack": 1,
@@ -645,6 +647,7 @@
     "category": "Ressource"
   },
   "radio_parts": {
+    "important": true,
     "name": "Funkteile",
     "weight": 0.6,
     "stack": 6,
@@ -663,12 +666,14 @@
     "category": "Werkzeug"
   },
   "explosive": {
+    "important": true,
     "name": "Sprengstoff",
     "weight": 1.5,
     "stack": 6,
     "category": "Ressource"
   },
   "car_parts": {
+    "important": true,
     "name": "Autoteile",
     "weight": 3.0,
     "stack": 6,
@@ -676,30 +681,35 @@
   },
   "bee_hive": {"name": "Bienenkasten (lebt)", "weight": 11.0, "stack": 1, "category": "Werkzeug"},
   "shaft_winch": {
+    "important": true,
     "name": "Schachtwinde",
     "weight": 9.0,
     "stack": 1,
     "category": "Werkzeug"
   },
   "cable_winch": {
+    "important": true,
     "name": "Kabelwinde",
     "weight": 4.0,
     "stack": 2,
     "category": "Werkzeug"
   },
   "dir_antenna": {
+    "important": true,
     "name": "Richtantenne",
     "weight": 3.0,
     "stack": 1,
     "category": "Bauteil"
   },
   "blast_charge": {
+    "important": true,
     "name": "Sprengladung",
     "weight": 2.5,
     "stack": 4,
     "category": "Bauteil"
   },
   "overload_module": {
+    "important": true,
     "name": "Überlastungsmodul",
     "weight": 2.0,
     "stack": 1,
@@ -915,6 +925,7 @@
     "hand": "dictaphone"
   },
   "old_laptop": {
+    "important": true,
     "name": "Alter Laptop",
     "weight": 2.0,
     "stack": 1,

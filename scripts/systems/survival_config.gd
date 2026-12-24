@@ -34,6 +34,12 @@ static func get_default() -> SurvivalConfig:
 @export var rain_cold_factor: float = 1.2
 @export var snow_cover_factor: float = 1.12
 @export var frost_factor: float = 1.15
+## Christian 24.12.2026: Nacht + Schnee (Schneetreiben oder Schneedecke) ohne Zelt – wer unvorbereitet hinausgeht, friert schnell (Faktor).
+## Bei 2,2: vom Ofen weg nach gut einer Minute Zittern, nach zwei Minuten Erfrierungen.
+@export var night_snow_factor: float = 2.2
+## Vorbereitet: brennende Fackel in der Hand, Schaffell im Rucksack (Faktor auf den Verlust; Wärmekristall: research.json)
+@export var torch_factor: float = 0.65
+@export var sheepskin_factor: float = 0.7
 
 @export_group("Hütte, Zelt, Schlafsack")
 ## In der Hütte: Gewinn, wenn Kamin oder Ofen brennen; ohne Feuer wärmt man sich nur langsam auf

@@ -891,6 +891,11 @@ func _fire(type: String) -> void:
 		type = _far_variant(type)
 		if type == "":
 			return
+	# Christian 24.12.: Schleicht der Huscher ums Haus, soll man ihm folgen können – kein fremdes Kratzen, Klopfen oder Poltern dazwischen
+	if type in ["scratch", "roof", "attic", "knock_door", "rattle", "breath_wall", "steps"] and player and Cabin.is_inside(player.global_position) \
+			and not get_tree().get_nodes_in_group("scurrier").is_empty():
+		_add(TimeManager.get_total_hours() + 0.8, type)
+		return
 	if type in ["creature", "drone", "manipulator", "seeker"] and not _kinds_tonight.has(type):
 		_kinds_tonight.append(type)
 	if type in ACTIVITY_EVENTS:

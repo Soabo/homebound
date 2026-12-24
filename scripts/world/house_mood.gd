@@ -159,25 +159,27 @@ func _update_slow() -> void:
 		var open := 0.0 if win.covered or not near else (0.25 if win.barricade > 0.0 else 1.0)
 		var goal := 0.0
 		d["sunny"] = false
+		var want_dir := sun_dir
+		var want_col := sun_col
 		var into_sun := sun_dir.dot(inward)
 		var into_moon := moon_dir.dot(inward)
 		if sun_k > 0.05 and into_sun > 0.12:
-			d["dir"] = sun_dir
-			d["col"] = sun_col
 			d["sunny"] = open > 0.0 and sun_k > 0.35
 			goal = float(c.get("sun", 0.11)) * sun_k * smoothstep(0.12, 0.45, into_sun)
 		elif moon_k > 0.03 and into_moon > 0.12 and day < 0.2:
-			d["dir"] = moon_dir
-			d["col"] = Color(0.6, 0.72, 1.0)
+			want_dir = moon_dir
+			want_col = Color(0.6, 0.72, 1.0)
 			goal = float(c.get("moon", 0.16)) * moon_k
-		elif day > 0.05:
-			# trüber Tag oder Schattenseite: weiches Himmelslicht, das schräg hereinsinkt
-			d["dir"] = (inward + Vector3(0, -0.42, 0)).normalized()
-			d["col"] = Color(0.78, 0.86, 1.0)
-			goal = float(c.get("sky", 0.035)) * day
+		# Christian 24.12.: „Es kommt von mehreren Seiten. Müsste eigentlich nur von Sonnenseite kommen“ – das bläuliche Himmelslicht der
+		# Schattenseite ist weg, an trüben Tagen gibt es gar keine Bahn. Auch von Sonne auf Mond wechselt eine Bahn nur, wenn sie aus ist.
+		if goal > 0.0 and float(d["k"]) > 0.004 and want_dir.dot(d["dir"]) < 0.9:
+			goal = 0.0
+		elif goal > 0.0:
+			d["dir"] = want_dir
+			d["col"] = want_col
 		d["goal"] = goal * open
 		if float(d["goal"]) > 0.0:
-			d["len"] = _reach(win, d["dir"], 1.9 if day > 0.05 and not (sun_k > 0.05 and into_sun > 0.12) else 6.0)
+			d["len"] = _reach(win, d["dir"], 6.0)
 		var dist := win.global_position.distance_to(pp)
 		if d["sunny"] and dist < best_d:
 			best_d = dist

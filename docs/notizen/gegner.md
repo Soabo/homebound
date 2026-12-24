@@ -355,3 +355,10 @@ orientieren. Und man verliert dabei Leben“. (3) In der Reihe „nur Fremde und
 - Steckbrief „Der Sammler“ (Merker `collector_seen/_noticed/_mimic/_taken`), Foto-Gruppe, Angst-Gruppe.
 - Prüfung: `_t_collector_2412` (30 Punkte), `_t_collector_hunt_2412` (ganzer Ablauf im Zeitraffer, druckt „SAMMLER-ABLAUF“). Vorschau
   `scenes/dev/collector_preview.tscn --shot=stand|bend|head|row|card|log|rocks|roots`, im Wald `snow_preview --forest --collector=x,z,bücken,richtung°`.
+
+## Huscher kriecht hörbar ums Haus (24.12.2026)
+Christian: „klar erkennt, dass da einer ums Haus rumkriecht … nachvollziehbarer Sound. Mit Pausen. Man weiß immer, wo er gerade ist.“
+- `Scurrier._prowl`: ist der Spieler im Haus, sind 72 % der Läufe ein langsames Kriechen (1,75 m/s) an der Wand entlang, immer eine Richtung, 6–13 s, dann 3–7,5 s Pause mit Schnuppern.
+  Hände (`scurrier_hand_*`) und Streifen (`scurrier_brush_01`, Schleife) kommen aus seiner Stelle, starkes Links/Rechts (`_hear()`, panning 2,2). Werte: Gruppe „Kriechen ums Haus“ in `ScurrierConfig`.
+- Solange er da ist und der Spieler im Haus sitzt, verschiebt `ThreatDirector._fire` Kratzen, Klopfen, Poltern, Rütteln, Schritte und Atem an der Wand (+0,8 h).
+- Klänge künstlich erzeugt (`tools/audio/huscher_crawl.py`); Christians eigene `scurrier_*` ersetzen sie. Prüfung `_t_scurrier_prowl_2412`.

@@ -31,7 +31,7 @@ func _ready() -> void:
 func _build_branches() -> void:
 	if not ResourceLoader.exists(String(VehicleModel.cfg("branch").get("file", ""))):
 		return
-	var bm := VehicleModel.model_mesh("branch")
+	var bm := PropMeshes.branch()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED + 1717
 	var xf: Array[Transform3D] = []
@@ -153,8 +153,9 @@ func _build_rocks() -> void:
 		var g := Terrain.height_at(x, z)
 		var s := _rng.randf_range(0.25, 0.8) if near_stream else _rng.randf_range(0.3, 1.5)
 		var scale := Vector3(s * _rng.randf_range(1.0, 1.7), s * _rng.randf_range(0.5, 0.85), s * _rng.randf_range(1.0, 1.5))
-		rocks.append(Transform3D(Basis.from_euler(Vector3(_rng.randf() * 0.4, _rng.randf() * TAU, _rng.randf() * 0.4)).scaled(scale),
-				Vector3(x, g + scale.y * 0.25, z)))
+		var seat := Terrain.seat(x, z, 0.8 * maxf(scale.x, scale.z))
+		rocks.append(Transform3D(seat.basis * Basis.from_euler(Vector3(_rng.randf() * 0.4, _rng.randf() * TAU, _rng.randf() * 0.4)).scaled(scale),
+				seat.origin + seat.basis.y * scale.y * 0.25))
 		var mossy := _rng.randf() < 0.6
 		# Christian 17.12.: nicht unter dem Hochsitz (dort steht Wendts Holzunterstand)
 		if on_trail(x, z, s * 1.6) or RangerTower.is_near(x, z, 6.5 + s):
@@ -252,7 +253,8 @@ func _build_ground_plants() -> void:
 			continue
 		var g := Terrain.height_at(x, z)
 		var sc := Vector3(s * 1.25, s * 0.9, s * 1.2) if kind < 2 else Vector3(s * 2.0, s * 0.45, s * 1.7)
-		bushes.append(Transform3D(Basis.from_euler(Vector3(0, _rng.randf() * TAU, 0)).scaled(sc), Vector3(x, g - 0.05, z)))
+		var seat := Terrain.seat(x, z, 0.7 * maxf(sc.x, sc.z), 0.45)   # am Hang mitgekippt (24.12.: Büsche hingen über dem Weg)
+		bushes.append(Transform3D(seat.basis * Basis.from_euler(Vector3(0, _rng.randf() * TAU, 0)).scaled(sc), seat.origin - Vector3(0, 0.05, 0)))
 		var col := Color(0.48, 0.62, 0.4).lerp(Color(0.72, 0.82, 0.52), _rng.randf())
 		if kind == 1:
 			col = Color(0.38, 0.52, 0.32).lerp(Color(0.55, 0.7, 0.4), _rng.randf())

@@ -189,6 +189,8 @@ static func foliage_mat(kind: String, sway: float, height_ref: float = 1.0, rigi
 static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, collide: bool = true,
 		rot_deg: Vector3 = Vector3.ZERO, node_name: String = "") -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	if trace:
+		traced(mi)
 	if Look.smooth and minf(size.x, minf(size.y, size.z)) > 0.012:
 		# klarer Stil: abgeschrägte Kanten (Netz je Maß geteilt, Material am Objekt)
 		mi.mesh = Look.bevel_box(size)
@@ -217,6 +219,17 @@ static func box(parent: Node, size: Vector3, pos: Vector3, mat: Material, collid
 # --- Sichtverdeckung (Christian 23.12.2026: „Berechnung von Haus innen und außen“) ------------------------
 ## Feste, undurchsichtige große Flächen (Wände, Decken, Dächer, Böden) verdecken, was dahinter liegt: Die Engine zeichnet
 ## es dann gar nicht erst. Drinnen fällt so der Wald hinter den Wänden weg, draußen die ganze Einrichtung.
+## Für den Durchlauf nach Schwebendem (scripts/dev/float_check.gd): jedes Teil merkt sich, aus welcher Zeile es kommt.
+static var trace := false
+
+
+static func traced(mi: Node) -> void:
+	for f: Dictionary in get_stack():
+		if not (String(f["source"]).get_file() in ["build_kit.gd", "place_kit.gd"]):
+			mi.set_meta("src", "%s:%d" % [String(f["source"]).get_file(), int(f["line"])])
+			return
+
+
 const OCCLUDER_MIN := 1.4           ## Kisten: zwei Seiten mindestens so groß (m)
 const OCCLUDER_WALL_MIN := 0.45     ## Wandstücke dürfen kleiner sein – sie stehen lückenlos nebeneinander
 static var _occluder_shapes: Dictionary = {}
@@ -272,6 +285,8 @@ static func cylinder(parent: Node, radius: float, height: float, pos: Vector3, m
 		collide: bool = false, rot_deg: Vector3 = Vector3.ZERO, top_radius: float = -1.0,
 		segments: int = 16) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	if trace:
+		traced(mi)
 	var cm := CylinderMesh.new()
 	cm.bottom_radius = radius
 	cm.top_radius = radius if top_radius < 0.0 else top_radius
@@ -294,6 +309,8 @@ static func cylinder(parent: Node, radius: float, height: float, pos: Vector3, m
 static func sphere(parent: Node, radius: float, pos: Vector3, mat: Material,
 		scale: Vector3 = Vector3.ONE, segments: int = 16) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	if trace:
+		traced(mi)
 	var sm := SphereMesh.new()
 	sm.radius = radius
 	sm.height = radius * 2.0
@@ -332,6 +349,8 @@ static func lathe(parent: Node, profile: PackedVector2Array, pos: Vector3, mat: 
 				st.set_uv(uv[idx])
 				st.add_vertex(q[idx])
 	var mi := MeshInstance3D.new()
+	if trace:
+		traced(mi)
 	mi.mesh = st.commit()
 	mi.material_override = mat
 	mi.position = pos
@@ -496,6 +515,8 @@ static func gable(parent: Node, base_width: float, height: float, thickness: flo
 	_quad(st, f[2], k[2], k[0], f[0])
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
+	if trace:
+		traced(mi)
 	mi.mesh = st.commit()
 	mi.material_override = mat
 	mi.position = pos

@@ -460,9 +460,11 @@ static func _playground(root: Node3D, at: Vector3) -> void:
 	BuildKit.box(root, Vector3(1.9, 0.06, 1.9), kt + Vector3(0, 2.7, 0), PlaceDetail.col(Color(0.2, 0.45, 0.25), 0.7), false, Vector3(0, 0, 8))
 	var slide := PlaceDetail.col(Color(0.85, 0.2, 0.15), 0.3, 0.2)
 	var sl := BuildKit.box(root, Vector3(2.6, 0.04, 0.6), kt + Vector3(-1.95, 0.7, 0), slide, false)
-	sl.rotation_degrees = Vector3(0, 0, -27)
+	sl.rotation_degrees = Vector3(0, 0, 27)   # oben am Turm, unten im Sand (24.12.: lag verkehrt herum in der Luft)
 	for k in 6:
 		BuildKit.box(root, Vector3(0.05, 0.05, 0.5), kt + Vector3(0.86, 0.2 + k * 0.22, 0), wood, false)   # Kletterstufen
+	for sz: float in [-0.24, 0.24]:
+		BuildKit.box(root, Vector3(0.05, 1.45, 0.05), kt + Vector3(0.89, 0.72, sz), wood, false)   # Holme der Kletterstufen
 	# Sandkasten mit Eimerchen und Schaufel
 	var sb := PlaceKit.on_ground(root, at.x - 1.0, at.z + 4.0)
 	for s in 4:

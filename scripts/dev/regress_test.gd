@@ -328,8 +328,10 @@ func _t_discard() -> void:
 	Inventory.add("w17", 1)
 	Inventory.add("wood", 2)
 	menus._on_drop("w17")
-	menus._on_drop("wood")
+	menus._on_drop("wood", Inventory.count("wood"))
 	_ok("Ablegen: W-17 bleibt, Holz geht", Inventory.count("w17") == 1 and Inventory.count("wood") == 0)
+	for b: DropBag in DropBags.get_for(get_tree()).bags():   # sonst steht das Bündel späteren Prüfungen in der Hütte im Weg
+		b.free()
 	_ok("Ablegen: Werkzeuge, Kameras und Schlüssel sind geschützt", not GameMenus.can_discard("axe") and not GameMenus.can_discard("camera_1")
 		and not GameMenus.can_discard("quarry_key") and GameMenus.can_discard("food") and GameMenus.can_discard("metal_fragment"))
 	Inventory.remove("w17", 1)
@@ -468,6 +470,9 @@ func _t_more() -> void:
 	await _t_valley_watch_2312()
 	await _t_collector_2412()
 	await _t_collector_hunt_2412()
+	await _t_list_2412()
+	await _t_drop_bag_2412()
+	await _t_scurrier_prowl_2412()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -5821,8 +5826,8 @@ func _t_models_1412() -> void:
 	var ok := true
 	for v in 3:
 		var m := Forest.bush_mesh(300 + v * 7)
-		ok = ok and m != null and not (m is ArrayMesh and (m as ArrayMesh).get_surface_count() == 2) and absf(m.get_aabb().size.y - 1.2) < 0.15
-	_ok("Büsche: drei Modelle, 1,2 m hoch", ok)
+		ok = ok and m != null and not (m is ArrayMesh and (m as ArrayMesh).get_surface_count() == 2) and absf(m.get_aabb().end.y - 1.2) < 0.15
+	_ok("Büsche: drei Modelle, 1,2 m hoch über dem Boden", ok)
 	var spot := ScrapSpot.new()
 	spot.kind = "rims"
 	spot.spot_id = 3
@@ -7271,6 +7276,7 @@ func _t_scurrier_1912() -> void:
 	s.cfg.chimney_chance = 0.0
 	s.cfg.unlocked_door_chance = 0.0
 	s.cfg.roof_chance = 0.0
+	s.cfg.prowl_share = 0.0   # hier geht es ums Rennen; das Kriechen prüft _t_scurrier_prowl_2412
 	s.cfg.still_seconds = Vector2(0.3, 0.8)
 	s._stay = 9999.0
 	await _frames(2)
@@ -8281,7 +8287,7 @@ func _t_models_2212() -> void:
 			farm += 1
 		else:
 			plain += 1
-	_ok("Hütte: 3 Bauernlampen, 3 Blechlampen an Ketten", farm == 3 and plain == 3, "%d / %d" % [farm, plain])
+	_ok("Hütte: 2 Bauernlampen (die über der Couch ist seit 24.12. weg), 3 Blechlampen an Ketten", farm == 2 and plain == 3, "%d / %d" % [farm, plain])
 	# Kapelle: fünf Grabsteine mit Inschrift, Feldkreuz mit dem kleinen Marterl
 	var kap := sc.get_node_or_null("Places/kapelle") as Node3D
 	var stones := 0
@@ -10496,3 +10502,215 @@ func _t_collector_hunt_2412() -> void:
 	p.velocity = Vector3.ZERO
 	p.input_locked = false
 	await _frames(6)
+
+
+## Fehlerbericht 24.12.2026 (17 Punkte) und Kälte
+func _t_list_2412() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep := [TimeManager.hour, WorldState.snow, WorldState.weather, WorldState.frost, Survival.warmth, Survival.wet_until]
+	# Weiches Rauschen: kein sin-Zufall mehr über Zellen (NVIDIA: harte Vierecke, Kreuz im Eis)
+	var bad: PackedStringArray = []
+	for f: String in ["ground", "snow_print", "water", "pane", "wet_print", "foliage", "light_shaft", "snow_overlay"]:
+		var code := FileAccess.get_file_as_string("res://shaders/%s.gdshader" % f)
+		if code.contains("43758"):
+			bad.append(f)
+	_ok("Schnee, Eis, Nebel: Rauschen rechnet mit ganzen Zahlen", bad.is_empty(), ", ".join(bad))
+	_ok("Schnee auf Dingen: weicher Rand, liegt hinter Nebel und Rauch",
+		FileAccess.get_file_as_string("res://shaders/snow_overlay.gdshader").contains("ALPHA = a") and SnowCover.overlay().render_priority < 0)
+	_ok("Opel wird eingeschneit", bool(VehicleModel.cfg("opel_insignia").get("snow", true)))
+	# Lichtbahnen: nur an Fenstern, durch die die Sonne wirklich fällt
+	var hm := HouseMood.current
+	if hm:
+		p.global_position = Vector3(0, Cabin.FLOOR_Y + 0.1, 1.0)
+		var sun := Vector3(0.75, -0.35, 0.56).normalized()
+		hm.force_sun = sun
+		for k in 2:
+			hm._update_slow()
+			for d: Dictionary in hm._wins:
+				d["k"] = 0.0
+		hm._update_slow()
+		var wrong := 0
+		var lit := 0
+		for d: Dictionary in hm._wins:
+			var into := sun.dot(-(d["win"] as Node3D).global_basis.z.normalized())
+			if float(d["goal"]) > 0.0:
+				lit += 1
+				if into < 0.12 or (d["dir"] as Vector3).dot(sun) < 0.99:
+					wrong += 1
+		hm.force_sun = Vector3.ZERO
+		_ok("Haus: Licht fällt nur von der Sonnenseite herein", lit >= 1 and wrong == 0, "%d Bahnen, %d falsch" % [lit, wrong])
+	# Leuchten in der Stube
+	var over_table := 0
+	var over_couch := 0
+	for l in get_tree().get_nodes_in_group("lamp"):
+		if l is Lamp and l.get_parent() is Cabin and (l as Lamp).style == "farm":
+			var q := (l as Lamp).position
+			if Vector2(q.x + 0.2, q.z - 2.05).length() < 0.05:
+				over_table += 1
+			elif q.z > -0.5:
+				over_couch += 1
+	_ok("Stube: eine Leuchte genau über dem Esstisch, keine über der Couch", over_table == 1 and over_couch == 0)
+	# Kälte: nachts bei Schnee ohne Ausrüstung schnell, vorbereitet deutlich langsamer
+	for id: String in ["heat_stone", "sheepskin"]:
+		while Inventory.count(id) > 0:
+			Inventory.remove(id, 1)
+	p.global_position = Vector3(40, Terrain.height_at(40, 40), 40)
+	Survival.wet_until = -1.0
+	WorldState.frost = 0.0
+	TimeManager.hour = 23.0
+	WorldState.weather = "clear"
+	WorldState.snow = 0.0
+	var dry := -Survival.warmth_rate(p)
+	WorldState.snow = 0.9
+	WorldState.weather = "snow"
+	var snowy := -Survival.warmth_rate(p)
+	Inventory.add("sheepskin", 1)
+	var ready := -Survival.warmth_rate(p)
+	Inventory.remove("sheepskin", 1)
+	TimeManager.hour = 11.0
+	var day := -Survival.warmth_rate(p)
+	var secs := 55.0 / snowy / TimeManager.get_hours_per_second() if snowy > 0.0 else 999.0
+	_ok("Kälte: Nacht + Schnee ohne Ausrüstung viel härter als trocken (%.0f statt %.0f je Stunde)" % [snowy, dry], snowy > dry * 2.5)
+	_ok("Kälte: Schaffell hilft, am Tag bleibt es mild", ready < snowy * 0.75 and day < snowy * 0.2, "%.0f / %.0f" % [ready, day])
+	# Frieren: ein kurzer Schauer, kein Flimmern der Kamera
+	TimeManager.hour = 23.0
+	Survival.warmth = 20.0
+	Survival._shiver = 0.0
+	Survival._update_warmth(0.0001, 0.01)
+	Survival._update_warmth(0.0001, 0.6)
+	var peak := Survival.shiver
+	Survival._update_warmth(0.0001, 1.2)
+	_ok("Frieren: Schauer schwillt an und hört wieder auf", peak > 0.4 and Survival.shiver < 0.05, "%.2f → %.2f" % [peak, Survival.shiver])
+	p._shake = 0.8
+	var last := p.camera.rotation.x
+	var jump := 0.0
+	for i in 20:
+		p._process(0.012)
+		jump = maxf(jump, absf(p.camera.rotation.x - last))
+		last = p.camera.rotation.x
+	_ok("Wackeln: der Blick schwingt, statt in jedem Bild zu springen", is_zero_approx(p.camera.h_offset) and jump < deg_to_rad(2.0), "%.2f°" % rad_to_deg(jump))
+	p._shake = 0.0
+	# Abschließen klackt sofort
+	var long := 0.0
+	for st: AudioStream in SoundBank.recorded("door_lock"):
+		long = maxf(long, st.get_length())
+	_ok("Haustür: Abschließgeräusch ohne lange Pause davor", long > 0.5 and long < 2.35, "%.2f s" % long)
+	# Ast, Büsche und Felsen am Hang
+	var br := PropMeshes.branch()
+	_ok("Ast: Totholz-Rinde statt bunter Dreiecke", br[0] != null and (br[0] as Mesh).surface_get_material(0) is ShaderMaterial)
+	var worst := -INF
+	for k in 60:
+		var x := -40.0 + k * 1.7
+		var z := 200.0 + fmod(k * 7.3, 60.0)
+		var s := Terrain.seat(x, z, 1.2)
+		for o: Vector2 in [Vector2(1.2, 0), Vector2(-1.2, 0), Vector2(0, 1.2), Vector2(0, -1.2)]:
+			var rim := s * Vector3(o.x, 0, o.y)
+			worst = maxf(worst, rim.y - Terrain.height_at(rim.x, rim.z))
+	_ok("Büsche und Felsen am Hang liegen auf, statt überzuhängen", worst < 0.35, "höchstens %.2f m Luft" % worst)
+	TimeManager.hour = keep[0]
+	WorldState.snow = keep[1]
+	WorldState.weather = keep[2]
+	WorldState.frost = keep[3]
+	Survival.warmth = keep[4]
+	Survival.wet_until = keep[5]
+	Survival.shiver = 0.0
+	p.global_position = keep_pos
+	await _frames(2)
+
+
+## Ablegen: einzeln, als Bündel am Boden, Wichtiges nur in die Truhe
+func _t_drop_bag_2412() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep_items := Inventory.items.duplicate()
+	var bags := DropBags.get_for(get_tree())
+	_ok("Bündel: Verwaltung ist da und wird gespeichert", bags != null and bags.is_in_group("persistent"))
+	if bags == null:
+		return
+	Inventory.items = {"food": 5, "wood": 6, "w17": 1, "axe": 1, "car_parts": 1, "metal_fragment": 2, "torch": 2}
+	Inventory.changed.emit()
+	p.global_position = Vector3(60, Terrain.height_at(60, 30) + 0.05, 30)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var before := bags.bags().size()
+	_ok("Bündel: drei von fünf Konserven ablegen", bags.drop(p, "food", 3) == 3 and Inventory.count("food") == 2 and bags.bags().size() == before + 1)
+	var bag: DropBag = bags.bags()[-1]
+	bags.drop(p, "wood", 1)
+	_ok("Bündel: das Nächste kommt ins selbe Paket", bags.bags().size() == before + 1 and int(bag.items.get("wood", 0)) == 1 and int(bag.items.get("food", 0)) == 3)
+	_ok("Bündel: liegt vor einem auf dem Boden", bag.global_position.distance_to(p.global_position) < 1.8 and absf(bag.global_position.y - Terrain.height_at(bag.global_position.x, bag.global_position.z)) < 0.4)
+	await get_tree().physics_frame
+	p._ray.look_at(bag.global_position + Vector3(0, 0.12, 0))
+	p._ray.force_raycast_update()
+	var hit := p._ray.get_collider()
+	p._ray.rotation = Vector3.ZERO
+	_ok("Bündel: man kann es anvisieren, aber es sperrt den Weg nicht", hit is Area3D and bag.is_ancestor_of(hit as Node), str(hit))
+	_ok("Bündel: Text zählt auf, was drin ist", bag.get_prompt(p).contains("3× Konserve") and bag.get_prompt(p).contains("1× Holz"))
+	var held := true
+	for id: String in ["w17", "axe", "car_parts", "metal_fragment"]:
+		held = held and bags.drop(p, id, 1) == 0 and Inventory.count(id) > 0
+	_ok("Bündel: Wichtiges lässt sich draußen nicht ablegen", held and DropBags.can_drop("torch") and not DropBags.can_drop("quarry_key"))
+	var st := bags.get_state()
+	bags.set_state(st)
+	await _frames(2)
+	bag = bags.bags()[-1]
+	_ok("Bündel: übersteht Speichern und Laden", bags.bags().size() == before + 1 and int(bag.items.get("food", 0)) == 3)
+	bag.interact(p)
+	await _frames(2)
+	_ok("Bündel: aufnehmen gibt alles zurück", Inventory.count("food") == 5 and Inventory.count("wood") == 6 and bags.bags().size() == before)
+	Inventory.items = keep_items
+	Inventory.changed.emit()
+	p.global_position = keep_pos
+
+
+## Der Huscher kriecht hörbar ums Haus, solange man drin sitzt
+func _t_scurrier_prowl_2412() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep_hour := TimeManager.hour
+	for g: String in ["scurrier", "creature", "mauler", "seeker"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	TimeManager.hour = 1.0
+	p.global_position = Vector3(0, Cabin.FLOOR_Y + 0.05, 1.0)
+	await _frames(3)
+	_ok("Huscher: eigene Klänge für Hände und Streifen", SoundBank.has_recording("scurrier_hand") and SoundBank.has_recording("scurrier_brush"))
+	var s := Scurrier.new()
+	s.cfg = s.cfg.duplicate()
+	s.cfg.prowl_share = 1.0
+	s.cfg.prowl_probe_chance = 0.0
+	s.cfg.chimney_chance = 0.0
+	s.cfg.prowl_seconds = Vector2(3.0, 3.0)
+	s.cfg.prowl_pause = Vector2(2.0, 2.0)
+	s.position = Vector3(7.6, 0, 0)
+	get_tree().current_scene.add_child(s)
+	s._stay = 9999.0
+	await _frames(2)
+	s._start_burst()
+	var from := s.global_position
+	var most := 0.0
+	var brushed := false
+	var paused := false
+	var turned := 0.0
+	var t0 := Time.get_ticks_msec()
+	var prev := s.global_position
+	var crept := 0.0
+	while Time.get_ticks_msec() - t0 < 12000 and is_instance_valid(s):
+		await get_tree().process_frame
+		var step := s.global_position.distance_to(prev)
+		crept += step
+		prev = s.global_position
+		most = maxf(most, s._speed if s.state == Scurrier.State.RUN else 0.0)
+		brushed = brushed or (s._brush != null and s.state == Scurrier.State.RUN and float(s._brush.get_meta("level", 0.0)) > 0.5)
+		if s.state == Scurrier.State.STILL:
+			paused = true
+			if float(s._brush.get_meta("level", 1.0)) < 0.05:
+				turned = 1.0
+	_ok("Huscher: kriecht langsam an der Wand entlang (%.1f m/s)" % most, most > 1.0 and most < 2.5 and crept > 6.0, "%.1f m weit" % crept)
+	_ok("Huscher: man hört ihn dabei streifen, in der Pause ist es still", brushed and paused and turned > 0.0)
+	_ok("Huscher: bleibt draußen am Haus", is_instance_valid(s) and not Cabin.is_inside(s.global_position) and s.global_position.distance_to(from) < 25.0)
+	if is_instance_valid(s):
+		s.queue_free()
+	TimeManager.hour = keep_hour
+	p.global_position = keep_pos
+	await _frames(2)

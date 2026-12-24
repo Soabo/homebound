@@ -177,7 +177,7 @@ static func _house(root: Node3D) -> Node3D:
 	for sz: float in [-1.0, 1.0]:
 		BuildKit.gable(h, HX * 2.0, RISE, 0.2, Vector3(0, top, sz * (HZ - 0.1)), 0.0, logs)
 		for sx: float in [-1.0, 1.0]:
-			BuildKit.box(h, Vector3(slope, 0.24, 0.05), Vector3(sx * (HX * 0.5 + 0.4), top + RISE * 0.5 - 0.15, sz * (HZ + 0.3) + (1.3 if sz > 0 else -0.8)), wood, false, Vector3(0, 0, -sx * ang))
+			BuildKit.box(h, Vector3(slope, 0.24, 0.05), Vector3(sx * (HX * 0.5 + 0.4), top + RISE * 0.5 - 0.15, sz * (HZ + 0.3) + (1.3 if sz > 0 else -0.5)), wood, false, Vector3(0, 0, -sx * ang))
 	var gsign := PlaceDetail.sign(h, "", Vector3(0, top + 0.75, HZ + 0.02), Vector2(2.6, 0.7), 0.0, Color(0.45, 0.32, 0.2), Color(0.95, 0.9, 0.75), 8)
 	var gl2 := PlacesDay.label(gsign, "LUSENSCHUTZHAUS\n1373 m", Vector3(0, 0, 0.012), 64, Color(0.95, 0.9, 0.75))
 	gl2.pixel_size = 0.0042
@@ -235,6 +235,8 @@ static func _terrace(root: Node3D, h: Node3D) -> void:
 	PlaceDetail.table(h, tp, Vector3(1.4, 0.75, 0.7), "wood_old")
 	for sz: float in [-0.65, 0.65]:
 		BuildKit.box(h, Vector3(1.4, 0.05, 0.28), tp + Vector3(0, 0.45, sz), PlaceKit.mat("wood_old"), true)
+		for bx: float in [-0.55, 0.55]:
+			BuildKit.box(h, Vector3(0.06, 0.45, 0.24), tp + Vector3(bx, 0.21, sz), PlaceKit.mat("wood_old"), false)
 	PlaceKit.note(h, "ilse_logbuch", tp + Vector3(0, 0.78, 0))
 	BuildKit.box(h, Vector3(0.28, 0.04, 0.36), tp + Vector3(0, 0.78, 0), PlaceDetail.col(Color(0.2, 0.25, 0.4), 0.8), false, Vector3(0, 15, 0))
 	BuildKit.box(h, Vector3(0.3, 0.003, 0.25), tp + Vector3(0.35, 0.77, 0.1), PlaceKit.mat("paper"), false)
@@ -456,6 +458,8 @@ static func _yard(root: Node3D) -> void:
 	for s: float in [-1.0, 1.0]:
 		BuildKit.box(root, Vector3(0.3, 0.03, 0.5), bh + Vector3(s * 0.12, 1.82, 0), PlaceKit.mat("shingles"), false, Vector3(0, 0, -s * 35.0))
 	BuildKit.box(root, Vector3(0.3, 0.03, 0.3), bh + Vector3(0, 1.56, 0), PlaceDetail.col(Color(0.6, 0.5, 0.3), 0.9), false)
+	for c in 4:
+		BuildKit.box(root, Vector3(0.025, 0.28, 0.025), bh + Vector3(-0.17 if c % 2 == 0 else 0.17, 1.66, -0.15 if c < 2 else 0.15), PlaceKit.mat("wood_old"), false)
 	# Windrad (klein, auf Mast)
 	var wt := PlaceKit.on_ground(root, 9.0, -5.0)
 	BuildKit.cylinder(root, 0.05, 5.0, wt + Vector3(0, 2.5, 0), PlaceKit.mat("metal"), true, Vector3.ZERO, 0.03, 8)

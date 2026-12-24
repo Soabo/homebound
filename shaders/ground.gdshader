@@ -14,8 +14,14 @@ varying vec3 wnrm;
 varying vec3 wpos;
 
 // weiches Rauschen (Wert-Rauschen) für Schneeflecken – ohne Pixelkanten
+// Ganzzahl-Zufall (Christian 24.12.: harte Vierecke/Kreuz im Eis): fract(sin(dot(…))) rechnet auf NVIDIA für dieselbe Gitterecke aus zwei
+// Nachbarzellen nicht exakt dasselbe – dann reißt weiches Rauschen an den Zellgrenzen auf. Nie wieder sin-Zufall für Rauschen über Zellen.
 float vhash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	ivec2 c = ivec2(round(p * 16.0));
+	uint h = uint(c.x) * 374761393u + uint(c.y) * 668265263u;
+	h = (h ^ (h >> 13u)) * 1274126177u;
+	h = h ^ (h >> 16u);
+	return float(h & 65535u) / 65535.0;
 }
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -136,7 +142,8 @@ void fragment() {
 	// Schnee: ab einer Decke von ~0,6 geschlossen, darunter Flecken (große Rauschmuster), nur auf flachem Boden
 	float flat_ground = smoothstep(0.55, 0.85, wnrm.y);
 	float patches = vnoise(wpos.xz * 0.18) * 0.6 + vnoise(wpos.xz * 0.9) * 0.3 + noise * 0.1;
-	float cover = smoothstep(0.9 - snow * 1.6, 1.1 - snow * 1.6, patches) * flat_ground;
+	patches += (vnoise(wpos.xz * 3.7) - 0.5) * 0.10;   // Rand leicht ausgefranst
+	float cover = smoothstep(0.86 - snow * 1.6, 1.14 - snow * 1.6, patches) * flat_ground;
 	cover *= mix(1.0, 0.7, m * smoothstep(0.3, 1.0, snow));   // Wege: zertreten, Erde schaut durch
 	// Milcheis: weiße Ringe, wo das Wasser unter dem Eis weggesackt ist; der Schnee ist hier weggeweht
 	float slab = 0.0;
@@ -160,7 +167,11 @@ void fragment() {
 	float rime = frost * (1.0 - cover) * (0.55 + 0.45 * flat_ground) * mix(1.0, 0.5, m);
 	vec3 rimed = col * 0.55 + vec3(0.36, 0.38, 0.42) * (0.8 + noise * 0.4);
 	col = mix(col, rimed, rime * 0.55 * (0.5 + 0.5 * step(0.45, noise)));
-	float glint = step(0.985, fract(sin(dot(floor(wpos.xz * 9.0), vec2(12.9898, 78.233))) * 43758.5453));
+	// Glitzern: winzige Körnchen (vorher ganze 11-cm-Quadrate – Christian 24.12.: helle Vierecke im Schnee), nur aus der Nähe
+	vec2 gp = wpos.xz * 26.0;
+	vec2 gc = floor(gp);
+	vec2 gm = gc + 0.25 + 0.5 * vec2(vhash(gc + 3.0), vhash(gc + 11.0));
+	float glint = step(0.93, vhash(gc)) * (1.0 - smoothstep(0.06, 0.24, distance(gp, gm))) * (1.0 - smoothstep(5.0, 11.0, distance(wpos, CAMERA_POSITION_WORLD)));
 	ALBEDO = col;
 	if (photo > 0.5) {
 		NORMAL_MAP = mix(fnrm, snow_nrm, cover);

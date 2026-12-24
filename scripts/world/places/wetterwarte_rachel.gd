@@ -79,7 +79,7 @@ static func _station(root: Node3D, at: Vector3) -> Node3D:
 	var porch := PlaceKit.mat("wood_old")
 	BuildKit.box(h, Vector3(1.8, 0.08, 1.0), Vector3(0.5, 2.31, HZ + 0.95), PlaceKit.mat("tin"), false, Vector3(9, 0, 0))   # fällt nach vorn ab
 	for sx: float in [-0.35, 1.35]:
-		BuildKit.box(h, Vector3(0.1, 2.25, 0.1), Vector3(sx, 1.12, HZ + 1.3), porch, true)
+		BuildKit.box(h, Vector3(0.1, 2.75, 0.1), Vector3(sx, 0.87, HZ + 1.3), porch, true)
 	BuildKit.box(h, Vector3(1.8, 0.16, 0.8), Vector3(0.5, -0.06, HZ + 0.65), PlaceKit.mat("stone"), true)
 	var sign := PlaceDetail.sign(h, "WETTERWARTE\nGROSSER RACHEL · 1453 m", Vector3(-2.2, 2.35, HZ + t * 0.5 + 0.02), Vector2(2.0, 0.5), 0.0, Color(0.95, 0.95, 0.92), Color(0.12, 0.2, 0.32), 72)
 	var _u := sign
@@ -146,7 +146,7 @@ static func _station_inside(h: Node3D) -> void:
 	# Ordnerregal mit Wetterbüchern seit 1951, Wetterkarten, Kalender
 	PlaceDetail.shelf(h, Vector3(-3.05, 0.04, 1.2), 90.0, Vector3(1.4, 1.8, 0.35), 4, "cabinet")
 	PlaceDetail.clutter(h, Vector3(-3.05, 0.5, 1.2), Vector2(0.3, 1.3), 1951, 10, ["binders", "books"])
-	PlaceDetail.sign(h, "BAYERISCHER WALD\nRachel · Lusen · Grenzkamm", Vector3(-3.08, 1.6, -1.0), Vector2(1.0, 0.7), 90.0, Color(0.85, 0.88, 0.78), Color(0.15, 0.25, 0.15), 40)
+	PlaceDetail.sign(h, "BAYERISCHER WALD\nRachel · Lusen · Grenzkamm", Vector3(-HX + 0.14, 1.6, -1.0), Vector2(1.0, 0.7), 90.0, Color(0.85, 0.88, 0.78), Color(0.15, 0.25, 0.15), 40)
 	var chart := PlaceDetail.sign(h, "WETTERLAGE", Vector3(0.6, 1.65, HZ - 0.22), Vector2(0.8, 0.6), 180.0, Color(0.95, 0.95, 0.92), Color(0.1, 0.1, 0.1), 18)
 	for k in 4:
 		HandKit.tube(chart, HandKit.arc(Vector3(0.05 * k, -0.05, 0.012), 0.1 + k * 0.06, 200, 340, 10, Vector3.RIGHT, Vector3.UP), 0.004, PlaceDetail.col(Color(0.15, 0.3, 0.6), 0.6), 3, Vector3(0, 0, 1))
@@ -349,7 +349,7 @@ static func _radar(root: Node3D) -> void:
 		# Außentreppe um den Turm
 		for j in 14:
 			var a := deg_to_rad(40.0 + j * 18.0)
-			BuildKit.box(radar, Vector3(0.9, 0.08, 0.35), Vector3(cos(a) * 2.75, 0.4 + j * 0.4, sin(a) * 2.75), PlaceKit.mat("metal"), false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
+			BuildKit.box(radar, Vector3(0.92, 0.08, 0.72), Vector3(cos(a) * 2.6, 0.4 + j * 0.4, sin(a) * 2.6), PlaceKit.mat("metal"), false, Vector3(0, -rad_to_deg(a) + 90.0, 0))
 		var dome := BuildKit.sphere(radar, 3.7, Vector3(0, 8.9, 0), PlaceKit.mat("white"), Vector3(1.0, 0.92, 1.0), 24)
 		var _d := dome
 		for ry: float in [-1.6, 0.0, 1.6, 2.8]:
@@ -394,7 +394,8 @@ static func _utilities(root: Node3D) -> void:
 			var a := TAU * k / 3.0
 			var b := TAU * (k + 1) / 3.0
 			BuildKit.beam_between(root, mp + Vector3(cos(a) * 0.22, y, sin(a) * 0.22), mp + Vector3(cos(b) * 0.22, y + 0.9, sin(b) * 0.22), 0.015, steel)
-	BuildKit.box(root, Vector3(0.14, 0.14, 0.14), mp + Vector3(0, 14.1, 0), BuildKit.emissive_mat(Color(1, 0.1, 0.05), 2.0), false)
+	BuildKit.cylinder(root, 0.25, 0.03, mp + Vector3(0, 13.99, 0), steel, false, Vector3.ZERO, -1.0, 12)
+	BuildKit.box(root, Vector3(0.14, 0.14, 0.14), mp + Vector3(0, 14.07, 0), BuildKit.emissive_mat(Color(1, 0.1, 0.05), 2.0), false)
 	for k in 3:
 		var a := TAU * k / 3.0 + 0.3
 		var anchor := PlaceKit.on_ground(root, mp.x + cos(a) * 6.0, mp.z + sin(a) * 6.0)
@@ -457,7 +458,9 @@ static func _summit(root: Node3D) -> void:
 	bench.position = Vector3(0, 0, 2.8)
 	bench.rotation_degrees.y = 180.0
 	cross.add_child(bench)
-	bench.position.y = _g(root, cross.position.x + 1.0, cross.position.z + 2.0) - cross.position.y
+	# Boden genau unter der Bank (24.12.: gemessen wurde daneben, sie schwebte 26 cm)
+	var bw := root.to_local(bench.global_position)
+	bench.position.y = _g(root, bw.x, bw.z) - bw.y + bench.position.y - 0.02
 	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old", false)
 	# Gelbe Wegweiser am Ende des Gratwegs
 	var sp := PlaceKit.on_ground(root, -8.5, 12.5)

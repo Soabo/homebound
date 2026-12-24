@@ -307,9 +307,19 @@ func _fill_inventory() -> void:
 			var b := _button("In die Hand")
 			b.pressed.connect(_on_build.bind(id))
 			row.add_child(b)
-		var drop := _button("Ablegen")
-		drop.pressed.connect(_on_drop.bind(id))
-		row.add_child(drop)
+		# Christian 24.12.: einzeln ablegen; es liegt dann als Bündel am Boden. Wichtiges nur in die Truhe.
+		if DropBags.can_drop(id):
+			var many := Inventory.count(id) > 1
+			var one := _button("1 ablegen" if many else "Ablegen")
+			one.pressed.connect(_on_drop.bind(id, 1))
+			row.add_child(one)
+			if many:
+				var all := _button("Alle")
+				all.custom_minimum_size.x = 80
+				all.pressed.connect(_on_drop.bind(id, 9999))
+				row.add_child(all)
+		else:
+			row.add_child(_text("wichtig – nur in die Truhe", 15, Color(0.55, 0.52, 0.45)))
 		_list.add_child(row)
 
 
@@ -458,17 +468,22 @@ func _on_use(id: String) -> void:
 	Inventory.use(id)
 
 
-func _on_drop(id: String) -> void:
-	# „Ablegen“ wirft Sachen endgültig weg. Einzelstücke, die es nur einmal gibt (W-17, Werkzeuge, Kameras,
-	# Schlüssel …), gibt man so nicht her – die gehören in die Truhe.
-	if not can_discard(id):
-		EventBus.notify("%s gebe ich nicht her. (In der Truhe in der Werkstatt ist Platz.)" % Inventory.display_name(id), 3.0)
+## Ablegen: kommt in ein Bündel am Boden vor einem (DropBags). Mehreres hintereinander landet im selben Bündel.
+func _on_drop(id: String, amount: int = 1) -> void:
+	if not DropBags.can_drop(id):
+		EventBus.notify("%s lasse ich nicht hier draußen liegen. (In der Truhe in der Werkstatt ist Platz.)" % Inventory.display_name(id), 3.0)
 		return
-	Inventory.remove(id, Inventory.count(id))
-	EventBus.notify("Abgelegt.", 1.5)
+	var bags := DropBags.get_for(get_tree())
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if bags == null or p == null:
+		return
+	var n := bags.drop(p, id, amount)
+	if n > 0:
+		SoundBank.play_ui(self, "place", -8.0)
+		EventBus.notify("Abgelegt: %d× %s." % [n, Inventory.display_name(id)], 1.5)
 
 
-## Darf man den Gegenstand wegwerfen? Nicht: Einzelstücke (Stapelgröße 1) aus Werkzeug, Kamera, Fund, Bauteil.
+## Kann der Gegenstand verloren gehen (z. B. verschleppt, Changeling.scatter_items)? Nicht: Einzelstücke (Stapelgröße 1) aus Werkzeug, Kamera, Fund, Bauteil.
 static func can_discard(id: String) -> bool:
 	var def := DataDB.item(id)
 	return not (int(def.get("stack", 99)) <= 1 and String(def.get("category", "")) in ["Werkzeug", "Kamera", "Fund", "Bauteil"])

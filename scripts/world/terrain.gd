@@ -163,6 +163,23 @@ static func _build_bed_profile() -> void:
 	_bed = smooth
 
 
+## Sitz für breite Dinge am Hang (Büsche, Felsen; Christian 24.12.: „zu überhängend, sieht nicht real aus“): Lage der Bodenebene im Umkreis r,
+## so tief, dass auch die Talseite aufliegt. basis = Neigung (share = Anteil an der Hangneigung), origin = Fußpunkt.
+static func seat(x: float, z: float, r: float, share: float = 0.9) -> Transform3D:
+	var g := height_at(x, z)
+	var e := height_at(x + r, z)
+	var w := height_at(x - r, z)
+	var s := height_at(x, z + r)
+	var n := height_at(x, z - r)
+	var gx := (e - w) / (2.0 * r) * share
+	var gz := (s - n) / (2.0 * r) * share
+	# wo die gekippte Fläche noch über dem Boden schwebte, tiefer setzen
+	var gap := maxf(maxf(g + gx * r - e, g - gx * r - w), maxf(g + gz * r - s, g - gz * r - n))
+	var up := Vector3(-gx, 1.0, -gz).normalized()
+	var tilt := Basis(Quaternion(Vector3.UP, up)) if up.y < 0.9999 else Basis()
+	return Transform3D(tilt, Vector3(x, g - clampf(gap, 0.0, r) * 0.8, z))
+
+
 static func height_at(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	# Wege schneiden sich durch Kuppen (Hohlweg) statt über jeden Buckel zu laufen (Christian 14.11.):

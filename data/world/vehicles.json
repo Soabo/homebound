@@ -3,7 +3,7 @@
  "opel_insignia": {
   "file": "res://assets/models/vehicles/opel_insignia.glb",
   "length": 4.9,
-  "snow": false
+  "snow": true
  },
  "hammer": {
   "file": "res://assets/models/props/hammer.glb",
@@ -23,7 +23,7 @@
  "pickup": {
   "file": "res://assets/models/vehicles/pickup.glb",
   "length": 5.2,
-  "snow": false
+  "snow": true
  },
  "pickup_wreck": {
   "file": "res://assets/models/vehicles/pickup_wreck.glb",

@@ -118,6 +118,10 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Sperren an Funden/Geräten (`locked_until`, Phasen) immer mit `--night-test=story` gegenprüfen – eine Sperre hat am 17.12. die
   Hauptgeschichte verriegelt. Analysen, die `link_w17` braucht, dürfen kein `alien`-Experiment haben.
 - Materialien aus `BuildKit.tex_mat/color_mat` sind geteilt: nie umfärben (alle Spießbarrikaden wurden grün) – erst `duplicate()`.
+- Shader-Rauschen über Zellen nie mit `fract(sin(…))` (auf NVIDIA harte Vierecke/Kreuze) – ganzzahliger Hash wie in `ground.gdshader`.
+- Kamera-Wackeln nie als Zufallswert je Bild (zittert bei 100 FPS wie irre) – weiche Schwingung über die Zeit.
+- Durchsichtiges nah vor der Lampe (Atem, Nebel): `BreathFog.mist_mat`, sonst blendende Lichtbälle.
+- Nach dem Bau von Orten `float_check` laufen lassen (`technik.md`): findet Schwebendes und Schrift hinter Schildern.
 - Haustür: Öffnung x −3,5 … −2,5 (`Cabin.front_door_x()`), nicht um −3,5 herum.
 - Prüfungen: Blick des Spielers nur über `_aim`/`_look` (Kamera wird jedes Bild neu gestellt), Spieler selbst hinstellen, Zeit statt Bilder zählen.
 - Parse-Fehler in einem Test-Skript hängen den Lauf bis zum Zeitlimit auf: neue Skripte erst kurz mit `timeout 60` starten.
@@ -147,7 +151,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 
 Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – die Listen-Dateien enthalten viel Verstreutes.
 
-## Offen (Stand 23.12.2026)
+## Offen (Stand 24.12.2026)
 - **Merkliste** (Christian 23.12.: zurückgestellt, nicht von selbst bauen): zurückstrahlendes Licht (SDFGI o. ä.) als Schalter, Standard aus, nur Windows –
   erst wenn seine Bildrate in der Hütte klar über 40 liegt.
 - Hände aus einem Stück + Dreck/Nässe/Schnee sind drin (23.12., `spieler.md`): Christians Eindruck im Spiel abwarten. Sichtbarer Atem bleibt nur Optik (so entschieden).
@@ -163,4 +167,6 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 - **Spielname** (24.12.): Christian sucht einen bayerischen Namen statt „Homebound“, Vorschläge liegen bei ihm (`story.md` ganz unten, dort auch die Falle mit den Spielständen).
 - **Sammler** (24.12., `gegner.md`) ist drin: Christians Eindruck abwarten (zu oft/zu selten, Verstecken fair?). Klänge `collector_*` fehlen (Ersatz läuft),
   eigenes Modell möglich. In der Reihe nur Fremde und Tiere (seine Entscheidung).
+- **Metallschrott** (24.12.): Christian will an ein schöneres Modell (Schrotthaufen) erinnert werden – bei Modell-Listen mit anführen.
+- Liste 24.12. abends (`listen-2026-12.md`): Kälte nachts, Huscher ums Haus, Bündel, weicher Schnee – Eindruck abwarten; Vierecke auf seiner NVIDIA weg?
 - Vertonung fehlt: Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Christian liefert evtl. ein Modell für die Wegpfosten.

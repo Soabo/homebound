@@ -425,7 +425,7 @@ static func _mess_yard(root: Node3D) -> void:
 	HandKit.tube(root, PackedVector3Array([m + Vector3(-0.5, 0.1, 0.3), m + Vector3(-2.0, -0.2, 2.0), m + Vector3(-3.5, -0.3, 4.5)]), 0.06, orange, 8)
 	PlaceKit.inspect(root, "Shaft", "[E] Schachtdeckel ansehen", "Verschweißt. Die Kabel verschwinden durch eine Dichtung in die Tiefe. Wenn man das Ohr an den Deckel legt: ein tiefes, gleichmäßiges Brummen.", m, Vector3(1.3, 0.3, 1.3))
 	# Stefanies Spur: Haarspange im Zaun (Ostseite)
-	var clip := PlaceKit.on_ground(root, 8.15, 1.5, 1.05)
+	var clip := PlaceKit.on_ground(root, 8.04, 1.5, 1.05)
 	BuildKit.box(root, Vector3(0.012, 0.018, 0.07), clip, BuildKit.color_mat(Color(0.15, 0.3, 0.75), 0.4), false, Vector3(0, 0, 15))
 	BuildKit.box(root, Vector3(0.014, 0.014, 0.014), clip + Vector3(0.0, 0.01, 0.0), BuildKit.color_mat(Color(0.85, 0.85, 0.9), 0.3, 0.6), false)
 	PlaceKit.note(root, "stef_spange", clip - Vector3(0, 0.9, 0), true)
@@ -920,6 +920,7 @@ static func _stollen(root: Node3D) -> void:
 	lamp.position = Vector3(5.0, 2.2, 0.9)
 	s.add_child(lamp)
 	BuildKit.box(s, Vector3(0.12, 0.18, 0.12), Vector3(5.0, 2.2, 0.95), BuildKit.emissive_mat(Color(1.0, 0.75, 0.4), 0.8), false)
+	BuildKit.box(s, Vector3(0.05, 0.05, 0.3), Vector3(5.0, 2.31, 1.08), PlaceKit.mat("rust"), false)   # Halter an der Wand
 	# Verschüttetes Ende, fremde Wurzeln drängen durch
 	var end_x := LEN - 3.0
 	var rng := RandomNumberGenerator.new()
@@ -1164,6 +1165,8 @@ static func _klause_gatehouse(root: Node3D, crest: float, gate: float, pier: flo
 	for sz: float in [-1.0, 1.0]:
 		BuildKit.box(root, Vector3(span, 0.06, 1.0), Vector3(0, top + 0.42, zc + sz * 0.4), sh, false, Vector3(sz * 38.0, 0, 0))
 	BuildKit.box(root, Vector3(span + 0.05, 0.08, 0.14), Vector3(0, top + 0.73, zc), wood, false)
+	for dz: float in [-0.45, 0.45]:   # Fußpfette: trägt das Dach (vorher schwebte es über dem Rähm)
+		BuildKit.box(root, Vector3(span - 0.4, 0.24, 0.12), Vector3(0, top + 0.2, zc + dz), wood, false)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			BuildKit.box(root, Vector3(0.04, 0.14, 1.0), Vector3(sx * span * 0.5, top + 0.42, zc + sz * 0.4), wood, false, Vector3(sz * 38.0, 0, 0))
@@ -1184,6 +1187,8 @@ static func _funkmast_details(root: Node3D, hut: Node3D) -> void:
 	# Steigleiter mit Rückenschutz (Ringe) an einem Bein
 	for k in 40:
 		BuildKit.box(root, Vector3(0.4, 0.025, 0.025), Vector3(0.0, g + 0.4 + k * 0.6, 1.05 - k * 0.012), steel, false)
+	for sx: float in [-0.2, 0.2]:   # Holme (24.12.: die Sprossen hingen in der Luft)
+		BuildKit.beam_between(root, Vector3(sx, g + 0.05, 1.057), Vector3(sx, g + 24.2, 0.574), 0.035, steel)
 	for k in 10:
 		HandKit.tube(root, HandKit.arc(Vector3(0, g + 3.0 + k * 2.2, 1.05 - (3.0 + k * 2.2) * 0.02), 0.38, 200, 340, 8, Vector3.RIGHT, Vector3.FORWARD), 0.012, steel, 4)
 	# Plattform oben, Richtantennen, Kabelbündel nach unten

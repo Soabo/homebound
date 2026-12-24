@@ -52,21 +52,26 @@ func _ready() -> void:
 	color_ramp = ramp
 	var q := QuadMesh.new()
 	q.size = Vector2(0.34, 0.34)
-	var m := StandardMaterial3D.new()
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	m.albedo_texture = _wisp_tex()
-	m.albedo_color = Color(0.9, 0.93, 0.97)
-	m.vertex_color_use_as_albedo = true
-	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA   # nicht direkt vor dem Auge
-	m.distance_fade_min_distance = 0.1
-	m.distance_fade_max_distance = 0.34
+	var m := mist_mat(_wisp_tex(), Color(0.9, 0.93, 0.97))
+	m.set_shader_parameter("keep_scale", true)
 	q.material = m
 	mesh = q
 
 
 static var _wisp: ImageTexture
+
+
+## Material für Dunst aller Art (Atem, Schwaden, Nebelbänke): wird im Lampenlicht nicht grell (shaders/mist.gdshader).
+## near = ab wo er vor der Kamera zu sehen ist (von, bis), soft = weicher Übergang in Boden und Wände (m).
+static func mist_mat(tex: Texture2D, tint: Color, near: Vector2 = Vector2(0.1, 0.34), soft: float = 0.0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/mist.gdshader")
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("near_from", near.x)
+	m.set_shader_parameter("near_to", near.y)
+	m.set_shader_parameter("soft", soft)
+	return m
 
 
 ## Weicher Fleck mit Schlieren – als runder Punkt sah der Hauch wie ein Lichtball aus.

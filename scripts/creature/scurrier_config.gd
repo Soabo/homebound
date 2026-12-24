@@ -33,6 +33,19 @@ extends Resource
 ## Chance je Schub, dass er zum Zaun hinaus und zurück schießt (man sieht ihn dann quer über den Hof)
 @export var sweep_chance: float = 0.2
 
+@export_group("Kriechen ums Haus (Christian 24.12.: man soll immer hören, wo er gerade ist)")
+## Ist man im Haus: Anteil der Schübe, in denen er langsam an der Wand entlangkriecht statt zu rennen
+@export var prowl_share: float = 0.72
+@export var prowl_speed: float = 1.75       ## m/s – langsam genug, um ihm mit dem Ohr zu folgen
+@export var prowl_seconds: Vector2 = Vector2(6.0, 13.0)
+## Pause danach: er bleibt stehen, wittert, horcht – dann geht es an derselben Stelle weiter
+@export var prowl_pause: Vector2 = Vector2(3.0, 7.5)
+@export var prowl_probe_chance: float = 0.4 ## statt der Pause ein Fenster oder eine Tür abtasten
+@export var hand_db: float = -4.0           ## Hände auf Holz/Stein/Schnee
+@export var brush_db: float = -15.0         ## Körper streift an den Balken
+@export var sound_unit: float = 5.0         ## bis zu dieser Entfernung (m) voll laut
+@export var sound_pan: float = 2.2          ## wie deutlich links/rechts zu hören ist (1 = normal)
+
 @export_group("Lücken")
 ## Zugedrückte, aber nicht abgeschlossene Tür: Chance je Rütteln, dass er sie aufbekommt
 @export var unlocked_door_chance: float = 0.5

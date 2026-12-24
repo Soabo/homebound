@@ -466,7 +466,7 @@ func _cellar() -> void:
 	var bulb := c._lamp(Vector3(0.1, -0.06, -3.6), 0.6, 5.0, true, "flush")
 	c._switch("cellar", "Licht Keller", Vector3(x0 + 0.12, fy + 1.35, -4.6), 90.0, [bulb])
 	# Vorratsregal an der Westwand: Weckgläser (zum Mitnehmen), Säcke aus der Speis
-	var shelf_x := x0 + 0.1
+	var shelf_x := x0 + 0.112   # knapp vor der Wand
 	c._shelf(Vector3(shelf_x, fy, -6.6), Vector3(shelf_x + 0.4, fy + 1.7, -5.0), 4, false)
 	var jars := ItemPickup.new()
 	jars.name = "CellarJars"

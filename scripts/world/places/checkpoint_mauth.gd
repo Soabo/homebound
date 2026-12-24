@@ -50,6 +50,16 @@ static func _g(root: Node3D, x: float, z: float) -> float:
 	return PlaceKit.ground(root, x, z)
 
 
+## Oberkante von Asphalt, Schotter oder Boden – für Laub und Zettel (24.12.: sie schwebten 8 cm über der Wiese).
+static func _floor(root: Node3D, x: float, z: float) -> float:
+	var g := _g(root, x, z)
+	if absf(x - road_x(root, z)) < LANE_W + 0.5 and absf(z) < APRON:
+		return g + 0.072
+	if x > 8.0 and x < 28.0 and z > -13.0 and z < 11.0:
+		return g + 0.047
+	return g + 0.004
+
+
 ## Asphalt in 2-m-Streifen entlang der Straße, Mittellinie, Haltelinien, „HALT POLIZEI“ auf der Fahrbahn.
 static func _apron(root: Node3D) -> void:
 	var asphalt := PlaceKit.mat("asphalt")
@@ -398,7 +408,7 @@ static func _beacon(root: Node3D, pos: Vector3, side: float, fallen: bool) -> vo
 	for k in 5:
 		BuildKit.box(n, Vector3(0.25, 0.2, 0.03), Vector3(0, 0.4 + k * 0.2, 0), red if k % 2 == 0 else white, false)
 	# Warnleuchte oben
-	BuildKit.cylinder(n, 0.07, 0.08, Vector3(0, 1.42, 0), BuildKit.emissive_mat(Color(1.0, 0.65, 0.15), 0.0 if fallen else 1.0), false, Vector3(90, 0, 0), -1.0, 10)
+	BuildKit.cylinder(n, 0.07, 0.08, Vector3(0, 1.36, 0), BuildKit.emissive_mat(Color(1.0, 0.65, 0.15), 0.0 if fallen else 1.0), false, Vector3(90, 0, 0), -1.0, 10)
 
 
 static func _round_sign(root: Node3D, pos: Vector3, text: String, rot_y: float) -> void:
@@ -654,8 +664,9 @@ static func _office_container(root: Node3D, at: Vector3, yaw: float) -> void:
 	var grate := PlaceDetail.col(Color(0.3, 0.31, 0.3), 0.6, 0.7)
 	for k in 2:
 		BuildKit.box(c, Vector3(1.1, 0.04, 0.3), Vector3(1.7, -0.12 - k * 0.15, HZ + 0.2 + k * 0.28), grate, true)
-	PlacesDay.label(c, "GRENZPOLIZEI\nKONTROLLSTELLE MAUTH", Vector3(-0.2, 2.25, HZ + 0.05), 34, Color(0.1, 0.3, 0.15))
-	BuildKit.box(c, Vector3(2.4, 0.45, 0.01), Vector3(-0.2, 2.25, HZ + 0.045), PlaceDetail.col(Color(0.94, 0.94, 0.92), 0.5), false)
+	PlacesDay.label(c, "GRENZPOLIZEI\nKONTROLLSTELLE MAUTH", Vector3(0.2, 2.3, HZ + 0.062), 34, Color(0.1, 0.3, 0.15))
+	# Christian 24.12.: Schrift lag genau in der Tafel und verschwand; die Tafel hing außerdem über dem Fenstergitter
+	BuildKit.box(c, Vector3(2.0, 0.42, 0.014), Vector3(0.2, 2.3, HZ + 0.045), PlaceDetail.col(Color(0.94, 0.94, 0.92), 0.5), false)
 	_scratches(c, Vector3(-2.3, 1.2, HZ + 0.05), 0.0, 0.9)
 	# Funkmast mit Abspannseilen auf dem Dach
 	var mx := -2.3
@@ -673,6 +684,8 @@ static func _office_container(root: Node3D, at: Vector3, yaw: float) -> void:
 		BuildKit.box(c, Vector3(0.48, 0.3, 0.03), Vector3(dx, y + 1.05, -0.95), dark, false)
 		BuildKit.box(c, Vector3(0.44, 0.26, 0.005), Vector3(dx, y + 1.05, -0.933), BuildKit.emissive_mat(Color(0.12, 0.2, 0.35), 0.3 + k * 0.4), false)
 		BuildKit.box(c, Vector3(0.44, 0.02, 0.15), Vector3(dx, y + 0.76, -0.6), dark, false)
+		BuildKit.box(c, Vector3(0.07, 0.17, 0.05), Vector3(dx, y + 0.83, -0.97), dark, false)   # Monitorfuß
+		BuildKit.box(c, Vector3(0.24, 0.015, 0.16), Vector3(dx, y + 0.757, -0.95), dark, false)
 		PlaceDetail.office_chair(c, Vector3(dx + 0.1, y, -0.1), 170.0 + k * 40.0)
 		PlaceDetail.clutter(c, Vector3(dx + 0.45, y + 0.75, -0.8), Vector2(0.35, 0.3), 9000 + k, 3, ["papers", "binders"])
 	# Lagekarte an der Rückwand mit rot eingekreistem Sperrkreis MP4
@@ -868,7 +881,8 @@ ARKO", Vector3(1.03, 1.5, -0.6), Vector2(0.4, 0.22), 90.0, Color(0.92, 0.92, 0.8
 		for r in 2:
 			for c in 3:
 				BuildKit.box(root, Vector3(0.38, 0.32, 0.27), pp + Vector3(-0.4 + c * 0.4, 0.3 + r * 0.33, 0), PlaceDetail.col(Color(0.75, 0.85, 0.95), 0.2), false)
-	BuildKit.box(root, Vector3(2.8, 0.03, 1.4), PlaceKit.on_ground(root, 12.15, 9.4, 1.05), SnowCover.register(PlaceDetail.col(Color(0.2, 0.32, 0.55), 0.7)), false, Vector3(0, 0, 6))
+	# Plane liegt auf den Kanistern und hängt an den Seiten herunter (Christian 24.12.: „Fliegende Abdeckungen“ – war ein schwebendes Brett)
+	PlaceDetail.tarp(root, PlaceKit.on_ground(root, 12.15, 9.4, 0.8), Vector2(2.5, 0.3), 0.36, SnowCover.register(PlaceDetail.col(Color(0.2, 0.32, 0.55), 0.7)))
 	for k in 4:
 		PlaceDetail.crate(root, PlaceKit.on_ground(root, 9.8 + (k % 2) * 0.7, -12.0, (k / 2) * 0.45), Vector3(0.65, 0.45, 0.45), k * 9.0)
 	# Waschtisch mit Kanister und Spiegel
@@ -941,7 +955,8 @@ static func _vehicles(root: Node3D) -> void:
 	var car := Node3D.new()
 	car.name = "PoliceCar"
 	var cz := 10.5
-	car.position = PlaceKit.on_ground(root, road_x(root, cz) - LANE_W - 0.4, cz, 0.0)
+	# Christian 24.12.: die Leitbaken standen im Auto – es parkt jetzt neben der Spur statt darin
+	car.position = PlaceKit.on_ground(root, road_x(root, cz) - LANE_W - 1.28, cz, 0.0)
 	car.rotation_degrees.y = 8.0
 	root.add_child(car)
 	VehicleModel.settle(car, "police_car", func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z))
@@ -1030,4 +1045,4 @@ static func _traces(root: Node3D) -> void:
 	PlaceDetail.cable(root, a, b, 0.25, 0.012, Color(0.9, 0.1, 0.08))
 	BuildKit.cylinder(root, 0.03, 1.0, Vector3(a.x, a.y - 0.45, a.z), PlaceDetail.col(Color(0.9, 0.9, 0.88), 0.5), false, Vector3.ZERO, -1.0, 6)
 	# Laub, Zettel, Zweige
-	PlaceDetail.litter(root, Vector3(0, 0, 0), 16.0, 4545, 90, ["leaf", "leaf", "paper", "twig", "paper"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.08)
+	PlaceDetail.litter(root, Vector3(0, 0, 0), 16.0, 4545, 90, ["leaf", "leaf", "paper", "twig", "paper"], func(x: float, z: float) -> float: return _floor(root, x, z))

@@ -476,7 +476,8 @@ func _ground_scatter(key: Vector2i, gp: GroundParts, limit: int) -> bool:
 				# Latsche: niedriges, breites Kiefergestrüpp, dunkelgrün – dicht genug zum Verstecken
 				var ls := rng.randf_range(1.1, 1.7)
 				var lsc := Vector3(ls * 1.9, ls * 0.75, ls * 1.6)
-				gp.bushes.append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)).scaled(lsc), Vector3(x, g - 0.05, z)))
+				var lseat := Terrain.seat(x, z, 0.7 * maxf(lsc.x, lsc.z), 0.45)
+				gp.bushes.append(Transform3D(lseat.basis * Basis.from_euler(Vector3(0, yaw, 0)).scaled(lsc), lseat.origin - Vector3(0, 0.05, 0)))
 				gp.bush_cols.append(Color(0.2, 0.3, 0.17).lerp(Color(0.28, 0.38, 0.22), rng.randf()))
 				var lr := 0.72 * minf(lsc.x, lsc.z)
 				if lr >= cfg.cover_min_radius and 1.15 * lsc.y >= 0.95:
@@ -510,13 +511,21 @@ func _ground_scatter(key: Vector2i, gp: GroundParts, limit: int) -> bool:
 			if high > 0.6 or ti.x < bs * 1.4 or WorldMap.cable_distance(x, z) < bs * 1.4:   # Büsche nicht in den Weg / die Kabeltrasse
 				continue
 			var sc := Vector3(bs * 2.0, bs * 0.45, bs * 1.7) if bramble else Vector3(bs * 1.25, bs * 0.9, bs * 1.2)
-			gp.bushes.append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)).scaled(sc), Vector3(x, g - 0.05, z)))
+			# am Hang wächst er aus der Böschung heraus: nur halb gekippt, tiefer und kleiner (24.12.: hing als Ball über dem Weg)
+			var bseat := Terrain.seat(x, z, 0.7 * maxf(sc.x, sc.z), 0.45)
+			var steep := 1.0 - bseat.basis.y.y
+			sc *= 1.0 - 0.4 * smoothstep(0.008, 0.04, steep)
+			gp.bushes.append(Transform3D(bseat.basis * Basis.from_euler(Vector3(0, yaw, 0)).scaled(sc), bseat.origin - Vector3(0, 0.05, 0)))
 			var col := Color(0.48, 0.62, 0.4).lerp(Color(0.72, 0.82, 0.52), rng.randf())
 			if thicket:
 				col = Color(0.38, 0.52, 0.32).lerp(Color(0.55, 0.7, 0.4), rng.randf())
 			elif bramble:
 				col = Color(0.32, 0.4, 0.26).lerp(Color(0.45, 0.5, 0.3), rng.randf())
 			gp.bush_cols.append(col)
+			if steep > 0.036 and ti.x < 5.0:   # Böschung am Weg (steiler als gut 30°): hier wächst nichts Rundes heraus
+				gp.bushes.pop_back()
+				gp.bush_cols.pop_back()
+				continue
 			var radius := 0.72 * minf(sc.x, sc.z)
 			var height := 1.15 * sc.y
 			if radius >= cfg.cover_min_radius and height >= 0.95:
@@ -540,9 +549,11 @@ func _granite(gp: GroundParts, rng: RandomNumberGenerator, x: float, z: float, g
 		return
 	var sc := Vector3(rs * rng.randf_range(1.0, 1.6), rs * rng.randf_range(0.55, 0.85), rs * rng.randf_range(1.0, 1.45))
 	var rb := Basis.from_euler(Vector3(rng.randf() * 0.35, yaw, rng.randf() * 0.35))
-	gp.rocks.append(Transform3D(rb.scaled(sc), Vector3(x, g + sc.y * 0.25, z)))
+	# am Hang mitgekippt und so tief, dass er auch auf der Talseite aufliegt (24.12.: Platten ragten frei über den Weg)
+	var seat := Terrain.seat(x, z, 0.8 * maxf(sc.x, sc.z))
+	gp.rocks.append(Transform3D(seat.basis * rb.scaled(sc), seat.origin + seat.basis.y * sc.y * 0.25))
 	if rng.randf() < 0.65:
-		gp.moss.append(Transform3D(rb.scaled(Vector3(sc.x * 0.93, sc.y * 0.55, sc.z * 0.93)), Vector3(x, g + sc.y * 0.62, z - sc.z * 0.12)))
+		gp.moss.append(Transform3D(seat.basis * rb.scaled(Vector3(sc.x * 0.93, sc.y * 0.55, sc.z * 0.93)), seat.origin + seat.basis * Vector3(0, sc.y * 0.62, -sc.z * 0.12)))
 	gp.rock_cols.append(Color(0.8, 0.79, 0.76) * rng.randf_range(0.82, 1.08) if rng.randf() < 0.6 else Color(0.45, 0.6, 0.32) * rng.randf_range(0.8, 1.1))
 	if sc.y > ROCK_SOLID_HEIGHT:   # Christian 14.12.: Hülle in Felsform statt Kugel, auch kleinere Brocken fest
 		var rb_body := StaticBody3D.new()
@@ -568,7 +579,7 @@ func _ground_litter(key: Vector2i, gp: GroundParts) -> void:
 	if not _branch_loaded:
 		_branch_loaded = true
 		if ResourceLoader.exists(String(VehicleModel.cfg("branch").get("file", ""))):
-			_branch_model = VehicleModel.model_mesh("branch")
+			_branch_model = PropMeshes.branch()
 	if gp.litter_done:
 		return
 	gp.litter_done = true

@@ -70,14 +70,17 @@ static func bush(variant: int, far: bool = false) -> Mesh:
 static var _bush_box: Dictionary = {}   ## Buschform → Maße der feinen Datei
 
 
+const SINK := 0.17
+
+
 static func _bush_from(mi: MeshInstance3D, ab: AABB) -> Mesh:
 	var src := mi.mesh
 	var arr := src.surface_get_arrays(0)
 	var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var s := 1.44 / maxf(ab.size.x, ab.size.z)
-	var sy := 1.2 / (ab.size.y * 0.94)   # gleiche Höhe wie der alte Busch (Deckung im Gebüsch rechnet damit)
+	var sy := 1.2 / (ab.size.y * (1.0 - SINK))   # gleiche Höhe wie der alte Busch (Deckung im Gebüsch rechnet damit)
 	var mid := ab.get_center()
-	var foot := ab.position.y + ab.size.y * 0.06   # unterste Blattreste stecken etwas im Boden
+	var foot := ab.position.y + ab.size.y * SINK   # der runde Bauch steckt im Boden (24.12.: mit 6 % schwebten sie wie Bälle)
 	var out := PackedVector3Array()
 	var cols := PackedColorArray()
 	out.resize(pts.size())
@@ -110,6 +113,38 @@ static func _bush_from(mi: MeshInstance3D, ab: AABB) -> Mesh:
 	var mesh := im.get_mesh()
 	mesh.surface_set_material(0, m)
 	return mesh
+
+
+## Liegender Ast (Christians Modell „branch“): nur die Form. Seine gebackene Farbe zerfiel aus der Nähe in bunte Dreiecke
+## (Christian 24.12.: „Was ist mit diesem armen Ast passiert?“) – jetzt runde Normalen und die Totholz-Rinde wie an den Stämmen.
+## Rückgabe wie VehicleModel.model_mesh: [Netz, Lage]; [null, …] = Modell fehlt.
+static func branch() -> Array:
+	if _cache.has("branch"):
+		return _cache["branch"]
+	var out: Array = [null, Transform3D.IDENTITY]
+	if ResourceLoader.exists(String(VehicleModel.cfg("branch").get("file", ""))):
+		var bm := VehicleModel.model_mesh("branch")
+		var src := bm[0] as Mesh
+		if src:
+			var arr := src.surface_get_arrays(0)
+			var pts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: Variant = arr[Mesh.ARRAY_INDEX]
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.set_smooth_group(0)
+			var n: int = (idx as PackedInt32Array).size() if idx != null and (idx as PackedInt32Array).size() > 0 else pts.size()
+			for i in n:
+				st.add_vertex(pts[idx[i]] if n != pts.size() or idx != null and (idx as PackedInt32Array).size() > 0 else pts[i])
+			st.index()
+			st.generate_normals()
+			var m := st.commit()
+			var bark := TreeKit.bark_mat("dead").duplicate() as ShaderMaterial
+			bark.next_pass = null
+			bark.set_shader_parameter("tint", Color(0.72, 0.58, 0.44))   # feuchtes, liegendes Holz: dunkler und brauner als stehendes
+			m.surface_set_material(0, SnowCover.register(bark))
+			out = [m, bm[1]]
+	_cache["branch"] = out
+	return out
 
 
 ## Felsbrocken (rock_1.glb, verkleinert mit tools/decimate_static.py), auf x/z ±1 und y ±`half_y` gebracht.

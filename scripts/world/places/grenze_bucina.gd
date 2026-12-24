@@ -344,7 +344,7 @@ static func _border(root: Node3D) -> void:
 	BuildKit.box(root, Vector3(0.47, 0.06, 0.32), stone_p + Vector3(0, 0.71, 0), PlaceKit.mat("stone"), false, Vector3(0, 0, 3))
 	PlacesFar._label(root, "D", stone_p + Vector3(0, 0.45, 0.16), 34, Color(0.1, 0.1, 0.1))
 	PlacesFar._label(root, "Č", stone_p + Vector3(0, 0.45, -0.16), 34, Color(0.1, 0.1, 0.1), 180.0)
-	PlacesFar._label(root, "1/14", stone_p + Vector3(0, 0.74, 0.0), 24, Color(0.1, 0.1, 0.1)).rotation_degrees.x = -90.0
+	PlacesFar._label(root, "1/14", stone_p + Vector3(0, 0.748, 0.0), 24, Color(0.1, 0.1, 0.1)).rotation_degrees.x = -90.0
 	var de := PlaceKit.on_ground(root, -4.6, BORDER_Z + 1.2)
 	var cz := PlaceKit.on_ground(root, 5.6, BORDER_Z - 1.4)
 	for k in 6:
@@ -509,6 +509,8 @@ static func _watchtower(root: Node3D) -> void:
 	BuildKit.cylinder(tw, 0.25, 0.02, Vector3(1.2, 7.7, 1.42), PlaceDetail.col(Color(0.1, 0.1, 0.1), 0.2), false, Vector3(90, 0, 0), -1.0, 12)
 	for k in 12:
 		BuildKit.box(tw, Vector3(0.5, 0.04, 0.05), Vector3(0, 0.4 + k * 0.5, -1.3), wood, false)
+	for sx: float in [-0.23, 0.23]:
+		BuildKit.box(tw, Vector3(0.06, 6.6, 0.06), Vector3(sx, 3.3, -1.3), wood, false)   # Holme der Leiter
 	# losgerissene Bretter am Boden
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
