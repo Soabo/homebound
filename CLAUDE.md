@@ -159,5 +159,6 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
   Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).
 - Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
-- Aufhocker: vorgeschlagen, nicht gebaut; Christians Entscheidungen stehen aus (als Nächstes nach dem Huscher).
+- Aufhocker: von Christian am 24.12. verworfen („zu wenig unheimlich, eher nervig“) – nicht wieder vorschlagen. Stattdessen gesucht: ein Gegner,
+  der einen unterwegs aufsucht und vor dem man sich verstecken MUSS (Schleichen kommt ihm zu kurz). Vorschläge gemacht, Auswahl steht aus.
 - Vertonung fehlt: Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Birkenstamm-Modell nicht eingebaut (zu kurz, Rückfrage offen). Christian liefert evtl. ein Modell für die Wegpfosten.
