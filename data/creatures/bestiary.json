@@ -680,6 +680,65 @@
     }
    ],
    "photo": "Auf dem Bild nur ein verwischter Streifen. Vier Gliedmaßen, alle gleichzeitig am Boden."
+  },
+  {
+   "id": "collector",
+   "name": "Der Sammler",
+   "image": "collector",
+   "seen": [
+    "flag:collector_seen"
+   ],
+   "stats": {
+    "Größe": "über viereinhalb Meter, dürr wie ein toter Baum",
+    "Unterwegs": "am Tag, tief im Wald, nie an der Hütte",
+    "Tödlich": "nein – er nimmt mit"
+   },
+   "intro": "Er geht langsam und schaut nicht. Wo ein Gesicht sein müsste, ist ein Loch. Hinter ihm gehen welche her: Rehe, Leute. Keiner hebt den Kopf.",
+   "facts": [
+    {
+     "kind": "bad",
+     "text": "Licht stört ihn nicht. Eine Axt auch nicht. Und weglaufen kann man nur kurz.",
+     "when": [
+      "flag:collector_noticed"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Er sieht schlecht. Er hört: Schritte, Äste, und ganz nah sogar den Atem.",
+     "when": [
+      "flag:collector_noticed"
+     ]
+    },
+    {
+     "kind": "help",
+     "text": "Hinein in etwas Enges – ein hohler Stamm, eine Felsspalte, dichtes Gebüsch. Licht aus, nicht rühren, Luft anhalten, wenn er sich herunterbeugt.",
+     "when": [
+      "flag:collector_seen"
+     ]
+    },
+    {
+     "kind": "help",
+     "text": "Er geht den Spuren im Schnee nach. Auf einem ausgetretenen Weg, im Bach oder auf der eigenen Spur zurück verliert er sie.",
+     "when": [
+      "flag:collector_noticed"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Er macht Schritte nach. Meine.",
+     "when": [
+      "flag:collector_mimic"
+     ]
+    },
+    {
+     "kind": "bad",
+     "text": "Mir fehlen Stunden. Ich bin gegangen, ich weiß nur nicht, wohin.",
+     "when": [
+      "flag:collector_taken"
+     ]
+    }
+   ],
+   "photo": "Zuerst nur Stämme. Einer davon hat Hände."
   }
  ]
 }

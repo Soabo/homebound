@@ -90,11 +90,12 @@ a(O, "organism_cut", False, 1.5, 5, 1, "Axe blade chopping into wet fibrous fles
 a(O, "organism_burst", False, 2, 3, 2, "A fleshy pod bursting open with a wet pop and a hiss of escaping gas, close, no music", "Ausbruch")
 a(O, "organism_underground", True, 20, 1, 2, "Very deep slow pulsing rumble from far below the ground, felt more than heard, like a giant heartbeat under the earth, no music, seamless loop", "Tief unter dem Wald, in Höhle und Schacht")
 
-A = "Aufhocker (falls er gebaut wird)"
-a(A, "hocker_land", False, 1.5, 3, 3, "A heavy soft body landing on someone's back, muffled thud on a thick jacket and a sharp surprised human gasp, very close, no music", "Er springt auf")
-a(A, "hocker_breath_ear", True, 12, 1, 3, "Slow rattling inhuman breathing directly at the listener's ear, very close and intimate, wet, no music, seamless loop", "Atem am Ohr, solange er oben sitzt")
-a(A, "hocker_grip", False, 2, 4, 3, "Thin strong fingers tightening on a winter jacket, fabric creaking and stretching, very close, no music", "Er hält sich fest")
-a(A, "hocker_release", False, 3, 3, 3, "Something heavy sliding off a back and dropping into snow, followed by a long relieved human exhale, close, no music", "Er lässt los")
+SA = "Sammler"
+a(SA, "collector_step", False, 2, 6, 1, "One single very slow heavy but soft footstep of a five metre tall thin creature in deep snow, snow compressing under long toes, a faint dry wooden joint creak at the end, no music", "Sein Schritt")
+a(SA, "collector_far", False, 6, 3, 1, "Far away in a silent snowy forest something very tall brushes through tree crowns, a trunk groans slowly, snow slides off branches, then silence, distant, no music", "Er ist irgendwo im Wald (auch als blinder Alarm)")
+a(SA, "collector_bend", False, 3, 5, 1, "Dry wood fibres and old cartilage creaking slowly as something very tall bends down, long and careful, close, no voice, no music", "Er beugt sich zum Horchen herunter")
+a(SA, "collector_found", False, 3, 3, 1, "A deep hollow intake of air through a large wooden tube, slow, resonant, ending abruptly in silence, unsettling, no voice, no music", "Er hat einen bemerkt")
+a(SA, "collector_take", False, 8, 2, 1, "All sound slowly drains away until only a low hollow resonance like wind in a hollow tree remains, very calm, almost comforting, no melody, no music", "Er nimmt einen mit")
 
 T = "Begegnungen am Tag"
 a(T, "figure_run_far", False, 4, 4, 1, "Something large running fast through snow and frozen underbrush about fifty metres away, crossing from left to right, then silence, forest ambience, no music", "Etwas kreuzt weit vorn den Weg")

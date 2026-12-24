@@ -898,6 +898,8 @@ static func _trailer(root: Node3D, n: String, pos: Vector3, yaw: float, kind: St
 		for s: float in [-1.0, 1.0]:
 			BuildKit.box(t, Vector3(0.03, 0.06, 0.08), Vector3(s * (W * 0.5 + 0.01), DECK - 0.15, -L * 0.5 + 1.0 + k * 2.3), amber, false)
 	BuildKit.collider_box(t, Vector3(W, TOP - 0.4, L), Vector3(0, (TOP + 0.4) * 0.5, 0))
+	if kind != "box":
+		WildHides.under_truck(t, Vector3(0.3, 0.02, 0.8), Vector3(1, 0, 0), Vector3(1.0, 0.9, 2.4), "Unter dem Auflieger")   # Christian 24.12.
 	match kind:
 		"reefer", "box":
 			BuildKit.box(t, Vector3(W, TOP - DECK - 0.06, L), Vector3(0, (TOP + DECK + 0.06) * 0.5, 0), body, false)

@@ -465,6 +465,8 @@ func _t_more() -> void:
 	await _t_wagon_walk_2312()
 	await _t_place_benefits_2312()
 	await _t_valley_watch_2312()
+	await _t_collector_2412()
+	await _t_collector_hunt_2412()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -4683,7 +4685,7 @@ func _t_bestiary_camera_0812() -> void:
 	var p := _player()
 	# Steckbriefe: Daten und Bilder
 	var es: Array = Bestiary.entries()
-	_ok("Steckbriefe: 9 Gegner", es.size() == 9, str(es.size()))
+	_ok("Steckbriefe: 10 Gegner", es.size() == 10, str(es.size()))
 	var pics := true
 	var facts_ok := true
 	for e: Dictionary in es:
@@ -10077,3 +10079,391 @@ func _t_valley_watch_2312() -> void:
 	Tasks.flags = flags
 	v.set_state(keep)
 	WorldState.set_state(ws)
+
+
+## Der Sammler (Christian 24.12.): Gestalt, Würfel, Spurenlesen, Horchen am Versteck, Mitnehmen, Aufwachen, Karte ohne Pfeil.
+func _t_collector_2412() -> void:
+	var p := _player()
+	var home := p.global_position
+	var keep_h := TimeManager.hour
+	var keep_snow := WorldState.snow
+	var inv := Inventory.get_state()
+	var dir := CollectorDirector.current
+	_ok("Sammler: Regie läuft, in Tests kommt nichts von selbst", dir != null and not dir.auto)
+	if dir == null:
+		return
+	var keep_state := dir.get_state()
+	TimeManager.hour = 11.0
+	# --- Würfel: vor der ersten Begegnung nie Jagd, danach mit Pause
+	dir.met = 0
+	var kinds := {}
+	for i in 300:
+		kinds[dir.roll_kind()] = true
+	_ok("Sammler: das erste Mal zieht er nur vorbei", not kinds.has("hunt") and kinds.has("pass") and kinds.has("nothing"), str(kinds.keys()))
+	dir.met = 2
+	dir.last_hunt_day = -100
+	kinds.clear()
+	for i in 300:
+		kinds[dir.roll_kind()] = true
+	_ok("Sammler: danach kann er einen suchen – und oft ist gar nichts", kinds.has("hunt") and kinds.has("nothing"))
+	dir.last_hunt_day = TimeManager.day
+	kinds.clear()
+	for i in 200:
+		kinds[dir.roll_kind()] = true
+	_ok("Sammler: nach einer Jagd ist erst einmal Ruhe", not kinds.has("hunt"))
+	dir.lost = true
+	var st := dir.get_state()
+	dir.lost = false
+	dir.met = 0
+	dir.set_state(st)
+	_ok("Sammler: Stand wird gespeichert", dir.lost and dir.met == 2)
+	dir.lost = false
+	_ok("Sammler: Angst-Gruppe, Foto, Steckbrief", "collector" in FearConfig.get_default().threat_groups and PhotoCamera.SUBJECT_GROUPS.has("collector") \
+			and not Bestiary.entry("collector").is_empty() and ResourceLoader.exists("res://assets/bestiary/collector.jpg") and ResourceLoader.exists("res://assets/bestiary/collector_unknown.jpg"))
+	# --- Verstecke im Wald
+	var spots: Array = []
+	var by := {}
+	for kx in range(-13, 13):
+		for kz in range(-13, 13):
+			var pl := WildHides.plan(Vector2i(kx, kz), WildForest.CHUNK, WildForest.INNER)
+			if not pl.is_empty():
+				spots.append([Vector2i(kx, kz), pl])
+				by[pl["kind"]] = int(by.get(pl["kind"], 0)) + 1
+	_ok("Wald-Verstecke: viele, alle drei Arten", spots.size() > 120 and by.size() == 3, "%d, %s" % [spots.size(), by])
+	_ok("Wald-Verstecke: stehen immer am selben Fleck", str(WildHides.plan(spots[5][0], WildForest.CHUNK, WildForest.INNER)) == str(spots[5][1]))
+	var pick: Array = []
+	for s: Array in spots:
+		var q: Vector3 = s[1]["pos"]
+		var d := Vector2(q.x, q.z).length()
+		if d > 260.0 and d < 520.0 and s[1]["kind"] == "log" and WorldMap.trail_info(q.x, q.z).x > 9.0 and WorldMap.trail_info(q.x, q.z).x < 60.0:
+			pick = s
+			break
+	var at: Vector3 = pick[1]["pos"]
+	var terrain := _scene().get_node("Terrain")
+	terrain.call("load_around", at, 90.0)
+	var wf: WildForest = null
+	for n in _scene().get_children():
+		if n is WildForest:
+			wf = n
+	p.global_position = at + Vector3(3, 0.6, 3)
+	p.velocity = Vector3.ZERO
+	wf.update_around(at, 0.0)
+	await _frames(6)
+	var hide: HideSpot = null
+	for n in get_tree().get_nodes_in_group("hide_spot"):
+		if (n as Node3D).global_position.distance_to(at) < 5.0:
+			hide = n
+	_ok("Wald-Versteck: hohler Stamm steht wirklich da", hide != null and hide.label == "Hohler Stamm")
+	if hide == null:
+		return
+	# hinein und wieder heraus
+	hide.enter(p)
+	await _wait(1.2)
+	_ok("Wald-Versteck: [E] hinein → versteckt", p.is_hidden() and hide.settled)
+	hide.exit(p)
+	await _wait(1.2)
+	_ok("Wald-Versteck: heraus → draußen auf dem Boden, nicht im Stamm", not p.is_hidden() and absf(p.global_position.y - Terrain.height_at(p.global_position.x, p.global_position.z)) < 0.7
+		and p.global_position.distance_to(hide.global_position) > 1.6, "%.2f m" % p.global_position.distance_to(hide.global_position))
+	# --- Spuren lesen
+	WorldState.snow = 0.7
+	var tr := SnowTracks.current
+	var ring := tr.boots()
+	var base := hide.front_point(1.5)
+	var fwd := (hide.global_basis * Vector3(0, 0, 1))
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var first := ring.total
+	for i in 24:
+		var q := base + fwd * (0.72 * (24 - i))
+		tr.add_print(ring, Vector3(q.x, Terrain.height_at(q.x, q.z), q.z), 0.0, 1.0)
+	var c := Collector.new()
+	c.position = base + fwd * 17.5
+	c._heading = -fwd
+	_scene().add_child(c)
+	c.set_physics_process(false)
+	await _frames(2)
+	_ok("Sammler: ohne festen Körper, über viereinhalb Meter", c.find_children("*", "CollisionObject3D", true, false).is_empty() and c.model.head_pos.y > 4.0 and CollectorModel.STAND > 4.5, "Kopf %.2f" % c.model.head_pos.y)
+	_ok("Sammler: Reihe mit Fremden und Tieren", c.row != null and c.row.members.size() >= 3 and c.row.members.any(func(f): return f["kind"] == "stranger") and c.row.members.any(func(f): return f["kind"] == "animal")
+		and c.row.find_children("*", "CollisionObject3D", true, false).is_empty(), str(c.row.members.map(func(f): return f["kind"])))
+	c._seq = first
+	c._read = [ring.at[posmod(first, SnowTracks.MAX)]]
+	var n_read := 0
+	while n_read < 60:
+		var q := c.next_print()
+		if q == Vector3.INF:
+			break
+		c._read.append(q)
+		n_read += 1
+	_ok("Sammler: folgt den Fußspuren bis zum letzten Abdruck", n_read >= 20 and n_read <= 23, "%d Abdrücke" % n_read)
+	# auf der eigenen Spur zurück und dann mit einem Satz zur Seite: verloren
+	for i in 10:
+		var q := base + fwd * (0.72 * (i + 1) + 0.2)
+		tr.add_print(ring, Vector3(q.x, Terrain.height_at(q.x, q.z), q.z), 0.0, 1.0)
+	var sidev := Vector3(-fwd.z, 0, fwd.x)
+	for i in 5:
+		var q := base + fwd * 7.5 + sidev * (1.4 + 0.7 * i)
+		tr.add_print(ring, Vector3(q.x, Terrain.height_at(q.x, q.z), q.z), 0.0, 1.0)
+	_ok("Sammler: zurückgelaufen und zur Seite gesprungen → Spur verloren", c.next_print() == Vector3.INF)
+	# auf einem Weg liest er nichts
+	var wp := Vector3.INF
+	for sg: Array in WorldMap.segments():
+		var m2: Vector2 = ((sg[0] as Vector2) + (sg[1] as Vector2)) * 0.5
+		if m2.length() > 200.0 and Terrain.water_level_at(m2.x, m2.y) < Terrain.height_at(m2.x, m2.y) - 0.3:
+			wp = Vector3(m2.x, Terrain.height_at(m2.x, m2.y), m2.y)
+			break
+	tr.add_print(ring, wp, 0.0, 1.0)
+	_ok("Sammler: Abdrücke auf einem Weg kann er nicht lesen", not c.readable(ring, ring.total - 1))
+	c.queue_free()
+	await _frames(3)
+	_ok("Sammler: mit ihm verschwindet die Reihe", get_tree().get_nodes_in_group("collector").is_empty() and _scene().find_child("CollectorRow", false, false) == null)
+	# --- Horchen am Versteck: Luft angehalten = nichts, geatmet = gefunden
+	p.set_flashlight(false)
+	hide.enter(p, true)
+	await _frames(3)
+	c = Collector.new()
+	c.cfg = c.cfg.duplicate()
+	c.cfg.mimic_chance = 0.0
+	c.position = hide.front_point(1.6)
+	c._heading = -fwd
+	_scene().add_child(c)
+	await _frames(2)
+	c.awareness.value = 0.0
+	c._rounds = 5
+	c._start_listen(Collector.State.SEEK, Vector2(9.0, 9.0))
+	Input.action_press("walk_slow")
+	var peak := 0.0
+	var low := 9.0
+	for i in 200:
+		Survival.stamina = 100.0
+		p.fear.level = 0.0
+		p.fear.spike = 0.0
+		await get_tree().physics_frame
+		if not is_instance_valid(c):
+			break
+		if i > 20:
+			peak = maxf(peak, c.awareness.value)
+		low = minf(low, c.eye().y - Terrain.height_at(c.global_position.x, c.global_position.z))
+	_ok("Sammler: Luft angehalten im hohlen Stamm → er bemerkt nichts", is_instance_valid(c) and peak < 0.2 and p.is_hidden(), "Verdacht %.2f" % peak)
+	_ok("Sammler: er beugt sich zum Horchen tief herunter", low < 2.6, "Kopf auf %.2f m" % low)
+	Input.action_release("walk_slow")
+	c._start_listen(Collector.State.SEEK, Vector2(9.0, 9.0))
+	peak = 0.0
+	for i in 420:
+		await get_tree().physics_frame
+		if not is_instance_valid(c) or c.state in [Collector.State.PURSUE, Collector.State.TAKE]:
+			peak = 1.0
+			break
+		peak = maxf(peak, c.awareness.value)
+	_ok("Sammler: wer neben ihm atmet, wird gehört", peak >= 0.6, "Verdacht %.2f" % peak)
+	for n in get_tree().get_nodes_in_group("collector") + get_tree().get_nodes_in_group("collector_take"):
+		n.queue_free()
+	await _frames(3)
+	if p.hidden_in:
+		hide.exit(p, true)
+	p.input_locked = false
+	# --- Licht hilft nicht, er nimmt einen mit
+	p.global_position = hide.front_point(3.0) + Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	p.health = 80.0
+	TimeManager.hour = 11.0
+	var items := str(Inventory.get_state())
+	var start := p.global_position
+	c = Collector.new()
+	c.position = start + fwd * 9.0
+	c._heading = -fwd
+	_scene().add_child(c)
+	c.cfg = c.cfg.duplicate()
+	await _frames(2)
+	p.set_flashlight(true)
+	c.on_camera_flash(p.global_position)
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 25000 and get_tree().get_nodes_in_group("collector_take").is_empty():
+		await get_tree().physics_frame
+	var takes := get_tree().get_nodes_in_group("collector_take")
+	_ok("Sammler: Licht und Blitz vertreiben ihn nicht – er holt einen", not takes.is_empty())
+	if takes.is_empty():
+		p.global_position = home
+		return
+	var tk := takes[0] as CollectorTake
+	var h0 := TimeManager.get_total_hours()
+	await _wait(tk.cfg.take_stoop_seconds + 0.3)
+	var a := p.global_position
+	await _wait(3.0)
+	_ok("Sammler: man geht von selbst mit, Steuerung gesperrt", tk.phase == CollectorTake.Phase.WALK and Vector2(p.global_position.x - a.x, p.global_position.z - a.z).length() > 1.0 and p.input_locked,
+		"%.2f m" % Vector2(p.global_position.x - a.x, p.global_position.z - a.z).length())
+	_ok("Sammler: das Bild ist am Anfang noch hell", tk._rect.color.a < 0.1)
+	t0 = Time.get_ticks_msec()
+	while is_instance_valid(tk) and Time.get_ticks_msec() - t0 < 45000:
+		await get_tree().process_frame
+	await _frames(4)
+	var w := p.global_position
+	_ok("Sammler: aufgewacht im Wald, weit weg von dort und von der Hütte", w.distance_to(start) > 200.0 and Vector2(w.x, w.z).length() > 200.0 and WorldMap.trail_info(w.x, w.z).x > 5.0
+		and absf(w.y - Terrain.height_at(w.x, w.z)) < 1.5, "%.0f m, Weg %.0f m" % [w.distance_to(start), WorldMap.trail_info(w.x, w.z).x])
+	_ok("Sammler: Rucksack unberührt", str(Inventory.get_state()) == items)
+	_ok("Sammler: Leben verloren, aber nicht tot", p.health < 55.0 and p.health >= c.cfg.take_min_health if is_instance_valid(c) else (p.health < 55.0 and p.health >= 12.0 and not GameState.dead), "%.0f" % p.health)
+	_ok("Sammler: Stunden fehlen, aber es ist noch Tag", TimeManager.get_total_hours() - h0 > 1.0 and not TimeManager.is_night(), "%.1f h" % (TimeManager.get_total_hours() - h0))
+	_ok("Sammler: danach alles wieder frei", not p.input_locked and p.grabbed_by == null and p.is_physics_processing() and get_tree().get_nodes_in_group("collector").is_empty())
+	# Karte: kein Pfeil, bis man einen Weg gefunden hat
+	Inventory.add("work_map", 1)
+	var ms := get_tree().get_first_node_in_group("map_screen") as MapScreen
+	ms.open()
+	await _frames(3)
+	_ok("Sammler: Karte zeigt den eigenen Standort nicht", dir.lost and ms.find_child("PlayerArrow", true, false) == null)
+	ms.close()
+	p.global_position = wp + Vector3(0, 0.5, 0)
+	await _frames(8)
+	ms.open()
+	await _frames(3)
+	_ok("Sammler: auf einem Weg weiß man wieder, wo man ist", not dir.lost and ms.find_child("PlayerArrow", true, false) != null)
+	ms.close()
+	# aufräumen
+	for n in get_tree().get_nodes_in_group("collector") + get_tree().get_nodes_in_group("collector_take"):
+		n.queue_free()
+	dir.set_state(keep_state)
+	Inventory.set_state(inv)
+	p.health = 100.0
+	p.set_flashlight(false)
+	WorldState.snow = keep_snow
+	TimeManager.hour = keep_h
+	p.global_position = home
+	p.velocity = Vector3.ZERO
+	await _frames(6)
+
+
+## Der Sammler, ganzer Ablauf im Zeitraffer: echte Spur im Schnee, er kommt, horcht am Versteck, geht wieder – mit echter Puste.
+func _t_collector_hunt_2412() -> void:
+	var p := _player()
+	var home := p.global_position
+	var keep_h := TimeManager.hour
+	var keep_snow := WorldState.snow
+	var dir := CollectorDirector.current
+	var keep_state := dir.get_state()
+	TimeManager.hour = 10.0
+	WorldState.snow = 0.7
+	var at := Vector3.INF
+	var yaw := 0.0
+	for kx in range(-10, 10):
+		for kz in range(-10, 10):
+			var pl := WildHides.plan(Vector2i(kx, kz), WildForest.CHUNK, WildForest.INNER)
+			if at == Vector3.INF and not pl.is_empty() and pl["kind"] == "rocks":
+				var q: Vector3 = pl["pos"]
+				if Vector2(q.x, q.z).length() > 300.0 and Vector2(q.x, q.z).length() < 560.0:
+					at = q
+	_scene().get_node("Terrain").call("load_around", at, 120.0)
+	p.global_position = at + Vector3(3, 0.6, 3)
+	for n in _scene().get_children():
+		if n is WildForest:
+			(n as WildForest).update_around(at, 0.0)
+	await _frames(6)
+	var hide: HideSpot = null
+	for n in get_tree().get_nodes_in_group("hide_spot"):
+		if (n as Node3D).global_position.distance_to(at) < 5.0:
+			hide = n
+	_ok("Sammler-Jagd: Felsspalte gefunden", hide != null and hide.label == "Felsspalte")
+	if hide == null:
+		return
+	# 100 m Fußspur, die bis vor das Versteck führt
+	var f := hide.front_point(1.5)
+	var d := (f - at)
+	d.y = 0.0
+	d = d.normalized()
+	var tr := SnowTracks.current
+	for i in 140:
+		var q := f + d.rotated(Vector3.UP, sin(i * 0.05) * 0.2) * (0.72 * (140 - i))
+		tr.add_print(tr.boots(), Vector3(q.x, Terrain.height_at(q.x, q.z), q.z), 0.0, 1.0)
+	hide.enter(p, true)
+	p.set_flashlight(false)
+	p.health = 100.0
+	Survival.stamina = 100.0
+	await _frames(4)
+	dir.met = 1
+	var began := dir.start("hunt")
+	await _frames(3)
+	var c := get_tree().get_first_node_in_group("collector") as Collector
+	_ok("Sammler-Jagd: er erscheint 60–100 m entfernt an der Spur", began and c != null and c.global_position.distance_to(f) > 55.0 and c.global_position.distance_to(f) < 105.0 and c._seq >= 0)
+	if c == null:
+		return
+	Engine.time_scale = 4.0
+	Engine.max_physics_steps_per_frame = 32
+	var t := 0.0
+	var log: Array = []
+	var last := -1
+	var nearest := 999.0
+	var arrive := -1.0
+	var low := 9.0
+	var stuck := 0.0
+	var lastp := c.global_position
+	while is_instance_valid(c) and t < 400.0:
+		await get_tree().physics_frame
+		if not is_instance_valid(c):
+			break
+		t += get_physics_process_delta_time()
+		var dist := Vector2(c.global_position.x - p.global_position.x, c.global_position.z - p.global_position.z).length()
+		nearest = minf(nearest, dist)
+		low = minf(low, c.eye().y - Terrain.height_at(c.global_position.x, c.global_position.z))
+		if arrive < 0.0 and dist < 8.0:
+			arrive = t
+		if c._speed > 0.5 and c.global_position.distance_to(lastp) < 0.001:
+			stuck += get_physics_process_delta_time()
+		lastp = c.global_position
+		if c.state != last:
+			last = c.state
+			log.append("%d:%s@%.0fm(%.2f)" % [int(t), Collector.State.keys()[c.state], dist, c.awareness.value])
+		# so spielt man: Luft anhalten, sobald er nah ist und sich herunterbeugt
+		if dist < 7.0 and c.model.bend > 0.15 and Survival.stamina > 12.0:
+			Input.action_press("walk_slow")
+		else:
+			Input.action_release("walk_slow")
+		if c.state == Collector.State.TAKE:
+			break
+	Engine.time_scale = 1.0
+	Input.action_release("walk_slow")
+	print("SAMMLER-ABLAUF ", " ".join(log))
+	_ok("Sammler-Jagd: er findet das Ende der Spur (näher als 6 m)", nearest < 6.0 and arrive > 12.0 and arrive < 150.0, "nächster Abstand %.1f m, nach %.0f s" % [nearest, arrive])
+	_ok("Sammler-Jagd: bleibt nicht hängen", stuck < 2.0, "%.1f s" % stuck)
+	_ok("Sammler-Jagd: wer die Luft anhält, wird nicht mitgenommen, und er geht wieder", not is_instance_valid(c) and get_tree().get_nodes_in_group("collector_take").is_empty() and t < 390.0, "nach %.0f s" % t)
+	for n in get_tree().get_nodes_in_group("collector") + get_tree().get_nodes_in_group("collector_take"):
+		n.queue_free()
+	await _frames(3)
+	hide.exit(p, true)
+	# --- Vorbeiziehen: mit Reihe, tut nichts, auch wenn man laut ist
+	p.input_locked = false
+	p.global_position = hide.front_point(6.0) + Vector3(0, 0.5, 0)
+	await _frames(3)
+	_ok("Sammler: „nichts“ schickt niemanden", dir.start("nothing") and get_tree().get_nodes_in_group("collector").is_empty())
+	dir._signs_t = -1.0
+	var ok_pass := dir.start("pass")
+	await _frames(3)
+	c = get_tree().get_first_node_in_group("collector") as Collector
+	_ok("Sammler zieht vorbei: harmlos, mit Reihe", ok_pass and c != null and c.harmless and c.state == Collector.State.PASS and c.row.members.size() >= 3)
+	if c:
+		Engine.time_scale = 4.0
+		var from := c.global_position
+		var row0: Vector3 = c.row.members[-1]["node"].global_position
+		var worst := 0.0
+		t = 0.0
+		while is_instance_valid(c) and t < 24.0:
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			if not is_instance_valid(c):
+				break
+			if int(t * 2.0) % 7 == 0:
+				p.make_noise(20.0)
+			worst = maxf(worst, c.awareness.value)
+			for m: Dictionary in c.row.members:
+				worst = maxf(worst, 0.0)
+				if absf((m["node"] as Node3D).global_position.y - Terrain.height_at((m["node"] as Node3D).global_position.x, (m["node"] as Node3D).global_position.z)) > 0.1:
+					worst = 9.0
+		Engine.time_scale = 1.0
+		_ok("Sammler zieht vorbei: Lärm lockt ihn nicht her, die Reihe geht am Boden mit", worst < 0.8 and get_tree().get_nodes_in_group("collector_take").is_empty()
+			and (not is_instance_valid(c) or (c.global_position.distance_to(from) > 8.0 and c.row.members[-1]["node"].global_position.distance_to(row0) > 5.0)), "Verdacht %.2f" % worst)
+		if is_instance_valid(c):
+			c.queue_free()
+		await _frames(3)
+	dir.set_state(keep_state)
+	WorldState.snow = keep_snow
+	TimeManager.hour = keep_h
+	p.global_position = home
+	p.velocity = Vector3.ZERO
+	p.input_locked = false
+	await _frames(6)

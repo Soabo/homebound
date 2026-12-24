@@ -161,6 +161,21 @@ extends Resource
 @export var scurrier_chance: float = 0.3
 @export var scurrier_chance_per_stage: float = 0.05
 
+@export_group("Sammler (wann; Verhalten: data/creatures/collector.tres)")
+## Auf langen Märschen am Tag, nie an der Hütte. Je Tag wird einmal gewürfelt.
+@export var collector_from_day: int = 5
+@export var collector_day_chance: float = 0.5
+## So viele Meter geht man an so einem Tag erst draußen (weiter als collector_home_m von der Hütte)
+@export var collector_walk_m: Vector2 = Vector2(180.0, 750.0)
+@export var collector_home_m: float = 170.0
+## Nur wo Wald steht (WorldMap.tree_density)
+@export var collector_density: float = 0.4
+## Was daraus wird: nur Stille und Zeichen | er zieht vorbei | Rest = er sucht einen. Vor dem ersten Vorbeiziehen nie eine Jagd.
+@export var collector_nothing_share: float = 0.3
+@export var collector_pass_share: float = 0.25
+## Zwischen zwei Jagden mindestens so viele Tage
+@export var collector_gap_days: int = 2
+
 @export_group("Veränderungen draußen nach unruhigen Nächten")
 ## Chance am Morgen nach einer Nacht mit Alien-Aktivität, dass sich draußen etwas verändert hat.
 @export var night_change_chance: float = 0.6

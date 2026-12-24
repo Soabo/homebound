@@ -324,3 +324,34 @@ wohldosiert“). (2) Im Haus greift er an, mittlerer Schaden, dann wieder nach d
   `scurrier_run_snow/_wood`, `_sniff_gap`, `_dart` brauchen dann noch eine Zeile Code.
 - Prüfung: `_t_scurrier_1912` (27 Punkte), Vorschau `scenes/dev/scurrier_preview.tscn` (`--clips=run:0.3,lurk:0.6,… --yaw=`),
   Steckbrief `ui_preview --what=bestiary --beast=scurrier`. Nicht im echten Spiel gesehen.
+
+
+## Der Sammler (Christian 24.12.2026)
+Christians Wunsch: „ein Gegner, der so unheimlich ist, dass man sich am liebsten versteckt … der einen unterwegs aufsucht … Das Schleichen kommt
+bisher zu wenig zur Geltung“. Aufhocker dafür verworfen. Entscheidungen: (1) „der Sammler mit Gehör des Horchers“. (2) Wird man gefunden, „geht man
+wie automatisch kurz mit, dann wird der Bildschirm langsam dunkel. Danach wacht man im Wald auf. Die Gegenstände sind noch da, aber man muss sich
+orientieren. Und man verliert dabei Leben“. (3) In der Reihe „nur Fremde und Tiere“ – nie Stefanie/Lena/Ben, auch niemand mit Christians Jacke.
+- **Klassen:** `Collector` (Verhalten), `CollectorModel` (Gestalt, ganz aus Code), `CollectorRow` (die Reihe), `CollectorTake` (Mitnehmen und Aufwachen),
+  `CollectorDirector` (Kind des ThreatDirectors: wann; Stand im Spielstand „collector“), Werte `CollectorConfig` → `data/creatures/collector.tres`,
+  wann: `ThreatConfig` Gruppe „Sammler“ (`collector_*`). Gruppen „collector“, „aware“, „collector_take“.
+- **Wann:** nur am Tag, ab Tag 5, > 170 m von der Hütte, im Wald. Je Tag ein Wurf (`collector_day_chance` 0,5), dann nach 180–750 m Fußweg draußen:
+  nothing (30 % – nur Zeichen) | pass (zieht mit der Reihe vorbei; das erste Mal immer) | hunt (höchstens alle 2 Tage). Alle drei fangen gleich an
+  (`start`: Tiere verstummen, ferner Stamm knarrt, `crown_snow` = Schnee rieselt aus Kronen). Bricht ab bei Nacht, Zelt, nahe der Hütte (< 60 m).
+- **Verhalten:** TRACK folgt den Stiefelabdrücken (`SnowTracks.boots()`, neu `Ring.total` = fortlaufende Zählung) → LISTEN beugt sich herunter → SEEK sucht
+  in der Nähe → WAIT steht reglos → LEAVE; bemerkt = PURSUE (4,3 m/s) → TAKE. Spur verloren: Bach, Weg (`trail_margin`), Lücke > 2,6 m, eigene alte
+  Spur zurück (`overlap`). Sieht schlecht (`sight_factor` 0,55, Stillstehende × 0,3), hört × 2 (beim Horchen × 1,6). Atem: `_breath()` – eigene Rechnung,
+  weil die Angst sonst jeden verriet. Im Versteck/Gebüsch gibt es EINE zweite Chance (`_doubted`): er kommt heran und horcht hinein.
+  Licht, Axt, Blitz vertreiben ihn nicht (Blitz macht ihn aufmerksam). Unter Dächern greift er nicht (`under_roof`), wartet aber davor.
+  Er macht beim Horchen manchmal die letzten Schritte des Spielers nach (`_play_mimic`).
+- **Mitnehmen:** 2,6 s beugt er sich herunter, 11 s geht man in der Reihe mit (`Player.grabbed_by` = CollectorTake), dunkel ab Sekunde 4, 1,5–3,5 Std. fehlen
+  (nie bis in die Nacht), −30 Leben (nie unter 12 – tötet nicht), Aufwachort 280–480 m entfernt, abseits von Wegen/Orten, ≥ 220 m von der Hütte.
+  `CollectorDirector.lost`: Karte ohne eigenen Pfeil und ohne Entfernungen, bis man auf einem Weg steht oder an einem Ort ist; Kompass an der Uhr geht.
+- **Gestalt:** 4,7 m, Rindenhaut (`bark_dead`), kein Gesicht – der Kopf ist ein Trichter (`_pit`). Skelett ohne Elternknochen, `pose()` rechnet jedes Bild
+  alle Knochen (Füße fest am Boden, Beine/Arme Zwei-Glieder-Rechnung). Liefert Christian ein Modell, ersetzt es nur `CollectorModel`.
+- **Reihe:** Fremde = `assets/models/people/stranger.glb` (aus dem Schutzanzug-Modell, `tools/rig_biped.py` rechnet Knochen ein und malt vier Farben
+  `stranger_1..4.jpg`, Gesicht von blasser Haut bedeckt; 1 = weißer Anzug mit Maske), Tiere = `AnimalRig` (Reh, Fuchs, Luchs). Eigene Abdrücke (Ring „stranger“).
+- **Klänge:** Ersatz (Schritte, thud, tree_creak, twig_snap). Eigene Aufnahmen `collector_step`, `collector_far`, `collector_bend`, `collector_found`,
+  `collector_take` spielen von selbst, sobald sie da sind (`play_rec`).
+- Steckbrief „Der Sammler“ (Merker `collector_seen/_noticed/_mimic/_taken`), Foto-Gruppe, Angst-Gruppe.
+- Prüfung: `_t_collector_2412` (30 Punkte), `_t_collector_hunt_2412` (ganzer Ablauf im Zeitraffer, druckt „SAMMLER-ABLAUF“). Vorschau
+  `scenes/dev/collector_preview.tscn --shot=stand|bend|head|row|card|log|rocks|roots`, im Wald `snow_preview --forest --collector=x,z,bücken,richtung°`.

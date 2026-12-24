@@ -55,6 +55,7 @@ var hide_uses: Dictionary = {}
 var dread: Dread
 ## Schellenbalg (wann er kommt)
 var percht: PerchtDirector
+var collector: CollectorDirector   ## der Sammler auf langen Märschen (Christian 24.12.)
 var changeling_offended_day: int = -100
 var _changeling_tonight := false
 var _changeling_day_rolled: int = -1
@@ -79,6 +80,10 @@ func _ready() -> void:
 	percht.name = "PerchtDirector"
 	percht.td = self
 	add_child(percht)
+	collector = CollectorDirector.new()
+	collector.name = "CollectorDirector"
+	collector.td = self
+	add_child(collector)
 	EventBus.siege_finished.connect(func(_ok: bool) -> void: siege_done_day = _planned_for_day)
 	_plan_if_needed.call_deferred()
 
@@ -98,7 +103,8 @@ func get_state() -> Dictionary:
 		"scared_until": scared_until, "blocked": blocked_memory.duplicate(), "mauler_until": mauler_until,
 		"last_siege": last_siege_day, "siege_count": siege_count, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
-		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {}}
+		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
+		"collector": collector.get_state() if collector else {}}
 
 
 func set_state(s: Dictionary) -> void:
@@ -120,6 +126,8 @@ func set_state(s: Dictionary) -> void:
 	hide_uses = (s.get("hide_uses", {}) as Dictionary).duplicate()
 	if percht:
 		percht.set_state(s.get("percht", {}))
+	if collector:
+		collector.set_state(s.get("collector", {}))
 
 
 func reset_for_new_scene() -> void:
@@ -603,7 +611,7 @@ func _check_mauler(delta: float) -> void:
 	if _mauler_check > 0.0:
 		return
 	_mauler_check = 3.0
-	if Story.phase < 2 or GameState.dead or not get_tree().get_nodes_in_group("mauler").is_empty():
+	if Story.phase < 2 or GameState.dead or not get_tree().get_nodes_in_group("mauler").is_empty() or CollectorDirector.active(get_tree()):
 		return
 	var scene := get_tree().current_scene
 	var player := get_tree().get_first_node_in_group("player") as Player

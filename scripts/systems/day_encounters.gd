@@ -78,7 +78,7 @@ func _blocked() -> bool:
 	if Cabin.is_inside(p) or Shed.is_inside(p) or RootChamber.is_inside(p) or pl.is_hidden():
 		return true
 	# solange ein echtes Wesen unterwegs ist, kommt nichts dazu
-	for g: String in ["mauler", "creature", "seeker", "schellenbalg", "watcher"]:
+	for g: String in ["mauler", "creature", "seeker", "schellenbalg", "watcher", "collector", "collector_take"]:
 		if not get_tree().get_nodes_in_group(g).is_empty():
 			return true
 	return figure != null and is_instance_valid(figure)

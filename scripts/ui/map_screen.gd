@@ -217,7 +217,7 @@ func _place_marks() -> void:
 		_marks.add_child(ring)
 		# Marschplanung: Entfernung und Gehzeit zum Spur-Ziel
 		var dist := me_xz.distance_to(t["pos"])
-		if dist > 60.0:
+		if dist > 60.0 and not CollectorDirector.is_lost():
 			var eta := Label.new()
 			eta.text = march_text(dist)
 			eta.add_theme_font_size_override("font_size", 12)
@@ -292,7 +292,18 @@ func _place_marks() -> void:
 	home.add_theme_constant_override("outline_size", 4)
 	home.position = _to_screen(Vector2.ZERO) - Vector2(6, 10)
 	_marks.add_child(home)
-	if _player:
+	if _player and CollectorDirector.is_lost():
+		# Irgendwo im Wald aufgewacht (Sammler, Christian 24.12.: „man muss sich orientieren“): kein eigener Pfeil,
+		# bis man einen Weg oder Ort gefunden hat. Der Kompass an der Uhr geht.
+		var q := Label.new()
+		q.name = "LostNote"
+		q.set_meta("fixed", true)
+		q.text = "Wo bin ich? Erst einen Weg oder ein Schild finden."
+		q.add_theme_font_size_override("font_size", 18)
+		q.add_theme_color_override("font_color", Color(1.0, 0.75, 0.6))
+		q.position = Vector2(24, 44)
+		_marks.add_child(q)
+	elif _player:
 		# Pfeil = Standort + Blickrichtung (Christian 10.12.)
 		var at := _to_screen(Vector2(_player.global_position.x, _player.global_position.z))
 		var arrow := Arrow.new()

@@ -93,6 +93,39 @@ func _ready() -> void:
 		var t := String(a["to"]).split(",")
 		cam.global_position = Vector3(float(f[0]), Terrain.height_at(float(f[0]), float(f[2])) + float(f[1]), float(f[2]))
 		cam.look_at(Vector3(float(t[0]), Terrain.height_at(float(t[0]), float(t[2])) + float(t[1]), float(t[2])))
+	if a.has("collector"):
+		# --collector=x,z,bücken[,richtung°] Sammler mit Reihe im Wald, --log=x,z,richtung° hohler Stamm; --fog=dichte
+		var v := String(a["collector"]).split(",")
+		var cm := CollectorModel.new()
+		add_child(cm)
+		var cy := deg_to_rad(float(v[3]) if v.size() > 3 else 90.0)
+		var hd := Vector3(sin(cy), 0, cos(cy))
+		cm.global_position = Vector3(float(v[0]), Terrain.height_at(float(v[0]), float(v[1])), float(v[1]))
+		cm.rotation.y = cy
+		cm.bend = float(v[2])
+		cm.ground = 0.0
+		cm.tilt = 0.35 * cm.bend
+		for i in 2:
+			var fp := cm.global_position + hd * (0.6 if i == 0 else -0.5) + Vector3(hd.z, 0, -hd.x) * (0.18 if i == 0 else -0.18)
+			cm.feet[i] = cm.to_local(Vector3(fp.x, Terrain.height_at(fp.x, fp.z), fp.z))
+		cm.pose()
+		var rw := CollectorRow.new()
+		add_child(rw)
+		rw.setup(CollectorConfig.get_default(), cm.global_position, -hd, 7)
+		for i in 30:
+			for m: Dictionary in rw.members:
+				m["move"] = 1.0
+			rw.advance(cm.global_position, 0.05)
+			for m: Dictionary in rw.members:
+				if m["kind"] == "stranger":
+					CollectorRow.pose_stranger(m, float(m["walked"]), 1.0, 0.0)
+	if a.has("log"):
+		var v := String(a["log"]).split(",")
+		add_child(WildHides.build(String(a.get("hide", "log")), Vector3(float(v[0]), Terrain.height_at(float(v[0]), float(v[1])), float(v[1])), deg_to_rad(float(v[2]))))
+	if a.has("fog"):
+		e.fog_enabled = true
+		e.fog_light_color = Color(0.62, 0.67, 0.74)
+		e.fog_density = float(a["fog"])
 	if night:
 		var l := SpotLight3D.new()
 		l.shadow_enabled = true

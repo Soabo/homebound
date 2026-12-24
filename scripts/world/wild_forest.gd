@@ -719,6 +719,7 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 		_mm(root, "Branches", _branch_model[0], gp.branches, gp.branch_cols, null, false)
 	_mm(root, "Mushrooms", _meshes["mushroom"], shrooms, shroom_cols, _mats["mushroom"], false)
 	root.add_child(gp.body)
+	WildHides.populate(root, key, CHUNK, INNER, _trees(key))   # hohle Stämme, Felsspalten, Wurzelmulden (Christian 24.12.)
 
 
 ## Steinhaufen zum Aufsammeln – am Bach oder See fast immer einer, sonst seltener (SupplyConfig wild_stone_*).

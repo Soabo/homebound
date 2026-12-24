@@ -174,3 +174,9 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
   (nur an, wenn etwas dran ist; Gruppe „sleeve_mesh“).
 - Zweifel: ab Tag 6 wacht man selten (7 %) mit Erde an sauberen Händen auf (`night_dirt_*`).
 - Vorschau `hands_preview -- --mode=fp --left=watch --item=axe --grime=dirt:0.8,wet:0.5` (Fenstergröße nur mit `xvfb-run -s "-screen 0 2560x1440x24"`). Prüfung `_t_grime_2312`.
+
+
+## Verstecke unterwegs (Christian 24.12.2026: „Das Schleichen kommt bisher sowieso zu wenig zur Geltung“)
+- `WildHides` (scripts/world/wild_hides.gd, Werte `data/world/wild_hides.json`): hohle Stämme, Felsspalten, Mulden unter Wurzeltellern im großen Wald, aus der
+  Lage des Waldstücks gewürfelt (immer am selben Fleck), am liebsten gut zehn Meter neben einem Weg, nie an Orten/Wasser/Steilhang. `WildForest._ground_finish`
+  ruft `populate`. Alle sind normale `HideSpot` (Stil „open“), Namen `Hide_x_z`. Unter Aufliegern am Rasthaus: `WildHides.under_truck`.

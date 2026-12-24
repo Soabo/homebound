@@ -45,7 +45,7 @@ static func get_default() -> FearConfig:
 
 @export_group("Quellen")
 ## Gruppen, deren Mitglieder Angst machen (Wesen, Arme, Erscheinungen)
-@export var threat_groups: PackedStringArray = ["creature", "mauler", "seeker", "seeker_arm", "drone", "manipulator", "apparition", "scurrier"]
+@export var threat_groups: PackedStringArray = ["creature", "mauler", "seeker", "seeker_arm", "drone", "manipulator", "apparition", "scurrier", "collector"]
 ## Bis zu dieser Entfernung (m) macht ein GESEHENES Wesen Angst – je näher, desto mehr
 @export var seen_range: float = 28.0
 ## Angst durch ein gesehenes Wesen ganz nah / an der Grenze
