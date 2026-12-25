@@ -1,0 +1,116 @@
+extends Node3D
+## Schönheits-Vorschau (Christian 25.12.2026: „unglaublich schön und trotzdem FPS-stabil“): echte Tageszeit, echtes Wetter, echter Bildfilter –
+## eine Welt, viele Aufnahmen. godot --path . --rendering-driver vulkan --resolution 1600x450 res://scenes/dev/scenic_preview.tscn --
+##   --out=/tmp/s --shots="name,stunde,wetter,schnee,auge x,z,blickrichtung°,neigung°[,höhe];…" [--cabin] [--wild] [--fov=75] [--cfg=…]
+## Ergebnis: /tmp/s_name.png. Schalter --set=eigenschaft:wert;… setzt Werte am Environment (Vergleiche).
+
+func _ready() -> void:
+	var a := {}
+	for s in OS.get_cmdline_user_args():
+		var kv := s.trim_prefix("--").split("=", true, 1)
+		a[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	Look.set_style("klar")
+	Look.patch_shaders()
+	TimeManager.running = false
+	WorldState.set_process(false)
+	Settings.quality = String(a.get("quality", "high"))
+	var me := Marker.new()
+	me.add_to_group("player")
+	add_child(me)
+	var dn := DayNightEnvironment.new()
+	add_child(dn)
+	var ter := Terrain.new()
+	add_child(ter)
+	add_child(Forest.new())
+	var wf: WildForest = null
+	if a.has("wild"):
+		wf = WildForest.new()
+		add_child(wf)
+	add_child(WorldTrails.new())
+	if a.has("cabin"):
+		add_child(Garden.new())
+		add_child(Cabin.new())
+		add_child(Shed.new())
+	if a.has("place"):
+		var own: Dictionary = {"struktur": AlienStructure, "absturz": CrashSite, "hochsitz": RangerTower}
+		add_child((own[a["place"]] as GDScript).new())
+	var wind := Wind.new()
+	add_child(wind)
+	add_child(Undergrowth.new())
+	add_child(BushLod.new())
+	add_child(RetroFilter.new())
+	Settings.apply()
+	if a.has("scale"):
+		get_viewport().scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		get_viewport().scaling_3d_scale = float(a["scale"])
+	var start: Array = []   # Ausgangswerte für --set
+	for pr: Dictionary in dn.env.get_property_list():
+		if pr["type"] in [TYPE_FLOAT, TYPE_BOOL, TYPE_COLOR, TYPE_INT] and int(pr["usage"]) & PROPERTY_USAGE_STORAGE:
+			start.append([pr["name"], dn.env.get(pr["name"])])
+	var cam := Camera3D.new()
+	cam.fov = float(a.get("fov", "75"))
+	cam.far = 1500.0
+	add_child(cam)
+	cam.current = true
+	for s: String in String(a.get("shots", "mittag,12,clear,0,-3,14,0,0")).split(";", false):
+		var q := s.split(",")
+		TimeManager.set_time(5, float(q[1]))
+		WorldState.weather = q[2]
+		WorldState.snow = float(q[3])
+		WorldState.frost = 0.0
+		WorldState.wetness = 0.7 if q[2] in ["rain", "storm"] else 0.0
+		for g: Array in [["snow", WorldState.snow], ["snow_load", WorldState.snow], ["wetness", WorldState.wetness], ["frost", 0.0]]:
+			RenderingServer.global_shader_parameter_set(g[0], g[1])
+		SnowCover.update(WorldState.snow, 0.0)
+		var x := float(q[4])
+		var z := float(q[5])
+		if absf(x) > 100.0 or absf(z) > 100.0:
+			ter.load_around(Vector3(x, 0, z), 90.0)
+			if wf:
+				var here := Vector2i(floori(x / WildForest.CHUNK), floori(z / WildForest.CHUNK))
+				for cx in range(-1, 2):
+					for cz in range(-1, 2):
+						if not wf._chunks.has(here + Vector2i(cx, cz)):
+							wf._build_chunk(here + Vector2i(cx, cz), 2)
+		var foot := Vector3(x, Terrain.height_at(x, z) + (float(q[8]) if q.size() > 8 else 0.0), z)
+		me.global_position = foot
+		cam.global_position = foot + Vector3(0, 1.62, 0)
+		cam.rotation_degrees = Vector3(float(q[7]), -float(q[6]), 0)
+		dn._weather_mix.clear()
+		dn._fog_base = -9999.0
+		dn._apply(TimeManager.hour, 0.0)
+		dn._indoor = 0.0
+		dn._apply(TimeManager.hour, 0.0)
+		for i in int(a.get("frames", "14")):
+			await get_tree().process_frame
+		var sets: PackedStringArray = String(a.get("set", "")).split("~")
+		for k in sets.size():
+			if sets[k] != "":
+				for r: Array in start:
+					dn.env.set(r[0], r[1])
+				dn._apply(TimeManager.hour, 0.0)
+				for kv: String in sets[k].split("|", false):
+					var v: Variant = str_to_var(kv.get_slice(":", 1))
+					if v is String and (v as String).begins_with("*"):   # „*1.5“ = mal 1,5
+						v = dn.env.get(kv.get_slice(":", 0)) * float((v as String).substr(1))
+					elif v is String and (v as String).begins_with("="):   # „=fog_light_color“ = Wert einer anderen Eigenschaft
+						v = dn.env.get((v as String).substr(1))
+					dn.env.set(kv.get_slice(":", 0), v)
+				dn.set_process(false)
+				for i in 8:
+					await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%s%s.png" % [a.get("out", "/tmp/s"), q[0], "" if sets.size() < 2 else "_%d" % k])
+			dn.set_process(true)
+		var vr := get_viewport().get_viewport_rid()
+		var info := PackedInt64Array()
+		for t: int in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+			for w: int in [RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME]:
+				info.append(RenderingServer.viewport_get_render_info(vr, t, w))
+		print("BILD %s  sichtbar: %d Objekte %.2f Mio Dreiecke %d Aufrufe | Schatten: %d Objekte %.2f Mio Dreiecke %d Aufrufe" % [q[0], info[0], info[1] / 1e6, info[2], info[3], info[4] / 1e6, info[5]])
+	OS.kill(OS.get_process_id())
+
+
+## Steht für den Spieler (Gruppe „player“)
+class Marker extends Node3D:
+	var health := 100.0

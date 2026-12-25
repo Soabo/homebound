@@ -27,6 +27,9 @@ var render_scale: float = 1.0
 var fov: float = 75.0
 ## Unterholz (Undergrowth): 0 = aus, 1 = normal, 1,5 = sehr dicht (Christian 23.12.)
 var undergrowth: float = 1.0
+## Bildrate halten: bei Spitzen kurz weniger 3D-Auflösung (FrameKeeper, Christian 25.12.)
+var steady_fps: bool = true
+var keeper: FrameKeeper
 const FOV_BASE := 75.0      ## dafür sind die Hände im Bild gebaut
 const LOOKS := ["retro", "klar"]
 const FPS_CHOICES := [30, 60, 120, 144, 165, 240, 0]
@@ -55,6 +58,11 @@ func _ready() -> void:
 	render_scale = float(d.get("render_scale", render_scale))
 	fov = float(d.get("fov", fov))
 	undergrowth = float(d.get("undergrowth", undergrowth))
+	steady_fps = bool(d.get("steady_fps", steady_fps))
+	keeper = FrameKeeper.new()
+	keeper.name = "FrameKeeper"
+	add_child(keeper)
+	keeper.stepped.connect(apply_render_scale)
 	var cfg := ConfigFile.new()
 	if cfg.load(FILE) == OK:
 		volume = float(cfg.get_value("audio", "volume", volume))
@@ -73,6 +81,7 @@ func _ready() -> void:
 		render_scale = clampf(float(cfg.get_value("video", "render_scale", render_scale)), 0.5, 1.0)
 		fov = clampf(float(cfg.get_value("video", "fov", fov)), 55.0, 90.0)
 		undergrowth = clampf(float(cfg.get_value("video", "undergrowth", undergrowth)), 0.0, 1.5)
+		steady_fps = bool(cfg.get_value("video", "steady_fps", steady_fps))
 		endings_seen = cfg.get_value("profile", "endings", {})
 	# Befehlszeile (Vergleichsbilder, Tests): -- --look=klar
 	for a in OS.get_cmdline_user_args():
@@ -107,6 +116,7 @@ func save() -> void:
 	cfg.set_value("video", "render_scale", render_scale)
 	cfg.set_value("video", "fov", fov)
 	cfg.set_value("video", "undergrowth", undergrowth)
+	cfg.set_value("video", "steady_fps", steady_fps)
 	cfg.set_value("video", "focus_blur", focus_blur)
 	cfg.set_value("profile", "endings", endings_seen)
 	cfg.save(FILE)
@@ -156,7 +166,7 @@ func apply_render_scale() -> void:
 		scale = clampf(lines / h, 0.25, 1.0)
 		msaa = 0
 	else:
-		scale = clampf(scale * render_scale, 0.3, 1.0)
+		scale = clampf(scale * render_scale * (keeper.factor() if keeper and keeper.active() else 1.0), 0.3, 1.0)
 	var fsr := not retro_on and scale < 0.999 and OS.get_name() != "Web"
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.fsr_sharpness = 0.2   # 0 = am schärfsten
@@ -189,8 +199,8 @@ func apply_fps() -> void:
 		add_child(_fps_layer)
 	if _fps_layer:
 		_fps_layer.visible = show_fps
-	# Rechenzeit der Grafikkarte messen (nur mit Anzeige – kostet sonst nichts)
-	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), show_fps)
+	# Rechenzeit der Grafikkarte messen (für die Anzeige und „Bildrate halten“)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), show_fps or (keeper != null and keeper.active()))
 
 
 ## Text einer Bildraten-Stufe, z. B. „60“ oder „Unbegrenzt“.
@@ -246,6 +256,8 @@ func quality_values() -> Dictionary:
 
 func set_value(key: String, value: Variant) -> void:
 	set(key, value)
+	if keeper and key in ["quality", "render_scale", "steady_fps", "look", "max_fps"]:
+		keeper.reset()
 	save()
 	apply()
 

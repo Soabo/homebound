@@ -80,9 +80,12 @@ static func bark_mat(which: String) -> ShaderMaterial:
 		m.set_shader_parameter("has_normal", true)
 		m.set_shader_parameter("has_rough", true)
 		m.set_shader_parameter("use_vertex_color", false)
-		m.set_shader_parameter("tint", {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.95, 0.95, 0.95)))
+		m.set_shader_parameter("tint", {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.84, 0.76, 0.69) if which == "bark" else Color(0.95, 0.95, 0.95)))
 		m.set_shader_parameter("tile", Vector2(float(d[2]), float(d[3])))
 		m.set_shader_parameter("rough_value", 1.0)
+		m.set_shader_parameter("plates", {"bark": 0.85, "dead": 0.35}.get(which, 0.0))
+		m.set_shader_parameter("moss", {"bark": 0.8, "smooth": 0.5, "dead": 0.6, "pine": 0.3}.get(which, 0.0))
+		m.set_shader_parameter("snow_side", {"birch": 0.7}.get(which, 1.0))
 	else:
 		var t := 1.5 if which in ["bark", "pine", "dead"] else (1.6 if which == "smooth" else 1.2)
 		m.set_shader_parameter("albedo_tex", TextureFactory.get_texture(String(d[0])))

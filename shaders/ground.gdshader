@@ -23,11 +23,12 @@ float vhash(vec2 p) {
 	h = h ^ (h >> 16u);
 	return float(h & 65535u) / 65535.0;
 }
+// Weiches Rauschen aus der Rauschtabelle (siehe foliage.gdshader)
+global uniform sampler2D lattice2 : filter_linear, repeat_enable;
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(vhash(i), vhash(i + vec2(1.0, 0.0)), u.x), mix(vhash(i + vec2(0.0, 1.0)), vhash(i + vec2(1.0, 1.0)), u.x), u.y);
+	vec2 f = p - i;
+	return textureLod(lattice2, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 256.0, 0.0).r;
 }
 
 // Ganzzahl-Zufall für die Pfützenform: rechnet auf Grafikkarte und Prozessor exakt gleich (IceWorld.puddle_at)
@@ -69,11 +70,15 @@ uniform vec3 floor_ref = vec3(0.11, 0.12, 0.06);   // Waldboden-Farbe aus Terrai
 uniform vec3 bed_ref = vec3(0.22, 0.2, 0.16);      // Bachbett-Farbe aus Terrain.ground_color
 
 // Eine Lage ohne sichtbare Kachelwiederholung: zwei Maßstäbe, der zweite gedreht, großes Rauschen mischt.
+// Christian 25.12.2026 (Bildrate): Lagen werden nur gelesen, wo man sie sieht. Bewusst texture() in der Verzweigung (nicht textureGrad, das
+// verschmierte flach einfallende Flächen): Ungenau kann das nur an der Grenze werden, und dort zählt die Lage unter 1 %.
 vec3 layer_col(float i, float meters, vec2 p, float blend) {
 	vec3 a = texture(photo_col, vec3(p / meters, i)).rgb;
+	if (blend < 0.01) {
+		return a;
+	}
 	vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (meters * 1.7) + vec2(0.31, 0.77);
-	vec3 b = texture(photo_col, vec3(q, i)).rgb;
-	return mix(a, b, blend * 0.6);
+	return mix(a, texture(photo_col, vec3(q, i)).rgb, blend * 0.6);
 }
 vec3 layer_nrm(float i, float meters, vec2 p) {
 	return texture(photo_nrm, vec3(p / meters, i)).rgb;
@@ -107,21 +112,45 @@ void fragment() {
 		float bed = (1.0 - smoothstep(0.02, 0.05, distance(c, bed_ref))) * (1.0 - rock);
 		fw = (1.0 - smoothstep(0.025, 0.075, distance(c, floor_ref))) * (1.0 - rock) * (1.0 - bed);
 		float meadow = 1.0 - rock - bed - fw;
-		vec3 detail = layer_col(1.0, layer_meters.y, p, blend) * meadow
-				+ layer_col(2.0, layer_meters.z, p, blend) * rock
-				+ layer_col(3.0, layer_meters.w, p, blend) * bed;
-		vec3 path_ph = layer_col(4.0, layer_meters2.x, p, blend);
+		vec3 detail = vec3(0.0);
+		vec3 n = vec3(0.0);
+		vec3 floor_c = vec3(0.0);
+		// Christian 25.12.2026 (Bildrate): früher wurden immer alle sechs Lagen doppelt gelesen (bis zu 24 Zugriffe je Bildpunkt)
+		if (m < 0.995) {
+			if (meadow > 0.004) {
+				detail += layer_col(1.0, layer_meters.y, p, blend) * meadow;
+				n += layer_nrm(1.0, layer_meters.y, p) * meadow;
+			}
+			if (rock > 0.004) {
+				detail += layer_col(2.0, layer_meters.z, p, blend) * rock;
+				n += layer_nrm(2.0, layer_meters.z, p) * rock;
+			}
+			if (bed > 0.004) {
+				detail += layer_col(3.0, layer_meters.w, p, blend) * bed;
+				n += layer_nrm(3.0, layer_meters.w, p) * bed;
+			}
+			if (fw > 0.004) {
+				floor_c = layer_col(0.0, layer_meters.x, p, blend);
+				n += layer_nrm(0.0, layer_meters.x, p) * fw;
+			}
+		}
+		vec3 path_ph = vec3(0.0);
+		vec3 path_n = vec3(0.5, 0.5, 1.0);
+		if (m > 0.005) {
+			path_ph = layer_col(4.0, layer_meters2.x, p, blend);
+			path_n = layer_nrm(4.0, layer_meters2.x, p);
+		}
 		col = c * mix(detail * layer_gain, path_ph * layer_gain, m);
 		// Waldboden: eigenes Foto, nur getönt (Großflecken), wie zuvor
 		vec3 tint = clamp(c / floor_ref, vec3(0.6), vec3(1.4));
-		col = mix(col, layer_col(0.0, layer_meters.x, p, blend) * tint * floor_gain, fw * (1.0 - m));
-		vec3 n = layer_nrm(1.0, layer_meters.y, p) * meadow + layer_nrm(2.0, layer_meters.z, p) * rock
-				+ layer_nrm(3.0, layer_meters.w, p) * bed + layer_nrm(0.0, layer_meters.x, p) * fw;
-		fnrm = mix(n, layer_nrm(4.0, layer_meters2.x, p), m);
+		col = mix(col, floor_c * tint * floor_gain, fw * (1.0 - m));
+		fnrm = mix(n, path_n, m);
 		frough = mix(0.97 * meadow + 0.85 * rock + 0.8 * bed + 0.95 * fw, 0.92, m);
 		fw = 1.0;   // ab hier: Stärke der Normalen (alle Lagen haben welche)
-		snow_tex = layer_col(5.0, layer_meters2.y, p, blend);
-		snow_nrm = layer_nrm(5.0, layer_meters2.y, p);
+		if (snow > 0.004) {
+			snow_tex = layer_col(5.0, layer_meters2.y, p, blend);
+			snow_nrm = layer_nrm(5.0, layer_meters2.y, p);
+		}
 	}
 	// Pfützen: in Senken des Wegs (Rauschen), nur wenn nass
 	// Pfützen: größer auf dem Weg, bei sehr nassem Boden auch kleine in Senken daneben

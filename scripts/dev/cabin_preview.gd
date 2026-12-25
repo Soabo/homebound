@@ -225,6 +225,9 @@ func _ready() -> void:
 			sun.queue_free()
 			lamp.queue_free()
 			TimeManager.hour = 23.0
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--hour="): TimeManager.hour = float(b.get_slice("=", 1))
+			add_child(RetroFilter.new())
 			var dn := DayNightEnvironment.new()
 			add_child(dn)
 			dn.set_process(false)
@@ -235,6 +238,15 @@ func _ready() -> void:
 			dn._indoor = 1.0
 			dn.dark_adapt = float(a.get_slice("=", 1))
 			dn._process(0.0001)
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--set="):   # Vergleiche: --set=eigenschaft:wert|…
+					for kv: String in b.substr(6).split("|", false):
+						dn.env.set(kv.get_slice(":", 0), str_to_var(kv.get_slice(":", 1)))
+			if "--power" in OS.get_cmdline_user_args():
+				PowerManager.running = true
+				PowerManager.fuel = 50.0
+			for i in 10:
+				await get_tree().process_frame
 	StaticBatcher.preview(self, cabin, 5.0)
 	await get_tree().process_frame
 	await get_tree().process_frame

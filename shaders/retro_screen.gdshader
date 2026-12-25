@@ -99,7 +99,11 @@ void fragment() {
 	// Farbabstimmung wie bei einem Film
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(vec3(lum), c, grade_sat);
-	c = (c - 0.5) * grade_contrast + 0.5;
+	// Kontrast über die Helligkeit mit weichem Fuß (Christian 25.12.): Die gerade Rechnung schnitt nachts Rot und Grün ganz ab –
+	// übrig blieb knalliges Blau, und alles Dunkle lief zu.
+	float l0 = clamp(dot(c, vec3(0.299, 0.587, 0.114)), 0.0001, 1.0);
+	float l1 = l0 < 0.5 ? 0.5 * pow(l0 * 2.0, grade_contrast) : 1.0 - 0.5 * pow(2.0 - l0 * 2.0, grade_contrast);
+	c *= l1 / l0;
 	c = c * grade_tint + grade_lift * (1.0 - clamp(lum * 2.0, 0.0, 1.0));
 	float tl = clamp(dot(c, vec3(0.299, 0.587, 0.114)), 0.0, 1.0);
 	vec3 tone = mix(vec3(1.0), tone_shadow, 1.0 - smoothstep(0.05, 0.5, tl)) * mix(vec3(1.0), tone_light, smoothstep(0.25, 0.8, tl));

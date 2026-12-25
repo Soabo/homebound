@@ -9,19 +9,13 @@ varying vec3 wpos;
 varying vec3 nrm;
 
 // ganzzahliger Zufall (nie fract(sin()), siehe CLAUDE.md)
-float hash3(vec3 p) {
-	ivec3 c = ivec3(round(p * 16.0));
-	uint h = uint(c.x) * 374761393u + uint(c.y) * 668265263u + uint(c.z) * 2246822519u;
-	h = (h ^ (h >> 13u)) * 1274126177u;
-	h = (h ^ (h >> 15u)) * 3266489917u;
-	h = h ^ (h >> 16u);
-	return float(h & 65535u) / 65535.0;
-}
+// Weiches Rauschen aus der Rauschtabelle (Christian 25.12.2026, Bildrate): derselbe Verlauf wie früher aus acht Zufallszahlen je Bildpunkt,
+// jetzt EIN Zugriff. Kein sin-Zufall (NVIDIA!), Tabelle: tools/make_lattice_noise.gd, wiederholt sich nach 64 Zellen.
+global uniform sampler3D lattice3 : filter_linear, repeat_enable;
 float vnoise(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	float a = mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y);
-	float b = mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y);
-	return mix(a, b, f.z);
+	vec3 i = floor(p);
+	vec3 f = p - i;
+	return textureLod(lattice3, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 64.0, 0.0).r;
 }
 
 void vertex() {

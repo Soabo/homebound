@@ -484,6 +484,7 @@ func _t_more() -> void:
 	await _t_models_2512()
 	await _t_list_2512()
 	await _t_warm_places_2512()
+	await _t_beauty_2512()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -11531,3 +11532,59 @@ func _t_warm_places_2512() -> void:
 	TimeManager.hour = keep[2]
 	WorldState.snow = keep[3]
 	Survival.wet_until = keep[4]
+
+
+## Optik und Bildrate vom 25.12.2026 („unglaublich schön … und dennoch FPS stabil“)
+func _t_beauty_2512() -> void:
+	# Bildrate halten: runter bei Spitzen, rauf mit Geduld, kein Pumpen
+	var k := FrameKeeper.new()
+	k._calm = 0.0
+	var budget := 1000.0 / 120.0
+	for i in 4:
+		k.judge(budget * 0.9, budget, 0.25)
+	_ok("Bildrate halten: im Rahmen bleibt alles scharf", k.step == 0)
+	for i in 4:
+		k.judge(budget * 1.1, budget, 0.25)
+	_ok("Bildrate halten: zu langsam = eine Stufe weniger", k.step == 1 and k.factor() < 1.0)
+	k._calm = 0.0
+	for i in 4:
+		k.judge(budget * 2.8, budget, 0.25)
+	_ok("Bildrate halten: weit drüber = zwei Stufen", k.step == 3)
+	for i in 40:
+		k.judge(budget * 0.8, budget, 0.25)
+	_ok("Bildrate halten: ohne echte Luft bleibt es unten", k.step == 3)
+	for i in 40:
+		k.judge(budget * 0.4, budget, 0.25)
+	_ok("Bildrate halten: mit Luft geht es wieder hinauf", k.step < 3)
+	k._since_up = 1.0
+	k._calm = 0.0
+	for i in 4:
+		k.judge(budget * 1.2, budget, 0.25)
+	_ok("Bildrate halten: voreiliges Hochschalten macht geduldiger", k._patience > 1.0)
+	k.free()
+	_ok("Bildrate halten: Schalter an, höchstens 25 % weniger", Settings.defaults().get("steady_fps", false) and float((FrameKeeper.scales() as Array).back()) >= 0.75)
+	# Rauschtabelle in den Shadern, kein teures Rauschen mehr in Pflanzen und Lichtbahnen
+	_ok("Rauschtabellen da", load("res://assets/textures/gen/lattice3.res") is Texture3D and load("res://assets/textures/gen/lattice2.res") is Texture2D)
+	for f: String in ["foliage", "light_shaft", "snow_overlay", "bark"]:
+		var code := FileAccess.get_file_as_string("res://shaders/%s.gdshader" % f)
+		_ok("Shader %s: Rauschen aus der Tabelle" % f, code.contains("lattice3") and not code.contains("hash3("))
+	# Nebel gibt Licht zurück (Ferne war schwarz), klarer Himmel nicht hinter Dunst
+	var dn := DayNightEnvironment.current
+	var keep := [TimeManager.hour, WorldState.weather, dn._indoor]
+	dn._indoor = 0.0
+	WorldState.weather = "fog"
+	dn._apply(15.9, 0.0)
+	_ok("Nebel: Ferne leuchtet mit", dn.env.volumetric_fog_emission_energy > 0.3 and dn.env.volumetric_fog_emission.is_equal_approx(dn.env.fog_light_color) and dn.env.fog_sky_affect > 0.9)
+	WorldState.weather = "clear"
+	dn._apply(12.0, 0.0)
+	_ok("Klarer Tag: Himmel frei", dn.env.fog_sky_affect < 0.35)
+	dn._apply(7.6, 0.0)
+	_ok("Sonnenaufgang: Licht nie flacher als 5° (Schattenlast)", absf(dn.sun.rotation_degrees.x) >= 4.99)
+	TimeManager.hour = keep[0]
+	WorldState.weather = keep[1]
+	dn._indoor = keep[2]
+	dn._apply(TimeManager.hour, 0.0)
+	# schwere Modelle, die oft im Wald liegen
+	for id: String in ["fallen_tree", "fallen_tree_2", "root_1", "oil_drum", "engine_block"]:
+		var m := VehicleModel.model_mesh(id)[0] as Mesh
+		_ok("Modell %s: höchstens 10 000 Dreiecke" % id, m != null and m.surface_get_array_index_len(0) / 3 <= 10000, str(m.surface_get_array_index_len(0) / 3) if m else "fehlt")

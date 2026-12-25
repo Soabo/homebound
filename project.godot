@@ -70,6 +70,14 @@ environment/volumetric_fog/volume_depth=64
 
 [shader_globals]
 
+lattice3={
+"type": "sampler3D",
+"value": "res://assets/textures/gen/lattice3.res"
+}
+lattice2={
+"type": "sampler2D",
+"value": "res://assets/textures/gen/lattice2.res"
+}
 wind_strength={
 "type": "float",
 "value": 0.25

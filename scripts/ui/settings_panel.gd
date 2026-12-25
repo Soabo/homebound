@@ -73,6 +73,13 @@ func _ready() -> void:
 		vs.tooltip_text = "An: kein Bildreißen, die Bildrate folgt dem Bildschirm (z. B. 144 Hz). Aus: so schnell wie möglich."
 		vs.toggled.connect(func(on: bool) -> void: Settings.set_value("vsync", on))
 		rv.add_child(vs)
+	if OS.get_name() != "Web":
+		var rk := _row("Bildrate halten")
+		var kb := CheckBox.new()
+		kb.button_pressed = Settings.steady_fps
+		kb.tooltip_text = "Wird es der Grafikkarte kurz zu viel, sinkt die 3D-Auflösung in kleinen Stufen (kaum sichtbar) und steigt danach wieder. Ziel ist die Bildrate deines Bildschirms oder deine Obergrenze."
+		kb.toggled.connect(func(on: bool) -> void: Settings.set_value("steady_fps", on))
+		rk.add_child(kb)
 	var rc := _row("Bildrate anzeigen")
 	var fc := CheckBox.new()
 	fc.button_pressed = Settings.show_fps

@@ -41,6 +41,7 @@ var moon_visible: float = 0.0
 
 
 ## Bodennebel liegt so hoch über den Füßen des Spielers (wandert mit, siehe Nebel in _process)
+const LIGHT_MIN_ALT := 5.0
 const FOG_ABOVE_FEET := 0.3
 var _fog_base := -9999.0
 var mood: ColorMood              ## aktuelle Farbstimmung (Schatten/Lichter), wandert langsam zur Zielstimmung
@@ -122,7 +123,7 @@ func _ready() -> void:
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.0
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # Mondschatten sind weich und schwach – 2 Stufen reichen
-	moon.light_color = Color(0.55, 0.65, 1.0)
+	moon.light_color = Color(0.74, 0.82, 1.0)   # silbrig statt knallblau (25.12.)
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	moon.rotation_degrees = Vector3(-38.0, 150.0, 0.0)
 	add_child(moon)
@@ -203,7 +204,10 @@ func _apply(h: float, delta: float) -> void:
 	# Mittag liegt zwischen Sonnenaufgang und -untergang; tiefe Wintersonne aus Südosten bis Südwesten
 	var noon := (TimeManager.config.day_start_hour + TimeManager.config.night_start_hour - TimeManager.config.sunset_before_night) * 0.5
 	var az := (noon - h) * 13.0
-	sun.rotation_degrees = Vector3(-maxf(alt, 0.5), az, 0.0)
+	# Das Licht selbst steht nie flacher als LIGHT_MIN_ALT: Bei Sonnenaufgang warf sonst das halbe Tal seinen Schatten bis ins Bild
+	# (jeder Baum bis zum Horizont kam in die Schattenkarte). Die Sonnenscheibe am Himmel bleibt am echten Ort.
+	sun.rotation_degrees = Vector3(-maxf(alt, LIGHT_MIN_ALT), az, 0.0)
+	var sun_dir := Basis.from_euler(Vector3(deg_to_rad(-maxf(alt, 0.5)), deg_to_rad(az), 0.0)).z
 
 	var day := smoothstep(-9.0, 12.0, alt)
 	var sun_strength := smoothstep(-1.0, 9.0, alt) * (1.0 - clouds * 0.75) * (1.0 - rainy * 0.55) * (1.0 - foggy * 0.4) * (1.0 - snowy * 0.4)
@@ -246,7 +250,7 @@ func _apply(h: float, delta: float) -> void:
 	sky_mat.set_shader_parameter("ground_horizon", horizon.darkened(0.25))
 	sky_mat.set_shader_parameter("ground_bottom", Color(0.03, 0.03, 0.03).lerp(Color(0.15, 0.14, 0.12), day))
 	sky_mat.set_shader_parameter("energy", sky_energy)
-	sky_mat.set_shader_parameter("sun_dir", sun.global_transform.basis.z)
+	sky_mat.set_shader_parameter("sun_dir", sun_dir)
 	sky_mat.set_shader_parameter("sun_color", sun.light_color)
 	sky_mat.set_shader_parameter("sun_vis", smoothstep(-3.0, 2.0, alt) * (1.0 - clouds * 0.8))
 	sky_mat.set_shader_parameter("moon_dir", moon_dir)
@@ -273,7 +277,8 @@ func _apply(h: float, delta: float) -> void:
 	var indoor := _player_indoors()
 	var target_indoor := 1.0 if indoor else 0.0
 	_indoor = move_toward(_indoor, target_indoor, delta * 1.5)
-	env.ambient_light_energy = lerpf(lerpf(0.02, 0.07, moon_up * moon_clear), 0.6 - clouds * 0.15, day) * lerpf(1.0, 0.85, _indoor) + _flash * 0.4
+	# Christian 25.12.: Mittags war es unter Bäumen fast Nacht – am Tag kommt draußen mehr Himmelslicht in die Schatten
+	env.ambient_light_energy = lerpf(lerpf(0.02, 0.07, moon_up * moon_clear), lerpf(1.2, 0.6, _indoor) - clouds * 0.1, day) * lerpf(1.0, 0.85, _indoor) + _flash * 0.4
 	# Schnee wirft nachts das wenige Licht zurück: draußen etwas heller
 	env.ambient_light_energy += WorldState.snow * lerpf(0.04 + 0.1 * moon_up * moon_clear, 0.08, day) * (1.0 - _indoor)
 	env.ambient_light_energy += aurora * 0.03 * (1.0 - _indoor)   # der Schnee nimmt das Polarlicht an
@@ -300,7 +305,7 @@ func _apply(h: float, delta: float) -> void:
 	env.ambient_light_energy += eased * (fc.dark_adapt_light_underground if underground else lerpf(fc.dark_adapt_light, fc.dark_adapt_light_rooms, _indoor))
 	# Grundlicht in der Hütte folgt dem Tageslicht – nachts bleibt es drinnen dunkel.
 	for probe in get_tree().get_nodes_in_group("interior_probe"):
-		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03, 1.0, day) * (1.0 - clouds * 0.3) + eased * fc.dark_adapt_light_indoor
+		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03, 1.7, day) * (1.0 - clouds * 0.3) + eased * fc.dark_adapt_light_indoor
 		(probe as ReflectionProbe).ambient_color = PROBE_COLOR.lerp(Color(0.24, 0.27, 0.34), eased * (1.0 - day))
 	env.ambient_light_color = Color(0.05, 0.06, 0.09).lerp(Color(0.55, 0.52, 0.46), day)
 	# gewöhnte Augen: das Grundlicht kommt dann aus einem fahlen Blaugrau statt aus dem (schwarzen) Nachthimmel
@@ -325,6 +330,16 @@ func _apply(h: float, delta: float) -> void:
 		env.fog_height = _fog_base
 	env.volumetric_fog_density = (lerpf(0.035, 0.012, day) + ground_fog * 0.02 + foggy * 0.06 + rainy * 0.01 + snowy * 0.02) * fog_mult
 	env.volumetric_fog_albedo = Color(0.5, 0.55, 0.62).lerp(Color(0.85, 0.87, 0.9), day)
+	# Christian 25.12. („noch schöner“): Der räumliche Nebel schluckte in der Ferne nur Licht – ab ~40 m war bei Nebel und Dämmerung alles
+	# pechschwarz statt dunstig. Jetzt gibt er überall das Licht des Himmels zurück (Farbe wie der Fernnebel): Ferne wird hell und tief.
+	env.volumetric_fog_emission = env.fog_light_color
+	env.volumetric_fog_emission_energy = 0.0 if underground else lerpf(0.8, lerpf(0.5, 0.92, clampf(foggy + snowy + rainy * 0.7 + clouds * 0.35, 0.0, 1.0)), day) * lerpf(1.0, 0.68, low_sun) * lerpf(1.0, 0.3, _indoor)
+	env.volumetric_fog_sky_affect = lerpf(0.3, 0.0, day)   # nachts sonst Bäume heller als der Himmel dahinter
+	# Der Himmel lag zu 70 % hinter grauem Dunst: Klare Tage zeigen jetzt Blau, Wolken und Sterne, bei Nebel verschwimmt er ganz
+	env.fog_sky_affect = clampf(0.16 + clouds * 0.2 + rainy * 0.3 + snowy * 0.4 + foggy * 0.8 + ground_fog * 0.4, 0.0, 1.0)
+	# Ferne nimmt die Farbe des Himmels an (Luftperspektive), Dunst leuchtet um die tiefe Sonne
+	env.fog_aerial_perspective = 0.45 * day * (1.0 - foggy * 0.6)
+	env.fog_sun_scatter = 0.22 * low_sun * (1.0 - clouds * 0.7)
 
 	# Farbabstimmung je Tageszeit: mittags klar, abends golden, morgens kühl, nachts kalt blau,
 	# bei fremder Nähe/Terraforming ein leicht kranker Grünstich

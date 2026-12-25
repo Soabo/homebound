@@ -19,18 +19,12 @@ varying vec3 wpos;
 
 // Ganzzahl-Zufall (Christian 24.12.: harte Vierecke/Kreuz im Eis): fract(sin(dot(…))) rechnet auf NVIDIA für dieselbe Gitterecke aus zwei
 // Nachbarzellen nicht exakt dasselbe – dann reißt weiches Rauschen an den Zellgrenzen auf. Nie wieder sin-Zufall für Rauschen über Zellen.
-float vhash(vec2 p) {
-	ivec2 c = ivec2(round(p * 16.0));
-	uint h = uint(c.x) * 374761393u + uint(c.y) * 668265263u;
-	h = (h ^ (h >> 13u)) * 1274126177u;
-	h = h ^ (h >> 16u);
-	return float(h & 65535u) / 65535.0;
-}
+// Weiches Rauschen aus der Rauschtabelle (siehe foliage.gdshader)
+global uniform sampler2D lattice2 : filter_linear, repeat_enable;
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(vhash(i), vhash(i + vec2(1.0, 0.0)), u.x), mix(vhash(i + vec2(0.0, 1.0)), vhash(i + vec2(1.0, 1.0)), u.x), u.y);
+	vec2 f = p - i;
+	return textureLod(lattice2, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 256.0, 0.0).r;
 }
 
 void vertex() {

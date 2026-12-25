@@ -202,3 +202,18 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
   Quelltextzeile (`BuildKit.trace`). NICHT `--headless` (Sammel-Netze sind dort leer), sondern `xvfb-run … --rendering-method gl_compatibility --rendering-driver opengl3`.
   372 → 139 Meldungen; der Rest ist geprüft: Schilder am Zaun, Hängelampen, Schilf, schwebende Steine der fremden Struktur, Spalten unter 2 cm.
 - `scenes/dev/wild_preview.tscn`: Bilder aus dem Wald außerhalb der Orte, `--eyes="x,y,z:dx,dy,dz;…" --snow --frost --ice --near=opel_insignia`. `place_preview` kann auch `--eyes --snow --frost`.
+
+## Optik + Bildrate 25.12.2026 (Christian: „unglaublich schön aussehen und dennoch FPS stabil“)
+- Messwerte aus seinen F8-Bildern (RTX 5070, 3840×1080 = Regler 75 %): Grafikkarte 4,4–9,8 ms, Prozessor 1–4 ms → es zählt nur die Grafikkarte. Ausreißer 23,4 ms in der Hütte um 07:47:
+  Lichtbahnen am Fenster (10 Scheiben je Fenster übereinander, je Bildpunkt 16 Zufallszahlen; Schluss aus Bild und Code, hier nicht messbar).
+- **Rauschtabellen** `lattice3`/`lattice2` (`assets/textures/gen/*.res`, `tools/make_lattice_noise.gd`, globale Shaderwerte): gleicher Verlauf, 1 Zugriff statt 8 Zufallszahlen. In foliage, ground,
+  snow_overlay, snow_print, light_shaft, shine_pillar, bark. `inoise` in ground bleibt gerechnet (IceWorld.puddle_at rechnet dasselbe).
+- `ground.gdshader`: liest nur sichtbare Lagen (vorher immer alle sechs, bis 24 Zugriffe). NICHT textureGrad (verschmiert flache Flächen). `bark`: nur sichtbare Seiten. `foliage`: Lücken sofort verwerfen.
+- **FrameKeeper** (`Settings.keeper`, Schalter „Bildrate halten“, Werte `default_settings.json` „steady“): GPU-Zeit > Budget → 3D-Auflösung ×0,92/0,85/0,78, mit Luft langsam zurück; mehrfaches Pendeln macht geduldiger.
+- Modelle 40 000 → 9000 Dreiecke: fallen_tree, fallen_tree_2, root_1, oil_drum, engine_block.
+- **Nebel**: Der räumliche Nebel hatte kein Eigenlicht → Ferne schwarz. Jetzt `volumetric_fog_emission` = Farbe des Fernnebels, `fog_sky_affect` je Wetter (klar 0,16 … Nebel 1), Luftperspektive, Sonnenstreuung.
+- Pflanzen: gleiche Beleuchtung beider Seiten, Durchscheinen, weiche Ränder (alpha_to_coverage). Fichtenrinde: Borkenplatten, Moos im Norden, angewehter Schnee. Mond silbrig. Bildfilter: Kontrast über die
+  Helligkeit (vorher schnitt er nachts Rot/Grün ab → Knallblau). Licht der Sonne nie flacher als 5°. Hütte am Tag heller, Sonnenbahnen weicher.
+- Verworfen: SSIL (dunkler, kein Gewinn).
+- Vorschau: `scenes/dev/scenic_preview.tscn` (echte Tageszeit/Wetter/Bildfilter, viele Aufnahmen je Lauf, zählt Objekte/Dreiecke auch im Schatten, `--set=eigenschaft:wert~…`; mit `--cabin` reicht der Speicher nicht),
+  `cabin_preview --adapt=0 --hour=12`. Prüfung `_t_beauty_2512`.
