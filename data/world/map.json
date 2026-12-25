@@ -32,7 +32,6 @@
   ],
   "clearings": [
     {"pos": [180, -120], "r": 30},
-    {"pos": [-300, -60], "r": 40},
     {"pos": [130, 330], "r": 35},
     {"pos": [-120, 620], "r": 45},
     {"pos": [620, -80], "r": 40},
@@ -71,7 +70,8 @@
     {"id": "klause", "name": "Reschbachklause", "sign": "Reschbachklause", "stream_z": -276, "ring": "day", "clear": 16, "flat": 0},
     {"id": "raststation", "name": "Rasthaus Waldblick", "road_z": 1040, "offset": [26, 0], "ring": "multi", "clear": 66, "flat": 50},
     {"id": "kreuzbuche", "name": "Kreuzbuche", "pos": [-112, 232], "ring": "near", "clear": 15, "flat": 0},
-    {"id": "vereinsheim", "name": "Vereinsheim der Rauhpercht'n", "sign": "Vereinsheim", "pos": [-360, 470], "ring": "day", "clear": 24, "flat": 12}
+    {"id": "vereinsheim", "name": "Vereinsheim der Rauhpercht'n", "sign": "Vereinsheim", "pos": [-360, 470], "ring": "day", "clear": 24, "flat": 12},
+    {"id": "glashuette", "name": "Die letzte Glashütte", "sign": "Glashütte", "pos": [-335, -66], "ring": "day", "clear": 20, "flat": 11}
   ],
   "w17_sites": ["absturz", "struktur", "hoehle", "brunnen", "messstelle", "aussenstelle", "tunnel", "wal", "gewaechshaus", "windwurf", "moor", "imkerei"],
   "cuts": [
@@ -104,6 +104,7 @@
     {"id": "bachpfad", "kind": "path", "w": 1.2, "name": "Reschbachsteig", "mark": "#62b6e6", "board": "Höhle am Reschbach – am Bach entlang zum Ostweg", "pts": [[40, -71], [46, -57], [42, -40], [42, -20], [45, 0], [48, 20], [48, 40], [46, 60], [50, 81]]},
     {"id": "rundweg", "kind": "path", "w": 1.3, "name": "Kleiner Rundweg", "mark": "#e07b1a", "board": "zwischen Lagerweg und Gunthersteig", "pts": [[-60, 47], [-65, 22], [-63, -5], [-58, -30], [-48, -55], [-40, -70]]},
     {"id": "waldpfad", "kind": "path", "w": 1.4, "name": "Waldpfad", "mark": "#3a9a4a", "pts": [[-245, 172], [-252, 100], [-236, 20], [-214, -70], [-186, -140], [-160, -200]]},
+    {"id": "glasweg", "kind": "path", "w": 1.4, "pts": [[-223, -45], [-250, -30], [-285, -34], [-318, -44], [-334, -54]]},
     {"id": "hangpfad", "kind": "path", "w": 1.4, "name": "Hangpfad", "mark": "#c43a2c", "pts": [[210, 130], [226, 40], [240, -60], [251, -170], [262, -282]]},
     {"id": "autobahn", "kind": "asphalt", "w": 11.0, "pts": [[-1150, 1088], [-400, 1086], [0, 1086], [400, 1088], [1150, 1086]]}
   ],
@@ -184,6 +185,7 @@
     {"pos": [-58, 45], "to": ["kapelle", "imkerei"]},
     {"pos": [-42, -68], "to": ["kapelle", "hochsitz"]},
     {"pos": [47, 79], "to": ["hoehle", "friedhof"]},
+    {"pos": [-219, -40], "to": ["glashuette", "kapelle", "imkerei"]},
     {"pos": [212, 125], "to": ["windwurf", "steinbruch", "imkerei"]}
   ],
   "marterl": {"_info": "Marterl am Wegrand (Christian 20.12.2026: drei Modelle, „verteile sie so, wie du es für angemessen hältst“). pos = Standort, on = Punkt auf dem Weg, zu dem es schaut (dort bleibt der Weg gerade, ringsum stehen keine Bäume). Geweihter Ort (holy_radius): der Schellenbalg bleibt davor stehen. grave_light: rotes Grablicht, brennt im Advent, bis das Tal die Stufe until_stage erreicht. Gebaut von WorldTrails._marterl.", "holy_radius": 7.0, "view_range": 190.0, "clear": 2.6, "grave_until_stage": 3, "list": [{"id": "nordweg", "name": "Bildstock am Nordweg", "model": "marterl_3", "on": [19.8, -111.4], "pos": [16.3, -112.2]}, {"id": "lagerweg", "name": "Marterl am Lagerweg", "model": "marterl_1", "on": [-120.0, 90.0], "pos": [-118.2, 92.4]}, {"id": "ostweg", "name": "Steinmarterl am Ostweg", "model": "marterl_2", "on": [100.0, 97.5], "pos": [100.9, 94.6]}, {"id": "grenzsteig", "name": "Marterl am Grenzsteig", "model": "marterl_1", "on": [30.0, -995.0], "pos": [30.6, -992.7]}, {"id": "moor", "name": "Steinmarterl am Moorweg", "model": "marterl_2", "on": [-615.0, -235.0], "pos": [-612.7, -234.5]}, {"id": "see", "name": "Steinmarterl am Seeweg", "model": "marterl_2", "on": [375.0, -415.0], "pos": [373.1, -416.5]}, {"id": "dorf", "name": "Bildstock am Dorfweg", "model": "marterl_3", "on": [100.0, 855.0], "pos": [99.6, 858.4]}, {"id": "hangpfad", "name": "Marterl am Hangpfad", "model": "marterl_1", "on": [233.0, -10.0], "pos": [235.4, -9.7]}]}

@@ -8,6 +8,14 @@
    "Licht aus und leise sein – geduckt oder mit Alt schleichen."
   ]
  },
+ "glass": {
+  "title": "Der Gläserne hat dich geholt.",
+  "tips": [
+   "Dreh dich oft um. Verzieht sich hinter dir der Wald: den Blick darauf halten, dann zieht er sich zurück.",
+   "Eine brennende Fackel in der Hand hält ihn auf Abstand. Kommt er ihr zu nah, bekommt er Sprünge.",
+   "Abdrücke im Schnee, die von allein entstehen, heißen: unter ein Dach, ans Feuer oder umdrehen."
+  ]
+ },
  "mauler": {
   "title": "Der Zerfleischer hat dich zerrissen.",
   "tips": [

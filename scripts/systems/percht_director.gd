@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 			current.leave()
 		return
 	current = null
-	if not allowed() or CollectorDirector.active(get_tree()) or ShineDirector.active(get_tree()):
+	if not allowed() or CollectorDirector.active(get_tree()) or ShineDirector.active(get_tree()) or GlassDirector.active(get_tree()):
 		return
 	var night := TimeManager.is_night()
 	if night and td.call("siege_tonight"):

@@ -176,6 +176,18 @@ extends Resource
 ## Zwischen zwei Jagden mindestens so viele Tage
 @export var collector_gap_days: int = 2
 
+@export_group("Gläserner (wann; Verhalten: data/creatures/glass.tres)")
+## So viele Stunden nach dem Freilassen in der Glashütte rührt er sich das erste Mal
+@export var glass_delay_hours: float = 26.0
+## Wahrscheinlichkeit je Spielstunde draußen, Tag / Nacht; bei Nebel, Regen, Schneefall mal bad_weather
+@export var glass_day_chance: float = 0.4
+@export var glass_night_chance: float = 0.3
+@export var glass_bad_weather: float = 0.6
+## Mindestabstand zwischen zwei Jagden (Stunden), so lange (s) muss man vorher draußen sein, so weit weg von der Hütte (m)
+@export var glass_gap_hours: float = 9.0
+@export var glass_outside_seconds: float = 45.0
+@export var glass_home_m: float = 70.0
+
 @export_group("Schein (wann; Verhalten: data/creatures/shine.tres)")
 ## Lichtsäule im Wald. Ab diesem Tag in der Ferne (harmlos), je Tag ein Wurf
 @export var shine_from_day: int = 4

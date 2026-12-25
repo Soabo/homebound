@@ -382,3 +382,18 @@ sonst Sicherheit, hier ist das Licht selbst das, was einen holt. Kein Gerät, ke
   0,24 je Nacht, 4 Nächte Abstand. Nie an Belagerungstagen, nie wenn andere Gegner da sind. Der Huscher flieht vor ihm.
 - Steckbrief `shine` (Merker `shine_seen/_touched/_lit/_hidden/_covered/_taken`), Bilder aus der eigenen Vorschau. Prüfungen `_t_shine_2512`, `_t_shine_house_2512`, `_t_shine_plan_2512`.
   Vorschau: `wild_preview --night --snow=0.7 --shine=Abstand,Gestalt(0/1)`, `cabin_preview --shine=WindowLiving,x,z[,b]` oder `--shine=door,x,z`.
+
+## Der Gläserne (Christian 25.12.2026)
+Christian: „ein Wesen … was bei der Jagd unsichtbar ist wie ein Predator, was aber dennoch einen Körper hat“ – „er darf auch töten und soll eine echte Gefahr für draußen
+darstellen“ – „Ich bin nicht dafür, dass man ihn einschmelzen kann“. Freigelassen wird er vom Spieler selbst (`orte.md` „Die letzte Glashütte“).
+- **Klassen:** `GlassStalker` (Gruppe „glassman“), `GlassDirector` (Kind des ThreatDirectors: wann, Sprünge, Gestalt am Fenster; Spielstand „glass“), Werte `GlassConfig` →
+  `data/creatures/glass.tres`, wann: `ThreatConfig` Gruppe „Gläserner“ (`glass_*`). Shader `glass_body` (Brechung über `hint_screen_texture`, Muster an CUSTOM0 = Ruhehaltung).
+- **Aussehen:** Stehend praktisch unsichtbar, bewegt verzieht er den Hintergrund, Nebel/Schneetreiben zeigen den Umriss; beim Angriff milchig weiß; nach einem Treffer läuft Blut durch ihn.
+- **Jagd:** schleicht hinter einem (22 → 11 m), rennt nur los, wenn man ihm 2,2 s den Rücken zudreht (6,1 m/s, Sprint 5,4). 36 Schaden, drei Treffer töten, danach Rückzug und nächster Anlauf.
+- **Dagegen:** 2 s hinschauen (dreimal = weg für heute), im Anlauf 0,7 s, solange er weiter als 6,5 m ist; Fackel → Sprung, bleibt für immer (`cracks`), er geht; Lagerfeuer hält ihn ab;
+  Kamerablitz zeigt und vertreibt ihn; Axt; Dach, Haus, Versteck, Zelt (dort schleicht er nur herum). Verraten: Barfuß-Abdrücke, Schritte, Flocken auf den Schultern, Nebel.
+- **Wann:** erst 26 Std. nach dem Freilassen; das erste Mal schaut er nur (`harmless`). Tag 0,4/Std., Nacht 0,3/Std., schlechtes Wetter ×0,6, 9 Std. Pause, ab 70 m vom Haus. Nie zusammen
+  mit anderen Gegnern. Ins Haus kommt er nicht: In Frostnächten lassen die Eisblumen auf einer Scheibe selten Kopf und Schultern frei (`pane.gdshader` `ghost`, nur ungesehen).
+- **Modell:** `assets/models/glass/glass.glb` (Christian liefert, Prompt hat er am 25.12.), bis dahin der Körper des Suchers. Größe aus dem Skelett (Knochen `mixamorig…`). Bewegungen: Schleichen,
+  Rennen, Stehen, Schlag. Steckbrief `glass` (Merker `glass_seen/_hit/_cracked/_flash/_spotted`), Bild vorläufig aus der eigenen Vorschau.
+- Prüfungen `_t_glass_2512`, `_t_glass_plan_2512`. Vorschau `wild_preview --glass=Abstand,seitlich,bewegt,milch,blut,sprünge[,bewegung]`, `cabin_preview --dim --sun=… --ghost=0.5`.

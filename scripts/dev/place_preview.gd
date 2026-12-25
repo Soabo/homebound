@@ -76,7 +76,7 @@ func _ready() -> void:
 		root.name = id
 		add_child(root)
 		root.global_position = WorldMap.place_point(id)
-		var built := PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root) or PlacesPercht.build(id, root)
+		var built := PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root) or PlacesPercht.build(id, root) or PlacesGlass.build(id, root)
 		if not built:
 			push_error("Ort unbekannt: " + id)
 	_ground(root, radius)

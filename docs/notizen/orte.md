@@ -278,3 +278,15 @@ Bauteile an den Orten: `PlaceBenefits` (`scripts/world/places/place_benefits.gd`
 - `Shelter`: Räume an fertigen Orten zählen für Kälte wie ein Zelt und für die Angst als drinnen; Gegner hält das nicht auf.
 - Bildchen für Gegenstände selbst machen: `scenes/dev/icon_shot.tscn --kind=…`. Vorschau Hütte mit Bienenstock: `cabin_preview --hive`.
 - Prüfungen: `_t_place_benefits_2312`, `_t_valley_watch_2312`.
+
+## Die letzte Glashütte (Christian 25.12.2026)
+Christian: „Wäre es nicht auch cool, wenn man das Wesen selbst irgendwie freilässt …? Beispielsweise, wenn man das erste Mal in einen neuen Ort kommt, die Glasmacherhütte?“
+- Ort `glashuette` [-335, -66], Weg `glasweg` vom Waldpfad nach Westen (Wegweiser bei [-219, -40]). Klassen `PlacesGlass` (Hütte, Regale mit Händen, Füßen, Rippen,
+  halben Gesichtern aus Glas, Werkbuch `glashuette_werkbuch`), `GlassFurnace` (Ofen, Freilassen, Spur). Auf dem Dach liegt nie Schnee, aus dem Schlot raucht es – niemand ist da.
+- **Ablauf:** STILL → (E drei Scheit nachlegen oder R Glut herausziehen) WORKING → 0,75 Spielstunden → READY → Linse nehmen TAKEN → 1,6 s nicht hingesehen → OPEN.
+  Beide Wege sind falsch. Knacken, offene leere Schale, barfüßige Abdrücke bis auf den Boden geschmolzen, nach ~20 m nur noch kalt, dann keine mehr (2,5 Tage sichtbar).
+  Abdrücke erscheinen nur ungesehen. Kein Text, keine Meldung. Wer die Linse stecken lässt, lässt ihn nie frei.
+- **Lohn:** `clear_lens` → Uhrlampe 1,6-fache Weite, 1,45-fach heller (`PlayerHands`). **Einschmelzen gibt es nicht** (Christians Entscheidung).
+- Durchsichtiges fasst der `StaticBatcher` nicht zusammen → `PlacesGlass._merge` macht je Regal ein Netz je Glasfarbe.
+- Dabei gefunden: **Gras wuchs in allen Hütten der weiten Welt durch die Dielen** → `WildForest._drop_covered` (Strahl von oben je Büschel, nur in Orten).
+- Prüfungen `_t_glass_hut_2512`, `_t_floor_grass_2512`. Vorschau `wild_preview --place=glashuette [--open=1] --above=1.7 --eyes=…`.

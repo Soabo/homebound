@@ -115,7 +115,7 @@ func _dark_enough() -> bool:
 func _blocked(pl: Player) -> bool:
 	if GameState.dead or GameState.ending_lock or EventBus.sleeping or Story.ending_running or pl.in_tent != null or pl.grabbed_by != null or pl.is_hidden():
 		return true
-	if bool(td.call("siege_planned")) or SiegeNight.current != null or active(get_tree()) or CollectorDirector.active(get_tree()) or RootChamber.is_inside(pl.global_position):
+	if bool(td.call("siege_planned")) or SiegeNight.current != null or active(get_tree()) or CollectorDirector.active(get_tree()) or GlassDirector.active(get_tree()) or RootChamber.is_inside(pl.global_position):
 		return true
 	for g: String in ["mauler", "creature", "seeker", "schellenbalg"]:
 		if not get_tree().get_nodes_in_group(g).is_empty():

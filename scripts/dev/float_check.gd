@@ -52,7 +52,7 @@ func _place(id: String) -> void:
 		root.name = id
 		add_child(root)
 		root.global_position = WorldMap.place_point(id)
-		if not (PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root) or PlacesPercht.build(id, root)):
+		if not (PlacesNear.build(id, root) or PlacesDay.build(id, root) or PlacesFar.build(id, root) or PlacesPercht.build(id, root) or PlacesGlass.build(id, root)):
 			_say("%s: unbekannt" % id)
 	for i in 4:
 		await get_tree().process_frame

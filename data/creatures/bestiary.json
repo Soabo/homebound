@@ -791,6 +791,58 @@
     }
    ],
    "photo": "Überbelichtet. Nur ein weißer Strich, und unten am Rand ein Paar Schuhe."
+  },
+  {
+   "id": "glass",
+   "name": "Der Gläserne",
+   "image": "glass",
+   "seen": [
+    "flag:glass_seen"
+   ],
+   "stats": {
+    "Größe": "etwa 2,20 m",
+    "Unterwegs": "draußen, bei Tag und bei Nacht – seit der Glashütte",
+    "Tödlich": "ja – drei Treffer"
+   },
+   "intro": "Man sieht nur, was hinter ihm steht, und das ein wenig verzogen. Er geht lange hinter einem her.",
+   "facts": [
+    {
+     "kind": "help",
+     "text": "Hinschauen. Solange man ihn im Blick hält, steht er still, und nach ein paar Sekunden zieht er sich zurück.",
+     "when": [
+      "flag:glass_spotted"
+     ]
+    },
+    {
+     "kind": "help",
+     "text": "Feuer. Kaltes Glas bekommt Sprünge, und die verschwinden nicht mehr.",
+     "when": [
+      "flag:glass_cracked"
+     ]
+    },
+    {
+     "kind": "bad",
+     "text": "Er greift nur an, wenn man ihm den Rücken zudreht. Erst dann wird er weiß.",
+     "when": [
+      "flag:glass_hit"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Im Blitzlicht ist er für einen Moment ganz da.",
+     "when": [
+      "flag:glass_flash"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Nebel und Schneetreiben verraten ihn. Bei klarem Wetter sieht man ihn zuletzt.",
+     "when": [
+      "note:glashuette_werkbuch"
+     ]
+    }
+   ],
+   "photo": "Ein Wald, sauber belichtet. In der Mitte stimmt er nicht."
   }
  ]
 }

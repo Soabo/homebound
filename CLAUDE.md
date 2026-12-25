@@ -140,11 +140,11 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 |---|---|
 | `story.md` | Story-Beschlüsse, W-17, roter Faden/Spuren (`story.json`), Endspurt und 7 Enden, Packliste, Funksprüche, Intro + geführter erster Tag, Durchgang „weiß der Spieler, was zu tun ist“ |
 | `forschung.md` | Analysegerät, Forschung 2.0 (Projekte, Verknüpfungen, Labor, Ausbrüche, Signatur, Werkzeuge), Baupläne |
-| `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), **Huscher** (`Scurrier`), **Sammler** (`Collector*`, Tag, unterwegs), **Schein** (`Shine*`: Lichtsäule, Licht im Haus, fehlende Zeit), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit, **Begegnungen am Tag** (`DayEncounters`/`DayFigure`) |
+| `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), **Huscher** (`Scurrier`), **Sammler** (`Collector*`, Tag, unterwegs), **Schein** (`Shine*`: Lichtsäule, Licht im Haus, fehlende Zeit), **Gläserner** (`Glass*`: fast unsichtbar, draußen, tödlich), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit, **Begegnungen am Tag** (`DayEncounters`/`DayFigure`) |
 | `naechte.md` | Nächtliche Vorkommnisse, Belagerung (auch „wer wegläuft“), Zeltnacht 1 + 2.0, Kälte, Angst/Gesundheit/Verstecke lernen/Druck, Treiber-Absturz Zeltnacht, **Zweifel** (`Unease` + `UneaseMore`: ~60 stille Abweichungen und Töne, Gestalt in der Ferne, Bild-Effekte, Angstindikator), **Schneemann + Wolpertinger** (`OddGuests`), **geschmückte Bäume** (`WildXmas`) |
 | `huette.md` | Verstecke (1 + 2.0), Fallen, Tiere, Feinschliff Hütte, Büro/Kinderzimmer/Dachboden/Keller, Versorgung + Aufgaben, Stoff/Fackel/Fenster verhängen, **Weihnachten** (`Xmas`: Kranz, Kalender, Christbaum, Radio-Lieder), **Stimmung im Haus** (`HouseMood`), **benutzte Hütte** (`HouseUse`: nasse Stiefel, Beschlag; `WaxKit`) |
 | `welt.md` | Weltentwicklung/Talverwandlung, große Welt (Terrain, WildForest), Waldwege, Bäume + Tarnung im Gebüsch, Wind/Wetter/Himmel, Bayerischer Wald (Namen, Schnee, Jahreszeit, Landschaft, Waldlerhaus, Klänge, Rauhnächte), **Marterl**, lebendige Welt (`LiveWorld`: Schwaden, Schneewehen, Vögel, Gegenlicht, Kopfbewegung; `LiveDetails`: Mücken, Falter, Mäuse, Nebelbänke, Rauch; `LiveMore`: Böen, Lichtbahnen, Krähen), **Spuren im Schnee, Lampenlicht, Farbstimmungen** (`SnowTracks`, `ColorMood`), **Unterholz + Schneepolster** (`Undergrowth`, `SnowPads`), **Eis am Wasser** (`IceWorld`), **Atem, seltene Himmel, Fledermäuse** (`BreathFog`, `RareSky`, `Bats`) |
-| `orte.md` | **Instand gesetzte Orte** (`PlaceWork`, `PlaceBenefits`, `ValleyWatch`, `Shelter`: Wasserrad, Wetterbericht, Bienen, Ilses Warnungen …), Baukasten `PlaceDetail`/`PlaceKit`, alle neu gebauten Orte (Kapelle, Messstelle, Klause, Kontrollpunkt, Rasthaus, Ferienlager, Außenstelle, Lusenschutzhaus, Tunnel, Wetterwarte, Wal, Grenze, Orte 1–9) |
+| `orte.md` | **Instand gesetzte Orte** (`PlaceWork`, `PlaceBenefits`, `ValleyWatch`, `Shelter`: Wasserrad, Wetterbericht, Bienen, Ilses Warnungen …), Baukasten `PlaceDetail`/`PlaceKit`, alle neu gebauten Orte (Kapelle, Messstelle, Klause, Kontrollpunkt, Rasthaus, Ferienlager, Außenstelle, Lusenschutzhaus, Tunnel, Wetterwarte, Wal, Grenze, Orte 1–9), **letzte Glashütte** (`PlacesGlass`, `GlassFurnace`) |
 | `spieler.md` | Hände + Hand-Gegenstände (**Hand aus einem Stück**: `tools/hand/`, **dreckige Hände** `HandGrime`), Schleichen, **Verstecke im Wald** (`WildHides`), Aufgaben auf der Uhr, Stefanies Kamera, Speichern + Hauptmenü + Einstellungen, Steckbriefe, Stimmen (`Voice`), Musik, **Wildkamera** (`TrailCams`, Wendts Speicherkarten), **Unschärfe** (`FocusBlur`) |
 | `modelle.md` | Fahrzeuge, Funkgerät, Tiere, Axt, Drohne, Opel, Rinden, weitere Modelle (`vehicles.json`), **Figuren + Weihnachtsmodelle** (Wendt, Stefanie, Schutzanzug, Geschenke; `strip_floor`, `face_symmetry`), **Gastromodelle + Kugeln** (`VehicleModel.prop`), Klänge und ihre Aufbereitung (`tools/audio/*`) |
 | `technik.md` | Alle Test-Arten, behobene Fehler im 15-Tage-Durchlauf, Bildrate (Zählwerk, Sichtweiten, Detailstufen), Fehler-Taste F8, Orts-Prüfer, Durchspiel-Roboter + seine Funde, Sperre Säulen/Höhlenknoten, **Optik-Runde 23.12.** (`Look.STAND_IN`, Sichtverdeckung), **Kleinteile zusammengefasst** (`StaticBatcher`), **Büsche** (`BushLod`) |
@@ -153,23 +153,11 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 
 Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – die Listen-Dateien enthalten viel Verstreutes.
 
-## Offen (Stand 25.12.2026)
-- **Merkliste** (Christian 23.12.: zurückgestellt, nicht von selbst bauen): zurückstrahlendes Licht (SDFGI o. ä.) als Schalter, Standard aus, nur Windows –
-  erst wenn seine Bildrate in der Hütte klar über 40 liegt.
-- Hände aus einem Stück + Dreck/Nässe/Schnee sind drin (23.12., `spieler.md`): Christians Eindruck im Spiel abwarten. Sichtbarer Atem bleibt nur Optik (so entschieden).
-- **Orte lohnender** (23.12., `orte.md` letzte zwei Abschnitte): alle zwölf Orte aus der Liste sind drin, dazu „Das letzte Volk“. Christians Eindruck abwarten
-  (Stärke, Ausfälle, Bienen/Ilse). Ilses Warnungen sind nur Text – Vertonung möglich. Weitere Ideen: verschlossene Räume, Neues an alten Orten,
-  Erinnerungsstücke, Wendts Verstecke. „Jemand lag im Bett“: Modell zerwühlte Decke erbeten.
-- Bildrate: Sichtverdeckung ist drin (23.12.) – Christians neue FPS in der Hütte abwarten (vorher 21–25). Kleinteile sind zusammengefasst (23.12., `StaticBatcher`). Büsche sind außer der Nähe einfach (23.12., `BushLod`). Regler 3D-Auflösung (FSR) + Sichtfeld sind drin, seine CPU/GPU-Zahlen stehen aus.
-- Neuer Gegner fürs Haus „Der Eindringling“ (verschließt nachts einen Raum mit einer Membran): von Christian am 18.12. geparkt, nichts gebaut.
-  Offene Fragen: welche Räume, welche Bedrohung, warum muss man hinein.
-- Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).
-- Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
-- Aufhocker: von Christian am 24.12. verworfen – nicht wieder vorschlagen.
-- Spielname ist entschieden: **„Heimgesucht“** (25.12., `story.md`). Repo und Links heißen weiter `homebound` (so angekündigt).
-- **Sammler** (24.12., `gegner.md`) ist drin: Christians Eindruck abwarten (zu oft/zu selten, Verstecken fair?). Klänge `collector_*` fehlen (Ersatz läuft),
-  eigenes Modell möglich. In der Reihe nur Fremde und Tiere (seine Entscheidung).
-- **Schein** (25.12., `gegner.md`) ist drin: Christians Eindruck abwarten (Helligkeit, zu oft/zu selten, fehlende Zeit fair?).
-- **Metallschrott** (24.12.): Christian will an ein schöneres Modell (Schrotthaufen) erinnert werden – bei Modell-Listen mit anführen.
-- Liste 24.12. abends (`listen-2026-12.md`): Kälte nachts, Huscher ums Haus, Bündel, weicher Schnee – Eindruck abwarten; Vierecke auf seiner NVIDIA weg?
-- Vertonung fehlt: Rufe aus dem Wald `day_call_01…` (Tagbegegnung „call“ ist bis dahin aus). Christian liefert evtl. ein Modell für die Wegpfosten.
+## Offen (Stand 25.12.2026, ausführlich: `docs/notizen/offen-2026-12.md`)
+- **Nicht von selbst bauen / nicht wieder vorschlagen:** zurückstrahlendes Licht (Merkliste, erst ab 40 FPS in der Hütte), Aufhocker (verworfen), „Der Eindringling“
+  (geparkt), Gläserner loswerden/einschmelzen (abgelehnt). Sichtbarer Atem bleibt nur Optik.
+- **Christian liefert:** Modell + Steckbrief-Bild Gläserner (`assets/models/glass/glass.glb`), Klänge `scurrier_*`, `collector_*`, `day_call_01…`, Ilses Aufnahmen,
+  Modelle zerwühlte Bettdecke, Wegpfosten, **Metallschrott** (daran erinnern, wenn es um Modelle geht).
+- **Eindruck abwarten:** Gläserner + Glashütte, Schein, Sammler, Huscher ums Haus, dreckige Hände, instand gesetzte Orte, Kälte nachts, weicher Schnee, Vierecke auf NVIDIA weg?
+- **Bildrate:** seine neuen FPS in der Hütte stehen aus (vorher 21–25). Abstürze (27.11., 10.12., 17.12.) vermutlich Grafiktreiber.
+- Repo und Links heißen weiter `homebound`, das Spiel „Heimgesucht“.

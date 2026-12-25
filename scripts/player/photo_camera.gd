@@ -14,7 +14,7 @@ const CONFIG_PATH := "res://data/player/camera.tres"
 ## Christian 20.12.: Nur was wirklich da ist, kommt aufs Bild. Erscheinungen (die Kreatur, die im Blitz verschwindet, sobald man
 ## hinsieht; Gestalten am Tag) zählen nicht als Foto UND sind auf dem Bild nicht zu sehen – die Stelle ist leer.
 const ILLUSION_GROUPS := ["apparition", "day_figure"]
-const SUBJECT_GROUPS := {"shine": "shine", "collector": "collector", "scurrier": "scurrier", "creature": "creature", "mauler": "mauler", "seeker": "seeker",
+const SUBJECT_GROUPS := {"glassman": "glass", "shine": "shine", "collector": "collector", "scurrier": "scurrier", "creature": "creature", "mauler": "mauler", "seeker": "seeker",
 	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism", "schellenbalg": "schellenbalg"}
 
 static var _cfg: CameraConfig

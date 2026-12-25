@@ -9,6 +9,7 @@ uniform float aspect = 1.2;
 uniform float fog_amount = 0.0;
 uniform float seed = 0.0;
 uniform sampler2D hand_tex : filter_linear_mipmap, repeat_disable;
+uniform vec2 ghost = vec2(0.0);          // Der Gläserne: Mitte (UV x), Stärke – dort wachsen keine Eisblumen
 uniform vec4 hand = vec4(0.0);          // Mitte (UV), halbe Größe (UV-Höhe), Stärke
 // Ganzzahl-Zufall (Christian 24.12.: harte Vierecke/Kreuz im Eis): fract(sin(dot(…))) rechnet auf NVIDIA für dieselbe Gitterecke aus zwei
 // Nachbarzellen nicht exakt dasselbe – dann reißt weiches Rauschen an den Zellgrenzen auf. Nie wieder sin-Zufall für Rauschen über Zellen.
@@ -31,6 +32,18 @@ void fragment() {
 	vec4 f = texture(frost_tex, UV);
 	// je mehr Frost, desto dünnere Stellen werden sichtbar
 	float ice = smoothstep(1.0 - frost_amount, 1.25 - frost_amount * 0.6, f.a) * f.a * step(0.01, frost_amount);
+	if (ghost.y > 0.01) {
+		// Kopf und Schultern, etwas zu lang und schief
+		vec2 g = (UV - vec2(ghost.x, 0.0)) * vec2(aspect, 1.0);
+		float head = length((g - vec2(0.012, 0.36)) * vec2(1.0, 0.66)) - 0.095;
+		float neck = max(abs(g.x + 0.004) - 0.034, abs(g.y - 0.55) - 0.12);
+		float body = length((g - vec2(-0.01, 1.02)) * vec2(1.0, 0.78)) - 0.3;
+		float d = min(min(head, neck), body) + (vn(UV * 26.0) - 0.5) * 0.035;
+		ice *= 1.0 - ghost.y * (1.0 - smoothstep(-0.02, 0.03, d)) * 0.93;
+		// ringsum steht der Reif dicht, dadurch liest sich die Form
+		float edge = smoothstep(-0.01, 0.05, d) * (1.0 - smoothstep(0.06, 0.34, d));
+		ice = max(ice, ghost.y * edge * (0.25 + 0.6 * f.a + 0.35 * vn(UV * 40.0)) * smoothstep(0.2, 0.6, frost_amount));
+	}
 	float drops = 0.0;
 	if (rain_amount > 0.01) {
 		vec2 uv = UV * vec2(aspect, 1.0);

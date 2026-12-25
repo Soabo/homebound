@@ -100,6 +100,12 @@ func _ready() -> void:
 			for d: Dictionary in HouseMood.current._wins:
 				d["k"] = d["goal"]
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ghost="):   # Gestalt in den Eisblumen: --ghost=x (0..1), auf allen Scheiben
+			WorldState.frost = 1.0
+			WorldState.snow = 0.8
+			await get_tree().create_timer(1.6).timeout
+			for d: Dictionary in HouseMood.current._wins:
+				((d["pane"] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("ghost", Vector2(float(a.get_slice("=", 1)), 1.0))
 		if a.begins_with("--shine="):   # der Schein im Haus: --shine=WindowLiving,x,z[,b] (b = verbarrikadiert) oder --shine=door,x,z
 			var sv := a.get_slice("=", 1).split(",")
 			TimeManager.hour = 0.5

@@ -56,6 +56,7 @@ var dread: Dread
 ## Schellenbalg (wann er kommt)
 var percht: PerchtDirector
 var collector: CollectorDirector   ## der Sammler auf langen Märschen (Christian 24.12.)
+var glass: GlassDirector           ## der Gläserne: jagt draußen, sobald man ihn freigelassen hat (Christian 25.12.)
 var shine: ShineDirector           ## der Schein: Lichtsäule im Wald, wanderndes Licht im Haus (Christian 25.12.)
 var changeling_offended_day: int = -100
 var _changeling_tonight := false
@@ -85,6 +86,10 @@ func _ready() -> void:
 	collector.name = "CollectorDirector"
 	collector.td = self
 	add_child(collector)
+	glass = GlassDirector.new()
+	glass.name = "GlassDirector"
+	glass.td = self
+	add_child(glass)
 	shine = ShineDirector.new()
 	shine.name = "ShineDirector"
 	shine.td = self
@@ -109,7 +114,7 @@ func get_state() -> Dictionary:
 		"last_siege": last_siege_day, "siege_count": siege_count, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
 		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
-		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}}
+		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}, "glass": glass.get_state() if glass else {}}
 
 
 func set_state(s: Dictionary) -> void:
@@ -135,6 +140,8 @@ func set_state(s: Dictionary) -> void:
 		collector.set_state(s.get("collector", {}))
 	if shine:
 		shine.set_state(s.get("shine", {}))
+	if glass:
+		glass.set_state(s.get("glass", {}))
 
 
 func reset_for_new_scene() -> void:
@@ -630,7 +637,7 @@ func _check_mauler(delta: float) -> void:
 	if _mauler_check > 0.0:
 		return
 	_mauler_check = 3.0
-	if Story.phase < 2 or GameState.dead or not get_tree().get_nodes_in_group("mauler").is_empty() or CollectorDirector.active(get_tree()) or ShineTouch.busy():
+	if Story.phase < 2 or GameState.dead or not get_tree().get_nodes_in_group("mauler").is_empty() or CollectorDirector.active(get_tree()) or ShineTouch.busy() or GlassDirector.active(get_tree()):
 		return
 	var scene := get_tree().current_scene
 	var player := get_tree().get_first_node_in_group("player") as Player

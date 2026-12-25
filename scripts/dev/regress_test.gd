@@ -477,6 +477,10 @@ func _t_more() -> void:
 	await _t_shine_2512()
 	await _t_shine_house_2512()
 	await _t_shine_plan_2512()
+	await _t_glass_hut_2512()
+	await _t_glass_2512()
+	await _t_glass_plan_2512()
+	await _t_floor_grass_2512()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -4723,7 +4727,7 @@ func _t_bestiary_camera_0812() -> void:
 	var p := _player()
 	# Steckbriefe: Daten und Bilder
 	var es: Array = Bestiary.entries()
-	_ok("Steckbriefe: 11 Gegner", es.size() == 11, str(es.size()))
+	_ok("Steckbriefe: 12 Gegner", es.size() == 12, str(es.size()))
 	var pics := true
 	var facts_ok := true
 	for e: Dictionary in es:
@@ -11032,3 +11036,326 @@ func _t_shine_plan_2512() -> void:
 	sd.set_state(keep)
 	TimeManager.set_time(t[0], t[1])
 	await _frames(1)
+
+
+func _glass_clear() -> void:
+	for n in get_tree().get_nodes_in_group("glassman"):
+		n.free()
+
+
+## Die letzte Glashütte (25.12.2026): Klumpen im Ofen, Linse, freilassen, Abdrücke
+func _t_glass_hut_2512() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var gd := ThreatDirector.glass as GlassDirector
+	var keep_gd := gd.get_state()
+	var t := [TimeManager.day, TimeManager.hour]
+	var snow := WorldState.snow
+	_ok("Glashütte: Ort und Hinweis auf der Karte", WorldMap.place_point("glashuette") != Vector3.INF and FileAccess.get_file_as_string("res://data/world/map.json").contains("Glash"))
+	var root := Node3D.new()
+	root.name = "GlassTest"
+	add_child(root)
+	root.global_position = WorldMap.place_point("glashuette")
+	_ok("Glashütte: lässt sich bauen", PlacesGlass.build("glashuette", root))
+	var f := root.get_node("GlassHut/GlassFurnace") as GlassFurnace
+	_ok("Glashütte: der Ofen ist von selbst warm", f.stage == GlassFurnace.Stage.STILL and f.heat_at(f.global_position + Vector3(0, 1, 2)) > 0.0)
+	var wood := Inventory.count("wood")
+	Inventory.remove("wood", wood)
+	f.use("fire", false)
+	_ok("Glashütte: ohne Holz kein Nachlegen", f.stage == GlassFurnace.Stage.STILL)
+	Inventory.add("wood", 3)
+	f.use("fire", false)
+	_ok("Glashütte: Nachlegen kostet drei Scheit", f.stage == GlassFurnace.Stage.WORKING and f.hot and Inventory.count("wood") == 0)
+	f.use("glass", false)
+	_ok("Glashütte: die Linse braucht Zeit", Inventory.count("clear_lens") == 0)
+	# der andere Weg: Glut heraus
+	f.stage = GlassFurnace.Stage.STILL
+	f.use("fire", true)
+	_ok("Glashütte: Glut herausziehen macht kalt", f.stage == GlassFurnace.Stage.WORKING and not f.hot and f.heat_at(f.global_position + Vector3(0, 1, 2)) == 0.0)
+	# Spieler davor, schaut hin
+	p.global_position = f.to_global(Vector3(0, 0.1, 3.2))
+	p.velocity = Vector3.ZERO
+	p.set_physics_process(false)
+	_aim(p, f.to_global(Vector3(0, 1.2, 0.45)))
+	f.ready_at = TimeManager.get_total_hours() - 0.1
+	await _frames(4)
+	_ok("Glashütte: nach der Zeit ist sie lose", f.stage == GlassFurnace.Stage.READY)
+	var reach: float = GlassLensProbe.led_range(p)
+	f.use("glass", false)
+	await _frames(2)
+	_ok("Glashütte: Linse genommen", Inventory.count("clear_lens") == 1 and f.stage == GlassFurnace.Stage.TAKEN and not f._lens.visible)
+	p.set_flashlight(true)
+	await _frames(4)
+	_ok("Linse: Uhrlampe reicht weiter (%.1f → %.1f)" % [reach, GlassLensProbe.led_range(p)], GlassLensProbe.led_range(p) > reach * 1.3)
+	p.set_flashlight(false)
+	for i in 5:
+		_aim(p, f.to_global(Vector3(0, 1.2, 0.45)))
+		await get_tree().create_timer(0.5).timeout
+	_ok("Glashütte: solange man hinsieht, geschieht nichts", f.stage == GlassFurnace.Stage.TAKEN and gd.released_at < 0.0)
+	_aim(p, f.to_global(Vector3(0, 1.2, 12.0)))
+	await get_tree().create_timer(GlassFurnace.UNSEEN_SECONDS + 0.8).timeout
+	_ok("Glashütte: weggeschaut – der Klumpen ist offen und leer", f.stage == GlassFurnace.Stage.OPEN and not f._lump.visible and not f._bones.visible and f._shell.visible)
+	_ok("Glashütte: jetzt ist er frei", gd.released_at >= 0.0 and Tasks.flags.has("glass_released"))
+	var seen_new := 0
+	for n in f._prints:
+		if p.camera.is_position_in_frustum(n.global_position) and f._seen(n.global_position):
+			seen_new += 1
+	_ok("Glashütte: Abdrücke erscheinen nie vor den Augen", seen_new == 0, "%d von %d" % [seen_new, f._prints.size()])
+	_aim(p, f.to_global(Vector3(0, 1.2, 0.45)))
+	await get_tree().create_timer(0.8).timeout
+	_ok("Glashütte: Abdrücke führen hinaus", f._prints.size() > 20, str(f._prints.size()))
+	var down := true
+	for n in f._prints:
+		down = down and absf(n.global_position.y - Terrain.height_at(n.global_position.x, n.global_position.z)) < 0.25
+	_ok("Glashütte: Abdrücke liegen auf dem Boden", down)
+	# Speichern
+	var st: Dictionary = f.get_state()
+	var g := GlassFurnace.new()
+	g.name = "Copy"
+	f.get_parent().add_child(g)
+	g.set_state(st)
+	g._apply()
+	_ok("Glashütte: Stand übersteht Speichern", g.stage == GlassFurnace.Stage.OPEN and g._shell.visible and is_equal_approx(g.opened_at, f.opened_at))
+	p.set_physics_process(true)
+	Inventory.remove("clear_lens", Inventory.count("clear_lens"))
+	Inventory.remove("wood", Inventory.count("wood"))
+	Inventory.add("wood", wood)
+	root.queue_free()
+	gd.set_state(keep_gd)
+	Tasks.flags.erase("glass_released")
+	WorldState.snow = snow
+	TimeManager.set_time(t[0], t[1])
+	p.global_position = keep_pos
+	await _frames(3)
+
+
+class GlassLensProbe:
+	## Reichweite der Uhrlampe, wie sie gerade eingestellt ist
+	static func led_range(p: Player) -> float:
+		return p.flashlight.spot_range if p.flashlight is SpotLight3D else p.flashlight.get("omni_range")
+
+
+## Der Gläserne: schleicht, rennt nur bei gedrehtem Rücken los, tötet mit drei Treffern, Blick/Fackel/Blitz halten ihn auf
+func _t_glass_2512() -> void:
+	var p := _player()
+	var gd := ThreatDirector.glass as GlassDirector
+	var keep_gd := gd.get_state()
+	var keep_pos := p.global_position
+	var keep := [TimeManager.day, TimeManager.hour, p.health, WorldState.weather]
+	_glass_clear()
+	var c := GlassConfig.get_default()
+	_ok("Gläserner: drei Treffer töten, zwei nicht", c.hit_damage * 3.0 >= 100.0 and c.hit_damage * 2.0 < 100.0)
+	_ok("Gläserner: Steckbrief mit Bildern", not Bestiary.entry("glass").is_empty() and ResourceLoader.exists("res://assets/bestiary/glass.jpg") and ResourceLoader.exists("res://assets/bestiary/glass_unknown.jpg"))
+	_ok("Gläserner: eigener Text beim Tod", FileAccess.get_file_as_string("res://data/ui/deaths.json").contains("\"glass\""))
+	_ok("Gläserner: Shader ohne sin-Zufall", not FileAccess.get_file_as_string("res://shaders/glass_body.gdshader").contains("43758"))
+	TimeManager.set_time(9, 12.0)
+	WorldState.weather = "clear"
+	var at := Vector3.INF
+	for i in 300:
+		var q := Vector3(randf_range(-300, 300), 0, randf_range(220, 500))
+		q.y = Terrain.height_at(q.x, q.z)
+		if Cover.at(q) <= 0.0 and Terrain.water_level_at(q.x, q.z) < q.y - 0.5 and absf(Terrain.height_at(q.x + 14.0, q.z) - q.y) < 1.5 and absf(Terrain.height_at(q.x, q.z + 14.0) - q.y) < 1.5 and absf(Terrain.height_at(q.x + 7.0, q.z) - q.y) < 1.0:
+			at = q
+			break
+	_ok("Gläserner: Probe-Ort gefunden", at != Vector3.INF)
+	p.global_position = at + Vector3(0, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	p.set_physics_process(false)
+	p.health = 100.0
+	await _frames(4)
+	var s := GlassStalker.spawn(get_tree().current_scene, p, false)
+	s.set_process(false)
+	_ok("Gläserner: beginnt außerhalb des Blicks", not s._in_view(), str(s.global_position - p.global_position))
+	_ok("Gläserner: Körper und Bewegung da, wirft keinen Schatten", s._anim != null and s._clip != "" and s.find_children("*", "Light3D", true, false).is_empty())
+	var put := func(off: Vector3) -> void:
+		s.global_position = Mauler._ground(p.global_position + off)
+		s._last = s.global_position
+	# Rücken zugedreht → er kommt
+	_aim(p, p.global_position + Vector3(0, 1.5, -20))
+	put.call(Vector3(0, 0, 12))
+	s._enter(GlassStalker.State.LURK)
+	s._wait = 5.0
+	s._process(0.1)
+	_ok("Gläserner: ohne Geduldsende kein Angriff", s.state == GlassStalker.State.LURK and s._back == 0.0)
+	s._wait = -1.0
+	var tries := 0
+	while s.state == GlassStalker.State.LURK and tries < 60:
+		s._process(0.1)
+		tries += 1
+	_ok("Gläserner: rennt los, wenn man ihm den Rücken zudreht", s.state == GlassStalker.State.CHARGE, "%d, Zustand %d" % [tries, s.state])
+	var m0 := s.milk
+	tries = 0
+	while s.hits == 0 and tries < 80:
+		s._process(0.05)
+		tries += 1
+	_ok("Gläserner: beim Angriff wird er weiß", m0 < 0.2 and s.milk > 0.5, "%.2f → %.2f" % [m0, s.milk])
+	_ok("Gläserner: der Treffer sitzt, Blut läuft durch ihn", s.hits == 1 and p.health < 75.0 and s.blood > 0.9, "Gesundheit %.0f" % p.health)
+	for i in 12:
+		s._process(0.05)
+	_ok("Gläserner: danach zieht er sich zurück und kommt bald wieder", s.state == GlassStalker.State.RETREAT and s._wait <= c.patience_after_hit.y)
+	p.health = 100.0
+	# Blick hält ihn auf
+	s._enter(GlassStalker.State.LURK)
+	s._wait = -1.0
+	put.call(Vector3(0, 0, -11))
+	_aim(p, s.global_position + Vector3(0, 1.3, 0))
+	await _frames(2)
+	_aim(p, s.global_position + Vector3(0, 1.3, 0))
+	var a0 := s.global_position
+	for i in 12:
+		s._process(0.1)
+	_ok("Gläserner: angesehen steht er still und greift nicht an", s.state == GlassStalker.State.LURK and s.global_position.distance_to(a0) < 0.6, "%.2f m, %.1f s" % [s.global_position.distance_to(a0), s.stare])
+	for i in 14:
+		if s.state == GlassStalker.State.LURK:
+			s._process(0.1)
+	_ok("Gläserner: nach ein paar Sekunden gibt er auf", s.state == GlassStalker.State.FLEE and s.spotted == 1)
+	# Anlauf von vorn: Blick reicht nur, solange er nicht schon da ist
+	s._enter(GlassStalker.State.CHARGE)
+	put.call(Vector3(0, 0, -4.0))
+	s.stare = 5.0
+	s._look(0.1, 4.0)
+	_ok("Gläserner: ist er schon da, hilft Hinschauen nicht mehr", s.state == GlassStalker.State.CHARGE)
+	# Kamerablitz
+	s.milk = 0.0
+	s.on_camera_flash(p.global_position)
+	_ok("Gläserner: Blitz zeigt und vertreibt ihn", s.milk > 0.9 and s.state == GlassStalker.State.FLEE)
+	# Sprünge
+	gd.cracks = 0.0
+	s._crack_wait = 0.0
+	s._enter(GlassStalker.State.LURK)
+	s.crack()
+	_ok("Gläserner: Sprünge bleiben, er geht für heute", gd.cracks > 0.15 and s.state == GlassStalker.State.LEAVE)
+	var k := gd.cracks
+	gd.set_state(gd.get_state())
+	_ok("Gläserner: Sprünge überstehen Speichern", is_equal_approx(gd.cracks, k))
+	# Dach
+	s._enter(GlassStalker.State.CHARGE)
+	p.global_position = Vector3(0.6, Cabin.FLOOR_Y + 0.05, 1.4)
+	s._charge(0.05, 8.0)
+	_ok("Gläserner: ins Haus kommt er nicht", s.sheltered() and s.state == GlassStalker.State.FLEE)
+	p.global_position = at + Vector3(0, 0.1, 0)
+	# Erste Begegnung: er schaut nur
+	s.harmless = true
+	s._enter(GlassStalker.State.LURK)
+	s._life = 0.0
+	s._wait = -1.0
+	_aim(p, p.global_position + Vector3(0, 1.5, -20))
+	put.call(Vector3(0, 0, 12))
+	for i in 60:
+		s._process(0.1)
+	_ok("Gläserner: beim ersten Mal greift er nie an", s.state == GlassStalker.State.LURK)
+	s._life = 80.0
+	s._process(0.1)
+	_ok("Gläserner: und geht wieder", s.state == GlassStalker.State.LEAVE)
+	_glass_clear()
+	# frei laufen lassen: bleibt auf dem Boden, dringt nirgends ein
+	p.set_physics_process(true)
+	p.health = 100.0
+	var r := GlassStalker.spawn(get_tree().current_scene, p, true)
+	Engine.time_scale = 4.0
+	var bad := 0
+	for i in 20:
+		await get_tree().create_timer(1.0).timeout
+		if not is_instance_valid(r):
+			break
+		if absf(r.global_position.y - Terrain.height_at(r.global_position.x, r.global_position.z)) > 1.2:
+			bad += 1
+	Engine.time_scale = 1.0
+	_ok("Gläserner: läuft auf dem Gelände", bad == 0, str(bad))
+	_ok("Gläserner: schleicht näher heran", not is_instance_valid(r) or r._dist() < 34.0, "%.1f m" % (r._dist() if is_instance_valid(r) else -1.0))
+	_glass_clear()
+	gd.set_state(keep_gd)
+	for f: String in ["glass_seen", "glass_hit", "glass_cracked", "glass_flash", "glass_spotted"]:
+		Tasks.flags.erase(f)
+	TimeManager.set_time(keep[0], keep[1])
+	p.health = keep[2]
+	WorldState.weather = keep[3]
+	p.global_position = keep_pos
+	await _frames(3)
+
+
+## Wann er kommt: nie vor dem Freilassen, erst nach einem Tag, zuerst nur schauen; Eisblumen am Fenster
+func _t_glass_plan_2512() -> void:
+	var gd := ThreatDirector.glass as GlassDirector
+	var keep := gd.get_state()
+	var t := [TimeManager.day, TimeManager.hour, WorldState.weather]
+	var c := ThreatDirector.config
+	_glass_clear()
+	TimeManager.set_time(12, 12.0)
+	WorldState.weather = "clear"
+	gd.set_state({})
+	_ok("Gläserner: im Ofen kommt er nie", gd.chance_per_hour() == 0.0 and not gd.awake())
+	gd.on_released()
+	_ok("Gläserner: nicht gleich nach dem Freilassen", gd.chance_per_hour() == 0.0)
+	gd.released_at -= c.glass_delay_hours + 1.0
+	var day := gd.chance_per_hour()
+	_ok("Gläserner: danach auch bei Tag", day > 0.1)
+	WorldState.weather = "fog"
+	_ok("Gläserner: im Nebel seltener", gd.chance_per_hour() < day)
+	WorldState.weather = "clear"
+	TimeManager.set_time(12, 23.0)
+	_ok("Gläserner: auch in der Nacht", gd.chance_per_hour() > 0.1)
+	var s := gd.start()
+	_ok("Gläserner: das erste Mal nur schauen", s != null and s.harmless)
+	_ok("Gläserner: dann Pause", gd.chance_per_hour() == 0.0)
+	_ok("Gläserner: solange er da ist, kommen Sammler und Schein nicht", GlassDirector.active(get_tree()) and gd._blocked(_player()))
+	_glass_clear()
+	s = gd.start()
+	_ok("Gläserner: beim zweiten Mal ist es ernst", s != null and not s.harmless)
+	_glass_clear()
+	_ok("Gläserner: Stand im Spielstand", ThreatDirector.get_state().has("glass"))
+	# Eisblumen
+	var p := _player()
+	var kp := p.global_position
+	p.global_position = Vector3(0.6, Cabin.FLOOR_Y + 0.05, 1.4)
+	p.velocity = Vector3.ZERO
+	var fr := [WorldState.frost, WorldState.snow]
+	WorldState.frost = 1.0
+	WorldState.snow = 0.8
+	await get_tree().create_timer(1.5).timeout
+	var shown := false
+	for i in 8:
+		_aim(p, p.global_position + Vector3(0, 1.4, 0) + Vector3.FORWARD.rotated(Vector3.UP, i * PI / 4.0) * 4.0)
+		await _frames(1)
+		if gd.show_ghost(p):
+			shown = true
+			break
+	_ok("Gläserner: Gestalt in den Eisblumen, ungesehen erschienen", shown and gd._ghost != null and (gd._ghost.get_shader_parameter("ghost") as Vector2).y > 0.5)
+	if gd._ghost:
+		gd._ghost.set_shader_parameter("ghost", Vector2.ZERO)
+	gd._ghost = null
+	WorldState.frost = fr[0]
+	WorldState.snow = fr[1]
+	p.global_position = kp
+	gd.set_state(keep)
+	TimeManager.set_time(t[0], t[1])
+	WorldState.weather = t[2]
+	await _frames(2)
+
+
+## Gras wuchs in allen Hütten der weiten Welt durch die Dielen (gefunden 25.12.2026)
+func _t_floor_grass_2512() -> void:
+	var p := _player()
+	var keep := p.global_position
+	var wf := get_tree().current_scene.get_node("WildForest") as WildForest
+	var at := WorldMap.place_point("glashuette")
+	p.global_position = at + Vector3(0, 1.0, 9.0)
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var hut := get_tree().current_scene.find_child("GlassHut", true, false) as Node3D
+	# (Sammel-Netze lassen sich ohne Grafik nicht auslesen – darum die Auswahl selbst prüfen)
+	var gp := WildForest.GroundParts.new()
+	for i in 60:
+		var q := hut.to_global(Vector3(-4.0 + 8.0 * (i % 10) / 9.0, 0, -3.0 + 6.0 * (i / 10) / 5.0) if i < 40 else Vector3(-8.0 + (i - 40) * 0.8, 0, 7.5))
+		q.y = Terrain.height_at(q.x, q.z)
+		gp.grass.append(Transform3D(Basis(), q - Vector3(0, 0.02, 0)))
+		gp.grass_cols.append(Color.WHITE)
+	wf._drop_covered(gp)
+	var inside := 0
+	for t in gp.grass:
+		var l := hut.to_local(t.origin)
+		inside += 1 if absf(l.x) < 4.3 and absf(l.z) < 3.3 else 0
+	_ok("Orte: Gras wächst nicht durch Hüttenböden, davor schon", inside == 0 and gp.grass.size() >= 15 and gp.grass.size() == gp.grass_cols.size(), "%d drinnen, %d draußen" % [inside, gp.grass.size() - inside])
+	p.global_position = keep
+	await _frames(3)

@@ -636,6 +636,25 @@ func _ground_bushes(root: Node3D, gp: GroundParts) -> void:
 			BushLod.adopt(root.get_child(root.get_child_count() - 1) as MultiMeshInstance3D, v, bv, cv)
 
 
+## Gras, über dem etwas Gebautes liegt (Hüttenboden, Tisch), fällt weg – sonst wächst es durch die Dielen (25.12.2026, in allen Orten).
+func _drop_covered(gp: GroundParts) -> void:
+	if not is_inside_tree() or gp.grass.is_empty():
+		return
+	var space := get_world_3d().direct_space_state
+	var grass: Array[Transform3D] = []
+	var cols: Array[Color] = []
+	for i in gp.grass.size():
+		var o := gp.grass[i].origin
+		if WorldMap.meadow(o.x, o.z) > 0.5:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o + Vector3(0, 0.9, 0), o - Vector3(0, 0.1, 0)))
+			if not hit.is_empty() and not (hit["collider"] as Node).get_parent().get_parent() is Terrain:   # Geländestück → Terrain
+				continue
+		grass.append(gp.grass[i])
+		cols.append(gp.grass_cols[i])
+	gp.grass = grass
+	gp.grass_cols = cols
+
+
 func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	var rng := gp.rng
 	var x0 := key.x * CHUNK
@@ -703,6 +722,7 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 			elif FallenTree.has(FallenTree.ROOT):
 				FallenTree.root_piece(root, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(1.4, 2.6), rng.randf_range(-6, 6))
 	_stone_pile(key, root, rng)
+	_drop_covered(gp)
 	_mm(root, "Grass", _meshes["cross"], gp.grass, gp.grass_cols, _mats["grass"], false)
 	_mm(root, "Ferns", _meshes["cross"], gp.ferns, gp.fern_cols, _mats["fern"], false)
 	_ground_bushes(root, gp)

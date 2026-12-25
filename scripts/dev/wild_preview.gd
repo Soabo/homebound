@@ -60,6 +60,8 @@ func _ready() -> void:
 	for i in list.size():
 		var eye := _v(list[i].get_slice(":", 0))
 		var dir := _v(list[i].get_slice(":", 1))
+		if a.has("above"):   # Augenhöhe über dem Boden statt Welt-Höhe
+			eye.y = Terrain.height_at(eye.x, eye.z) + float(a["above"])
 		ter.load_around(eye, 80.0)
 		cam.global_position = eye
 		cam.look_at(eye + dir * 5.0)
@@ -99,6 +101,37 @@ func _ready() -> void:
 				sh._update_figure(0.0)
 			sh._draw(1.0)
 			add_child(ShineDirector.build_patch(eye + ff * 5.0 - side * 2.0, 1.35))
+		if a.has("place") and get_node_or_null("PlaceRoot") == null:   # Ort dazu bauen (--place=glashuette)
+			var pr := Node3D.new()
+			pr.name = "PlaceRoot"
+			add_child(pr)
+			pr.global_position = WorldMap.place_point(a["place"])
+			print("ORT ", pr.global_position)
+			var _b := PlacesNear.build(a["place"], pr) or PlacesDay.build(a["place"], pr) or PlacesFar.build(a["place"], pr) or PlacesPercht.build(a["place"], pr) or PlacesGlass.build(a["place"], pr)
+			if a.has("open"):   # Glashütte nach dem Freilassen
+				var gf := pr.get_node("GlassHut/GlassFurnace") as GlassFurnace
+				gf.opened_at = TimeManager.get_total_hours()
+				gf.stage = GlassFurnace.Stage.OPEN
+				gf._apply()
+				gf.set_process(false)
+				for t: Array in gf._todo:
+					var tp: Vector3 = t[0]
+					tp.y = Terrain.height_at(tp.x, tp.z)
+					gf._print_mesh(tp, t[1], t[2], t[3])
+		if a.has("glass"):   # der Gläserne: --glass=Abstand,seitlich,bewegt,milch,blut,sprünge[,clip]
+			var gv := String(a["glass"]).split(",")
+			var gd := Vector3(dir.x, 0, dir.z).normalized()
+			var gs := GlassStalker.new()
+			add_child(gs)
+			gs.set_process(false)
+			var gp := eye + gd * float(gv[0]) + gd.cross(Vector3.UP) * float(gv[1])
+			gs.global_position = Vector3(gp.x, Terrain.height_at(gp.x, gp.z), gp.z)
+			gs.rotation.y = atan2(-gd.x, -gd.z) + 0.35
+			if gs._anim:
+				gs._play(gv[6] if gv.size() > 6 else "sneak", 1.0, 0.0)
+				gs._anim.advance(0.42)
+			for gi in 4:
+				gs._mat.set_shader_parameter(["move", "milk", "blood", "cracks"][gi], float(gv[2 + gi]))
 		SnowCover.active = not SnowCover.active
 		SnowCover.update(WorldState.snow, WorldState.frost)
 		for k in 14:

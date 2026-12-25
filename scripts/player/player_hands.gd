@@ -48,6 +48,8 @@ const FILL_TIME := 2.3
 
 var player: Player
 var watch_light: SpotLight3D
+const LENS_RANGE := 1.6
+const LENS_ENERGY := 1.45
 const LED_ENERGY := 3.7          ## zusammen mit LED_FALLOFF: nah schwächer als früher (Schnee vor den Füßen brannte aus), ab 6 m gleich hell
 const LED_FALLOFF := 0.75
 var blocking: bool = false
@@ -499,7 +501,10 @@ func _set_glow(on: bool) -> void:
 		return
 	_screen_light.light_energy = 0.0
 	_screen.emission = Color(0.4, 0.7, 0.9)
-	watch_light.light_energy = LED_ENERGY if lit else 0.0
+	# Glaslinse aus der letzten Glashütte: der Kegel reicht deutlich weiter
+	var lens := Inventory.count("clear_lens") > 0
+	watch_light.light_energy = (LED_ENERGY * (LENS_ENERGY if lens else 1.0)) if lit else 0.0
+	watch_light.spot_range = 24.0 * (LENS_RANGE if lens else 1.0)
 	_led.emission_energy_multiplier = 6.0 if lit else 0.0
 	_screen.emission_energy_multiplier = 0.6 if lit else (0.08 if _watch_on else 0.0)
 
@@ -829,6 +834,15 @@ func _melee_hit(kind: String) -> void:
 		Changeling.grabbing.struggle_hit(kind)
 		EventBus.screen_shake.emit(0.2)
 		return
+	# Der Gläserne: man trifft ihn, auch wenn man ihn nicht sieht
+	for n in get_tree().get_nodes_in_group("glassman"):
+		var gl := n as GlassStalker
+		var tg := gl.global_position - player.global_position
+		tg.y = 0.0
+		if tg.length() < float(cfg["reach"]) + 0.7 and Vector3(fwd.x, 0.0, fwd.z).normalized().dot(tg.normalized()) > 0.4:
+			gl.on_melee_hit(kind)
+			EventBus.screen_shake.emit(0.2)
+			return
 	# Huscher: ein Treffer, und er lässt ab
 	for n in get_tree().get_nodes_in_group("scurrier"):
 		var sc := n as Scurrier

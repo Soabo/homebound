@@ -10,12 +10,12 @@ extends Node3D
 
 const MAX := 700
 ## Schrittweite je Wesen (× 0,85 m)
-const CREATURE_GROUPS := {"creature": 1.0, "mauler": 1.35, "seeker": 1.7, "changeling": 0.9, "schellenbalg": 1.25, "scurrier": 0.55}
+const CREATURE_GROUPS := {"creature": 1.0, "mauler": 1.35, "seeker": 1.7, "changeling": 0.9, "schellenbalg": 1.25, "scurrier": 0.55, "glassman": 1.15}
 ## Abdruck je Ring: Bild und Länge in Metern (Breite aus dem Bildformat)
 const PRINTS := {"boot": ["boot", 0.31], "creature": ["creature_foot", 0.27], "creature_hand": ["creature_hand", 0.22],
 	"mauler": ["mauler_paw", 0.36], "seeker": ["seeker_foot", 0.44], "changeling": ["creature_hand", 0.25],
 	"schellenbalg": ["hoof", 0.17], "scurrier": ["creature_hand", 0.16],
-	"collector": ["seeker_foot", 0.62], "stranger": ["boot", 0.3]}   # Christian 14.12.: der Schellenbalg hinterlässt Hufe
+	"glassman": ["barefoot", 0.33], "collector": ["seeker_foot", 0.62], "stranger": ["boot", 0.3]}   # Christian 14.12.: der Schellenbalg hinterlässt Hufe
 ## Harmlose Tiere: Bild, Länge (m), Schrittweite (m), Abstand links/rechts (m); hare = ein ganzer Sprung mit allen vier Pfoten
 const ANIMALS := {"hare": ["hare", 0.42, 1.15, 0.0], "deer": ["deer", 0.085, 0.52, 0.07], "fox": ["paw", 0.06, 0.36, 0.02],
 	"wolf": ["paw", 0.105, 0.62, 0.05], "lynx": ["paw", 0.085, 0.5, 0.04], "crow": ["bird", 0.075, 0.13, 0.045]}
