@@ -14,7 +14,7 @@ const CONFIG_PATH := "res://data/player/camera.tres"
 ## Christian 20.12.: Nur was wirklich da ist, kommt aufs Bild. Erscheinungen (die Kreatur, die im Blitz verschwindet, sobald man
 ## hinsieht; Gestalten am Tag) zählen nicht als Foto UND sind auf dem Bild nicht zu sehen – die Stelle ist leer.
 const ILLUSION_GROUPS := ["apparition", "day_figure"]
-const SUBJECT_GROUPS := {"collector": "collector", "scurrier": "scurrier", "creature": "creature", "mauler": "mauler", "seeker": "seeker",
+const SUBJECT_GROUPS := {"shine": "shine", "collector": "collector", "scurrier": "scurrier", "creature": "creature", "mauler": "mauler", "seeker": "seeker",
 	"changeling": "changeling", "drone": "drone", "manipulator": "manipulator", "axe_target": "organism", "schellenbalg": "schellenbalg"}
 
 static var _cfg: CameraConfig
@@ -249,6 +249,8 @@ static func _aim_point(n: Node3D, group: String) -> Vector3:
 			return n.global_position + Vector3(0, 1.2, 0)
 		"scurrier":
 			return n.global_position + Vector3(0, 0.5, 0)
+		"shine":
+			return n.global_position + Vector3(0, 2.5, 0) if n is ShinePillar else (n as ShineHouse).aim
 		"collector":
 			return n.global_position + Vector3(0, 3.2, 0)
 		"seeker":

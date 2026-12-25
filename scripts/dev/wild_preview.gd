@@ -36,6 +36,14 @@ func _ready() -> void:
 	sun.light_color = Color(1.0, 0.9, 0.78)
 	sun.shadow_enabled = true
 	add_child(sun)
+	if a.has("night"):   # Mondnacht
+		TimeManager.hour = 23.0
+		e.background_color = Color(0.02, 0.028, 0.045)
+		e.ambient_light_color = Color(0.45, 0.55, 0.8)
+		e.ambient_light_energy = 0.12
+		e.fog_light_color = e.background_color
+		sun.light_color = Color(0.6, 0.72, 1.0)
+		sun.light_energy = 0.14
 	SnowCover.update(WorldState.snow, WorldState.frost)
 	var ter := Terrain.new()
 	add_child(ter)
@@ -70,6 +78,27 @@ func _ready() -> void:
 			m.position = Vector3(at.x, Terrain.height_at(at.x, at.z), at.z)
 			m.rotation.y = atan2(f.x, f.z) + 1.1
 			VehicleModel.build(m, String(a["near"]))
+		if a.has("shine"):   # der Schein: --shine=Abstand[,Gestalt 0/1[,seitlich]], dazu ein Kreis ohne Schnee links davor
+			var sv := String(a["shine"]).split(",")
+			var ff := Vector3(dir.x, 0, dir.z).normalized()
+			var side := ff.cross(Vector3.UP)
+			var sat := eye + ff * float(sv[0]) + side * (float(sv[2]) if sv.size() > 2 else 0.0)
+			var sh := ShinePillar.spawn(self, sat, true, false)
+			sh.set_process(false)
+			sh.glow = 1.0
+			if sv.size() > 1 and sv[1] == "1":
+				sh.figure = CollectorRow.build_stranger(2)
+				sh.figure_at = sh.global_position
+				var fn: Node3D = sh.figure["node"]
+				sh.add_child(fn)
+				fn.rotation.y = atan2(-ff.x, -ff.z) + 0.5
+				sh.state = ShinePillar.State.DWELL
+				sh.figure["dwell"] = 8.0
+				CollectorRow.pose_stranger(sh.figure, 0.0, 0.0, 0.0)
+				sh._dwell = 0.4
+				sh._update_figure(0.0)
+			sh._draw(1.0)
+			add_child(ShineDirector.build_patch(eye + ff * 5.0 - side * 2.0, 1.35))
 		SnowCover.active = not SnowCover.active
 		SnowCover.update(WorldState.snow, WorldState.frost)
 		for k in 14:

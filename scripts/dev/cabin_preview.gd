@@ -99,6 +99,34 @@ func _ready() -> void:
 				await get_tree().create_timer(0.1).timeout
 			for d: Dictionary in HouseMood.current._wins:
 				d["k"] = d["goal"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shine="):   # der Schein im Haus: --shine=WindowLiving,x,z[,b] (b = verbarrikadiert) oder --shine=door,x,z
+			var sv := a.get_slice("=", 1).split(",")
+			TimeManager.hour = 0.5
+			sun.light_energy = 0.0
+			lamp.light_energy = 0.12
+			e.background_color = Color(0.01, 0.014, 0.025)
+			e.ambient_light_color = Color(0.5, 0.6, 0.85)
+			e.ambient_light_energy = 0.07
+			var sh := ShineHouse.new()
+			add_child(sh)
+			sh.set_process(false)
+			sh.glow = 1.0
+			if sv[0] == "door":
+				sh.source = {"kind": "door", "node": cabin.front_door}
+			else:
+				var win := cabin.find_child(sv[0], true, false) as CabinWindow
+				sh.source = {"kind": "win", "node": win}
+				if sv.size() > 3:
+					win.barricade = win.max_barricade
+					win._update_visuals()
+				sh._shaft = LightShafts.build(win, win.width * 0.86, win.height * 0.86)
+				sh._shaft.position = Vector3(0, win.height * 0.5, -win.wall_thickness * 0.5)
+			for i in 3:
+				await get_tree().physics_frame
+			sh.aim = sh._reachable(Vector3(float(sv[1]), Cabin.FLOOR_Y, float(sv[2])))
+			print("SCHEIN Ziel ", sh.aim)
+			sh._draw(null)
 	if "--truck" in OS.get_cmdline_user_args():   # Christians Auto auf dem Hof (Opel, 15.12.)
 		var tr := EscapeTruck.new()
 		tr.position = EscapeTruck.HOME

@@ -474,6 +474,9 @@ func _t_more() -> void:
 	await _t_drop_bag_2412()
 	await _t_scurrier_prowl_2412()
 	await _t_title_2512()
+	await _t_shine_2512()
+	await _t_shine_house_2512()
+	await _t_shine_plan_2512()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -4720,7 +4723,7 @@ func _t_bestiary_camera_0812() -> void:
 	var p := _player()
 	# Steckbriefe: Daten und Bilder
 	var es: Array = Bestiary.entries()
-	_ok("Steckbriefe: 10 Gegner", es.size() == 10, str(es.size()))
+	_ok("Steckbriefe: 11 Gegner", es.size() == 11, str(es.size()))
 	var pics := true
 	var facts_ok := true
 	for e: Dictionary in es:
@@ -10724,4 +10727,308 @@ func _t_title_2512() -> void:
 	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/story/intro.json")) as Dictionary).get("title", {})
 	_ok("Intro: aus „HEIM GESUCHT“ wird der Name", String(t.get("apart", "")).replace(" ", "") == UiStyle.game_title())
 	_ok("Abspann: neuer Name", String((Story.endings_data().get("credits", [""]) as Array)[0]) == UiStyle.game_title())
+	await _frames(1)
+
+
+func _shine_clear() -> void:
+	for g: String in ["shine", "scurrier", "creature", "mauler", "seeker", "manipulator", "drone", "collector", "changeling", "schellenbalg"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+
+
+## Der Schein im Wald (25.12.2026): folgt Licht, nicht dem Dunkeln, nimmt Stunden, tut nicht weh
+func _t_shine_2512() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep := [TimeManager.day, TimeManager.hour, Survival.warmth, Survival.hunger, Survival.thirst, p.health, WorldState.snow]
+	var keep_patches: Array = ThreatDirector.shine.patches.duplicate(true)
+	_shine_clear()
+	for f: String in ["shine_pillar", "shine_floor", "shine_patch"]:
+		_ok("Schein: Shader ohne sin-Zufall und lesbar (%s)" % f, not FileAccess.get_file_as_string("res://shaders/%s.gdshader" % f).contains("43758"))
+	var c := ShineConfig.get_default()
+	_ok("Schein: man kann immer davongehen", c.speed_light < p.walk_speed and c.speed_fire < p.walk_speed)
+	_ok("Schein: Steckbrief mit Bildern", not Bestiary.entry("shine").is_empty() and ResourceLoader.exists("res://assets/bestiary/shine.jpg") and ResourceLoader.exists("res://assets/bestiary/shine_unknown.jpg"))
+	TimeManager.set_time(9, 19.0)
+	WorldState.snow = 0.8
+	# freie Stelle ohne dichte Kronen
+	var at := Vector3.INF
+	for i in 200:
+		var q := Vector3(randf_range(-300, 300), 0, randf_range(220, 500))
+		q.y = Terrain.height_at(q.x, q.z)
+		if ShinePillar.crowns_at(q) == 0 and Cover.at(q) <= 0.0 and Terrain.water_level_at(q.x, q.z) < q.y - 0.5 and absf(Terrain.height_at(q.x + 20.0, q.z) - q.y) < 4.0:
+			at = q
+			break
+	_ok("Schein: Probe-Ort gefunden", at != Vector3.INF)
+	p.global_position = at + Vector3(0, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	p.set_flashlight(false)
+	await _frames(5)
+	var s := ShinePillar.spawn(get_tree().current_scene, at + Vector3(20, 0, 0), false, false)
+	s._life = 9999.0
+	s.glow = 1.0
+	s.state = ShinePillar.State.WANDER
+	await _frames(2)
+	_ok("Schein: kein echtes Licht, kein Körper", s.find_children("*", "Light3D", true, false).is_empty() and s.find_children("*", "CollisionObject3D", true, false).is_empty())
+	_ok("Schein: im Dunkeln zieht ihn nichts an", s._lure() == Vector3.INF)
+	p.set_flashlight(true)
+	await _frames(3)
+	var d0 := Collector._flat(s.global_position - p.global_position).length()
+	for i in 80:
+		s._wander(0.05)
+	var d1 := Collector._flat(s.global_position - p.global_position).length()
+	_ok("Schein: das Uhrlicht zieht ihn an (%.1f → %.1f m)" % [d0, d1], s.attracted == "light" and d1 < d0 - 4.0)
+	p.set_flashlight(false)
+	# Jemand steht nur im Licht
+	s.figure = CollectorRow.build_stranger(1)
+	s.add_child(s.figure["node"])
+	(s.figure["node"] as Node3D).top_level = true
+	s.figure_at = s.global_position + Vector3(6, 0, 0)
+	(s.figure["node"] as Node3D).global_position = s.figure_at
+	s._update_figure(0.01)
+	var hidden: bool = not (s.figure["node"] as Node3D).visible
+	(s.figure["node"] as Node3D).global_position = s.global_position
+	s._update_figure(0.01)
+	_ok("Schein: die Gestalt sieht man nur im Licht", hidden and (s.figure["node"] as Node3D).visible)
+	(s.figure["node"] as Node3D).queue_free()
+	s.figure = {}
+	# Schutz und Berührung
+	s.set_process(false)
+	s.global_position = p.global_position
+	ShineTouch.current.exposure = 0.0
+	s._touch(p, 0.5)
+	var e1 := ShineTouch.current.exposure
+	_ok("Schein: Licht auf einem wirkt nach und nach", e1 > 0.02 and e1 < 0.3)
+	s.harmless = true
+	s._touch(p, 0.5)
+	_ok("Schein: die ferne Säule tut nichts", is_equal_approx(ShineTouch.current.exposure, e1))
+	s.harmless = false
+	await get_tree().create_timer(1.0).timeout
+	_ok("Schein: wer herausgeht, erholt sich", ShineTouch.current.exposure < 0.01 and RetroFilter.shine < 0.01 and not ShineTouch.current._sound_on)
+	# ganz drin bleiben: es fehlen Stunden
+	ThreatDirector.events.append({"at": TimeManager.get_total_hours() + 1.0, "type": "twig", "done": false})
+	var from := TimeManager.get_total_hours()
+	var h0 := p.health
+	var fx := AudioServer.get_bus_effect_count(0)
+	ShineTouch.expose(1.0, 99.0, "out")
+	await get_tree().create_timer(0.3).timeout
+	_ok("Schein: es holt einen, die Steuerung ist weg", ShineTouch.busy() and p.input_locked)
+	_ok("Schein: Ton wird dumpf", AudioServer.get_bus_effect_count(0) == fx + 2)
+	await get_tree().create_timer(c.rise_seconds + c.gone_seconds + c.back_seconds + 0.6).timeout
+	var gone := TimeManager.get_total_hours() - from
+	_ok("Schein: zwei bis drei Stunden fehlen (%.1f)" % gone, gone > 1.9 and gone < 3.4)
+	_ok("Schein: was in der Zeit geplant war, holt sich nicht nach", bool(ThreatDirector.events[-1]["done"]) or not ThreatDirector.events.any(func(e: Dictionary) -> bool: return not e["done"] and float(e["at"]) < TimeManager.get_total_hours() - 0.1 and float(e["at"]) > from))
+	_ok("Schein: kein Schaden, aber kalt und hungriger", p.health >= h0 - 0.5 and Survival.warmth <= c.warmth_after_out + 0.5 and Survival.hunger < keep[3])
+	_ok("Schein: danach steht man woanders und kann wieder gehen", p.global_position.distance_to(at) > 3.0 and p.global_position.distance_to(at) < 20.0 and not p.input_locked and p.is_physics_processing())
+	_ok("Schein: Ton und Bild wieder normal", not ShineTouch.busy() and AudioServer.get_bus_effect_count(0) == fx and RetroFilter.shine < 0.01 and not ShineTouch.current._layer.visible)
+	_ok("Schein: Kreise ohne Schnee bleiben", ThreatDirector.shine.patches.size() >= keep_patches.size() + 2 or ThreatDirector.shine.patches.size() == 8)
+	var st: Dictionary = ThreatDirector.shine.get_state()
+	ThreatDirector.shine.set_state(st)
+	await _frames(2)
+	_ok("Schein: Kreise überstehen Speichern", ThreatDirector.shine.patches.size() == (st["patches"] as Array).size() and get_tree().get_node_count_in_group("shine_patch") >= 2)
+	# nie bis in den Morgen
+	TimeManager.set_time(9, 4.0)
+	var hh := ShineTouch.current.hours_to_take()
+	_ok("Schein: nimmt nie die ganze Restnacht", fposmod(TimeManager.config.day_start_hour - 4.0, 24.0) - hh >= 0.9 or hh <= 0.26, "%.2f" % hh)
+	_shine_clear()
+	ThreatDirector.shine.patches = keep_patches
+	ThreatDirector.shine._nodes_for = null
+	ThreatDirector.events.clear()
+	TimeManager.set_time(keep[0], keep[1])
+	Survival.warmth = keep[2]
+	Survival.hunger = keep[3]
+	Survival.thirst = keep[4]
+	p.health = keep[5]
+	WorldState.snow = keep[6]
+	p.global_position = keep_pos
+	await _frames(3)
+
+
+## Der Schein im Haus: falsches Mondlicht, wandert, wird von Stoff ausgesperrt
+func _t_shine_house_2512() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep := [TimeManager.day, TimeManager.hour, Survival.warmth, Survival.hunger, Survival.thirst]
+	var keep_patches: Array = ThreatDirector.shine.patches.duplicate(true)
+	_shine_clear()
+	var cabin := get_tree().current_scene.get_node("Cabin") as Cabin
+	var win := cabin.find_child("WindowLiving", true, false) as CabinWindow
+	var was_covered := win.covered
+	var was_open := cabin.front_door.is_open
+	cabin.front_door.set_open(false, true)
+	win.covered = false
+	TimeManager.set_time(20, 23.5)
+	p.set_flashlight(false)
+	p.global_position = Vector3(0.6, Cabin.FLOOR_Y + 0.05, 1.4)
+	p.velocity = Vector3.ZERO
+	await get_tree().physics_frame
+	await _frames(4)
+	var s := ShineHouse.spawn(get_tree().current_scene, false)
+	_ok("Haus-Schein: findet ein Fenster in der Nähe", s != null and s.source.get("kind", "") == "win")
+	if s == null:
+		return
+	s.set_process(false)
+	if ShineHouse.moon_dir() != Vector3.ZERO:
+		var better := 0
+		for w in get_tree().get_nodes_in_group("entry_point"):
+			if w is CabinWindow and not (w as CabinWindow).covered and ShineHouse.moon_dir().dot(ShineHouse._inward({"kind": "win", "node": w})) <= 0.12:
+				better += 1
+		_ok("Haus-Schein: nicht das Fenster, durch das der Mond scheint", ShineHouse.moon_dir().dot(ShineHouse._inward(s.source)) <= 0.12 or better == 0)
+	# fest an das Wohnzimmerfenster
+	s.source = {"kind": "win", "node": win}
+	s.aim = s._reachable(Vector3(0.6, 0, 2.4))
+	s.glow = 1.0
+	s._quad()
+	var inside := true
+	for q in s.corners:
+		inside = inside and Cabin.is_inside(q + Vector3(0, 0.1, 0))
+	_ok("Haus-Schein: der Fleck liegt im Haus auf dem Boden", inside and absf(s.corners[0].y - Cabin.FLOOR_Y) < 0.05)
+	p.global_position = Vector3(s.aim.x, Cabin.FLOOR_Y + 0.02, s.aim.z)
+	_ok("Haus-Schein: wer im Fleck steht, hat Licht auf sich", s.touch_at(p) > 0.3, "%.2f" % s.touch_at(p))
+	p.global_position = Vector3(-4.5, Cabin.FLOOR_Y + 0.02, 1.2)
+	_ok("Haus-Schein: daneben nicht", s.touch_at(p) <= 0.0)
+	var far := s._reachable(Vector3(0.6, 0, -9.0))
+	_ok("Haus-Schein: geht nicht durch Wände", far.distance_to(ShineHouse._mouth(s.source)) < ShineConfig.get_default().house_reach + 1.8 and s._room_clear(ShineHouse._mouth(s.source), far))
+	# Licht bei einem zieht es heran
+	p.global_position = Vector3(1.2, Cabin.FLOOR_Y + 0.02, 1.2)
+	p.set_flashlight(true)
+	await _frames(3)
+	s._t = 99.0
+	var goal := s._reachable(p.global_position)
+	var a0 := s.aim.distance_to(goal)
+	for i in 30:
+		s._move(p, 0.05)
+	_ok("Haus-Schein: kommt zum eigenen Licht (%.1f → %.1f m)" % [a0, s.aim.distance_to(goal)], s.aim.distance_to(goal) < maxf(a0 - 0.5, 0.05))
+	p.set_flashlight(false)
+	# harmlos: bleibt liegen
+	s.harmless = true
+	var b0 := s.aim
+	for i in 20:
+		s._move(p, 0.1)
+	_ok("Haus-Schein: das harmlose Licht bleibt liegen", s.aim.is_equal_approx(b0))
+	s.harmless = false
+	# Stoff sperrt aus
+	win.covered = true
+	s._life = 60.0
+	s._process(0.1)
+	_ok("Haus-Schein: Stoff vor dem Fenster sperrt es aus", s._off)
+	win.covered = was_covered
+	# Spalt unter der Haustür
+	s.source = {"kind": "door", "node": cabin.front_door}
+	s.aim = s._reachable(Vector3(-3.0, 0, 2.0))
+	s._quad()
+	p.global_position = Vector3(-3.0, Cabin.FLOOR_Y + 0.02, 3.7)
+	_ok("Haus-Schein: kriecht unter der Haustür durch", s.touch_at(p) > 0.3 and s.corners.size() == 4)
+	s.queue_free()
+	# fehlende Zeit zuhause
+	for f in get_tree().get_nodes_in_group("heat_source"):
+		if f is Fireplace:
+			(f as Fireplace).burn_until = TimeManager.get_total_hours() + 8.0
+	var from := TimeManager.get_total_hours()
+	ShineTouch.expose(1.0, 99.0, "home")
+	var c := ShineConfig.get_default()
+	await get_tree().create_timer(c.rise_seconds + c.gone_seconds + c.back_seconds + 0.9).timeout
+	var stove := true
+	for f in get_tree().get_nodes_in_group("heat_source"):
+		if f is Fireplace:
+			stove = stove and (f as Fireplace).hours_left() <= 0.0 and (f as Fireplace).stored_heat() <= 0.0
+	_ok("Haus-Schein: Stunden weg, Ofen kalt, Haustür offen", TimeManager.get_total_hours() - from > 1.9 and stove and cabin.front_door.is_open)
+	_ok("Haus-Schein: man steht drinnen vor der offenen Tür und schaut hinaus", Cabin.is_inside(p.global_position) and p.global_position.distance_to(Vector3(-3.0, 0.5, 3.25)) < 0.6 and (-p.global_basis.z).z > 0.9 and not p.input_locked)
+	ThreatDirector.events.clear()
+	cabin.front_door.set_open(was_open, true)
+	_shine_clear()
+	ThreatDirector.shine.patches = keep_patches
+	ThreatDirector.shine._nodes_for = null
+	TimeManager.set_time(keep[0], keep[1])
+	Survival.warmth = keep[2]
+	Survival.hunger = keep[3]
+	Survival.thirst = keep[4]
+	p.global_position = keep_pos
+	await _frames(3)
+
+
+## Wann er kommt: erst fern, dann nah, im Haus spät und selten
+func _t_shine_plan_2512() -> void:
+	var sd := ThreatDirector.shine
+	var keep := sd.get_state()
+	var phase := Story.phase
+	var t := [TimeManager.day, TimeManager.hour]
+	var c := ThreatDirector.config
+	TimeManager.set_time(20, 15.0)
+	sd.seen = 0
+	sd.last_real_day = -100
+	var kinds := {}
+	for i in 40:
+		kinds[sd.roll_kind()] = true
+	_ok("Schein: das erste Mal immer nur in der Ferne", kinds.keys() == ["far"])
+	sd.seen = 2
+	for i in 60:
+		kinds[sd.roll_kind()] = true
+	_ok("Schein: später fern und nah gemischt", kinds.has("near") and kinds.has("far"))
+	var per := {}
+	for ph in [1, 2, 3]:
+		Story.phase = ph
+		var got := {}
+		for i in 400:
+			sd.last_house_night = -100
+			var k := sd.roll_house(20)
+			got[k] = int(got.get(k, 0)) + 1
+		per[ph] = got
+	Story.phase = phase
+	_ok("Schein im Haus: Phase 1 nie, Phase 2 nur harmlos, ab Phase 3 auch echt", not per[1].has("real") and not per[1].has("harmless")
+			and per[2].has("harmless") and not per[2].has("real") and per[3].has("real") and per[3].has("harmless"), str(per))
+	_ok("Schein im Haus: selten", int(per[3]["real"]) < 100)
+	sd.last_house_night = 18
+	Story.phase = 3
+	_ok("Schein im Haus: Pause zwischen zwei Nächten", range(50).all(func(_i: int) -> bool: return sd.roll_house(20) == ""))
+	Story.phase = phase
+	_ok("Schein: Wann-Werte beim Threat Director, Stand im Spielstand", c.shine_from_day >= 3 and ThreatDirector.get_state().has("shine"))
+	# wirklich erscheinen lassen und eine Weile laufen lassen
+	var p := _player()
+	var keep_pos := p.global_position
+	var nk := ThreatDirector.night_kind
+	ThreatDirector.night_kind = "hints"
+	_shine_clear()
+	TimeManager.set_time(20, 19.0)
+	for kind: String in ["far", "near"]:
+		var ok := false
+		for i in 12:
+			var x := randf_range(-250, 250)
+			var z := randf_range(230, 420)
+			p.global_position = Vector3(x, Terrain.height_at(x, z) + 0.1, z)
+			p.velocity = Vector3.ZERO
+			await _frames(3)
+			if sd.start(kind):
+				ok = true
+				break
+		var n := get_tree().get_first_node_in_group("shine") as ShinePillar
+		_ok("Schein: erscheint außerhalb des Blicks (%s)" % kind, ok and n != null and n.harmless == (kind == "far") and not p.camera.is_position_in_frustum(n.global_position + Vector3(0, 1, 0)))
+		if n:
+			var a := n.global_position
+			Engine.time_scale = 6.0
+			await get_tree().create_timer(24.0).timeout
+			Engine.time_scale = 1.0
+			_ok("Schein: wandert auf dem Gelände (%s)" % kind, not is_instance_valid(n) or (n.global_position.distance_to(a) > 0.5 and absf(n.global_position.y - Terrain.height_at(n.global_position.x, n.global_position.z)) < 1.5))
+		_shine_clear()
+		ShineTouch.current._reset(p)
+		await _frames(2)
+	TimeManager.set_time(20, 23.0)
+	p.global_position = Vector3(0.6, Cabin.FLOOR_Y + 0.05, 1.4)
+	await _frames(4)
+	_ok("Schein im Haus: das harmlose Licht erscheint", sd.start_house("harmless"))
+	Engine.time_scale = 6.0
+	await get_tree().create_timer(12.0).timeout
+	Engine.time_scale = 1.0
+	_ok("Schein im Haus: das harmlose Licht berührt nie", ShineTouch.current.exposure <= 0.0)
+	_shine_clear()
+	await _frames(2)
+	_ok("Schein im Haus: das echte erscheint", sd.start_house("real"))
+	Engine.time_scale = 6.0
+	await get_tree().create_timer(30.0).timeout
+	Engine.time_scale = 1.0
+	_shine_clear()
+	ShineTouch.current._reset(p)
+	ThreatDirector.night_kind = nk
+	p.global_position = keep_pos
+	sd.set_state(keep)
+	TimeManager.set_time(t[0], t[1])
 	await _frames(1)

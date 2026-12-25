@@ -739,6 +739,58 @@
     }
    ],
    "photo": "Zuerst nur Stämme. Einer davon hat Hände."
+  },
+  {
+   "id": "shine",
+   "name": "Der Schein",
+   "image": "shine",
+   "seen": [
+    "flag:shine_seen"
+   ],
+   "stats": {
+    "Größe": "schmal wie ein Baumstamm, nach oben kein Ende",
+    "Unterwegs": "in der Dämmerung und nachts, später auch im Haus",
+    "Tödlich": "nein – danach fehlt etwas"
+   },
+   "intro": "Licht, das nirgendwo herkommt. Es steht zwischen den Bäumen und geht dann weiter. Darin fällt der Schnee nach oben.",
+   "facts": [
+    {
+     "kind": "bad",
+     "text": "Erst wird alles leise, dann blass, dann schwer. Wer jetzt noch geht, kommt heraus.",
+     "when": [
+      "flag:shine_touched"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Es geht dorthin, wo schon Licht ist. Lampe, Feuer, die Uhr.",
+     "when": [
+      "flag:shine_lit"
+     ]
+    },
+    {
+     "kind": "help",
+     "text": "Dichte Kronen, Gebüsch, ein Dach, ein Loch im Fels: Dort kommt es nicht hin.",
+     "when": [
+      "flag:shine_hidden"
+     ]
+    },
+    {
+     "kind": "help",
+     "text": "Stoff vor dem Fenster hält es draußen. Bretter nicht ganz.",
+     "when": [
+      "flag:shine_covered"
+     ]
+    },
+    {
+     "kind": "bad",
+     "text": "Drei Stunden. Ich war nur kurz im Hellen.",
+     "when": [
+      "flag:shine_taken"
+     ]
+    }
+   ],
+   "photo": "Überbelichtet. Nur ein weißer Strich, und unten am Rand ein Paar Schuhe."
   }
  ]
 }

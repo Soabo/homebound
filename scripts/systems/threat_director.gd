@@ -56,6 +56,7 @@ var dread: Dread
 ## Schellenbalg (wann er kommt)
 var percht: PerchtDirector
 var collector: CollectorDirector   ## der Sammler auf langen Märschen (Christian 24.12.)
+var shine: ShineDirector           ## der Schein: Lichtsäule im Wald, wanderndes Licht im Haus (Christian 25.12.)
 var changeling_offended_day: int = -100
 var _changeling_tonight := false
 var _changeling_day_rolled: int = -1
@@ -84,6 +85,10 @@ func _ready() -> void:
 	collector.name = "CollectorDirector"
 	collector.td = self
 	add_child(collector)
+	shine = ShineDirector.new()
+	shine.name = "ShineDirector"
+	shine.td = self
+	add_child(shine)
 	EventBus.siege_finished.connect(func(_ok: bool) -> void: siege_done_day = _planned_for_day)
 	_plan_if_needed.call_deferred()
 
@@ -104,7 +109,7 @@ func get_state() -> Dictionary:
 		"last_siege": last_siege_day, "siege_count": siege_count, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
 		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
-		"collector": collector.get_state() if collector else {}}
+		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}}
 
 
 func set_state(s: Dictionary) -> void:
@@ -128,6 +133,8 @@ func set_state(s: Dictionary) -> void:
 		percht.set_state(s.get("percht", {}))
 	if collector:
 		collector.set_state(s.get("collector", {}))
+	if shine:
+		shine.set_state(s.get("shine", {}))
 
 
 func reset_for_new_scene() -> void:
@@ -296,6 +303,11 @@ func plan_night(night_day: int) -> void:
 			_add(start + _rng.randf_range(1.0, maxf(night_len - 2.0, 1.5)), "scurrier")
 		if night_day >= config.seeker_from_day and _rng.randf() < config.seeker_chance + config.seeker_chance_per_stage * st + config.signature_seeker_bonus * sig:
 			_add(start + _rng.randf_range(1.0, night_len - 2.5), "seeker")
+	# Der Schein im Haus: auch in ruhigen Nächten (er ist keiner von den anderen), nie zur Belagerung
+	if night_kind != "siege" and not calm and shine:
+		var sk := shine.roll_house(night_day)
+		if sk != "":
+			_add(start + _rng.randf_range(1.0, maxf(night_len - 4.5, 1.5)), "shine:" + sk)
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
 	night_planned.emit(night_intensity)
 	print("[ThreatDirector] Nacht %d: %s, Bedrohung %.1f, %d Ereignisse" % [night_day, night_kind, threat_level, events.size()])
@@ -402,6 +414,13 @@ func note_activity(kind: String) -> void:
 func force_event(type: String, delay_hours: float) -> void:
 	_add(TimeManager.get_total_hours() + delay_hours, type)
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+
+
+## Fehlende Zeit (ShineTouch): was in diesen Stunden geplant war, ist vorbei und holt sich nicht nach.
+func skip_events(from_total: float, to_total: float) -> void:
+	for e in events:
+		if not e["done"] and float(e["at"]) >= from_total and float(e["at"]) <= to_total and String(e["type"]) != "siege":
+			e["done"] = true
 
 
 func _add(at: float, type: String) -> void:
@@ -611,7 +630,7 @@ func _check_mauler(delta: float) -> void:
 	if _mauler_check > 0.0:
 		return
 	_mauler_check = 3.0
-	if Story.phase < 2 or GameState.dead or not get_tree().get_nodes_in_group("mauler").is_empty() or CollectorDirector.active(get_tree()):
+	if Story.phase < 2 or GameState.dead or not get_tree().get_nodes_in_group("mauler").is_empty() or CollectorDirector.active(get_tree()) or ShineTouch.busy():
 		return
 	var scene := get_tree().current_scene
 	var player := get_tree().get_first_node_in_group("player") as Player
@@ -876,6 +895,13 @@ func _fire(type: String) -> void:
 	if type == "changeling":
 		if not _changeling_tonight:   # war er heute schon da (weil man wach war), kommt er nicht noch einmal
 			_spawn_changeling(scene, player as Player)
+		return
+	if type.begins_with("shine:"):
+		# nicht wach daheim oder gerade etwas anderes los: später noch einmal, bis kurz vor dem Morgen
+		if shine and shine.auto and not shine.start_house(type.substr(6)):
+			var left := fposmod(TimeManager.config.day_start_hour - TimeManager.hour, 24.0)
+			if TimeManager.is_night() and left > 2.5:
+				_add(TimeManager.get_total_hours() + 0.6, type)
 		return
 	if type.begins_with("omen:"):
 		var kind := type.substr(5)

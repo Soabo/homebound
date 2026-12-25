@@ -54,6 +54,8 @@ func set_mind(v: float) -> void:
 # Dichte Atmosphäre: Werte in data/player/fear.tres (Gruppe „Bild“)
 var mood_edge: float = 0.0
 var mood_drain: float = 0.0
+## Der Schein liegt auf dem Spieler (ShineTouch): so viel Farbe fehlt zusätzlich
+static var shine: float = 0.0
 var mood_dark: float = 0.0
 ## Für Vorschaubilder/Tests: feste Werte statt der gemessenen (x = Rand, y = Farbe weg, z = Korn; < 0 = messen)
 var mood_force := Vector3(-1, -1, -1)
@@ -73,7 +75,7 @@ func _process(delta: float) -> void:
 	mood_drain = move_toward(mood_drain, drain, delta * (c.drain_rise if drain > mood_drain else c.drain_fall))
 	mood_dark = move_toward(mood_dark, dark, delta * 0.25)
 	_mat.set_shader_parameter("edge_fear", mood_edge if mood_force.x < 0.0 else mood_force.x)
-	_mat.set_shader_parameter("drain", mood_drain if mood_force.y < 0.0 else mood_force.y)
+	_mat.set_shader_parameter("drain", maxf(mood_drain, shine) if mood_force.y < 0.0 else mood_force.y)
 	_mat.set_shader_parameter("dark_grain", mood_dark if mood_force.z < 0.0 else mood_force.z)
 
 

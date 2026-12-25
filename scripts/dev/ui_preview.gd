@@ -47,7 +47,7 @@ func _ready() -> void:
 	if what == "bestiary":
 		# Tablet-Reiter „Steckbriefe“ mit ein paar Erkenntnissen
 		for fl in ["creature_seen", "creature_repelled", "hidden", "mauler_seen", "mauler_repelled", "mauler_hit", "photo_mauler", "seeker_seen",
-				"scurrier_seen", "scurrier_inside", "scurrier_struck", "scurrier_lit"]:
+				"scurrier_seen", "scurrier_inside", "scurrier_struck", "scurrier_lit", "shine_seen", "shine_touched", "shine_lit", "shine_taken"]:
 			Tasks.flags[fl] = 1
 		var tm := TabletMenu.new()
 		add_child(tm)

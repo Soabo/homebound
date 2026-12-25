@@ -176,6 +176,29 @@ extends Resource
 ## Zwischen zwei Jagden mindestens so viele Tage
 @export var collector_gap_days: int = 2
 
+@export_group("Schein (wann; Verhalten: data/creatures/shine.tres)")
+## Lichtsäule im Wald. Ab diesem Tag in der Ferne (harmlos), je Tag ein Wurf
+@export var shine_from_day: int = 4
+@export var shine_day_chance: float = 0.42
+## Erst am Nachmittag (Dämmerung) oder nachts
+@export var shine_from_hour: float = 14.0
+## So viele Sekunden ist man an so einem Tag vorher draußen
+@export var shine_outside_seconds: Vector2 = Vector2(60.0, 420.0)
+@export var shine_far_m: Vector2 = Vector2(65.0, 115.0)
+## Ab hier kommt er auch näher (nur wenn man ihn schon einmal gesehen hat), so oft statt der fernen Säule, so viele Tage Abstand
+@export var shine_near_from_day: int = 8
+@export var shine_near_share: float = 0.55
+@export var shine_near_m: Vector2 = Vector2(30.0, 48.0)
+@export var shine_gap_days: int = 3
+@export var shine_home_m: float = 110.0
+## Im Haus: ab dieser Story-Phase das harmlose Licht am falschen Fenster, ab dieser das echte
+@export var shine_house_harmless_phase: int = 2
+@export var shine_house_phase: int = 3
+@export var shine_house_chance: float = 0.24
+@export var shine_house_harmless_share: float = 0.35
+## So viele Nächte liegen mindestens dazwischen
+@export var shine_house_gap: int = 4
+
 @export_group("Veränderungen draußen nach unruhigen Nächten")
 ## Chance am Morgen nach einer Nacht mit Alien-Aktivität, dass sich draußen etwas verändert hat.
 @export var night_change_chance: float = 0.6

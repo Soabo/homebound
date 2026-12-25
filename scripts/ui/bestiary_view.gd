@@ -35,14 +35,16 @@ static func fill(box: VBoxContainer, selected: String, pick: Callable) -> String
 				break
 	# Reihe mit allen Wesen
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 6)
+	# so schmal, dass alle Wesen nebeneinander passen (1206 px breit)
+	var cw := minf(118.0, floorf((1206.0 - 6.0 * (Bestiary.entries().size() - 1)) / maxf(Bestiary.entries().size(), 1.0)))
 	box.add_child(row)
 	for e: Dictionary in list:
 		var seen := Bestiary.is_seen(e)
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_pressed = e["id"] == selected
-		b.custom_minimum_size = Vector2(118, 186)
+		b.custom_minimum_size = Vector2(cw, 186)
 		b.tooltip_text = Bestiary.display_name(e) if seen else "Unbekannt"
 		var v := VBoxContainer.new()
 		v.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -56,7 +58,7 @@ static func fill(box: VBoxContainer, selected: String, pick: Callable) -> String
 		tr.texture = Bestiary.image(e)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(108, 142)
+		tr.custom_minimum_size = Vector2(cw - 10.0, (cw - 10.0) * 142.0 / 108.0)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(tr)
 		var unread := _unread(e)

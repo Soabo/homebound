@@ -104,7 +104,7 @@ func _far_enough(p: Vector3) -> bool:
 func _blocked(pl: Player) -> bool:
 	if GameState.dead or GameState.ending_lock or EventBus.sleeping or TimeManager.is_night() or pl.in_tent != null or pl.input_locked or pl.is_hidden():
 		return true
-	if TimeManager.config.night_start_hour - TimeManager.hour < 1.0 or active(get_tree()) or Collector.under_roof(pl):
+	if TimeManager.config.night_start_hour - TimeManager.hour < 1.0 or active(get_tree()) or ShineDirector.active(get_tree()) or Collector.under_roof(pl):
 		return true
 	for g: String in ["mauler", "creature", "seeker", "schellenbalg", "watcher", "day_figure"]:
 		if not get_tree().get_nodes_in_group(g).is_empty():

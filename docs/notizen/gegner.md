@@ -1,4 +1,4 @@
-# Gegner: Kreatur, Zerfleischer, Sucher, Wechselbalg, Schellenbalg, Manipulator, Drohne
+# Gegner: Kreatur, Zerfleischer, Sucher, Wechselbalg, Schellenbalg, Manipulator, Drohne, Huscher, Sammler, Schein
 
 Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten anhängen.
 
@@ -362,3 +362,23 @@ Christian: „klar erkennt, dass da einer ums Haus rumkriecht … nachvollziehba
   Hände (`scurrier_hand_*`) und Streifen (`scurrier_brush_01`, Schleife) kommen aus seiner Stelle, starkes Links/Rechts (`_hear()`, panning 2,2). Werte: Gruppe „Kriechen ums Haus“ in `ScurrierConfig`.
 - Solange er da ist und der Spieler im Haus sitzt, verschiebt `ThreatDirector._fire` Kratzen, Klopfen, Poltern, Rütteln, Schritte und Atem an der Wand (+0,8 h).
 - Klänge künstlich erzeugt (`tools/audio/huscher_crawl.py`); Christians eigene `scurrier_*` ersetzen sie. Prüfung `_t_scurrier_prowl_2412`.
+
+## Der Schein (Christian 25.12.2026)
+Christian: „Wie würdest du den Gegner ‚Lichtstrahl‘ gestalten? … Bedrohung nur draußen oder auch im Haus?“ – Vorschlag angenommen („Passt alles“). Grundgedanke: Licht heißt
+sonst Sicherheit, hier ist das Licht selbst das, was einen holt. Kein Gerät, kein Körper, kein Geräusch. Strafe = **fehlende Zeit**, kein Schaden, kein Text.
+- **Klassen:** `ShinePillar` (Säule im Wald), `ShineHouse` (Licht im Haus), `ShineTouch` (Wirkung + fehlende Zeit), `ShineDirector` (Kind des ThreatDirectors: wann, Kreise ohne
+  Schnee, Spielstand „shine“), Werte `ShineConfig` → `data/creatures/shine.tres`, wann: `ThreatConfig` Gruppe „Schein“ (`shine_*`). Gruppe „shine“ (beide).
+- **Shader:** `shine_pillar` (nur die Rückwand des Zylinders → wer darin steht, ist eine schwarze Gestalt), `shine_floor` (hellt auf, was am Boden liegt; rund/Fenster/Türspalt),
+  `shine_patch` (Kreis ohne Schnee). Bewusst KEIN Light3D (bewegte Zusatzlichter = Verdacht bei den Treiber-Abstürzen).
+- **Säule:** Schnee steigt darin. 0,8 m/s ziellos, 1,2 zu Lagerfeuern, 1,75 zum eigenen Uhrlicht (Gehen 3,0). Schutz: Dach/Höhle (`Collector.under_roof`), Gebüsch, Versteck, Zelt,
+  ≥ 3 Stämme in 3,2 m (`crowns_at`). `harmless` = ferne Säule: kommt nie näher, tut nichts. Gestalten (Fremde/Reh) nur im Licht zu sehen, heben den Kopf, lösen sich vom Boden,
+  Licht aus, weg; Spuren führen hinein, keine heraus.
+- **Haus:** erst still wie Mondlicht, aber an einem Fenster, durch das der Mond nicht scheint; dann wandert es, bei Lampe/Uhrlicht/Feuer zu einem hin, wechselt die Fenster, unter der
+  Haustür durch. Bretter = nur Ritzen (0,6 Wirkung), Stoff sperrt aus. Zimmergrenzen: Strahl auf 2,25 m Höhe (`_room_clear`). Harmloses Gegenstück fängt gleich an.
+- **Fehlende Zeit:** 5 s im Licht (Ton dumpf über Master-Bus, `RetroFilter.shine` nimmt Farbe, `hazard` bremst), dann weiß, 2–3 Std. weg (nachts bleibt mind. 1 Std. bis Morgen),
+  `ThreatDirector.skip_events`. Draußen: 5–13 m weiter in einem Kreis ohne Schnee, durchgefroren. Zuhause: vor der offenen Haustür, Ofen kalt, Licht aus, eigene Spuren hinaus und
+  nicht zurück; zu 50 % kommt bald der Huscher. Wer sitzt/liest, den holt es erst beim Aufstehen.
+- **Wann:** Säule ab Tag 4 fern (Tageswurf 0,42, ab 14 Uhr oder nachts), nah ab Tag 8 nach der ersten Sichtung, alle 3 Tage höchstens. Haus: Phase 2 nur harmlos, ab Phase 3 echt,
+  0,24 je Nacht, 4 Nächte Abstand. Nie an Belagerungstagen, nie wenn andere Gegner da sind. Der Huscher flieht vor ihm.
+- Steckbrief `shine` (Merker `shine_seen/_touched/_lit/_hidden/_covered/_taken`), Bilder aus der eigenen Vorschau. Prüfungen `_t_shine_2512`, `_t_shine_house_2512`, `_t_shine_plan_2512`.
+  Vorschau: `wild_preview --night --snow=0.7 --shine=Abstand,Gestalt(0/1)`, `cabin_preview --shine=WindowLiving,x,z[,b]` oder `--shine=door,x,z`.
