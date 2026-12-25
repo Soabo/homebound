@@ -407,7 +407,9 @@ func _pickup(n: String, item: String, amount: int, at: Vector3) -> void:
 		"food":
 			Icons.food_can(v, at, 0.042, 0.11)
 		"water":
-			HandItems.place(v, "bottle", at)
+			PropMeshes.water_bottle(v, at, 0.0, 0.78)
+		"battery":
+			VehicleModel.prop(v, "car_battery", at, 0.3)
 		"old_laptop":
 			var dark := BuildKit.color_mat(Color(0.12, 0.12, 0.13), 0.5)
 			BuildKit.box(v, Vector3(0.34, 0.025, 0.24), at + Vector3(0, 0.012, 0), dark, false)

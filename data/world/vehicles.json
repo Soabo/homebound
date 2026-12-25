@@ -361,6 +361,10 @@
  "nail_box": {"file": "res://assets/models/props/nail_box.glb", "height": 0.125, "snow": false, "_info": "Christian 22.12.: Nagelkiste (30 cm)"},
  "exhaust": {"file": "res://assets/models/props/exhaust.glb", "height": 0.225, "_info": "Christian 22.12.: verrosteter Auspuff, 1,5 m (Fundstelle ScrapSpot)"},
  "traffic_cone": {"file": "res://assets/models/props/traffic_cone.glb", "height": 0.72, "snow": false, "_info": "Christian 25.12.: Pylone (Kontrollpunkt), über VehicleModel.prop"},
+ "water_bottle": {"file": "res://assets/models/props/water_bottle.glb", "height": 0.25, "snow": false, "clear": "res://assets/models/props/water_bottle_clear.png", "_info": "Christian 25.12.: Wasserflasche; clear = Farbbild mit Deckkraft (Deckel deckend, Flasche durchscheinend)"},
+ "car_battery": {"file": "res://assets/models/props/battery.glb", "height": 0.19, "snow": false, "_info": "Christian 25.12.: Autobatterie, alle Batterie-Funde"},
+ "trail_post": {"file": "res://assets/models/props/trail_post.glb", "height": 1.25, "_info": "Christian 25.12.: Markierungspfosten an den Wanderwegen (WorldTrails, eigener Shader mit Wegfarbe)"},
+ "clothes_sack": {"file": "res://assets/models/props/clothes_sack.glb", "height": 0.6, "_info": "Christian 25.12.: zerrissener Altkleidersack (ScrapSpot clothes_bag)"},
  "scrap_heap": {"file": "res://assets/models/props/scrap_heap.glb", "height": 0.52, "_info": "Christian 25.12.: Metallschrott (Fundstelle „heap“ und Metallschrott an Orten)"},
  "sheep_lying": {"file": "res://assets/models/props/sheep_lying.glb", "height": 0.67, "_info": "Christian 25.12.: Herde am Schäferkarren, Kopf nach -x"},
  "sheep_standing": {"file": "res://assets/models/props/sheep_standing.glb", "height": 0.96}

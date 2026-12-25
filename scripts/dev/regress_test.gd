@@ -482,6 +482,8 @@ func _t_more() -> void:
 	await _t_glass_plan_2512()
 	await _t_floor_grass_2512()
 	await _t_models_2512()
+	await _t_list_2512()
+	await _t_warm_places_2512()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -629,7 +631,7 @@ func _t_camp_events() -> void:
 	_ok("Atem am Kopf: wer hörbar atmet, wird bemerkt", p.health < 100.0)
 	p.health = 100.0
 	# Wecken: leise Vorfälle wecken nicht, laute schon
-	var now := TimeManager.get_total_hours()
+	var now := floorf(TimeManager.get_total_hours() / 24.0) * 24.0 + 24.5   # nach Mitternacht – vor 23:30 weckt nichts (25.12.)
 	var keep_ev := ThreatDirector.events.duplicate(true)
 	ThreatDirector.events = [{"at": now + 0.5, "type": "camp:owl_silence", "done": false}, {"at": now + 1.0, "type": "camp:zipper", "done": false}]
 	var first := ThreatDirector.first_disturbance(now, now + 5.0)
@@ -7973,7 +7975,7 @@ func _t_list_2012b() -> void:
 	var grown := env.dark_adapt
 	p.set_flashlight(true)
 	await _wait(0.5)
-	_ok("Dunkelheit: ohne Licht gewöhnen sich die Augen langsam, mit Licht ist es sofort wieder weg", grown > 0.02 and grown < 0.2 and env.dark_adapt < grown,
+	_ok("Dunkelheit: ohne Licht gewöhnen sich die Augen nach ein, zwei Sekunden (25.12.), mit Licht ist es sofort wieder weg", grown > 0.15 and grown < 0.6 and env.dark_adapt < grown,
 		"%.3f → %.3f" % [grown, env.dark_adapt])
 	p.set_flashlight(was_light)
 	TimeManager.hour = keep_hour
@@ -9782,7 +9784,7 @@ func _t_place_works_2312() -> void:
 	stove.burn_until = 0.0
 	var cold := Survival.warmth_rate(p)
 	p.global_position = w.to_global(Vector3(0, 0.05, 6.0))
-	_ok("Karren: ohne Feuer immer noch besser als draußen", cold > Survival.warmth_rate(p) and cold < 0.0)
+	_ok("Karren: ohne Feuer immer noch besser als draußen", cold > Survival.warmth_rate(p) and cold >= 0.0 and cold <= Survival.cfg.indoor_gain)
 	p.global_position = pos
 	p.set_physics_process(true)
 	var s0 := w.sleeps
@@ -9937,7 +9939,7 @@ func _t_place_benefits_2312() -> void:
 	_ok("Rasthaus: drinnen wird einem warm (%.0f/Std.)" % warm, warm > 5.0 and Shelter.id_at(p.global_position) == "raststation")
 	var rw := PlaceWork.all["raststation"] as PlaceWork
 	rw.set_fault("leer")
-	_ok("Rasthaus: Tank leer = dunkel und kalt", not (shop.get_node("PowerLights") as Node3D).visible and Survival.warmth_rate(p) < 0.0)
+	_ok("Rasthaus: Tank leer = dunkel, nur noch die Wärme eines Hauses ohne Feuer", not (shop.get_node("PowerLights") as Node3D).visible and Survival.warmth_rate(p) <= Survival.cfg.indoor_gain and Survival.warmth_rate(p) < warm)
 	Inventory.remove("fuel_can", Inventory.count("fuel_can"))
 	rw._pause = 0.0
 	rw.interact(p)
@@ -11419,3 +11421,113 @@ func _t_models_2512() -> void:
 	w.sleeps = keep
 	w._place_herd()
 	await _frames(2)
+
+
+## Christians Liste vom 25.12.2026 abends (fehler.txt 18–31 + Wünsche)
+func _t_list_2512() -> void:
+	var sc := _scene()
+	var p := _player()
+	# 23:30: Ein Vorfall um 22 Uhr reißt einen, der seit 21 Uhr schläft, erst ab 23:30 aus dem Bett
+	var keep_ev: Array = ThreatDirector.events.duplicate(true)
+	var keep_w := ThreatDirector.night_wakes
+	ThreatDirector.events.clear()
+	ThreatDirector.night_wakes = 0
+	var day0 := floorf(TimeManager.get_total_hours() / 24.0) * 24.0 + 24.0
+	ThreatDirector._add(day0 + 22.0, "knock_door")
+	var at := ThreatDirector.first_disturbance(day0 + 21.0, day0 + 31.0)
+	_ok("Schlaf: geweckt wird frühestens um 23:30 (%.2f)" % (at - day0), at >= day0 + 23.5 and at < day0 + 24.6)
+	ThreatDirector.events.assign(keep_ev)
+	ThreatDirector.night_wakes = keep_w
+	# Monitor ohne Kamera: Rauschen
+	var mon := sc.find_children("*", "MonitorStation", true, false)
+	_ok("Monitor gefunden", not mon.is_empty())
+	_ok("Monitor: Rauschen-Shader da", load("res://shaders/crt_static.gdshader") is Shader)
+	# Fremde Struktur: Boden liegt frei, Pflanzen mitnehmbar
+	var st := sc.find_child("AlienStructure", true, false) as Node3D
+	var buried := 0
+	for k in 40:
+		var a := TAU * k / 40.0
+		var q := st.global_position + Vector3(cos(a), 0, sin(a)) * (1.0 + (k % 4))
+		if Terrain.height_at(q.x, q.z) > st.global_position.y + 0.06:
+			buried += 1
+	_ok("Fremde Struktur: Gelände liegt nicht über dem Boden der Anlage", buried == 0, "%d von 40" % buried)
+	var plants := st.find_children("StructPlant_*", "ItemPickup", true, false)
+	_ok("Fremde Struktur: Pflanzen lassen sich aufnehmen", plants.size() >= 6 and (plants[0] as ItemPickup).item_id == "alien_plant", str(plants.size()))
+	# Absturzstelle: Notiz auf dem Stumpf
+	var note := sc.find_child("RangerNote", true, false) as ResearchNote
+	var np := note.to_global(note.anchor)
+	_ok("Wendts Notiz liegt auf dem Baumstumpf", np.y - Terrain.height_at(np.x, np.z) > 0.25 and np.y - Terrain.height_at(np.x, np.z) < 0.7, "%.2f" % (np.y - Terrain.height_at(np.x, np.z)))
+	# Intro
+	var intro := FileAccess.get_file_as_string("res://data/story/intro.json")
+	_ok("Intro: Schwester genannt, Sarg-Satz neu", intro.contains("Meine Schwester Katrin schreibt trotzdem") and not intro.contains("hineinsehen") and not intro.contains("hinsehen"))
+	# Schwarz statt Grau
+	_ok("Ladebild schwarz", (ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color") as Color).get_luminance() < 0.01)
+	# Zaunlücke: auf, markiert, zu
+	var g := Garden.current(get_tree())
+	g.open_gap()
+	_ok("Zaun: Lücke neben dem Tor", g.gap_center != Vector3.INF and Vector2(g.gap_center.x, g.gap_center.z).distance_to(Garden.GAP_NEAR) < 2.5 and not g.gap_closed(), str(g.gap_center))
+	g.show_gap_mark(true)
+	_ok("Zaun: Stelle ist markiert", g.has_node("FenceGapMark"))
+	g.show_gap_mark(false)
+	await _frames(2)
+	_ok("Zaun: Markierung geht wieder weg", not g.has_node("FenceGapMark"))
+	# Winkel des Pfeils: Ziel rechts vom Spieler = +90°
+	var right := p.global_position + p.global_basis.x * 5.0
+	_ok("Zaun: Pfeil zeigt nach rechts, wenn die Lücke rechts liegt", absf(Tutorial.way_angle(p, right) - PI * 0.5) < 0.05)
+	# Totholzhang: Christians Modelle
+	var ww := sc.get_node_or_null("Places/windwurf") as Node3D
+	_ok("Totholzhang: liegende Bäume und Stümpfe aus den Modellen", ww != null and ww.has_node("Stumps") and ww.get_node("Logs").get_child_count() >= 50)
+	# Modelle
+	for id: String in ["water_bottle", "car_battery", "trail_post", "clothes_sack"]:
+		_ok("Modell %s da und passend groß" % id, VehicleModel.model_mesh(id)[0] != null and VehicleModel.size(id).y > 0.15 and VehicleModel.size(id).y < 1.4, str(VehicleModel.size(id)))
+	var root := Node3D.new()
+	add_child(root)
+	var full := PlaceKit.loot(root, "W", "water", 2, Vector3(0, 300, 0), "bottles")
+	var bat := PlaceKit.loot(root, "B", "battery", 2, Vector3(3, 300, 0), "case")
+	_ok("Wasser und Batterien an Orten: je Stück ein Modell", full.visuals.size() == 2 and bat.visuals.size() == 2 and (full.visuals[0] as Node).find_children("*", "MeshInstance3D", true, false).size() == 2)
+	root.queue_free()
+	var kitchen := sc.find_child("WaterBottles", true, false) as ItemPickup
+	_ok("Küche: vier volle Flaschen in der Wasserkiste", kitchen != null and kitchen.visuals.size() == 5, str(kitchen.visuals.size()) if kitchen else "fehlt")
+
+
+## Christian 25.12.: Am Ziel wird man wieder warm. Prüft je Ort, ob mindestens eine Stelle bei den Funden als „drinnen“ gilt.
+func _t_warm_places_2512() -> void:
+	var p := _player()
+	var keep := [Survival.warmth, p.global_position, TimeManager.hour, WorldState.snow, Survival.wet_until]
+	Survival.wet_until = -1.0
+	var places := _scene().get_node("Places") as Node3D
+	var none: Array[String] = []
+	for pl: Node in places.get_children():
+		var n := [0, 0, 0]
+		for it: Node in pl.find_children("*", "ItemPickup", true, false) + pl.find_children("*", "ResearchNote", true, false):
+			var at := (it as Node3D).to_global((it as ItemPickup).collider_offset if it is ItemPickup else (it as ResearchNote).anchor)
+			var gy := Terrain.height_at(at.x, at.z)
+			n[Survival.scan_cover(p, Vector3(at.x, minf(at.y, at.y - 0.6) if at.y - gy > 0.6 else at.y, at.z))] += 1
+		print("  WARM %s: frei %d, Dach %d, drinnen %d" % [pl.name, n[0], n[1], n[2]])
+		if n[2] == 0:
+			none.append(String(pl.name))
+	for id: String in ["kontrollpunkt", "tunnel", "kapelle", "ferienlager", "raststation", "aussenstelle", "ilse", "wetterstation", "glashuette", "vereinsheim", "messstelle", "grenze", "imkerei"]:
+		_ok("Wärme: im Haus am Ort „%s“ gilt man als drinnen" % id, not none.has(id))
+	var cave := _scene().find_child("StreamCave", true, false) as Node3D
+	_ok("Höhle am Bach: drinnen", cave != null and Survival.scan_cover(p, cave.to_global(Vector3(15.0, 0.2, 0))) == 2)
+	_ok("Schuppen: drinnen", Survival.scan_cover(p, Vector3(14, 0.4, 6.5)) == 2)
+	var c: Dictionary = WorldMap.data()["cuts"][1]
+	var tp := Vector3(float(c["pos"][0]), 0, float(c["pos"][1]))
+	tp.y = Terrain.height_at(tp.x, tp.z)
+	p.set_physics_process(false)
+	TimeManager.hour = 1.0
+	WorldState.snow = 1.0
+	Survival.warmth = 30.0
+	p.global_position = tp
+	_ok("Tunnel: nachts im Winter steigt die Wärme (%.0f/Std.)" % Survival.warmth_rate(p), Survival.warmth_rate(p) > 8.0)
+	Survival.warmth = 90.0
+	_ok("Tunnel: ohne Feuer bleibt es über %.0f bei dem, was man hat" % Survival.cfg.indoor_cap, Survival.warmth_rate(p) == 0.0)
+	Survival.warmth = 30.0
+	p.global_position = Vector3(60.0, Terrain.height_at(60.0, 60.0) + 0.1, 60.0)
+	_ok("Im Wald friert man weiter", Survival.warmth_rate(p) < -5.0, "%.1f" % Survival.warmth_rate(p))
+	p.global_position = keep[1]
+	p.set_physics_process(true)
+	Survival.warmth = keep[0]
+	TimeManager.hour = keep[2]
+	WorldState.snow = keep[3]
+	Survival.wet_until = keep[4]

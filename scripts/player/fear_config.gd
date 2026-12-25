@@ -27,10 +27,14 @@ static var _cached: FearConfig
 ## Augen gewöhnen sich ans Dunkel (Christian 20.12.): Ohne eigenes Licht und fern von Lampen/Feuer sieht man nach und nach
 ## wieder Umrisse. Sekunden bis zur vollen Gewöhnung / bis sie durch Licht wieder weg ist.
 @export var dark_adapt_seconds: float = 28.0
+## Erste, schnelle Stufe (Christian 25.12.: „nach 1–2 Sekunden“): so schnell ist die halbe Gewöhnung da
+@export var dark_adapt_quick_seconds: float = 1.8
 @export var dark_adapt_lose_seconds: float = 1.5
 ## So viel Grundlicht kommt bei voller Gewöhnung dazu (0,1 = Umrisse, 0,3 = fast Dämmerung) – drinnen und unter Tage eigene Werte
 @export var dark_adapt_light: float = 0.11
-@export var dark_adapt_light_indoor: float = 0.16
+@export var dark_adapt_light_indoor: float = 3.0
+## Dasselbe für Räume außerhalb der Innenraum-Sonde (Kinderzimmer, Büro, Speis, Dachboden, Schuppen)
+@export var dark_adapt_light_rooms: float = 0.8
 @export var dark_adapt_light_underground: float = 0.07
 ## Zusätzlich hellt das ganze Bild um diesen Anteil auf
 @export var dark_adapt_exposure: float = 0.3

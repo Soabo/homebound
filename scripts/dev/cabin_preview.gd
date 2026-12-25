@@ -84,6 +84,10 @@ func _ready() -> void:
 			sm.position = Vector3(float(sv[0]), 0, float(sv[1]))
 			sm.rotation.y = atan2(-sm.position.x, -sm.position.z)
 			add_child(sm)
+	if "--hands" in OS.get_cmdline_user_args():   # Handabdrücke der Kreatur auf allen Fenstern
+		for w in cabin.find_children("*", "CabinWindow", true, false):
+			for k in 3:
+				(w as CabinWindow).add_handprint()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sun=") and HouseMood.current:   # --sun=x,y,z: Sonnenrichtung (Lichtbahnen, Eisblumen, Eiszapfen)
 			HouseMood.current.force_sun = _v(a.get_slice("=", 1)).normalized()
@@ -215,6 +219,22 @@ func _ready() -> void:
 				if "--hand" in OS.get_cmdline_user_args():
 					HouseMood.press_hand(pane, Vector2(0.45, 0.66), 0.066 / (d["win"] as CabinWindow).height, 1.0)
 			HouseMood.current.set_process(false)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--adapt="):   # Nacht mit der echten Spielbeleuchtung, Augen 0..1 ans Dunkel gewöhnt (keine Lampe)
+			env.queue_free()
+			sun.queue_free()
+			lamp.queue_free()
+			TimeManager.hour = 23.0
+			var dn := DayNightEnvironment.new()
+			add_child(dn)
+			dn.set_process(false)
+			for i in 5:
+				dn.dark_adapt = float(a.get_slice("=", 1))
+				dn._process(0.0001)
+				await get_tree().process_frame
+			dn._indoor = 1.0
+			dn.dark_adapt = float(a.get_slice("=", 1))
+			dn._process(0.0001)
 	StaticBatcher.preview(self, cabin, 5.0)
 	await get_tree().process_frame
 	await get_tree().process_frame

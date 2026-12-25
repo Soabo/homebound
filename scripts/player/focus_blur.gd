@@ -24,6 +24,10 @@ func wanted(p: Player, delta: float) -> Array:
 		return [p.hands.log_raise, 0.8]
 	# ganz nah vor etwas, das man benutzen/lesen kann, und dabei still
 	var close := p.current_target_body != null and p._ray.is_colliding() and p.velocity.length() < 0.4
+	# Durchs Fenster schaut man hinaus: Unschärfe richtet sich nach dem, was HINTER der Scheibe liegt – der Reif wäre vor dem Fensterbrett
+	# scharf und vor dem Wald verschwommen (Christian 25.12.). Am Fenster bleibt darum alles scharf.
+	if close and p.current_interactable is CabinWindow:
+		close = false
 	var d := p._ray.global_position.distance_to(p._ray.get_collision_point()) if close else 9.0
 	_look_t = _look_t + delta if d < 0.85 else 0.0
 	if _look_t > 0.35:

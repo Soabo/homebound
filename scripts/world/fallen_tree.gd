@@ -68,8 +68,14 @@ static func has(id: String) -> bool:
 ## `origin`: Lage von `parent` in der Welt, falls er nicht im Ursprung liegt.
 static func lying(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, len: float,
 		log_mat: Material, moss_mat: Material, rng: RandomNumberGenerator, dead_area: bool = false, origin := Vector3.ZERO) -> Node3D:
+	return settled(parent, body, pos, yaw, r, func(par: Node3D, bd: StaticBody3D) -> Node3D:
+		return _lying_flat(par, bd, pos, yaw, r, len, log_mat, moss_mat, rng, dead_area), origin)
+
+
+## Baut einen liegenden Baum (`make` = parent, body → Knoten) und neigt ihn mit dem Gelände.
+static func settled(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, make: Callable, origin := Vector3.ZERO) -> Node3D:
 	var before := body.get_child_count() if body else 0
-	var root := _lying_flat(parent, body, pos, yaw, r, len, log_mat, moss_mat, rng, dead_area)
+	var root := make.call(parent, body) as Node3D
 	if body == null or not root.has_meta("chop_at"):
 		return root
 	var dir := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.RIGHT
@@ -217,13 +223,13 @@ static func snag(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r
 
 
 ## Umgestürzte tote Fichte (Christians Modell 17.12.): Wurzelteller bei `pos`, Stamm Richtung `yaw`, Stammradius `r`.
-static func dead_tree(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, rng: RandomNumberGenerator) -> Node3D:
+static func dead_tree(parent: Node3D, body: StaticBody3D, pos: Vector3, yaw: float, r: float, rng: RandomNumberGenerator, whole_len: float = 0.0) -> Node3D:
 	var root := Node3D.new()
 	root.name = "FallenTree"
 	root.position = pos
 	root.rotation_degrees.y = yaw
 	parent.add_child(root)
-	var s := clampf(r * 0.8, 0.14, 0.3) / DEAD_TREE_R
+	var s := whole_len / 2.0 if whole_len > 0.0 else clampf(r * 0.8, 0.14, 0.3) / DEAD_TREE_R   # Datei ist 2,0 lang
 	var m := VehicleModel.build(root, DEAD_TREE)
 	m.scale = Vector3.ONE * s
 	m.position = Vector3(-DEAD_TREE_PLATE_X * s, -0.035 * s, 0.0)

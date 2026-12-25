@@ -152,8 +152,9 @@
     {
       "id": "fence",
       "done": "built:fence_panel",
+      "target": "fence_gap",
       "tempo": 0.0,
-      "thought": "Der Gartenzaun hat Lücken. In der Werkstatt liegen Bretter und Nägel.",
+      "thought": "Vorn neben dem Tor fehlt ein Stück Zaun. In der Werkstatt liegen Bretter und Nägel.",
       "keys": [
         [
           "E",
@@ -169,7 +170,7 @@
         ],
         [
           "Linksklick",
-          "Aufstellen (grün = passt)"
+          "In der Lücke aufstellen – es rastet dort ein"
         ],
         [
           "R",

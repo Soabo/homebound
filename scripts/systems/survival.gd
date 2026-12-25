@@ -67,16 +67,24 @@ func warmth_rate(p: Node3D) -> float:
 			return maxf(cfg.cabin_heated_gain, heat * cfg.fire_gain)
 		if cabin_heated:
 			return cfg.cabin_heated_gain
-		return cfg.cabin_unheated_gain_night if night else cfg.cabin_unheated_gain_day
+		# ohne Feuer: bis indoor_cap wie in jedem anderen Haus, darüber nur noch langsam
+		return maxf(_indoor_rate(), cfg.cabin_unheated_gain_night if night else cfg.cabin_unheated_gain_day)
+	# Christian 25.12.: Am Ziel (Kontrollpunkt, Tunnel, Hütten …) geht kein Wind und es regnet nicht hin – dort wird man wieder warm.
+	var tent := p.get("in_tent") as Node
+	var sleeps_in_tent := tent != null and is_instance_valid(tent)
+	var cover: Protection = Protection.OPEN if sleeps_in_tent else cover_at(p)
+	if cover == Protection.INDOORS:
+		return heat * cfg.fire_gain + _indoor_rate()
 	var loss := cfg.outdoor_loss_night if night else cfg.outdoor_loss_day
 	loss += maxf(pos.y, 0.0) / 100.0 * cfg.altitude_loss_per_100m * (1.0 if night else 0.4)
 	if TimeManager.get_total_hours() < wet_until:
 		loss *= cfg.wet_factor
 	# Spätherbst: Schneetreiben, kalter Regen, Schnee am Boden, Reif
 	# Im Zelt hält die Plane Schneetreiben und Reif zum Teil ab (Christian 26.11.: Zeltnächte im Schnee milder)
-	var tent := p.get("in_tent") as Node
-	var in_tent := tent != null and is_instance_valid(tent) or Shelter.covers(pos)   # Schäferkarren und andere hergerichtete Orte schützen wie das Zelt
-	var cold_share := cfg.tent_weather_share if in_tent else 1.0
+	var in_tent := sleeps_in_tent
+	var cold_share := cfg.tent_weather_share if in_tent else (0.0 if cover == Protection.ROOF else 1.0)
+	if cover == Protection.ROOF:
+		loss *= cfg.roof_only_factor
 	match WorldState.weather:
 		"snow": loss *= lerpf(1.0, cfg.snowing_factor, cold_share)
 		"rain", "storm": loss *= lerpf(1.0, cfg.rain_cold_factor, cold_share)
@@ -84,7 +92,7 @@ func warmth_rate(p: Node3D) -> float:
 	loss *= lerpf(1.0, cfg.frost_factor, WorldState.frost * cold_share)
 	# Christian 24.12.: „Nacht, allein, Schnee – schneller kalt werden. Es soll bestrafen, wenn man unvorbereitet rausgeht.“
 	# Zelt, Karren und Feuer schützen (oben/unten), dazu Wärmekristall, brennende Fackel in der Hand und ein Schaffell im Rucksack.
-	if night and not in_tent:
+	if night and not in_tent and cover != Protection.ROOF:
 		var snowy := maxf(clampf(WorldState.snow / 0.4, 0.0, 1.0), 1.0 if WorldState.weather == "snow" else 0.0)
 		loss *= lerpf(1.0, cfg.night_snow_factor, snowy)
 	if not in_tent and Inventory.equipped() == "torch" and p is Player and (p as Player).hands.torch_burning():
@@ -98,6 +106,55 @@ func warmth_rate(p: Node3D) -> float:
 		if Inventory.count("sleeping_bag") > 0:
 			loss *= cfg.sleeping_bag_factor
 	return heat * cfg.fire_gain - loss
+
+
+## Wie geschützt steht man hier? OPEN = im Freien, ROOF = nur ein Dach, INDOORS = Dach und Wände ringsum (Haus, Höhle, Tunnel).
+enum Protection { OPEN, ROOF, INDOORS }
+var _cover: Protection = Protection.OPEN
+var _cover_pos := Vector3.INF
+var _cover_at: float = -10.0
+
+
+## Zweimal pro Sekunde (oder nach einem Schritt) neu nachsehen, dazwischen gilt der letzte Wert.
+func cover_at(p: Node3D) -> Protection:
+	var pos := p.global_position
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _cover_at < 0.5 and pos.distance_squared_to(_cover_pos) < 1.0:
+		return _cover
+	_cover_at = now
+	_cover_pos = pos
+	_cover = scan_cover(p, pos)
+	return _cover
+
+
+## Dach: Strahl nach oben; Wände: 8 Strahlen ringsum in Brusthöhe.
+func scan_cover(p: Node3D, pos: Vector3) -> Protection:
+	if Shelter.covers(pos) or Shed.is_inside(pos) or RootChamber.is_inside(pos) or not WorldMap.cut_at(Vector2(pos.x, pos.z)).is_empty():
+		return Protection.INDOORS
+	if not p.is_inside_tree():
+		return Protection.OPEN
+	var space := p.get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	if p is CollisionObject3D:
+		skip.append((p as CollisionObject3D).get_rid())
+	var from := pos + Vector3(0, 1.3, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, cfg.indoor_roof_range, 0), 0xFFFFFFFF, skip)
+	if space.intersect_ray(q).is_empty():
+		return Protection.OPEN
+	var walls := 0
+	for k in 8:
+		var a := TAU * (k + 0.5) / 8.0
+		q.to = from + Vector3(cos(a), 0, sin(a)) * cfg.indoor_wall_range
+		if not space.intersect_ray(q).is_empty():
+			walls += 1
+	return Protection.INDOORS if walls >= cfg.indoor_walls else Protection.ROOF
+
+
+## Drinnen ohne Feuer: man wird wieder warm, aber nur bis indoor_cap; darüber hält sich die Wärme.
+func _indoor_rate() -> float:
+	if warmth >= cfg.indoor_cap:
+		return 0.0
+	return cfg.indoor_gain * (cfg.indoor_wet_share if TimeManager.get_total_hours() < wet_until else 1.0)
 
 
 ## Schauer beim Frieren (0..1): schwillt an und ab, dauert SHIVER_LONG Sekunden – Hände und Blick zittern mit (Player.shiver_wave)

@@ -224,7 +224,17 @@ static func _raw_height_core(x: float, z: float) -> float:
 
 ## Tal + große Landschaft, ohne Seen/Mulden/Orte.
 static func _raw_height_unshaped(x: float, z: float) -> float:
-	return _local_height(x, z) + WorldMap.macro_height(x, z)
+	var h := _local_height(x, z) + WorldMap.macro_height(x, z)
+	# Fremde Struktur: ebener Platz, sonst schaut der Hang durch ihren Boden (Christian 25.12.2026)
+	var sd := Vector2(x - AlienStructure.SITE.x, z - AlienStructure.SITE.z).length()
+	if sd < AlienStructure.FLAT_BLEND:
+		if is_nan(_structure_level):
+			_structure_level = _local_height(AlienStructure.SITE.x, AlienStructure.SITE.z) + WorldMap.macro_height(AlienStructure.SITE.x, AlienStructure.SITE.z)
+		h = lerpf(_structure_level, h, smoothstep(AlienStructure.FLAT_RADIUS, AlienStructure.FLAT_BLEND, sd))
+	return h
+
+
+static var _structure_level := NAN
 
 
 ## Das ursprüngliche Tal: Hügel im Wald, Krater, eingeschnittene Straße.

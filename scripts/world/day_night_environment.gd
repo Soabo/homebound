@@ -27,6 +27,9 @@ var _indoor: float = 0.0
 var _weather_mix: Dictionary = {"clear": 1.0}   ## weich überblendete Wetter-Anteile
 var _flash: float = 0.0
 var _flash_dir := Vector3(1, 0.3, 0)
+const PROBE_COLOR := Color(0.32, 0.25, 0.18)   ## Grundlicht der Hütte (Cabin._build_reflection_probe)
+## Nur Licht so nah hält die Augen vom Gewöhnen ab (glimmender Ofen im Nebenzimmer nicht)
+const DARK_LIGHT_RANGE := 3.2
 var _adapt: float = 1.0          ## Augen-Anpassung: Faktor auf die Belichtung
 var _was_indoor: bool = false
 var dark_adapt: float = 0.0     ## 0..1: wie weit sich die Augen ans Dunkel gewöhnt haben
@@ -283,16 +286,22 @@ func _apply(h: float, delta: float) -> void:
 	var fc := FearConfig.get_default()
 	var pl_a := get_tree().get_first_node_in_group("player") as Player
 	var dark_now := pl_a != null and (day < 0.25 or underground) and not pl_a.light_shining() \
-			and not Stealth.near_light(get_tree(), pl_a.global_position) and _flash < 0.05
+			and not Stealth.near_light(get_tree(), pl_a.global_position, DARK_LIGHT_RANGE) and _flash < 0.05
 	if dark_now:
-		dark_adapt = minf(dark_adapt + delta / maxf(fc.dark_adapt_seconds, 0.1), 1.0)
+		# erst schnell bis zur Hälfte (nach 1–2 Sekunden sieht man etwas), dann langsam weiter
+		if dark_adapt < 0.5:
+			dark_adapt = minf(dark_adapt + delta * 0.5 / maxf(fc.dark_adapt_quick_seconds, 0.1), 0.5)
+		else:
+			dark_adapt = minf(dark_adapt + delta * 0.5 / maxf(fc.dark_adapt_seconds, 0.1), 1.0)
 	else:
 		dark_adapt = maxf(dark_adapt - delta / maxf(fc.dark_adapt_lose_seconds, 0.1), 0.0)
-	var eased := dark_adapt * dark_adapt * (3.0 - 2.0 * dark_adapt)
-	env.ambient_light_energy += eased * (fc.dark_adapt_light_underground if underground else fc.dark_adapt_light) * (1.0 - _indoor * (0.0 if underground else 1.0))
+	var eased := 1.0 - (1.0 - dark_adapt) * (1.0 - dark_adapt)   # die erste, schnelle Hälfte bringt das meiste
+	# Drinnen gilt es genauso: Kinderzimmer, Büro und Speis liegen außerhalb der Innenraum-Sonde und blieben bisher ganz schwarz
+	env.ambient_light_energy += eased * (fc.dark_adapt_light_underground if underground else lerpf(fc.dark_adapt_light, fc.dark_adapt_light_rooms, _indoor))
 	# Grundlicht in der Hütte folgt dem Tageslicht – nachts bleibt es drinnen dunkel.
 	for probe in get_tree().get_nodes_in_group("interior_probe"):
 		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03, 1.0, day) * (1.0 - clouds * 0.3) + eased * fc.dark_adapt_light_indoor
+		(probe as ReflectionProbe).ambient_color = PROBE_COLOR.lerp(Color(0.24, 0.27, 0.34), eased * (1.0 - day))
 	env.ambient_light_color = Color(0.05, 0.06, 0.09).lerp(Color(0.55, 0.52, 0.46), day)
 	# gewöhnte Augen: das Grundlicht kommt dann aus einem fahlen Blaugrau statt aus dem (schwarzen) Nachthimmel
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.42, 0.47, 0.6), eased * (1.0 - day))

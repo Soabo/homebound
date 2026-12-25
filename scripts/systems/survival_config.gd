@@ -41,6 +41,21 @@ static func get_default() -> SurvivalConfig:
 @export var torch_factor: float = 0.65
 @export var sheepskin_factor: float = 0.7
 
+@export_group("Drinnen (Christian 25.12.2026: Häuser und Tunnel unterwegs wärmen wieder)")
+## Dach über dem Kopf und Wände ringsum, kein Feuer: so viel Wärme pro Spielstunde kommt zurück …
+@export var indoor_gain: float = 14.0
+## … aber nur bis zu diesem Wert; ganz warm wird man erst an einem Feuer oder Ofen
+@export var indoor_cap: float = 75.0
+## Nass: es geht nur mit diesem Anteil
+@export var indoor_wet_share: float = 0.5
+## Nur ein Dach, aber keine Wände (Unterstand, Vordach): Regen und Schnee zählen nicht, der Verlust sinkt auf diesen Anteil
+@export var roof_only_factor: float = 0.6
+## So viele der 8 Blickrichtungen müssen Wände haben, damit es als drinnen gilt (Tunnel: offen nach vorn und hinten = 6)
+@export var indoor_walls: int = 6
+## So weit (m) darf die Wand / die Decke weg sein
+@export var indoor_wall_range: float = 13.0
+@export var indoor_roof_range: float = 9.0
+
 @export_group("Hütte, Zelt, Schlafsack")
 ## In der Hütte: Gewinn, wenn Kamin oder Ofen brennen; ohne Feuer wärmt man sich nur langsam auf
 @export var cabin_heated_gain: float = 14.0

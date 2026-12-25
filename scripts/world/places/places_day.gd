@@ -781,25 +781,23 @@ static func _moor(root: Node3D) -> void:
 static func _windwurf(root: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
-	var bark := PlaceKit.mat("bark")
 	var body := StaticBody3D.new()
 	body.name = "Logs"
 	root.add_child(body)
-	for i in 70:
+	# Christian 25.12.: seine Modelle statt glatter Röhren – umgestürzte Fichten mit Wurzelteller, dazwischen liegendes Totholz
+	for i in 62:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(9.0, 64.0)
-		var len := rng.randf_range(10.0, 16.0)
-		var dir := Vector3(cos(a), 0, sin(a))
-		var base := Vector3(dir.x * r, 0, dir.z * r)
-		var tr := rng.randf_range(0.18, 0.34)
-		var yaw := -rad_to_deg(a)
-		# beide Enden liegen auf dem Hang (22.12.: vorher waagrecht, eine Seite hing bis 1,7 m in der Luft)
-		PlaceDetail.log_on_slope(root, func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z),
-				Vector2(base.x, base.z), Vector2(base.x + dir.x * len, base.z + dir.z * len), tr, tr * 0.6, bark, body, 7)
-		# Wurzelteller zur Mitte hin
-		var up := PlaceKit.ground(root, base.x + dir.x * len, base.z + dir.z * len) - PlaceKit.ground(root, base.x, base.z)
-		var tilt := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, atan2(up, len)) * Basis(Vector3.RIGHT, i * 2.1)
-		FallenTree.root_plate(root, Vector3(base.x, PlaceKit.ground(root, base.x, base.z) + tr * 2.4, base.z), tilt, tr * 4.2, i)
+		var len := rng.randf_range(9.0, 14.0)
+		var p := PlaceKit.on_ground(root, cos(a) * r, sin(a) * r)
+		var yaw := -rad_to_deg(a) + rng.randf_range(-14.0, 14.0)
+		if i % 4 == 3:
+			var dl := rng.randf_range(3.0, 5.5)
+			FallenTree.settled(root, body, p, yaw, 0.24, func(par: Node3D, bd: StaticBody3D) -> Node3D:
+				return FallenTree.deadwood(par, bd, p, yaw, dl * 0.075, dl, i), root.position)
+		else:
+			FallenTree.settled(root, body, p, yaw, 0.3, func(par: Node3D, bd: StaticBody3D) -> Node3D:
+				return FallenTree.dead_tree(par, bd, p, yaw, 0.3, rng, len), root.position)
 	# Krater mit Sonde
 	BuildKit.cylinder(root, 4.0, 0.03, PlaceKit.on_ground(root, 0, 0, 0.02), PlaceKit.mat("mud"), false, Vector3.ZERO, -1.0, 18)
 	for i in 12:
@@ -1439,25 +1437,15 @@ static func _moor_details(root: Node3D, tp: Vector3, corpse: Node3D) -> void:
 ## Lebendige Orte: Wurzelteller mit herausragenden Wurzeln, Baumstümpfe mit gesplitterten Enden, Absperrband und Warnschild,
 ## verlassener Rückezug, Sondensplitter und verglaster Boden um den Krater, Rinde und Äste.
 static func _windwurf_details(root: Node3D, rng: RandomNumberGenerator) -> void:
-	var wood := PlaceKit.mat("bark")
-	var root_mat := PlaceDetail.col(Color(0.3, 0.22, 0.14), 0.9)
 	rng.seed = 778
+	var stumps := StaticBody3D.new()
+	stumps.name = "Stumps"
+	root.add_child(stumps)
+	# abgebrochene Stämme: Christians Modell mit Wurzelanlauf und zersplittertem Ende
 	for i in 18:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(10.0, 30.0)
-		var p := PlaceKit.on_ground(root, cos(a) * r, sin(a) * r)
-		# Stumpf mit gesplittertem Ende
-		var h := rng.randf_range(0.8, 2.6)
-		BuildKit.cylinder(root, 0.3, h, p + Vector3(0, h * 0.5, 0), wood, true, Vector3.ZERO, 0.28, 8)
-		for k in 5:
-			var sa := k * 72.0 + rng.randf_range(-15, 15)
-			var off := Vector3(0.18, 0, 0).rotated(Vector3.UP, deg_to_rad(sa))
-			BuildKit.box(root, Vector3(0.1, rng.randf_range(0.3, 0.8), 0.08), p + off + Vector3(0, h + 0.2, 0), PlaceDetail.col(Color(0.75, 0.65, 0.48), 0.9), false, Vector3(rng.randf_range(-20, 20), sa, rng.randf_range(-20, 20)))
-		# Wurzeln am Fuß
-		for k in 5:
-			var ra := k * 72.0 + 30.0
-			var d := Vector3(cos(deg_to_rad(ra)), 0, sin(deg_to_rad(ra)))
-			HandKit.tube(root, PackedVector3Array([p + Vector3(0, 0.2, 0), p + d * 0.5 + Vector3(0, 0.05, 0), p + d * 1.0 + Vector3(0, -0.05, 0)]), 0.07, root_mat, 6)
+		var r := rng.randf_range(10.0, 34.0)
+		FallenTree.broken(root, stumps, PlaceKit.on_ground(root, cos(a) * r, sin(a) * r), rng.randf() * 360.0, rng.randf_range(0.17, 0.36))
 	# Absperrband und Warnschild am Rand
 	for k in 4:
 		var a1 := TAU * k / 8.0 + 2.0

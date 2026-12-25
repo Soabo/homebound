@@ -11,6 +11,9 @@ var _thought: Label
 var _keys: VBoxContainer
 var _text: Label
 var _tick: Label
+var _way: Label
+var _way_row: HBoxContainer
+var _arrow: WayArrow
 
 
 func _ready() -> void:
@@ -39,8 +42,45 @@ func _ready() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(WIDTH - 36.0, 0)
 	_text.add_theme_constant_override("outline_size", 0)
+	_way_row = HBoxContainer.new()
+	_way_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_way_row.add_theme_constant_override("separation", 12)
+	_box.add_child(_way_row)
+	_box.move_child(_way_row, _thought.get_index() + 1)
+	_arrow = WayArrow.new()
+	_way_row.add_child(_arrow)
+	_way = UiStyle.label(_way_row, "ui_bold", 22, UiStyle.EMBER)
+	_way_row.visible = false
 	modulate.a = 0.0
 	visible = false
+
+
+## Richtung zum Ziel des Schritts (angle im Uhrzeigersinn von der Blickrichtung aus, INF = am Ziel), leerer Text = keine Zeile.
+func set_way(text: String, angle: float = 0.0) -> void:
+	if _way.text != text:
+		_way.text = text
+	_way_row.visible = text != ""
+	_arrow.angle = angle
+	_arrow.queue_redraw()
+
+
+## Kleiner Richtungspfeil, gezeichnet (Pfeil-Zeichen fehlen in den Schriften).
+class WayArrow extends Control:
+	var angle: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(26, 26)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size * 0.5
+		if is_inf(angle):
+			draw_circle(c, 6.0, UiStyle.EMBER)
+			return
+		var pts := PackedVector2Array()
+		for q: Vector2 in [Vector2(0, -12), Vector2(9, 10), Vector2(0, 5), Vector2(-9, 10)]:
+			pts.append(c + q.rotated(angle))
+		draw_colored_polygon(pts, UiStyle.EMBER)
 
 
 func show_step(st: Dictionary, n: int, total: int) -> void:

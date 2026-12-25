@@ -25,7 +25,7 @@ func _ready() -> void:
 		if arg.begins_with("--menu-shot="):
 			shot = arg.get_slice("=", 1)
 		elif arg.begins_with("--") and not test_show:
-			get_tree().change_scene_to_file.call_deferred(GameState.GAME_SCENE)
+			GameState._to_game.call_deferred()
 			return
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

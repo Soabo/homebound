@@ -25,7 +25,90 @@ func _ready() -> void:
 	m_rail = SnowCover.register(Look.photo_mat(m_rail, "logs", 1.1, Color(0.92, 0.88, 0.82)))
 	m_wood = BuildKit.tex_mat("planks_h", 0.8)
 	_build_fence()
+	if Tasks.flags.has(GAP_FLAG):
+		open_gap()
 	_build_props()
+
+
+# --- Lücke für die Einführung (Christian 25.12.2026: „soll die Stelle klar sein, wo der Zaun zu reparieren ist“) ---
+## Merker im Spielstand: In diesem Spiel fehlt das Zaunfeld rechts neben dem Tor.
+const GAP_FLAG := "fence_gap"
+const GAP_NEAR := Vector2(2.1, 18.0)
+var gap_center := Vector3.INF      ## Mitte der Lücke, INF = Zaun ist ganz
+var _gap_mark: Node3D
+var _gap_mats: Array[StandardMaterial3D] = []
+
+
+static func current(tree: SceneTree) -> Garden:
+	var sc := tree.current_scene
+	return sc.get_node_or_null("Garden") as Garden if sc else null
+
+
+## Reißt das Feld neben dem Tor heraus: Stangen liegen im Gras.
+func open_gap() -> void:
+	if gap_center != Vector3.INF:
+		return
+	var best: Node3D = null
+	for s in get_tree().get_nodes_in_group("fence_segment"):
+		var c: Vector3 = (s as Node3D).get_meta("center", Vector3.INF)
+		if is_ancestor_of(s) and (best == null or Vector2(c.x, c.z).distance_to(GAP_NEAR) < Vector2(gap_center.x, gap_center.z).distance_to(GAP_NEAR)):
+			best = s
+			gap_center = c
+	if best == null:
+		return
+	gap_center.y = Terrain.height_at(gap_center.x, gap_center.z)
+	best.remove_from_group("fence_segment")   # nachts fällt hier nicht noch einmal etwas um
+	best.visible = false
+	for cs in best.find_children("*", "CollisionShape3D", true, false):
+		(cs as CollisionShape3D).set_deferred("disabled", true)
+	var bits := Node3D.new()
+	bits.name = "FenceGapBits"
+	add_child(bits)
+	for q: Array in [[Vector3(-0.35, 0.06, 0.75), 78.0, 2.5, 90.0], [Vector3(0.5, 0.06, 1.15), 102.0, 1.5, 90.0], [Vector3(1.12, 0.3, 0.32), 20.0, 1.1, 58.0]]:
+		var off: Vector3 = q[0]
+		var p := gap_center + Vector3(off.x, 0, off.z)
+		p.y = Terrain.height_at(p.x, p.z) + off.y
+		BuildKit.cylinder(bits, 0.05, q[2], p, m_rail, false, Vector3(q[3], q[1], 0), -1.0, 6)
+
+
+## Steht dort inzwischen ein Bauteil?
+func gap_closed() -> bool:
+	if gap_center == Vector3.INF:
+		return true
+	for s in get_tree().get_nodes_in_group("structure"):
+		if not (s as Structure).preview and (s as Node3D).global_position.distance_to(gap_center) < 1.3:
+			return true
+	return false
+
+
+## Während des Schritts „Zaun“: durchscheinendes Zaunelement in der Lücke, das leise pulsiert.
+func show_gap_mark(on: bool) -> void:
+	if not on or gap_closed():
+		if _gap_mark:
+			_gap_mark.queue_free()
+			_gap_mark = null
+			_gap_mats.clear()
+		return
+	if _gap_mark == null:
+		_gap_mark = Node3D.new()
+		_gap_mark.name = "FenceGapMark"
+		_gap_mark.position = gap_center
+		add_child(_gap_mark)
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.95, 0.72, 0.35, 0.3)   # Glutfarbe der Notizkarte
+		_gap_mats.append(m)
+		for x: float in [-1.12, 1.12]:
+			BuildKit.box(_gap_mark, Vector3(0.12, 1.3, 0.12), Vector3(x, 0.65, 0), m, false)
+		for y: float in [0.28, 0.98]:
+			BuildKit.box(_gap_mark, Vector3(2.1, 0.09, 0.05), Vector3(0, y, 0), m, false)
+		for k in 7:
+			BuildKit.box(_gap_mark, Vector3(0.13, 1.1, 0.03), Vector3(-0.9 + k * 0.3, 0.63, 0.04), m, false)
+		for mi: MeshInstance3D in _gap_mark.find_children("*", "MeshInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in _gap_mats:
+		m.albedo_color.a = 0.2 + 0.12 * sin(Time.get_ticks_msec() * 0.003)
 
 
 func _build_fence() -> void:

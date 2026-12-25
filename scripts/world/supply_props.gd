@@ -117,14 +117,11 @@ func _camera_box(n: String, item: String, number: int, at: Vector3, yaw: float) 
 
 func _bottles(at: Vector3) -> void:
 	var p := _pickup("EmptyBottles", "bottle_empty", 3, 1, Vector3(0.45, 0.3, 0.2), at)
-	var glass := BuildKit.color_mat(Color(0.55, 0.7, 0.75), 0.1)
 	for i in 3:
 		var b := Node3D.new()
 		p.add_child(b)
 		var bp := at + Vector3(-0.14 + i * 0.14, 0, 0)
-		var bm := BuildKit.lathe(b, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.95, 0.0), Vector2(1.0, 0.05), Vector2(1.0, 0.62),
-				Vector2(0.45, 0.82), Vector2(0.35, 0.9), Vector2(0.0, 0.9)]), bp, glass, 10)
-		bm.scale = Vector3(0.045, 0.26, 0.045)
+		PropMeshes.water_bottle(b, bp, i * 2.1)   # Christians Flasche (25.12.), leer
 		p.visuals.append(b)
 
 

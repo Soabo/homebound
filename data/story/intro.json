@@ -24,8 +24,8 @@
   "epilogue": [
     {"text": "Stefanie. Lena. Ben.", "hold": 3.5},
     {"text": "Ein Lastwagen war bei Starkregen auf ihre Spur geraten. Sie hatten keine Chance, hieß es.", "hold": 5.0},
-    {"text": "Die Beerdigung war an einem Dienstag. Drei Särge. Einer so klein, dass ich nicht hinsehen konnte.", "hold": 5.5, "sound": "church_bell"},
-    {"text": "Danach habe ich aufgehört, ans Telefon zu gehen. Katrin schreibt trotzdem. Jede Woche.", "hold": 5.0},
+    {"text": "Die Beerdigung war an einem Dienstag. Drei Särge. Den kleinsten trug ein Mann allein.", "hold": 5.5, "sound": "church_bell"},
+    {"text": "Danach habe ich aufgehört, ans Telefon zu gehen. Meine Schwester Katrin schreibt trotzdem. Jede Woche.", "hold": 5.0},
     {"text": "Ich habe die Arbeit hingeschmissen. Die Wohnung verkauft. Irgendwann habe ich aufgehört, die Tage zu zählen.", "hold": 5.5},
     {"text": "Ein Jahr später.", "hold": 3.0, "sound": "wind"},
     {"text": "Es gibt nur einen Ort, an dem sie noch alle drei sind:\ndie Hütte, die Stefanie ausgesucht hat. Mitten im Bayerischen Wald.", "hold": 6.0},

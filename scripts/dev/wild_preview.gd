@@ -107,7 +107,12 @@ func _ready() -> void:
 			add_child(pr)
 			pr.global_position = WorldMap.place_point(a["place"])
 			print("ORT ", pr.global_position)
-			var _b := PlacesNear.build(a["place"], pr) or PlacesDay.build(a["place"], pr) or PlacesFar.build(a["place"], pr) or PlacesPercht.build(a["place"], pr) or PlacesGlass.build(a["place"], pr)
+			var own: Dictionary = {"struktur": AlienStructure, "absturz": CrashSite}   # eigene Klassen, stellen sich selbst hin
+			if own.has(a["place"]):
+				pr.queue_free()
+				pr = (own[a["place"]] as GDScript).new()
+				add_child(pr)
+			var _b := own.has(a["place"]) or PlacesNear.build(a["place"], pr) or PlacesDay.build(a["place"], pr) or PlacesFar.build(a["place"], pr) or PlacesPercht.build(a["place"], pr) or PlacesGlass.build(a["place"], pr)
 			if a.has("open"):   # Glashütte nach dem Freilassen
 				var gf := pr.get_node("GlassHut/GlassFurnace") as GlassFurnace
 				gf.opened_at = TimeManager.get_total_hours()

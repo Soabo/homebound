@@ -160,7 +160,12 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 		return v
 	if p.item_id == "nails":
 		look = "nails"
+	elif p.item_id == "battery":
+		look = "battery"
 	match look:
+		"battery":
+			for i in clampi(amount, 1, 3):   # Christians Autobatterie (25.12.), nebeneinander
+				VehicleModel.prop(piece.call(), "car_battery", Vector3(0, 0, (i - (clampi(amount, 1, 3) - 1) * 0.5) * 0.21), 0.05 * (i % 2))
 		"nails":
 			VehicleModel.build(piece.call(), "nail_box", false)   # Christians Nagelkiste (22.12.)
 		"none":
@@ -203,9 +208,7 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 		"bottles":
 			for i in clampi(amount, 1, 6):
 				var v: Node3D = piece.call()
-				var bm := BuildKit.lathe(v, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.95, 0.0), Vector2(1.0, 0.05), Vector2(1.0, 0.62),
-						Vector2(0.45, 0.82), Vector2(0.35, 0.9), Vector2(0.0, 0.9)]), Vector3(-0.14 + (i % 3) * 0.14, 0, (i / 3) * 0.12), BuildKit.color_mat(Color(0.45, 0.65, 0.8), 0.1), 10)
-				bm.scale = Vector3(0.045, 0.26, 0.045)
+				PropMeshes.water_bottle(v, Vector3(-0.14 + (i % 3) * 0.14, 0, (i / 3) * 0.12), i * 1.9, 0.78 if p.item_id.begins_with("water") else 0.0)
 		"candles":
 			for i in clampi(amount, 1, 6):
 				var v: Node3D = piece.call()

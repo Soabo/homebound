@@ -863,8 +863,34 @@ func wake_cap() -> int:
 	return config.camp_wake_max if camp_night_now() else config.night_wake_max
 
 
+## Reißt dieses Ereignis einen Schlafenden aus dem Bett?
+static func wakes_sleeper(t: String) -> bool:
+	return t in ["creature", "sighting", "outage", "drone", "manipulator", "seeker", "mauler", "camp", "steps", "breath_wall", "knock_door", "rattle", "scratch", "roof", "radio", "photo", "attic",
+			"omen:gap_hand", "omen:knock_walk", "omen:music_box", "omen:tap_run", "siege"] or (t.begins_with("camp:") and CampEvents.wakes(t.substr(5)))
+
+
+## Schläft man früh ein, rückt alles Weckende auf frühestens wake_earliest_hour (23:30) – Reihenfolge bleibt, dicht hintereinander.
+## Das verschobene Ereignis fällt nicht aus: Es kommt dann eben um 23:30 oder etwas später.
+func _delay_wakers(from_total: float, to_total: float) -> void:
+	var hour := fposmod(from_total, 24.0)
+	var earliest := from_total - hour + config.wake_earliest_hour
+	if hour < 12.0 or from_total >= earliest:
+		return
+	var at := earliest
+	var moved := false
+	for e in events:
+		if e["done"] or float(e["at"]) <= from_total or float(e["at"]) >= minf(earliest, to_total) or not wakes_sleeper(String(e["type"])):
+			continue
+		at += _rng.randf_range(0.0, 0.5) if not moved else _rng.randf_range(0.2, 0.6)
+		e["at"] = at
+		moved = true
+	if moved:
+		events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
+
+
 ## Für das Schlafsystem (GDD 4.4): erstes störendes Ereignis zwischen jetzt und Aufwachzeit.
 func first_disturbance(from_total: float, to_total: float) -> float:
+	_delay_wakers(from_total, to_total)
 	# Nach wake_cap() Mal Aufschrecken schläft man durch – im Zelt wie im Haus (Belagerung/Meute weckt trotzdem)
 	_sync_wake_night()
 	if night_wakes >= wake_cap():
@@ -876,9 +902,7 @@ func first_disturbance(from_total: float, to_total: float) -> float:
 		if e["done"]:
 			continue
 		var t := String(e["type"])
-		var wakes := t in ["creature", "sighting", "outage", "drone", "manipulator", "seeker", "mauler", "camp", "steps", "breath_wall", "knock_door", "rattle", "scratch", "roof", "radio", "photo", "attic",
-				"omen:gap_hand", "omen:knock_walk", "omen:music_box", "omen:tap_run", "siege"] or (t.begins_with("camp:") and CampEvents.wakes(t.substr(5)))
-		if wakes and e["at"] > from_total and e["at"] < to_total:
+		if wakes_sleeper(t) and e["at"] > from_total and e["at"] < to_total:
 			return e["at"]
 	return -1.0
 

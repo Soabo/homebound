@@ -406,16 +406,38 @@ func add_handprint() -> void:
 	if health <= 0.0 or _handprints >= 3:
 		return
 	_handprints += 1
-	var mat := BuildKit.color_mat(Color(0.8, 0.85, 0.82), 0.3)
+	# Christian 25.12.: statt heller Klötzchen eine echte, dreifingrige Hand – fettig, blass, mit verwischter Spur nach unten
+	if _hand_mat == null:
+		_hand_mat = StandardMaterial3D.new()
+		_hand_mat.albedo_texture = load("res://assets/textures/tracks/creature_hand.png")
+		_hand_mat.albedo_color = Color(0.62, 0.68, 0.68, 0.34)
+		_hand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_hand_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_hand_mat.roughness = 0.55
+		_smear_mat = _hand_mat.duplicate() as StandardMaterial3D
+		_smear_mat.albedo_color.a = 0.1
 	var hand := Node3D.new()
-	hand.position = Vector3(randf_range(-width * 0.25, width * 0.25), height * randf_range(0.35, 0.6), 0.012)
-	hand.rotation_degrees.z = randf_range(-20, 20)
+	hand.name = "Handprint_%d" % _handprints
+	# jede Hand sitzt in einer eigenen Scheibe, nicht auf der Sprosse
+	var side := -1.0 if _handprints % 2 == 1 else 1.0
+	hand.position = Vector3(side * width * randf_range(0.17, 0.24), height * randf_range(-0.28, -0.2) + (height * 0.45 if _handprints == 3 else 0.0), 0.013)
+	hand.rotation_degrees.z = randf_range(-16, 16)
 	_glass.add_child(hand)
-	hand.position -= Vector3(0, height * 0.5, 0)
-	BuildKit.box(hand, Vector3(0.07, 0.09, 0.002), Vector3.ZERO, mat, false)
-	for f in 3:
-		var finger := BuildKit.box(hand, Vector3(0.016, 0.16, 0.002), Vector3((f - 1) * 0.026, 0.12, 0), mat, false, Vector3(0, 0, (f - 1) * -9.0))
-		finger.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 2:
+		var q := QuadMesh.new()
+		q.size = Vector2(0.135, 0.195) if k == 0 else Vector2(0.14, 0.27)
+		var mi := MeshInstance3D.new()
+		mi.name = "Print" if k == 0 else "Smear"
+		mi.mesh = q
+		mi.material_override = _hand_mat if k == 0 else _smear_mat
+		mi.position = Vector3(0, -0.05 * k, 0.001 * k)
+		mi.scale.x = side   # linke und rechte Hand
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hand.add_child(mi)
+
+
+static var _hand_mat: StandardMaterial3D
+static var _smear_mat: StandardMaterial3D
 
 
 func persist_key() -> String:

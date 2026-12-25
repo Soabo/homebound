@@ -20,7 +20,6 @@ var _board_pos := Vector2(-8.5, 22.0)
 
 var _wood: StandardMaterial3D
 var _dark: StandardMaterial3D
-var _post_mat: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _mm: Dictionary = {}          ## "art|region" -> [Transform3D…], Farben
 ## Wo Bänke/Pfosten stehen (für Tests)
@@ -45,7 +44,6 @@ func _ready() -> void:
 	_view_range = float(kit.get("view_range", 170.0))
 	if kit.has("board_pos"):
 		_board_pos = Vector2(float(kit["board_pos"][0]), float(kit["board_pos"][1]))
-	_post_mat = BuildKit.tex_mat("planks_v", 0.8, Color(0.85, 0.8, 0.72))
 	_rng.seed = 4711
 	benches.clear()
 	markers.clear()
@@ -303,7 +301,7 @@ func _furnish(t: Dictionary) -> void:
 	var pts: Array = t["pts"]
 	var kind := 1 if t.get("kind", "path") == "track" else 0
 	var hw := float(t.get("w", 2.0)) * 0.5
-	var mark := Color(str(t.get("mark", "#e8e8e8" if kind == 0 else "#d9b21c")))
+	var mark := Color(str(t.get("mark", "#3a464e" if kind == 0 else "#d9b21c")))
 	var marker_every: float = _marker_every[kind]
 	var next_marker := 14.0
 	var next_bench := _bench_every * _rng.randf_range(0.35, 0.8)
@@ -424,30 +422,28 @@ func _add_mm(kind: String, q: Vector2, basis: Basis, y: float, col: Color) -> vo
 
 
 func _flush_multimeshes() -> void:
-	var post := BoxMesh.new()
-	post.size = Vector3(0.12, 1.25, 0.12)
-	var band := BoxMesh.new()
-	band.size = Vector3(0.13, 0.12, 0.13)
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.roughness = 0.7
+	# Christians Wegpfosten (25.12.): das Band trägt die Farbe des Wegs
+	var pm: Array = VehicleModel.model_mesh("trail_post")
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://shaders/trail_post.gdshader")
+	paint.set_shader_parameter("albedo_tex", ((pm[0] as Mesh).surface_get_material(0) as BaseMaterial3D).albedo_texture)
 	var step := CylinderMesh.new()
 	step.top_radius = 0.08
 	step.bottom_radius = 0.09
 	step.height = 1.0
 	step.radial_segments = 6
 	step.rings = 1
-	var meshes := {"post": [post, _post_mat], "band": [band, paint], "step": [step, BuildKit.tex_mat("logs", 0.6)]}
+	var meshes := {"post": [pm[0], paint], "step": [step, BuildKit.tex_mat("logs", 0.6)]}
 	for key: String in _mm:
 		var kind := key.get_slice("|", 0)
 		var data: Array = _mm[key]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = kind == "band"
+		mm.use_colors = kind == "post"
 		mm.mesh = meshes[kind][0]
 		mm.instance_count = (data[0] as Array).size()
 		for i in mm.instance_count:
-			mm.set_instance_transform(i, data[0][i])
+			mm.set_instance_transform(i, (data[0][i] as Transform3D) * (pm[1] as Transform3D) if kind == "post" else data[0][i])
 			if mm.use_colors:
 				mm.set_instance_color(i, data[1][i])
 		var mmi := MultiMeshInstance3D.new()
@@ -460,12 +456,11 @@ func _flush_multimeshes() -> void:
 	_mm.clear()
 
 
-## Markierungspfosten: Vierkantholz mit farbigem Kopf (Farbe des Wegs).
+## Markierungspfosten: Rundholz mit farbigem Band (Farbe des Wegs).
 func _marker(q: Vector2, dir: Vector2, col: Color) -> void:
 	var g := Terrain.height_at(q.x, q.y)
 	var b := Basis(Vector3.UP, atan2(dir.x, dir.y) + _rng.randf_range(-0.2, 0.2)) * Basis(Vector3.RIGHT, _rng.randf_range(-0.04, 0.04))
-	_add_mm("post", q, b, g + 0.5, Color.WHITE)
-	_add_mm("band", q, b, g + 0.5 + (b * Vector3(0, 0.5, 0)).y, col)
+	_add_mm("post", q, b, g - 0.14, col)   # gut eine Handbreit im Boden
 	markers.append(Vector3(q.x, g, q.y))
 
 
@@ -610,6 +605,9 @@ func _barrier(q: Vector2, dir: Vector2, hw: float) -> void:
 	for i in n:
 		BuildKit.box(arm, Vector3(0.08, 0.08, seg), Vector3(0, 0, 0.2 + seg * (i + 0.5)), red if i % 2 == 0 else white, false)
 	BuildKit.box(arm, Vector3(0.2, 0.25, 0.25), Vector3(0, 0, -0.2), metal, false)
+	# Christian 25.12.: „Die Schranke fliegt“ – zwischen Pfosten und Baum war nichts. Jetzt sitzt der Baum in einer Hülse auf der Achse.
+	BuildKit.box(arm, Vector3(0.11, 0.11, 0.5), Vector3(0, 0, 0.05), metal, false)
+	BuildKit.cylinder(root, 0.05, 0.24, Vector3(0, 0.95, 0), metal, false, Vector3(0, 0, 90), -1.0, 10)
 	_view_limit(root)
 
 

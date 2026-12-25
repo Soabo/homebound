@@ -61,10 +61,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif Inventory.count("hiking_map") > 0 or Inventory.count("work_map") > 0:
 			open()
 		else:
-			EventBus.notify("Ich habe keine Karte. Zum Glück stehen an den Wegen Schilder.", 2.5)
+			EventBus.notify(_no_map_text(), 5.0)
 	elif _root.visible and event.is_action_pressed("pause_menu"):
 		get_viewport().set_input_as_handled()
 		close()
+
+
+## Christian 25.12.: „Woher bekommt man die Karte?“ – M ohne Karte sagt jetzt, wo eine zu finden ist.
+static func _no_map_text() -> String:
+	if Tasks.check("got:metal_fragment") or Story.steps_active.has("p1_karton") or Story.steps_done.has("p1_karton"):
+		return "Ich habe keine Karte dabei. Meine alte Einsatzkarte liegt im Umzugskarton unter dem Funktisch."
+	return "Ich habe noch keine Karte. An den Wegen stehen Schilder – und in der Wetterstation am Rachel hängt bestimmt eine Wanderkarte."
 
 
 ## Mausrad zoomt dorthin, wo die Maus steht; mit gedrückter Maustaste verschieben.

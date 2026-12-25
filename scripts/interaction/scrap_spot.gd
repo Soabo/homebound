@@ -125,9 +125,9 @@ func _rng() -> RandomNumberGenerator:
 ## Altkleidersack, aufgeplatzt, Kleidung quillt heraus
 func _clothes_bag() -> void:
 	var r := _rng()
-	var bag := BuildKit.tex_mat("fabric", 0.4, Color(0.75, 0.95, 1.6), 0.5)   # blauer Kunststoffsack
-	BuildKit.sphere(self, 0.32, Vector3(0, 0.2, 0), bag, Vector3(1.0, 0.62, 1.2), 10)
-	BuildKit.sphere(self, 0.12, Vector3(0, 0.33, -0.36), bag, Vector3(0.7, 0.5, 1.0), 8)   # zugeknoteter Zipfel
+	var sack := VehicleModel.build(self, "clothes_sack")   # Christians Altkleidersack (25.12.), zugeknotet und aufgerissen
+	sack.position.y = -0.02
+	sack.rotation_degrees.y = -70.0 + float(spot_id * 43 % 30)   # Riss zeigt zu den herausgefallenen Sachen
 	var cols := [Color(0.55, 0.2, 0.18), Color(0.3, 0.35, 0.3), Color(0.8, 0.75, 0.62), Color(0.25, 0.3, 0.45), Color(0.5, 0.45, 0.35)]
 	for k in 6:
 		var a := r.randf_range(-1.1, 1.1)

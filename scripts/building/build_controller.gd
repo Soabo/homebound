@@ -18,6 +18,7 @@ const TAP_TIME := 0.35
 var active: bool = false
 var type: String = ""
 var _rot: float = 0.0
+var _snap_yaw: float = 0.0   ## Drehung, wie sie wirklich gebaut wird (eingerastet oder _rot)
 var _preview: Structure
 var _valid: bool = false
 ## Flächen, auf denen nicht gebaut werden kann: Hütte (mit Wandstärke), Veranda, Treppe
@@ -342,9 +343,17 @@ func _physics_process(_delta: float) -> void:
 	p.x = snappedf(p.x, GRID)
 	p.z = snappedf(p.z, GRID)
 	p.y = Terrain.height_at(p.x, p.z)
+	# In die Lücke neben dem Tor rastet ein Zaunelement von selbst ein (Einführung, Christian 25.12.)
+	var yaw := _rot
+	if _build_type() == "fence_panel":
+		var g := Garden.current(get_tree())
+		if g and g.gap_center != Vector3.INF and p.distance_to(g.gap_center) < 1.8 and not g.gap_closed():
+			p = g.gap_center
+			yaw = 0.0   # Bretter nach außen, Riegel zum Garten
+	_snap_yaw = yaw
 	_pos = p
 	_preview.global_position = p
-	_preview.rotation.y = _rot
+	_preview.rotation.y = yaw
 	_valid = _check_valid(p)
 	_preview.set_preview_valid(_valid)
 	_prompt("%s  –  [Linksklick] aufstellen   [R] drehen%s" % [Inventory.display_name(type), "" if _valid else "\nHier geht es nicht."], player)
@@ -394,7 +403,7 @@ func _place() -> void:
 		stop()
 		return
 	var build_type: String = DataDB.item(type).get("build", type)
-	Builder.place(build_type, _pos, _rot)
+	Builder.place(build_type, _pos, _snap_yaw)
 	SoundBank.play_at(get_tree().current_scene, "place", _pos + Vector3(0, 0.5, 0), 0.0)
 	_hammer_taps(1)
 	EventBus.noise_made.emit(_pos, 14.0)

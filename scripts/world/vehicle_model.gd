@@ -74,6 +74,13 @@ static func prop_material(id: String) -> BaseMaterial3D:
 		m = ((mm[0] as Mesh).surface_get_material(0) as BaseMaterial3D).duplicate()
 		if c.has("albedo"):
 			m.albedo_texture = load(String(c["albedo"]))
+		if c.has("clear"):   # Farbbild mit eigener Deckkraft (Wasserflasche: Deckel deckend, Kunststoff durchscheinend)
+			m.albedo_texture = load(String(c["clear"]))
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness_texture = null
+			m.metallic_texture = null
+			m.metallic = 0.0
+			m.roughness = 0.12
 		if c.has("metallic"):
 			m.metallic = float(c["metallic"])
 			m.metallic_texture = null

@@ -273,6 +273,8 @@ func _kids_room() -> void:
 	_annex_wall(Vector2(x0, z0), Vector2(x0, z1), west_top, Vector2(1, 0), [Vector4(2.5, 1.0, 1.0, 1.9)], "KidsWallWest")
 	_annex_wall(Vector2(x0, z0), Vector2(x1 - 0.4, z0), west_top, Vector2(0, 1), [Vector4(1.7, 1.0, 1.0, 1.9)], "KidsWallNorth")
 	_annex_wall(Vector2(x0, z1), Vector2(x1, z1), west_top, Vector2(0, -1), [], "KidsWallSouth")
+	# Zwischen der Nordwand und den überstehenden Balkenenden der Hütte klaffte ein Loch ins Freie (Christian 25.12.): Brett dahinter
+	BuildKit.box_mm(c, Vector3(x1 - 0.72, y - 0.06, z0 - 0.05), Vector3(x1 + 0.12, west_top + 0.02, z0 + 0.05), c.m_wall, true, "KidsCornerFill")
 	_window("WindowKids", Vector3(x0, y + 1.0, z0 + 2.5), -90.0, 1.0, 0.9)
 	_window("WindowKidsNorth", Vector3(x0 + 1.7, y + 1.0, z0), 180.0, 1.0, 0.9)
 	var gable_mat := BuildKit.tex_mat("planks_v", 0.8, Color(0.62, 0.52, 0.42))

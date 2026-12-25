@@ -258,7 +258,7 @@ func load_game(n: int) -> bool:
 	slot = n
 	play_seconds = float(data.get("meta", {}).get("play_seconds", 0.0))
 	_apply(data.get("current", {}), data.get("morning", data.get("current", {})))
-	get_tree().change_scene_to_file(GAME_SCENE)
+	_to_game()
 	return true
 
 
@@ -268,13 +268,14 @@ func new_game(n: int, start_day: int = 1) -> void:
 	# Christian 26.11.: vor einem echten neuen Spiel erst das Intro (Telefonat), danach geht es von dort aus weiter
 	if start_day == 1 and Settings.intro and not intro_done:
 		intro_slot = n
+		cover_black()
 		get_tree().change_scene_to_file(INTRO_SCENE)
 		return
 	intro_done = false
 	slot = n
 	play_seconds = 0.0
 	_apply(_fresh.duplicate(true), _fresh.duplicate(true))
-	get_tree().change_scene_to_file(GAME_SCENE)
+	_to_game()
 	# gleich einmal sichern, damit „Fortsetzen“ den Platz kennt
 	await get_tree().create_timer(1.0).timeout
 	if start_day > 1:
@@ -283,6 +284,37 @@ func new_game(n: int, start_day: int = 1) -> void:
 		Tutorial.begin()
 	take_snapshot()
 	save_game(false)
+
+
+## Schwarzes Bild über allem, bis die neue Szene steht (Christian 25.12.2026: nach dem Intro kam ein grauer Ladebildschirm).
+func cover_black() -> void:
+	if get_node_or_null("BlackCover"):
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "BlackCover"
+	layer.layer = 120
+	var r := ColorRect.new()
+	r.color = Color.BLACK
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(r)
+	add_child(layer)
+	var old := get_tree().current_scene
+	# erst weg, wenn die neue Szene ein paar Bilder gezeichnet hat (das Spiel blendet dann selbst aus Schwarz auf)
+	for i in 600:
+		await get_tree().process_frame
+		var now := get_tree().current_scene
+		if now != null and now != old and now.is_node_ready():
+			break
+	for i in 4:
+		await get_tree().process_frame
+	if is_instance_valid(layer):
+		layer.queue_free()
+
+
+func _to_game() -> void:
+	cover_black()
+	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 const INTRO_SCENE := "res://scenes/intro.tscn"

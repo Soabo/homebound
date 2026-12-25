@@ -20,6 +20,7 @@ var _seated: bool = false
 var _back: Vector3
 var _mat: ShaderMaterial
 var _black: StandardMaterial3D
+var _snow: ShaderMaterial
 
 
 func _ready() -> void:
@@ -55,7 +56,16 @@ func _process(_delta: float) -> void:
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		_screen.set_meta("feed", m)
 		_mat = ShaderMaterial.new()
-	_screen.material_override = _screen.get_meta("feed") if PowerManager.has_power() else _black
+	# Christian 25.12.: ohne eingebaute Kamera schwarz-weißes Rauschen (vorher das Bild einer Kamera, die es gar nicht gibt)
+	if not PowerManager.has_power():
+		_screen.material_override = _black
+	elif sv.installed(sv.active_index):
+		_screen.material_override = _screen.get_meta("feed")
+	else:
+		if _snow == null:
+			_snow = ShaderMaterial.new()
+			_snow.shader = load("res://shaders/crt_static.gdshader")
+		_screen.material_override = _snow
 
 
 func get_prompt(_player: Node) -> String:

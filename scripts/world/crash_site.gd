@@ -203,13 +203,33 @@ func _build_trees() -> void:
 		# der obere Teil liegt umgestürzt, vom Krater weg
 		if k % 2 == 0:
 			var len := _rng.randf_range(5.0, 8.0)
-			var dir := Vector2(cos(a), sin(a))
+			var dir := _free_dir(Vector2(x, z), Vector2(cos(a), sin(a)), len + 1.0)
 			var tops := get_node_or_null("BrokenTops") as StaticBody3D
 			if tops == null:
 				tops = StaticBody3D.new()
 				tops.name = "BrokenTops"
 				add_child(tops)
 			PlaceDetail.log_on_slope(self, func(px: float, pz: float) -> float: return _p(px, pz).y, Vector2(x, z) + dir * 0.5, Vector2(x, z) + dir * (len + 0.5), 0.22, 0.12, charred, tops)
+
+
+## Richtung für einen umgestürzten Stamm, in der kein stehender Baum im Weg ist (Christian 25.12.: einer lag mitten im anderen).
+func _free_dir(from: Vector2, dir: Vector2, len: float) -> Vector2:
+	var best := dir
+	var best_gap := -INF
+	for deg: float in [0.0, 12.0, -12.0, 24.0, -24.0, 36.0, -36.0, 50.0, -50.0, 65.0, -65.0]:
+		var d := dir.rotated(deg_to_rad(deg))
+		var gap := INF
+		for t in Forest.trees:
+			var p := Vector2(t.x - SITE.x, t.z - SITE.z)
+			if p.distance_squared_to(from) > 200.0:
+				continue
+			gap = minf(gap, p.distance_to(Geometry2D.get_closest_point_to_segment(p, from, from + d * len)) - t.w)
+		if gap > 0.55:
+			return d
+		if gap > best_gap:
+			best_gap = gap
+			best = d
+	return best
 
 
 func _pickup(n: String, item: String, amount: int, at: Vector3, size: Vector3) -> ItemPickup:
@@ -286,7 +306,13 @@ func _build_finds() -> void:
 		fl.omni_range = 2.5
 		f.add_child(fl)
 	# Notiz des Försters, mit einem Stein beschwert
-	var note_at := _p(-4.5, -1.0, 0.0)
+	# Christian 25.12.: „soll besser da liegen“ – lag schräg halb im Erdwall. Jetzt auf einem Baumstumpf außen am Wall.
+	const STUMP_H := 0.46
+	var stump_at := _p(-7.6, -1.7, 0.0)
+	FallenTree.stump(self, stump_at, 40.0, 0.27, STUMP_H)
+	BuildKit.cylinder(self, 0.235, 0.012, stump_at + Vector3(0, STUMP_H - 0.062, 0), BuildKit.log_end_mat(0.48), false, Vector3.ZERO, -1.0, 14)
+	BuildKit.collider_box(self, Vector3(0.42, STUMP_H - 0.06, 0.42), stump_at + Vector3(0, (STUMP_H - 0.06) * 0.5, 0))
+	var note_at := stump_at + Vector3(0, STUMP_H - 0.075, 0)
 	var note := ResearchNote.new()
 	note.name = "RangerNote"
 	note.note_id = "ranger_note"

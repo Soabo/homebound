@@ -299,6 +299,9 @@ extends Resource
 @export var camp_wake_followups: Vector2i = Vector2i(1, 2)
 ## Haus: höchstens so oft pro Nacht aus dem Schlaf gerissen (Christian 10.12.: wie im Zelt)
 @export var night_wake_max: int = 2
+## Christian 25.12.2026: Wer schläft, wird frühestens um diese Uhrzeit durch etwas Fremdes geweckt (Stunde, 23,5 = 23:30).
+## Was vorher geplant war, kommt entsprechend später.
+@export var wake_earliest_hour: float = 23.5
 ## Haus: nach dem Aufschrecken folgen so viele weitere Vorfälle (Kette)
 @export var wake_followups: Vector2i = Vector2i(1, 2)
 ## Abstand der Folge-Vorfälle in Spielstunden

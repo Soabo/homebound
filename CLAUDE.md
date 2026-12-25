@@ -157,7 +157,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 - **Nicht von selbst bauen / nicht wieder vorschlagen:** zurückstrahlendes Licht (Merkliste, erst ab 40 FPS in der Hütte), Aufhocker (verworfen), „Der Eindringling“
   (geparkt), Gläserner loswerden/einschmelzen (abgelehnt). Sichtbarer Atem bleibt nur Optik.
 - **Christian liefert:** Klänge `scurrier_*`, `collector_*`, `day_call_01…`, Ilses Aufnahmen,
-  Modelle zerwühlte Bettdecke, Wegpfosten. Modell Gläserner, Metallschrott, Schafe, Pylone sind da (25.12.).
+  Modell zerwühlte Bettdecke. Wegpfosten, Modell Gläserner, Metallschrott, Schafe, Pylone sind da (25.12.).
 - **Eindruck abwarten:** Gläserner + Glashütte, Schein, Sammler, Huscher ums Haus, dreckige Hände, instand gesetzte Orte, Kälte nachts, weicher Schnee, Vierecke auf NVIDIA weg?
-- **Bildrate:** seine neuen FPS in der Hütte stehen aus (vorher 21–25). Abstürze (27.11., 10.12., 17.12.) vermutlich Grafiktreiber.
+- **Bildrate:** laut fehler.txt vom 25.12. jetzt meist 94–120 FPS (vorher 21–25), einmal 43 in der Hütte in der Dämmerung. Abstürze (27.11., 10.12., 17.12.) vermutlich Grafiktreiber.
 - Repo und Links heißen weiter `homebound`, das Spiel „Heimgesucht“.

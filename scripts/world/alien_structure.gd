@@ -8,6 +8,9 @@ extends Node3D
 
 const SITE := Vector3(-78.0, 0.0, 40.0)
 const PYLON_RADIUS := 7.0
+## So weit ist das Gelände um die Struktur eben (Christian 25.12.: der Hang verdeckte den Boden der Anlage); außen läuft es bis FLAT_BLEND aus
+const FLAT_RADIUS := 8.5
+const FLAT_BLEND := 14.5
 ## Reihenfolge, in der die Säulen aufleuchten und abgeschaltet werden müssen (Index der Säule)
 const ORDER := [2, 0, 1]
 
@@ -229,7 +232,7 @@ func _details() -> void:
 		HandKit.tube(tri, PackedVector3Array([Vector3(0, 1.25, 0), Vector3(cos(a) * 0.45, 0.0, sin(a) * 0.45)]), 0.015, metal, 5)
 	BuildKit.box(tri, Vector3(0.16, 0.12, 0.22), Vector3(0, 1.33, 0), PlaceDetail.col(Color(0.82, 0.8, 0.74), 0.6), false)
 	BuildKit.cylinder(tri, 0.045, 0.1, Vector3(0, 1.33, -0.15), metal, false, Vector3(90, 0, 0), -1.0, 10)
-	BuildKit.sphere(tri, 0.012, Vector3(0.06, 1.4, -0.11), BuildKit.emissive_mat(Color(1.0, 0.1, 0.05), 2.0), Vector3.ONE, 5)
+	BuildKit.sphere(tri, 0.012, Vector3(0.04, 1.391, -0.05), BuildKit.emissive_mat(Color(1.0, 0.1, 0.05), 2.0), Vector3.ONE, 5)
 	BuildKit.box(tri, Vector3(0.2, 0.25, 0.08), Vector3(0, 0.55, 0.05), PlaceDetail.col(Color(0.25, 0.27, 0.22), 0.8), false)
 	PlaceDetail.sign(tri, "ReZort · WW-Beob. 3", Vector3(0, 1.33, 0.115), Vector2(0.14, 0.05), 0.0, Color(0.9, 0.9, 0.88), Color(0.1, 0.1, 0.1), 12)
 	# Messpflöcke im Viereck
@@ -312,6 +315,16 @@ func _details_love() -> void:
 		pl.scale = Vector3.ONE * rng.randf_range(0.6, 1.3)
 		add_child(pl)
 		VehicleModel.build(pl, "alien_plant", false)
+		# Christian 25.12.: auch diese Fremdpflanzen lassen sich mitnehmen
+		var pick := ItemPickup.new()
+		pick.name = "StructPlant_%d" % k
+		pick.item_id = "alien_plant"
+		pick.amount = 1
+		pick.per_take = 1
+		pick.collider_size = Vector3(0.7, 0.9, 0.7)
+		pick.collider_offset = pl.position + Vector3(0, 0.45, 0)
+		add_child(pick)
+		pick.visuals.append(pl)
 	# schwebende Lichtpünktchen
 	var motes := CPUParticles3D.new()
 	motes.name = "Motes"

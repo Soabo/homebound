@@ -125,7 +125,10 @@ static func _barrier(root: Node3D, z: float, side: float, closed: bool) -> void:
 	var arm := Node3D.new()
 	arm.name = "Arm"
 	arm.position = Vector3(0, 1.2, 0)
-	arm.rotation_degrees.z = 0.0 if closed else -side * 72.0
+	# Christian 25.12.: Der offene Baum war falsch herum gedreht und steckte im Boden. Er steht jetzt hoch, vor dem Kasten.
+	arm.rotation_degrees.z = 0.0 if closed else side * 72.0
+	if not closed:
+		arm.position.z = 0.34
 	n.add_child(arm)
 	var dir := side   # Baum zeigt zur Straßenmitte (+x bei side = -1 … gespiegelt)
 	var length := LANE_W + 1.3

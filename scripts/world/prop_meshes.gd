@@ -386,3 +386,25 @@ static func _chain_link() -> Mesh:
 	_cache["chain"] = (tmp.get_child(0) as MeshInstance3D).mesh
 	tmp.free()
 	return _cache["chain"]
+
+
+## Wasserflasche (Christians Modell 25.12.2026). fill 0 = leer, sonst Füllstand 0..1; water = Farbe des Wassers.
+static func water_bottle(parent: Node3D, pos: Vector3, yaw: float = 0.0, fill: float = 0.0, tilt: Vector3 = Vector3.ZERO,
+		water: Color = Color(0.42, 0.62, 0.78)) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation = Vector3(deg_to_rad(tilt.x), yaw, deg_to_rad(tilt.z))
+	parent.add_child(n)
+	VehicleModel.prop(n, "water_bottle", Vector3.ZERO)
+	if fill > 0.0:
+		var h := 0.25
+		var prof := PackedVector2Array([Vector2(0.0, 0.012)])
+		for q: Vector2 in [Vector2(0.125, 0.0), Vector2(0.139, 0.05), Vector2(0.139, 0.2), Vector2(0.129, 0.3), Vector2(0.122, 0.35), Vector2(0.135, 0.42),
+				Vector2(0.138, 0.6), Vector2(0.138, 0.74), Vector2(0.12, 0.8), Vector2(0.092, 0.85)]:
+			if q.y <= fill:
+				prof.append(Vector2(q.x * h, maxf(q.y * h, 0.012)))
+		prof.append(Vector2(prof[prof.size() - 1].x, fill * h))
+		prof.append(Vector2(0.0, fill * h))
+		var w := BuildKit.lathe(n, prof, Vector3.ZERO, BuildKit.color_mat(water, 0.08), 12)
+		w.visibility_range_end = 45.0
+	return n

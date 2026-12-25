@@ -29,6 +29,10 @@ static func active() -> bool:
 ## Neues Spiel mit Einführung: Merker setzen, Bedürfnisse etwas herunter, damit die Ringe gleich erscheinen.
 static func begin() -> void:
 	Tasks.flag("tutorial_on")
+	Tasks.flag(Garden.GAP_FLAG)
+	var g := Garden.current(Engine.get_main_loop() as SceneTree)
+	if g:
+		g.open_gap()
 	var need: Dictionary = data().get("start_needs", {})
 	Survival.thirst = float(need.get("thirst", Survival.thirst))
 	Survival.hunger = float(need.get("hunger", Survival.hunger))
@@ -66,6 +70,9 @@ func _process(delta: float) -> void:
 		if index >= 0:
 			index = -1
 			TimeManager.tempo = 1.0
+			var g := Garden.current(get_tree())
+			if g:
+				g.show_gap_mark(false)
 		return
 	if card == null:
 		var hud := get_tree().get_first_node_in_group("hud")
@@ -89,6 +96,7 @@ func _process(delta: float) -> void:
 	if _check_t > 0.0:
 		return
 	_check_t = 0.2
+	_guide()
 	if is_done(steps[index]):
 		Tasks.flag("tut_" + String(steps[index]["id"]))
 		card.complete()
@@ -115,6 +123,31 @@ func _start(i: int) -> void:
 	_slept = false
 	_used.clear()
 	card.show_step(st, i + 1, steps.size())   # der Gedanke steht auf der Karte (kein doppelter Gedanke unten)
+
+
+## Wohin? Solange der Schritt ein Ziel hat („target“: "fence_gap"), stehen Richtung und Entfernung auf der Karte und die Stelle ist markiert.
+func _guide() -> void:
+	var g := Garden.current(get_tree())
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var on := index >= 0 and index < steps.size() and String(steps[index].get("target", "")) == "fence_gap" and g != null and not g.gap_closed()
+	if g:
+		g.show_gap_mark(on)
+	if not on or player == null:
+		card.set_way("")
+		return
+	var d := g.gap_center - player.global_position
+	d.y = 0.0
+	if d.length() < 3.0:
+		card.set_way("Hier fehlt das Zaunfeld", INF)
+	else:
+		card.set_way("Lücke im Zaun: %d m" % int(round(d.length())), way_angle(player, g.gap_center))
+
+
+## Winkel zum Ziel, im Uhrzeigersinn von der Blickrichtung aus (0 = geradeaus, PI/2 = rechts).
+static func way_angle(player: Player, to: Vector3) -> float:
+	var d := to - player.global_position
+	var fwd := -player.global_basis.z
+	return Vector2(fwd.x, fwd.z).angle_to(Vector2(d.x, d.z))
 
 
 func _track_input() -> void:

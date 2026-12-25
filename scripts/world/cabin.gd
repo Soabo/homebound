@@ -1150,17 +1150,11 @@ func _build_storage() -> void:
 	var water := _crate_pickup("WaterBottles", "water", 4, 1, Vector3(scx, y + 0.9, -2.65), Vector3(0.26, 0.08, 0.36), "water", Vector3(1, 0, 0))
 	water.restock = true  # Vorrat: volle Wasserflaschen lassen sich wieder hineinstellen
 	water.label = "Wasserkiste"
-	var bottle_mat := BuildKit.color_mat(Color(0.45, 0.65, 0.8), 0.1)
-	var cap_mat := BuildKit.color_mat(Color(0.15, 0.3, 0.7), 0.5)
 	for i in 4:
 		var b := Node3D.new()
 		water.add_child(b)
 		var bp := Vector3(scx - 0.055 + (i / 2) * 0.11, y + 0.915, -2.65 - 0.08 + (i % 2) * 0.16)
-		var bm := BuildKit.lathe(b, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.95, 0.0), Vector2(1.0, 0.05), Vector2(1.0, 0.62),
-				Vector2(0.45, 0.82), Vector2(0.35, 0.9), Vector2(0.0, 0.9)]), bp, bottle_mat, 10)
-		bm.scale = Vector3(0.045, 0.26, 0.045)
-		BuildKit.cylinder(b, 0.018, 0.03, bp + Vector3(0, 0.245, 0), cap_mat, false, Vector3.ZERO, -1.0, 8)
-		BuildKit.cylinder(b, 0.0455, 0.07, bp + Vector3(0, 0.1, 0), BuildKit.color_mat(Color(0.85, 0.9, 0.95), 0.6), false, Vector3.ZERO, -1.0, 10)
+		PropMeshes.water_bottle(b, bp, i * 1.7, 0.78)   # Christians Flasche (25.12.), gefüllt
 		water.visuals.append(b)
 	# Leere Blechdosen gibt es nicht mehr im Haus – sie liegen in der alten Kühlbox im Wald (SupplyProps._cooler_box)
 	# (Die Säcke stehen jetzt im Keller)
