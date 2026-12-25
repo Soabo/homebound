@@ -12,7 +12,6 @@ const WATCH := Color(0.55, 0.82, 0.95)        ## Uhr-Display
 const DANGER := Color(0.86, 0.27, 0.2)        ## Gefahr
 const PAPER := Color(0.08, 0.07, 0.06, 0.82)  ## dunkles Papier hinter Karten
 const SHADOW := Color(0, 0, 0, 0.8)
-const SUBTITLE := "Rauhnächte im Bayerischen Wald"   ## Unterzeile zum Spielnamen (Hauptmenü)
 
 const FONTS := {
 	"ui": "res://assets/fonts/BarlowCondensed-Regular.ttf",

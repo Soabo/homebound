@@ -1,6 +1,6 @@
 # HEIMGESUCHT
 
-*Rauhnächte im Bayerischen Wald* (früher „Homebound“)
+Früher „Homebound“.
 
 First-Person-Survival-Horror in einer abgelegenen Waldhütte.
 Umgesetzt mit **Godot 4.7**. Das Game Design Document liegt unter [`docs/GDD.md`](docs/GDD.md).

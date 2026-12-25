@@ -136,7 +136,7 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   Spielstand-Ordner (app_userdata/Homebound) → beim Umbenennen alten Ordner festhalten oder Spielstände umziehen.
 
 ## Neuer Name „Heimgesucht“ (Christian 25.12.2026: „Einfach ‚Heimgesucht‘? Sehr doppeldeutig.“)
-- Er hat ein Heim gesucht – und etwas sucht ihn dort heim. Unterzeile im Hauptmenü und Abspann: „Rauhnächte im Bayerischen Wald“ (`UiStyle.SUBTITLE`).
+- Er hat ein Heim gesucht – und etwas sucht ihn dort heim. Eine Unterzeile „Rauhnächte im Bayerischen Wald“ war kurz drin, Christian wollte sie am selben Tag wieder weg.
 - Der Name steht nur in project.godot `config/name`; Menü, HUD und Intro holen ihn über `UiStyle.game_title()`, der Abspann steht in `endings.json`.
 - Intro-Schluss (`intro.json` → `title`): erst „HEIM  GESUCHT“, 0,45 s schwarz, dann „HEIMGESUCHT“ – ohne Ton und Kommentar.
 - Spielstände: `use_custom_user_dir` + `custom_user_dir_name="godot/app_userdata/Homebound"` = genau der bisherige Ordner (Windows unterscheidet Groß/klein nicht,
