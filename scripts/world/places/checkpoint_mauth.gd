@@ -282,20 +282,12 @@ static func _traffic_control(root: Node3D) -> void:
 			var bx := road_x(root, bz) + side * off
 			_beacon(root, Vector3(bx, _g(root, bx, bz), bz), side, (k == 2 and side > 0.0) or (k == 4 and side < 0.0))
 	# Leitkegel im Zickzack vor dem Häuschen, einer umgefallen
-	var orange := PlaceDetail.col(Color(0.95, 0.4, 0.08), 0.6)
-	var white := PlaceDetail.col(Color(0.95, 0.95, 0.92), 0.6)
 	for k in 8:
 		var cz := -2.6 + k * 0.75
 		var cx := road_x(root, cz) + (0.4 if k % 2 == 0 else 1.1)
-		var cone := Node3D.new()
-		cone.position = Vector3(cx, _g(root, cx, cz) + 0.07, cz)
-		if k == 5:
-			cone.rotation_degrees.z = 88.0
-			cone.position.y += 0.12
-		root.add_child(cone)
-		BuildKit.box(cone, Vector3(0.36, 0.03, 0.36), Vector3(0, 0.015, 0), PlaceDetail.col(Color(0.1, 0.1, 0.1)), false)
-		BuildKit.lathe(cone, PackedVector2Array([Vector2(0, 0.03), Vector2(0.15, 0.03), Vector2(0.03, 0.7), Vector2(0, 0.7)]), Vector3.ZERO, orange, 10)
-		BuildKit.cylinder(cone, 0.095, 0.08, Vector3(0, 0.35, 0), white, false, Vector3.ZERO, 0.075, 10)
+		# Christians Pylone (25.12.2026); die umgefallene liegt auf Fußkante und Spitze
+		var down := k == 5
+		VehicleModel.prop(root, "traffic_cone", Vector3(cx, _g(root, cx, cz) + (0.25 if down else 0.07), cz), k * 1.7, Vector3(0, 0, 105.0) if down else Vector3.ZERO)
 	# Nagelband quer über die Südspur
 	var sz := 6.5
 	var sx := road_x(root, sz) + LANE_W * 0.5

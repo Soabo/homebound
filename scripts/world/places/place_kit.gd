@@ -244,6 +244,20 @@ static func _loot_visual(p: ItemPickup, look: String, amount: int) -> void:
 			for i in clampi(amount, 1, 8):
 				var v: Node3D = piece.call()
 				PropMeshes.firewood(v, Vector3(0, 0.11 + (i / 4) * 0.2, -0.33 + (i % 4) * 0.22), 0.9, 0.1, i * 53.0, (i % 3 - 1) * 4.0)
+		"parts" when p.item_id == "scrap":
+			# Christians Schrotthaufen (25.12.); viel Schrott = zweiter Haufen daneben, der zuerst verschwindet
+			for i in (2 if amount >= 6 else 1):
+				var v: Node3D = piece.call()
+				v.position = Vector3(-0.1, 0, 0) if i == 0 else Vector3(0.62, 0, 0.25)
+				v.rotation_degrees.y = 25.0 + i * 140.0
+				v.scale = Vector3.ONE * (0.72 if i == 0 else 0.5)
+				var heap := VehicleModel.build(v, "scrap_heap", false)
+				for g: MeshInstance3D in heap.find_children("*", "MeshInstance3D", true, false):
+					if not _m.has("scrap_dry"):   # eigenes Material ohne Schnee: Schrott liegt auch unter Dächern
+						var dry := g.mesh.surface_get_material(0).duplicate() as Material
+						dry.next_pass = null
+						_m["scrap_dry"] = dry
+					g.material_override = _m["scrap_dry"]
 		"parts":
 			for i in clampi(amount, 1, 6):
 				var v: Node3D = piece.call()

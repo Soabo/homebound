@@ -18,7 +18,7 @@ static var current: ShepherdWagon
 
 var sleeps: int = 0
 var _root: Node3D
-var _herd: MultiMeshInstance3D
+var _herd: Array[MultiMeshInstance3D] = []   ## liegend, stehend
 var _sleeping_here: bool = false
 
 
@@ -203,33 +203,28 @@ func _inside() -> void:
 # --- Herde -------------------------------------------------------------------------------------------------------
 
 func _build_herd() -> void:
-	var wool := BuildKit.tex_mat("fabric", 0.3, Color(1.7, 1.65, 1.5))
-	var dark := BuildKit.color_mat(Color(0.12, 0.1, 0.09))
-	var tmp := Node3D.new()
-	var parts := {"wool": [], "dark": []}
-	parts["wool"].append(BuildKit.sphere(tmp, 0.45, Vector3(0, 0, 0), wool, Vector3(0.9, 0.6, 1.4), 10))
-	parts["dark"].append(BuildKit.sphere(tmp, 0.16, Vector3(0, 0.05, -0.7), dark, Vector3(0.8, 0.8, 1.3), 8))
-	# Ohren und untergeschlagene Vorderläufe – sie liegen
-	for sx: float in [-1.0, 1.0]:
-		parts["dark"].append(BuildKit.box(tmp, Vector3(0.13, 0.02, 0.06), Vector3(sx * 0.16, 0.12, -0.6), dark, false, Vector3(0, sx * 15.0, -sx * 18.0)))
-		parts["dark"].append(BuildKit.box(tmp, Vector3(0.07, 0.07, 0.36), Vector3(sx * 0.17, -0.21, -0.55), dark, false))
-	var mesh := ArrayMesh.new()
-	for key: String in ["wool", "dark"]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for m: MeshInstance3D in parts[key]:
-			st.append_from(m.mesh, 0, m.transform)
-		st.commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, wool if key == "wool" else dark)
-	tmp.free()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = SHEEP
-	_herd = MultiMeshInstance3D.new()
-	_herd.name = "Herd"
-	_herd.multimesh = mm
-	_root.add_child.call_deferred(_herd)
+	# Christians Schafe (25.12.2026): liegend und stehend
+	for id: String in ["sheep_lying", "sheep_standing"]:
+		var m := VehicleModel.model_mesh(id)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = m[0]
+		mm.instance_count = SHEEP
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Herd" if id == "sheep_lying" else "HerdUp"
+		mi.multimesh = mm
+		mi.material_override = VehicleModel.prop_material(id)
+		SnowCover.register(mi.material_override)
+		mi.set_meta("model", m[1])
+		_herd.append(mi)
+		_root.add_child.call_deferred(mi)
+
+
+## Wie viele stehen (place_works.json „standing“): auf der Wiese liegen fast alle, mit jeder Nacht stehen mehr. Niemand sagt etwas dazu.
+func standing() -> int:
+	var st: Array = PlaceWork.data("schaefer").get("standing", [3])
+	return int(st[mini(sleeps, st.size() - 1)])
 
 
 ## Plätze der Herde (Orts-Koordinaten): 0 = Kreis auf der Wiese, 1–3 = um den Karren, danach leer.
@@ -257,11 +252,19 @@ func herd_places() -> Array:
 
 func _place_herd() -> void:
 	var at := herd_places()
-	var mm := _herd.multimesh
-	mm.visible_instance_count = at.size()
+	var up := standing()
+	var n := [0, 0]
 	for i in at.size():
 		var p: Vector3 = at[i]
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, p.y), PlaceKit.on_ground(_root, p.x, p.z, 0.25)))
+		var k := 1 if (i * 7) % SHEEP < up else 0
+		# Kopf der Modelle schaut nach -x; ein paar Grad Unordnung, damit sie nicht wie gestempelt dastehen
+		var yaw := p.y - PI * 0.5 + sin(i * 2.4) * 0.16
+		var big := 1.0 + sin(i * 5.1) * 0.07
+		var t := Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3.ONE * big), PlaceKit.on_ground(_root, p.x, p.z, -0.02))
+		_herd[k].multimesh.set_instance_transform(n[k], t * (_herd[k].get_meta("model") as Transform3D))
+		n[k] += 1
+	for k in 2:
+		_herd[k].multimesh.visible_instance_count = n[k]
 
 
 func _on_skipped(from: float, to: float) -> void:
@@ -280,7 +283,7 @@ func get_state() -> Dictionary:
 
 func set_state(s: Dictionary) -> void:
 	sleeps = int(s.get("sleeps", 0))
-	if _herd:
+	if not _herd.is_empty():
 		_place_herd()
 
 

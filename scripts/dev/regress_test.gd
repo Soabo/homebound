@@ -481,6 +481,7 @@ func _t_more() -> void:
 	await _t_glass_2512()
 	await _t_glass_plan_2512()
 	await _t_floor_grass_2512()
+	await _t_models_2512()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -11359,3 +11360,62 @@ func _t_floor_grass_2512() -> void:
 	_ok("Orte: Gras wächst nicht durch Hüttenböden, davor schon", inside == 0 and gp.grass.size() >= 15 and gp.grass.size() == gp.grass_cols.size(), "%d drinnen, %d draußen" % [inside, gp.grass.size() - inside])
 	p.global_position = keep
 	await _frames(3)
+
+
+## Christians Modelle vom 25.12.: Gläserner, Pylone, Schrotthaufen, Schafe
+func _t_models_2512() -> void:
+	var p := _player()
+	_glass_clear()
+	_ok("Gläserner: eigenes Modell", GlassStalker.model_file() == GlassStalker.MODEL_PATH)
+	var g := GlassStalker.spawn(get_tree().current_scene, p, true)
+	g.set_process(false)
+	for c: String in GlassStalker.CLIPS:
+		g._clip = ""
+		g._play(c)
+		_ok("Gläserner: Bewegung „%s“ vorhanden (%s)" % [c, g._clip], g._clip != "" and (c != "strike" or g._clip == "Melee Hook"))
+	g._play("stand", 1.0, 0.0)
+	g._anim.advance(0.1)
+	await _frames(1)
+	var head := g._skel.global_transform * g._skel.get_bone_global_pose(g._skel.find_bone("mixamorigHeadTop_End")).origin
+	_ok("Gläserner: aufrecht gut zwei Meter groß", absf(head.y - g.global_position.y - GlassConfig.get_default().model_height) < 0.35, "%.2f" % (head.y - g.global_position.y))
+	var mi := g._model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var fmt := mi.mesh.surface_get_format(0) as int
+	_ok("Gläserner: Mulden und Ruhelage im Netz", fmt & Mesh.ARRAY_FORMAT_COLOR != 0 and fmt & Mesh.ARRAY_FORMAT_CUSTOM0 != 0)
+	_glass_clear()
+	Tasks.flags.erase("glass_seen")
+	# kleine Modelle
+	for id: String in ["traffic_cone", "scrap_heap", "sheep_lying", "sheep_standing"]:
+		_ok("Modell %s: da und passend groß" % id, VehicleModel.model_mesh(id)[0] != null and VehicleModel.size(id).y > 0.4 and VehicleModel.size(id).y < 1.1, str(VehicleModel.size(id)))
+	var spot := ScrapSpot.new()
+	spot.kind = "heap"
+	spot.spot_id = 90001
+	add_child(spot)
+	_ok("Schrotthaufen: Fundstelle mit Modell und Namen", spot.has_node("Model") and spot._title() == "Schrotthaufen" and not spot.is_cloth())
+	spot.queue_free()
+	var root := Node3D.new()
+	add_child(root)
+	var l := PlaceKit.loot(root, "Scrap", "scrap", 6, Vector3(0, 300, 0), "parts", 2)
+	_ok("Schrott an Orten: Christians Haufen, zwei bei viel", l.visuals.size() == 2 and not l.find_children("Model*", "Node3D", true, false).is_empty())
+	var l2 := PlaceKit.loot(root, "CarParts", "car_parts", 2, Vector3(3, 300, 0), "parts", 1)
+	_ok("Autoteile bleiben Autoteile", l2.find_children("Model*", "Node3D", true, false).is_empty())
+	root.queue_free()
+	# Schafe: mit jeder Nacht stehen mehr, alle schauen zur Mitte
+	var w := ShepherdWagon.current
+	if w == null:
+		_ok("Schäferkarren gefunden", false)
+		return
+	var keep := w.sleeps
+	var up: Array = []
+	var sum_ok := true
+	for k in 4:
+		w.sleeps = k
+		w._place_herd()
+		up.append(w._herd[1].multimesh.visible_instance_count)
+		sum_ok = sum_ok and w._herd[0].multimesh.visible_instance_count + w._herd[1].multimesh.visible_instance_count == w.herd_places().size()
+	_ok("Herde: jede Nacht stehen mehr (%s)" % str(up), up[0] > 0 and up[0] < up[1] and up[1] < up[2] and up[2] < up[3] and sum_ok)
+	w.sleeps = 4
+	w._place_herd()
+	_ok("Herde: am Ende auch die Modelle weg", w._herd[0].multimesh.visible_instance_count == 0 and w._herd[1].multimesh.visible_instance_count == 0)
+	w.sleeps = keep
+	w._place_herd()
+	await _frames(2)

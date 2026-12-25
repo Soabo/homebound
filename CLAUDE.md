@@ -156,8 +156,8 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 ## Offen (Stand 25.12.2026, ausführlich: `docs/notizen/offen-2026-12.md`)
 - **Nicht von selbst bauen / nicht wieder vorschlagen:** zurückstrahlendes Licht (Merkliste, erst ab 40 FPS in der Hütte), Aufhocker (verworfen), „Der Eindringling“
   (geparkt), Gläserner loswerden/einschmelzen (abgelehnt). Sichtbarer Atem bleibt nur Optik.
-- **Christian liefert:** Modell Gläserner (Steckbrief-Bild ist drin; `assets/models/glass/glass.glb`), Klänge `scurrier_*`, `collector_*`, `day_call_01…`, Ilses Aufnahmen,
-  Modelle zerwühlte Bettdecke, Wegpfosten, **Metallschrott** (daran erinnern, wenn es um Modelle geht).
+- **Christian liefert:** Klänge `scurrier_*`, `collector_*`, `day_call_01…`, Ilses Aufnahmen,
+  Modelle zerwühlte Bettdecke, Wegpfosten. Modell Gläserner, Metallschrott, Schafe, Pylone sind da (25.12.).
 - **Eindruck abwarten:** Gläserner + Glashütte, Schein, Sammler, Huscher ums Haus, dreckige Hände, instand gesetzte Orte, Kälte nachts, weicher Schnee, Vierecke auf NVIDIA weg?
 - **Bildrate:** seine neuen FPS in der Hütte stehen aus (vorher 21–25). Abstürze (27.11., 10.12., 17.12.) vermutlich Grafiktreiber.
 - Repo und Links heißen weiter `homebound`, das Spiel „Heimgesucht“.

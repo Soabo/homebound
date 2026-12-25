@@ -25,7 +25,7 @@ print("reduziert", len(r.vertices), len(r.faces))
 _, idx = cKDTree(P).query(r.vertices)
 nJ = J[idx]; nW = W[idx].astype(np.float32); nW /= nW.sum(1, keepdims=True)
 nP = r.vertices.astype(np.float32); nN = r.vertex_normals.astype(np.float32); nF = r.faces.astype(np.uint32).ravel()
-replace = {p.attributes.POSITION: nP, p.attributes.NORMAL: nN, p.attributes.JOINTS_0: nJ.astype(np.uint8), p.attributes.WEIGHTS_0: nW, p.indices: nF}
+replace = {p.attributes.POSITION: nP, p.attributes.NORMAL: nN, p.attributes.JOINTS_0: nJ, p.attributes.WEIGHTS_0: nW, p.indices: nF}
 # neuen Puffer bauen: alte Ansichten übernehmen, Netz-Ansichten ersetzen
 mesh_views = {g.accessors[i].bufferView for i in replace}
 new = bytearray(); view_map = {}

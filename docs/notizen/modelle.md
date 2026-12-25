@@ -203,3 +203,12 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   Weizenglas: Bodenplatte mit `strip_floor`, Fuß danach rund geschnitten.
 - Vorschau `row_preview -- --ids=plate,beer_mug [--step --dist --h]`, `--tree=normal|black`. Prüfung `_t_gastro_2312`.
 - Klänge `ilse_n3_opel`, `radio_crash_hint` sind da (23.12.).
+
+## Christians Modelle vom 25.12.: Gläserner, Pylone, Metallschrott, zwei Schafe
+- Gläserner: `gegner.md`. `traffic_cone` (0,72 m, 700 Dreiecke, `VehicleModel.prop`): ersetzt die acht gebauten Leitkegel am Kontrollpunkt (der einzige Ort mit Pylonen).
+- `scrap_heap`: neue Fundstelle „heap“ („Schrotthaufen“, 3–5 Metall, `supplies.tres`) und alle Metallschrott-Funde an Orten (`PlaceKit.loot` „parts“ mit `scrap`; eigenes Material ohne
+  Schnee, weil auch unter Dächern). Autoteile sehen aus wie bisher. Nebenbei: Moos schwebte über Auspuff-Fundstellen, weg.
+- `sheep_lying`, `sheep_standing` (Kopf nach −x, Farbe entsättigt): Herde am Schäferkarren. Auf der Wiese stehen 3 von 22, nach jeder Nacht im Karren mehr (`place_works.json`
+  „standing“ 3/8/15/22), immer Kopf zum Karren. Kein Kommentar dazu.
+- Sammler: kein Modell nötig (Gestalt aus Code, beugt sich, setzt Füße einzeln) – nur Klänge `collector_*` fehlen.
+- Prüfung `_t_models_2512`.

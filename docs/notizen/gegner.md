@@ -394,6 +394,8 @@ darstellen“ – „Ich bin nicht dafür, dass man ihn einschmelzen kann“. Fr
   Kamerablitz zeigt und vertreibt ihn; Axt; Dach, Haus, Versteck, Zelt (dort schleicht er nur herum). Verraten: Barfuß-Abdrücke, Schritte, Flocken auf den Schultern, Nebel.
 - **Wann:** erst 26 Std. nach dem Freilassen; das erste Mal schaut er nur (`harmless`). Tag 0,4/Std., Nacht 0,3/Std., schlechtes Wetter ×0,6, 9 Std. Pause, ab 70 m vom Haus. Nie zusammen
   mit anderen Gegnern. Ins Haus kommt er nicht: In Frostnächten lassen die Eisblumen auf einer Scheibe selten Kopf und Schultern frei (`pane.gdshader` `ghost`, nur ungesehen).
-- **Modell:** `assets/models/glass/glass.glb` (Christian liefert, Prompt hat er am 25.12.), bis dahin der Körper des Suchers. Größe aus dem Skelett (Knochen `mixamorig…`). Bewegungen: Schleichen,
-  Rennen, Stehen, Schlag. Steckbrief `glass` (Merker `glass_seen/_hit/_cracked/_flash/_spotted`), Bild von Christian (25.12. abends: Wald abgedunkelt, Gestalt freigestellt; Umriss aus seinem 3D-Vorlagenbild).
+- **Modell:** `assets/models/glass/glass.glb` = Christians Modell (25.12. abends): `tools/strip_glb.py` (nur 7 Bewegungen, keine Bilder) → `tools/decimate_skinned.py` (24 000) →
+  `tools/bake_vertex_ao.py` (Mulden wie Augenhöhlen/Mund in die Punktfarbe, Shader `pit`; `ribs_on` 0 = keine gemalten Rippen). Neues Modell: gleiche drei Schritte.
+  Weiter weg geht er aufrecht, unter 17 m geduckt; **angesehen richtet er sich langsam auf** („Idle“). Schlag „Melee Hook“ passend zum Treffer. Tempo je Bewegung: `CLIP_SPEED` (gemessen).
+  Steckbrief `glass` (Merker `glass_seen/_hit/_cracked/_flash/_spotted`), Bild von Christian (zweite Fassung: Fußspuren in Laufrichtung).
 - Prüfungen `_t_glass_2512`, `_t_glass_plan_2512`. Vorschau `wild_preview --glass=Abstand,seitlich,bewegt,milch,blut,sprünge[,bewegung]`, `cabin_preview --dim --sun=… --ghost=0.5`.

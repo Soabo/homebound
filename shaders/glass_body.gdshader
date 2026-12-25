@@ -11,6 +11,7 @@ uniform float blood = 0.0;
 uniform float cracks = 0.0;
 uniform float fade = 1.0;
 uniform float pos_scale = 1.0;     // Modelleinheit → Meter
+uniform float ribs_on = 1.0;       // 0: das Modell hat eigene Rippen, Augenhöhlen, Zähne (Mulden stehen in COLOR.r, tools/bake_vertex_ao.py)
 varying vec3 rest;                 // Ort in der Ruhehaltung (CUSTOM0), damit Muster am Körper kleben
 
 float h3(vec3 p) {
@@ -46,8 +47,9 @@ void fragment() {
 	float core = smoothstep(0.80, 0.985, ndv);
 	float chest = smoothstep(1.12, 1.2, rest.y) * (1.0 - smoothstep(1.62, 1.7, rest.y));
 	float ribs = smoothstep(0.35, 0.8, abs(sin(rest.y * 52.0 + abs(rest.x) * 16.0)));
-	float bone = mix(core, max(core * 0.25, ribs * smoothstep(0.35, 0.8, ndv)), chest) * (0.10 + 0.32 * seen);
-	vec3 glass = behind * (1.0 - bone) * (1.0 - rim * (0.05 + 0.32 * seen));
+	float pit = clamp((1.0 - COLOR.r) * 1.5, 0.0, 1.0);
+	float bone = mix(core, max(core * 0.25, ribs * smoothstep(0.35, 0.8, ndv)), chest * ribs_on) * (0.10 + 0.32 * seen);
+	vec3 glass = behind * (1.0 - bone) * (1.0 - rim * (0.05 + 0.32 * seen)) * (1.0 - pit * (0.06 + 0.6 * seen));
 	// Blut: dünne Adern, die langsam nach unten laufen
 	float v = abs(vn(vec3(rest.x * 16.0, rest.y * 5.0 + TIME * 0.35, rest.z * 16.0)) * 2.0 - 1.0);
 	float vein = (1.0 - smoothstep(0.04, 0.2, v)) * smoothstep(0.35, 0.8, ndv) * blood;
@@ -58,6 +60,7 @@ void fragment() {
 	float crack = max(1.0 - smoothstep(0.0, 0.05, c1), 0.6 * (1.0 - smoothstep(0.0, 0.07, c2))) * where * step(0.01, cracks);
 	float cloudy = clamp(milk * (0.75 + 0.35 * vn(rest * 5.0)) + milk * rim * 0.3, 0.0, 0.97);
 	vec3 body = mix(vec3(0.72, 0.78, 0.8), vec3(0.5, 0.56, 0.58), bone * 2.2);
+	body *= mix(1.0, 0.05, smoothstep(0.05, 0.85, pit));
 	ALBEDO = mix(body * cloudy, vec3(0.16, 0.004, 0.006), vein * 0.9) + vec3(0.55, 0.62, 0.66) * crack;
 	EMISSION = glass * (1.0 - cloudy) * (1.0 - vein * 0.85) * (1.0 - crack * 0.5);
 	ROUGHNESS = mix(0.07, 0.38, cloudy);

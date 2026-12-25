@@ -6,7 +6,7 @@ extends Node3D
 ## Dagegen: hinschauen (dann zieht er sich zurück), Fackel (kaltes Glas bekommt Sprünge – sie bleiben), Kamerablitz, Dach überm Kopf.
 ## Verraten tun ihn Abdrücke im Schnee, seine Schritte, Flocken, die auf Schultern liegen bleiben, Nebel und Schneetreiben.
 ## Man kann ihn nicht loswerden (Christians Entscheidung). Werte: data/creatures/glass.tres, wann: GlassDirector.
-## Modell: assets/models/glass/glass.glb (Christian liefert es), bis dahin der Körper des Suchers.
+## Modell: assets/models/glass/glass.glb (Christian 25.12.2026); fehlt es, der Körper des Suchers.
 
 enum State { LURK, CHARGE, STRIKE, RETREAT, FLEE, LEAVE }
 
@@ -14,9 +14,12 @@ const MODEL_PATH := "res://assets/models/glass/glass.glb"
 const FALLBACK_PATH := "res://assets/models/seeker/seeker.glb"
 const LOOPS := ["Idle", "Walk", "Walk Forward", "Crouch Idle", "Crouch Forward", "Sprint", "Run", "Jog Forward"]
 ## Bewegung → erste vorhandene aus der Liste (eigene Datei oder Ersatz)
-const CLIPS := {"idle": ["Crouch Idle", "Idle"], "sneak": ["Crouch Forward", "Walk"], "walk": ["Walk", "Walk Forward"], "run": ["Sprint", "Run", "Jog Forward", "Walk Forward"],
-	"strike": ["Overhand Throw", "Sword Attack", "Punch"]}
-const CLIP_SPEED := {"sneak": 1.7, "walk": 1.9, "run": 2.6}
+const CLIPS := {"stand": ["Idle"], "idle": ["Crouch Idle", "Idle"], "sneak": ["Crouch Forward", "Walk"], "walk": ["Walk", "Walk Forward"], "run": ["Sprint", "Run", "Jog Forward", "Walk Forward"],
+	"strike": ["Melee Hook", "Overhand Throw", "Sword Attack", "Punch"]}
+## So schnell trägt ihn eine Bewegung bei Tempo 1 (m/s, an den Füßen gemessen)
+const CLIP_SPEED := {"Crouch Forward": 1.0, "Walk": 1.1, "Walk Forward": 2.6, "Sprint": 8.4, "Run": 6.0, "Jog Forward": 7.0}
+## Geduckt schleicht er erst in der Nähe, weiter weg geht er aufrecht (m)
+const DUCK_DISTANCE := 17.0
 
 static var _meshes: Dictionary = {}
 
@@ -147,6 +150,7 @@ func _build_model() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.extra_cull_margin = 1.0
 	_mat.set_shader_parameter("pos_scale", 2.0 / maxf(hi_v - lo_v, 0.001))
+	_mat.set_shader_parameter("ribs_on", 0.0 if model_file() == MODEL_PATH else 1.0)
 	_mat.set_shader_parameter("cracks", 0.0)
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
 	if not aps.is_empty():
@@ -166,7 +170,8 @@ func _build_flakes(sc: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.9, 0.93, 0.97)
 	m.roughness = 1.0
-	for bn: String in ["mixamorigHead", "mixamorigLeftShoulder", "mixamorigRightShoulder", "mixamorigLeftArm", "mixamorigRightArm"]:
+	var top := "mixamorigHeadTop_End" if _skel.find_bone("mixamorigHeadTop_End") >= 0 else "mixamorigHead"
+	for bn: String in [top, "mixamorigLeftShoulder", "mixamorigRightShoulder", "mixamorigLeftArm", "mixamorigRightArm"]:
 		if _skel.find_bone(bn) < 0:
 			continue
 		var att := BoneAttachment3D.new()
@@ -180,7 +185,7 @@ func _build_flakes(sc: float) -> void:
 		ball.radial_segments = 5
 		ball.rings = 2
 		for k in 13:
-			var o := Vector3(_rng.randf_range(-0.09, 0.09), _rng.randf_range(0.07, 0.1), _rng.randf_range(-0.07, 0.07))
+			var o := Vector3(_rng.randf_range(-0.09, 0.09), _rng.randf_range(-0.03, 0.015) if bn == top else _rng.randf_range(0.05, 0.085), _rng.randf_range(-0.07, 0.07))
 			st.append_from(ball, 0, Transform3D(Basis.from_scale(Vector3.ONE * _rng.randf_range(0.6, 1.3)), o))
 		var mi := MeshInstance3D.new()
 		mi.name = "Flakes"
@@ -203,6 +208,13 @@ func _play(what: String, speed: float = 1.0, blend: float = 0.3) -> void:
 				_clip = c
 				_anim.play(c, blend)
 			return
+
+
+## Bewegung so schnell abspielen, dass die Füße zum Tempo passen.
+func _play_speed(what: String, moved: float, lo: float, hi: float, blend: float) -> void:
+	_play(what, 1.0, blend)
+	if _anim:
+		_anim.speed_scale = clampf(moved / float(CLIP_SPEED.get(_clip, 2.0)), lo, hi)
 
 
 # --- Ablauf ------------------------------------------------------------------------------------------------------
@@ -300,7 +312,8 @@ func _charge(delta: float, dist: float) -> void:
 
 func _strike(dist: float) -> void:
 	_face(_player.global_position, get_process_delta_time(), 10.0)
-	_play("strike", 2.2, 0.08)
+	# der Haken sitzt nach 0,28 s der Aufnahme – so fällt er mit dem Treffer zusammen
+	_play("strike", 0.3 / cfg.strike_windup if _anim and _anim.has_animation("Melee Hook") else 2.2, 0.08)
 	if not _struck and _t >= cfg.strike_windup:
 		_struck = true
 		if dist < cfg.strike_range + 0.4 and not sheltered():
@@ -409,7 +422,7 @@ func _look(delta: float, dist: float) -> void:
 	if state in [State.RETREAT, State.FLEE, State.LEAVE, State.STRIKE]:
 		return
 	var cam := _player.camera
-	var at := global_position + Vector3(0, 1.3, 0)
+	var at := global_position + Vector3(0, 0.85 if _clip.begins_with("Crouch") else 1.4, 0)
 	var ang := rad_to_deg((-cam.global_basis.z).angle_to(at - cam.global_position))
 	# nah nimmt er mehr vom Bild ein
 	var cone := maxf(cfg.stare_cone, rad_to_deg(atan2(0.7, maxf(dist, 0.5))))
@@ -488,11 +501,16 @@ func _draw(delta: float, dist: float) -> void:
 	_mat.set_shader_parameter("cracks", GlassDirector.current.cracks if GlassDirector.current else 0.0)
 	if state != State.STRIKE:
 		if moved < 0.2:
-			_play("idle", 0.6)
-		elif moved < 3.2:
-			_play("sneak", clampf(moved / CLIP_SPEED["sneak"], 0.6, 2.2))
+			# angesehen richtet er sich langsam auf und steht still da
+			if stare > 0.12 or dist > DUCK_DISTANCE + 2.0:
+				_play("stand", 0.5, 0.9)
+			else:
+				_play("idle", 0.6, 0.6)
+		elif moved < 4.0:
+			var low := dist < DUCK_DISTANCE + (2.0 if _clip.begins_with("Crouch") else 0.0) and state == State.LURK
+			_play_speed("sneak" if low else "walk", moved, 0.6, 2.4, 0.5)
 		else:
-			_play("run", clampf(moved / CLIP_SPEED["run"], 0.8, 2.6), 0.2)
+			_play_speed("run", moved, 0.6, 1.6, 0.2)
 	if _anim:
 		_anim.advance(delta)
 	var snowing := WorldState.weather == "snow"

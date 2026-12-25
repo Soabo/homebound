@@ -19,6 +19,12 @@ func _ready() -> void:
 			ex.rotation_degrees = Vector3(float(spot_id * 71 % 40) - 20.0, float(spot_id * 37 % 50) - 25.0, 2.0)
 			ex.position.y = -0.03
 			size = Vector3(1.6, 0.4, 0.4)
+		"heap":
+			# Christians Schrotthaufen (25.12.): geborstenes Fass zwischen Blech und Streben
+			var heap := VehicleModel.build(self, "scrap_heap")
+			heap.rotation_degrees.y = float(spot_id * 67 % 360)
+			heap.position.y = -0.03
+			size = Vector3(1.4, 0.55, 1.4)
 		"engine":
 			# Christians Motorblock (09.12.), leicht schief im Laub
 			var eng := VehicleModel.build(self, "engine_block")
@@ -81,7 +87,7 @@ func _ready() -> void:
 			_jacket()
 			size = Vector3(0.7, 1.4, 0.6)
 	# etwas Moos und Laub darauf
-	if not is_cloth():
+	if not is_cloth() and not kind in ["heap", "exhaust"]:   # auf diesen schwebte das Moos
 		BuildKit.box(self, Vector3(0.3, 0.02, 0.2), Vector3(0.05, size.y * 0.9, 0), moss, false, Vector3(0, 30, 5))
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
