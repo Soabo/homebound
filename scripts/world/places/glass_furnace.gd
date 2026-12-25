@@ -109,7 +109,6 @@ func _build() -> void:
 	_smoke = ParticlesKit.plume(36, 9.0)
 	_smoke.name = "Smoke"
 	_smoke.position = Vector3(0, 6.2, -0.25)
-	_smoke.visibility_range_end = 220.0
 	_smoke.gravity = Vector3(0.1, 0.12, 0.05)
 	add_child(_smoke)
 	# Schürloch unten mit Eisentür, Glut dahinter
