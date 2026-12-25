@@ -69,9 +69,9 @@ jobs:
       - name: Windows-Version exportieren
         run: |
           mkdir -p build/windows
-          ~/godot/godot --headless --path . --export-release "Windows Desktop" build/windows/Homebound.exe
+          ~/godot/godot --headless --path . --export-release "Windows Desktop" build/windows/Heimgesucht.exe
           cp README.md build/windows/LIESMICH.md
-          cd build/windows && zip -q -9 ../Homebound_Windows.zip Homebound.exe LIESMICH.md
+          cd build/windows && zip -q -9 ../Heimgesucht_Windows.zip Heimgesucht.exe LIESMICH.md
 
       - name: Windows-ZIP im Release "Neueste Version" ablegen
         env:
@@ -83,7 +83,9 @@ jobs:
           else
             gh release create neueste-version --title "Neueste Version" --notes "$NOTES" --latest
           fi
-          gh release upload neueste-version build/Homebound_Windows.zip --clobber
+          gh release upload neueste-version build/Heimgesucht_Windows.zip --clobber
+          # Datei unter dem alten Namen (bis 25.12.2026) entfernen, damit niemand den alten Stand lädt
+          gh release delete-asset neueste-version Homebound_Windows.zip --yes 2>/dev/null || true
 
       - uses: actions/upload-pages-artifact@v3
         with:

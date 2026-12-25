@@ -1,4 +1,4 @@
-# HOMEBOUND
+# HEIMGESUCHT
 ## Game Design Document (GDD)
 
 **Version:** 1.0  
@@ -6,7 +6,7 @@
 **Genre:** First-Person Survival Horror / Base Building / Exploration / Research  
 **Spielmodus:** Singleplayer (Koop als mögliche spätere Erweiterung)  
 **Engine:** Unreal Engine 5  
-**Arbeitstitel:** HOMEBOUND
+**Titel:** HEIMGESUCHT (Arbeitstitel bis 25.12.2026: HOMEBOUND)
 
 ---
 
@@ -14,7 +14,7 @@
 
 ## 1.1 Spielbeschreibung
 
-HOMEBOUND ist ein First-Person-Survival-Horror-Spiel, in dem der Spieler in einer abgelegenen Waldhütte lebt und sich gegen eine zunehmend bedrohliche außerirdische Präsenz behaupten muss.
+HEIMGESUCHT ist ein First-Person-Survival-Horror-Spiel, in dem der Spieler in einer abgelegenen Waldhütte lebt und sich gegen eine zunehmend bedrohliche außerirdische Präsenz behaupten muss.
 
 Was zunächst wie ein abgelegenes, ruhiges Leben in der Natur wirkt, entwickelt sich langsam zu einem Albtraum.
 
@@ -53,7 +53,7 @@ Das Spiel soll folgende Gefühle erzeugen:
 
 ## 1.3 Inspirationsquellen
 
-Die folgenden Spiele dienen als Inspirationsquellen für einzelne Aspekte. HOMEBOUND soll daraus eine eigenständige Spielerfahrung entwickeln.
+Die folgenden Spiele dienen als Inspirationsquellen für einzelne Aspekte. HEIMGESUCHT soll daraus eine eigenständige Spielerfahrung entwickeln.
 
 | Spiel | Inspiration |
 |---|---|
@@ -69,7 +69,7 @@ Die folgenden Spiele dienen als Inspirationsquellen für einzelne Aspekte. HOMEB
 
 ## 2.1 Qualität vor Weltgröße
 
-HOMEBOUND soll keine riesige, generische Open World werden.
+HEIMGESUCHT soll keine riesige, generische Open World werden.
 
 Die Spielwelt darf bewusst kompakt sein. Dafür sollen Umgebung, Sounddesign, Gegnerverhalten und Interaktionsmöglichkeiten besonders detailliert ausgearbeitet werden.
 
@@ -1141,7 +1141,7 @@ Die Verlagerung der Basis soll selbst ein Spielelement werden.
 
 ## 15.1 Langfristige Spielstruktur
 
-HOMEBOUND soll langfristig über mehrere größere Gebiete beziehungsweise Episoden erweitert werden können.
+HEIMGESUCHT soll langfristig über mehrere größere Gebiete beziehungsweise Episoden erweitert werden können.
 
 Jedes Gebiet bietet neue Umgebungen, Ressourcen, Bedrohungen und Erkenntnisse.
 
@@ -1561,7 +1561,7 @@ Diese Punkte werden im weiteren Designprozess konkretisiert.
 
 # 22. ZUSAMMENFASSUNG
 
-HOMEBOUND ist ein Survival-Horror-Spiel über das Überleben in einer zunehmend fremdartigen Welt.
+HEIMGESUCHT ist ein Survival-Horror-Spiel über das Überleben in einer zunehmend fremdartigen Welt.
 
 Der Spieler beginnt allein in einer abgelegenen Waldhütte. Er baut sich ein Zuhause auf, sammelt Ressourcen und versucht, die außerirdischen Aktivitäten in seiner Umgebung zu verstehen.
 
@@ -1582,4 +1582,4 @@ Das wichtigste Entwicklungsziel ist zunächst nicht die Größe des Spiels, sond
 
 **Ein Spieler sitzt nachts in seinem selbst aufgebauten Zuhause. Draußen bewegt sich etwas. Er hört es, sieht es vielleicht auf einer Kamera und muss entscheiden, was er jetzt tut.**
 
-Wenn dieser Moment funktioniert, hat HOMEBOUND sein Fundament.
+Wenn dieser Moment funktioniert, hat HEIMGESUCHT sein Fundament.

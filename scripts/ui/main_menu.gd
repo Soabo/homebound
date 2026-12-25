@@ -141,7 +141,7 @@ func _build_buttons() -> void:
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
 	var title := Label.new()
-	title.text = "HOMEBOUND"
+	title.text = UiStyle.game_title()
 	title.add_theme_font_override("font", UiStyle.font("type"))
 	title.add_theme_font_size_override("font_size", 92)
 	title.add_theme_color_override("font_color", Color(0.93, 0.9, 0.84))
@@ -149,6 +149,12 @@ func _build_buttons() -> void:
 	title.add_theme_constant_override("shadow_offset_x", 3)
 	title.add_theme_constant_override("shadow_offset_y", 4)
 	box.add_child(title)
+	var place := Label.new()
+	place.text = UiStyle.SUBTITLE
+	place.add_theme_font_override("font", UiStyle.font("type"))
+	place.add_theme_font_size_override("font_size", 24)
+	place.add_theme_color_override("font_color", Color(0.75, 0.72, 0.66))
+	box.add_child(place)
 	var sub := Label.new()
 	sub.text = "Du wolltest allein sein. Du bist es nicht."
 	sub.add_theme_font_override("font", UiStyle.font("thought"))

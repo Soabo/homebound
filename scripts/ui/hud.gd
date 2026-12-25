@@ -139,7 +139,7 @@ func _ready() -> void:
 	_title.anchor_top = 0.38
 	_title.anchor_bottom = 0.38
 	_title.offset_bottom = 160
-	_title.text = "HOMEBOUND"
+	_title.text = UiStyle.game_title()
 	UiStyle.style(_title, "type", 76, UiStyle.INK, 0)
 
 	_death = _label(root, 34, HORIZONTAL_ALIGNMENT_CENTER)

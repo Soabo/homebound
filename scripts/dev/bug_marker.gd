@@ -1,7 +1,7 @@
 class_name BugMarker
 extends CanvasLayer
 ## Fehler-Taste (F8, Christian 18.12.): merkt sich, was gerade nicht stimmt – Bild, Ort, Blickrichtung und das Teil,
-## auf das man schaut – in `user://fehler/` (Windows: %APPDATA%\Godot\app_userdata\Homebound\fehler).
+## auf das man schaut – in `user://fehler/` (Windows: %APPDATA%\Godot\app_userdata\Homebound\fehler – der Ordner behält den alten Namen).
 ## Ablauf: F8 → Bild wird sofort gemacht, das Spiel hält an, eine Zeile „Was stimmt nicht?“ (Enter = speichern,
 ## Esc = ohne Text speichern). Pause-Menü: Knopf packt alles in `fehler.zip` und öffnet den Ordner.
 ## Jeder Bericht = `fehler_NNN.jpg` + ein Block in `fehler.txt` (letzte Zeile des Blocks = dieselben Angaben als JSON).

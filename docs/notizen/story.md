@@ -131,6 +131,15 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Bilder `tools/intro_textures.py` → `assets/textures/house/intro_*`: Bildschirm = Abnahmeprotokoll Baureihe W, **W-17 „Ausschuss“** (passt zu
   `karton_mappe`), Kinderzeichnung (Hütte, vier Leute, „PAPA“).
 - Prüfung `_t_intro_office_2412`, Ablauf `intro_check.gd`; Vorschau `ui_preview --what=intro [--clean] [--ring] [--truck] [--view=yaw,pitch]` (nicht `--look`, das ist der Stil).
-- **Spielname:** Christian 24.12.: „Homebound“ passt nicht mehr zum bayerischen Setting. Vorschläge gemacht (Favorit „Hoamzua“), Entscheidung offen. Sichtbar steht
+- **Spielname:** Christian 24.12.: „Homebound“ passt nicht mehr zum bayerischen Setting. Vorschläge gemacht (Favorit „Hoamzua“), am 25.12. entschieden (nächster Abschnitt). Sichtbar steht
   der Name in hud.gd, main_menu.gd, intro_scene.gd, endings.json, project.godot, export_presets.cfg, build.yml, README/LIESMICH. **Falle:** `config/name` bestimmt den
   Spielstand-Ordner (app_userdata/Homebound) → beim Umbenennen alten Ordner festhalten oder Spielstände umziehen.
+
+## Neuer Name „Heimgesucht“ (Christian 25.12.2026: „Einfach ‚Heimgesucht‘? Sehr doppeldeutig.“)
+- Er hat ein Heim gesucht – und etwas sucht ihn dort heim. Unterzeile im Hauptmenü und Abspann: „Rauhnächte im Bayerischen Wald“ (`UiStyle.SUBTITLE`).
+- Der Name steht nur in project.godot `config/name`; Menü, HUD und Intro holen ihn über `UiStyle.game_title()`, der Abspann steht in `endings.json`.
+- Intro-Schluss (`intro.json` → `title`): erst „HEIM  GESUCHT“, 0,45 s schwarz, dann „HEIMGESUCHT“ – ohne Ton und Kommentar.
+- Spielstände: `use_custom_user_dir` + `custom_user_dir_name="godot/app_userdata/Homebound"` = genau der bisherige Ordner (Windows unterscheidet Groß/klein nicht,
+  Browser und Linux heißen ohnehin so). Es wird nichts kopiert, alte und neue Version sehen dieselben Stände.
+- Datei jetzt `Heimgesucht_Windows.zip` / `Heimgesucht.exe`; build.yml entfernt die alte Zip. Repo-Name und Links bleiben `homebound`.
+- Prüfung `_t_title_2512`, Ablauf `intro_check.gd`.

@@ -473,6 +473,7 @@ func _t_more() -> void:
 	await _t_list_2412()
 	await _t_drop_bag_2412()
 	await _t_scurrier_prowl_2412()
+	await _t_title_2512()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -10714,3 +10715,13 @@ func _t_scurrier_prowl_2412() -> void:
 	TimeManager.hour = keep_hour
 	p.global_position = keep_pos
 	await _frames(2)
+
+
+## Spielname „Heimgesucht“ (25.12.2026): überall derselbe, Spielstände bleiben im alten Ordner
+func _t_title_2512() -> void:
+	_ok("Name: Heimgesucht", UiStyle.game_title() == "HEIMGESUCHT", UiStyle.game_title())
+	_ok("Name: Spielstände bleiben im bisherigen Ordner", OS.get_user_data_dir().to_lower().ends_with("godot/app_userdata/homebound"), OS.get_user_data_dir())
+	var t: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://data/story/intro.json")) as Dictionary).get("title", {})
+	_ok("Intro: aus „HEIM GESUCHT“ wird der Name", String(t.get("apart", "")).replace(" ", "") == UiStyle.game_title())
+	_ok("Abspann: neuer Name", String((Story.endings_data().get("credits", [""]) as Array)[0]) == UiStyle.game_title())
+	await _frames(1)

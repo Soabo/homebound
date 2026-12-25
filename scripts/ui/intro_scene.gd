@@ -456,12 +456,20 @@ func _epilogue() -> void:
 		tw.tween_interval(float(e.get("hold", 4.0)))
 		tw.tween_property(_epi, "modulate:a", 0.0, 0.9)
 		tw.tween_interval(0.5)
+	# Titel (Christian 25.12.2026): erst „HEIM GESUCHT“, dann kurz dunkel – und die Lücke ist weg. Kein Ton, kein Kommentar.
+	var t: Dictionary = data.get("title", {})
 	tw.tween_callback(func() -> void:
-		_epi.text = "HOMEBOUND"
+		_epi.text = String(t.get("apart", UiStyle.game_title()))
 		_epi.add_theme_font_size_override("font_size", 76)
 		_epi.visible_ratio = 1.0)
 	tw.tween_property(_epi, "modulate:a", 1.0, 2.0)
-	tw.tween_interval(2.0)
+	tw.tween_interval(float(t.get("hold", 2.8)))
+	tw.tween_callback(func() -> void:
+		_epi.modulate.a = 0.0
+		_epi.text = UiStyle.game_title())
+	tw.tween_interval(float(t.get("dark", 0.45)))
+	tw.tween_callback(func() -> void: _epi.modulate.a = 1.0)
+	tw.tween_interval(float(t.get("hold_after", 3.2)))
 	tw.tween_property(_epi, "modulate:a", 0.0, 1.5)
 	tw.tween_callback(_finish)
 

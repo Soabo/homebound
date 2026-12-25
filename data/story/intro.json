@@ -1,5 +1,5 @@
 {
-  "_info": "Intro vor einem neuen Spiel (Christian 26.11.: kurze spielbare Szene). Christian sitzt abends im Büro, Regen, das Handy klingelt (Stefanie). call = Gespräch: who (Stefanie|Ben|Lena|Christian|Polizei), text; choice = zwei Antworten zur Wahl (Taste 1/2 oder Klick), beide führen weiter. after_call = Gedanke danach. Dann Unfallgeräusch im Dunkeln, Uhr springt auf later_clock, zweiter Anruf (police). Danach epilogue = Zeilen in Schreibmaschine auf Schwarz, sound = Klang zur Zeile (church_bell, wind, silence …). Passt zur Story-Bibel: Stefanie fährt mit Lena und Ben zu ihrer Mutter („Kommst du nach?“, 18:42), Ben hält sein Geschenk für Papa, sie will „über die Hütte“ reden.",
+  "_info": "Intro vor einem neuen Spiel (Christian 26.11.: kurze spielbare Szene). Christian sitzt abends im Büro, Regen, das Handy klingelt (Stefanie). call = Gespräch: who (Stefanie|Ben|Lena|Christian|Polizei), text; choice = zwei Antworten zur Wahl (Taste 1/2 oder Klick), beide führen weiter. after_call = Gedanke danach. Dann Unfallgeräusch im Dunkeln, Uhr springt auf later_clock, zweiter Anruf (police). Danach epilogue = Zeilen in Schreibmaschine auf Schwarz, sound = Klang zur Zeile (church_bell, wind, silence …). title = Schluss: erst apart (zwei Wörter, wie eine Anzeige), hold Sekunden, dann dark Sekunden schwarz, danach steht der Spielname in einem Wort da – ohne Ton und Kommentar. Passt zur Story-Bibel: Stefanie fährt mit Lena und Ben zu ihrer Mutter („Kommst du nach?“, 18:42), Ben hält sein Geschenk für Papa, sie will „über die Hütte“ reden.",
   "office_clock": "18:39",
   "caller": "Stefanie ♥",
   "call": [
@@ -31,5 +31,6 @@
     {"text": "Es gibt nur einen Ort, an dem sie noch alle drei sind:\ndie Hütte, die Stefanie ausgesucht hat. Mitten im Bayerischen Wald.", "hold": 6.0},
     {"text": "Ich nehme nur mit, was in den Kombi passt.", "hold": 4.0}
   ],
+  "title": {"apart": "HEIM  GESUCHT", "hold": 2.8, "dark": 0.45, "hold_after": 3.2},
   "skip_hint": "Esc halten = Intro überspringen"
 }

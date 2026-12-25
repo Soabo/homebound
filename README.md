@@ -1,4 +1,6 @@
-# HOMEBOUND
+# HEIMGESUCHT
+
+*Rauhnächte im Bayerischen Wald* (früher „Homebound“)
 
 First-Person-Survival-Horror in einer abgelegenen Waldhütte.
 Umgesetzt mit **Godot 4.7**. Das Game Design Document liegt unter [`docs/GDD.md`](docs/GDD.md).
@@ -12,8 +14,8 @@ Beides wird bei jeder Änderung automatisch neu gebaut.
 
 ## Windows-Version starten
 
-1. Die ZIP-Datei mit dem aktuellen Build entpacken, z. B. nach `C:\Spiele\Homebound`.
-2. `Homebound.exe` starten.
+1. Die ZIP-Datei mit dem aktuellen Build entpacken, z. B. nach `C:\Spiele\Heimgesucht`.
+2. `Heimgesucht.exe` starten.
 3. Falls Windows „Der Computer wurde durch Windows geschützt“ meldet:
    **Weitere Informationen → Trotzdem ausführen** (das Spiel ist nicht signiert).
 

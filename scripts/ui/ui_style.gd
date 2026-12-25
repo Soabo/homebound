@@ -12,6 +12,7 @@ const WATCH := Color(0.55, 0.82, 0.95)        ## Uhr-Display
 const DANGER := Color(0.86, 0.27, 0.2)        ## Gefahr
 const PAPER := Color(0.08, 0.07, 0.06, 0.82)  ## dunkles Papier hinter Karten
 const SHADOW := Color(0, 0, 0, 0.8)
+const SUBTITLE := "Rauhnächte im Bayerischen Wald"   ## Unterzeile zum Spielnamen (Hauptmenü)
 
 const FONTS := {
 	"ui": "res://assets/fonts/BarlowCondensed-Regular.ttf",
@@ -48,6 +49,11 @@ static func style(l: Control, kind: String, size: int, color: Color = INK, outli
 		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
 		l.add_theme_constant_override("shadow_offset_x", 1)
 		l.add_theme_constant_override("shadow_offset_y", 2)
+
+
+## Der Spielname steht nur in project.godot (config/name); Menü, HUD und Intro holen ihn hier.
+static func game_title() -> String:
+	return String(ProjectSettings.get_setting("application/config/name")).to_upper()
 
 
 static func label(parent: Node, kind: String, size: int, color: Color = INK, text: String = "") -> Label:

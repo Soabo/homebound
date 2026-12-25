@@ -1,4 +1,4 @@
-# CLAUDE.md – Arbeitsnotizen für Homebound
+# CLAUDE.md – Arbeitsnotizen für „Heimgesucht“ (bis 25.12.2026: Homebound)
 
 Diese Datei wird bei jeder Sitzung ganz gelesen – darum steht hier nur, was IMMER gilt. Alles zu einzelnen Themen liegt in
 `docs/notizen/` (siehe „Wo steht was“). **Vor der Arbeit an einem Thema die passende Datei lesen bzw. mit grep durchsuchen**
@@ -67,7 +67,7 @@ godot --headless --path . -- --night-test=audit --places=funkmast,tunnel --audit
 VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --resolution 960x540 \
   res://scenes/dev/place_preview.tscn -- --place=ID --out=/tmp/bild.png --radius=40 --shots="cx,cy,cz:lx,ly,lz"
 # Windows-Build (macht sonst der Build-Workflow auf GitHub)
-godot --headless --path . --export-release "Windows Desktop" build/windows/Homebound.exe
+godot --headless --path . --export-release "Windows Desktop" build/windows/Heimgesucht.exe
 ```
 Alle Tests auf einmal: `tools/run_tests.sh [ordner]`. Weitere Test-Schalter und was sie prüfen: `technik.md`.
 Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
@@ -122,6 +122,8 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Kamera-Wackeln nie als Zufallswert je Bild (zittert bei 100 FPS wie irre) – weiche Schwingung über die Zeit.
 - Durchsichtiges nah vor der Lampe (Atem, Nebel): `BreathFog.mist_mat`, sonst blendende Lichtbälle.
 - Nach dem Bau von Orten `float_check` laufen lassen (`technik.md`): findet Schwebendes und Schrift hinter Schildern.
+- Spielname nur über `config/name` (`UiStyle.game_title()`). `custom_user_dir_name` in project.godot NIE ändern – dort liegen Christians Spielstände
+  (alter Ordner `Godot/app_userdata/Homebound`).
 - Haustür: Öffnung x −3,5 … −2,5 (`Cabin.front_door_x()`), nicht um −3,5 herum.
 - Prüfungen: Blick des Spielers nur über `_aim`/`_look` (Kamera wird jedes Bild neu gestellt), Spieler selbst hinstellen, Zeit statt Bilder zählen.
 - Parse-Fehler in einem Test-Skript hängen den Lauf bis zum Zeitlimit auf: neue Skripte erst kurz mit `timeout 60` starten.
@@ -164,7 +166,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 - Abstürze bei Christian (27.11., 10.12., 17.12.): vermutlich Grafiktreiber. Einmal „Lambda capture … was freed“ im 15-Tage-Lauf (kein Absturz).
 - Huscher: Modell + Steckbrief-Bild sind drin (20.12.); er läuft noch mit Ersatzklängen – Christian liefert `scurrier_*`-Klänge (`gegner.md`).
 - Aufhocker: von Christian am 24.12. verworfen – nicht wieder vorschlagen.
-- **Spielname** (24.12.): Christian sucht einen bayerischen Namen statt „Homebound“, Vorschläge liegen bei ihm (`story.md` ganz unten, dort auch die Falle mit den Spielständen).
+- Spielname ist entschieden: **„Heimgesucht“** (25.12., `story.md`). Repo und Links heißen weiter `homebound` (so angekündigt).
 - **Sammler** (24.12., `gegner.md`) ist drin: Christians Eindruck abwarten (zu oft/zu selten, Verstecken fair?). Klänge `collector_*` fehlen (Ersatz läuft),
   eigenes Modell möglich. In der Reihe nur Fremde und Tiere (seine Entscheidung).
 - **Metallschrott** (24.12.): Christian will an ein schöneres Modell (Schrotthaufen) erinnert werden – bei Modell-Listen mit anführen.
