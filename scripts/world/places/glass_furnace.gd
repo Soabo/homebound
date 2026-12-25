@@ -193,15 +193,22 @@ func _build_lump() -> void:
 	_lens.rotation_degrees = Vector3(-8, 6, 0)
 	add_child(_lens)
 	var clear := StandardMaterial3D.new()
-	clear.albedo_color = Color(0.75, 0.86, 0.92, 0.45)
+	clear.albedo_color = Color(0.62, 0.78, 0.86, 0.16)
+	clear.rim_enabled = true
+	clear.rim = 1.0
+	clear.rim_tint = 0.2
 	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	clear.roughness = 0.02
 	clear.metallic_specular = 1.0
 	clear.emission_enabled = true
 	clear.emission = Color(1.0, 0.86, 0.62)
-	clear.emission_energy_multiplier = 0.1
+	clear.emission_energy_multiplier = 0.03
 	clear.render_priority = 2
 	BuildKit.sphere(_lens, 0.06, Vector3.ZERO, clear, Vector3(1, 1, 0.32), 20)
+	var ring := StandardMaterial3D.new()   # geschliffener Rand
+	ring.albedo_color = Color(0.72, 0.84, 0.86)
+	ring.roughness = 0.15
+	HandKit.tube(_lens, HandKit.arc(Vector3.ZERO, 0.06, 0.0, 360.0, 28, Vector3.UP, Vector3.RIGHT), 0.0032, ring, 6)
 
 
 static func bones(p: Node3D) -> void:
