@@ -395,5 +395,5 @@ darstellen“ – „Ich bin nicht dafür, dass man ihn einschmelzen kann“. Fr
 - **Wann:** erst 26 Std. nach dem Freilassen; das erste Mal schaut er nur (`harmless`). Tag 0,4/Std., Nacht 0,3/Std., schlechtes Wetter ×0,6, 9 Std. Pause, ab 70 m vom Haus. Nie zusammen
   mit anderen Gegnern. Ins Haus kommt er nicht: In Frostnächten lassen die Eisblumen auf einer Scheibe selten Kopf und Schultern frei (`pane.gdshader` `ghost`, nur ungesehen).
 - **Modell:** `assets/models/glass/glass.glb` (Christian liefert, Prompt hat er am 25.12.), bis dahin der Körper des Suchers. Größe aus dem Skelett (Knochen `mixamorig…`). Bewegungen: Schleichen,
-  Rennen, Stehen, Schlag. Steckbrief `glass` (Merker `glass_seen/_hit/_cracked/_flash/_spotted`), Bild vorläufig aus der eigenen Vorschau.
+  Rennen, Stehen, Schlag. Steckbrief `glass` (Merker `glass_seen/_hit/_cracked/_flash/_spotted`), Bild von Christian (25.12. abends: Wald abgedunkelt, Gestalt freigestellt; Umriss aus seinem 3D-Vorlagenbild).
 - Prüfungen `_t_glass_2512`, `_t_glass_plan_2512`. Vorschau `wild_preview --glass=Abstand,seitlich,bewegt,milch,blut,sprünge[,bewegung]`, `cabin_preview --dim --sun=… --ghost=0.5`.
