@@ -302,15 +302,21 @@ func _build_ice() -> void:
 	ice.rim = 0.5
 	var r := RandomNumberGenerator.new()
 	r.seed = 2312
-	for side: float in [1.0, -1.0]:
+	# Christian 26.12.: Über der Gred hängt das Vordach unter der Traufe – dort wuchsen Zapfen aus der Unterseite. Sie hängen jetzt an der
+	# Vorderkante des Vordachs („P“), die große Traufe bekommt nur neben dem Vordach welche.
+	var edge := Cabin.porch_edge()
+	for part: String in ["S", "N", "P"]:
+		var side := -1.0 if part == "N" else 1.0
 		var n := MultiMeshInstance3D.new()
-		n.name = "Icicles_%s" % ("S" if side > 0.0 else "N")
+		n.name = "Icicles_%s" % part
 		var list: Array[Transform3D] = []
-		var x := -Cabin.HALF_X - 0.6
-		while x < Cabin.HALF_X + 0.6:
+		var x := edge.position.x + 0.05 if part == "P" else -Cabin.HALF_X - 0.6
+		while x < (edge.end.x - 0.3 if part == "P" else Cabin.HALF_X + 0.6):
 			x += r.randf_range(0.04, 0.24) * (1.0 if r.randf() < 0.75 else 3.0)
 			if side < 0.0 and x > -1.6 and x < 2.6:
 				continue   # hier schließt das Büro an
+			if part == "S" and x > edge.position.x - 0.1 and x < edge.end.x + 0.1:
+				continue   # hier liegt das Vordach davor
 			var l := r.randf_range(0.05, 0.16) if r.randf() < 0.65 else r.randf_range(0.18, 0.42)
 			var rad := 0.008 + l * 0.045
 			list.append(Transform3D(Basis().scaled(Vector3(rad, l, rad)), Vector3(x, -l * 0.5, r.randf_range(-0.015, 0.015))))
@@ -321,10 +327,11 @@ func _build_ice() -> void:
 		for i in list.size():
 			mm.set_instance_transform(i, list[i])
 		n.multimesh = mm
+		n.set_meta("xs", list.map(func(t: Transform3D) -> float: return t.origin.x))   # für Tests (ohne Bildschirm liefert das Netz keine Stellen)
 		n.material_override = ice
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.visibility_range_end = 60.0
-		n.position = Vector3(0, y, side * (run + 0.02))
+		n.position = Vector3(0, edge.position.y, edge.position.z) if part == "P" else Vector3(0, y, side * (run + 0.02))
 		n.visible = false
 		add_child(n)
 		_ice.append(n)
@@ -334,7 +341,7 @@ func _build_ice() -> void:
 	_drip.lifetime = 0.75
 	_drip.randomness = 1.0
 	_drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_drip.emission_box_extents = Vector3(Cabin.HALF_X, 0.02, 0.02)
+	_drip.emission_box_extents = Vector3(edge.size.x * 0.5, 0.02, 0.02)
 	_drip.gravity = Vector3(0, -9.8, 0)
 	_drip.initial_velocity_max = 0.0
 	_drip.emitting = false
@@ -348,7 +355,7 @@ func _build_ice() -> void:
 	q.material = m
 	_drip.mesh = q
 	_drip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_drip.position = Vector3(0, y - 0.2, run + 0.02)
+	_drip.position = Vector3(edge.get_center().x, edge.position.y - 0.2, edge.position.z)
 	add_child(_drip)
 
 

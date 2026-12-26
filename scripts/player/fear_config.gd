@@ -36,6 +36,9 @@ static var _cached: FearConfig
 ## Dasselbe für Räume außerhalb der Innenraum-Sonde (Kinderzimmer, Büro, Speis, Dachboden, Schuppen)
 @export var dark_adapt_light_rooms: float = 0.8
 @export var dark_adapt_light_underground: float = 0.07
+## Restlicht ohne eigene Lampe (Christian 26.12.2026: „man sieht zu viel … auf etwa 30 % runter“): Anteil an allem Nachtlicht –
+## Himmel, Mond, Nebelschein und gewöhnte Augen, drinnen wie draußen. 1 = Stand vom 25.12.; Lampen, Feuer und Blitze bleiben gleich hell.
+@export var night_level: float = 0.3
 ## Zusätzlich hellt das ganze Bild um diesen Anteil auf
 @export var dark_adapt_exposure: float = 0.3
 

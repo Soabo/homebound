@@ -97,7 +97,7 @@ static func in_footprint(x: float, z: float, margin: float = 0.0) -> bool:
 ## is_inside prüft die Höhe ab dem Hüttenboden, ein Punkt auf dem Gelände (y ≈ 0) fiel da durch (Fehler 14.11.:
 ## Sucher stand im Kinderzimmer).
 static func blocks_ground(p: Vector3, margin: float = 0.4) -> bool:
-	return in_footprint(p.x, p.z, margin) or (absf(p.x - Shed.ORIGIN.x) < Shed.HALF.x + margin and absf(p.z - Shed.ORIGIN.z) < Shed.HALF.y + margin)
+	return in_footprint(p.x, p.z, margin) or ShepherdWagon.blocks(p, margin + 0.55) or (absf(p.x - Shed.ORIGIN.x) < Shed.HALF.x + margin and absf(p.z - Shed.ORIGIN.z) < Shed.HALF.y + margin)
 
 
 ## Gelände unter dem Keller tief absenken (sonst stünde der Boden mitten im Kellerraum).
@@ -418,6 +418,17 @@ func _build_roof() -> void:
 	BuildKit.box_mm(self, Vector3(cx0 + 0.15, WALL_TOP + ROOF_RISE + 1.1, 1.45), Vector3(cx1 - 0.15, WALL_TOP + ROOF_RISE + 1.12, 2.05), BuildKit.color_mat(Color(0.03, 0.03, 0.03)), false)
 
 
+const PORCH_ROOF := Vector3(7.2, 0.12, 2.6)
+const PORCH_ROOF_AT := Vector3(-2.2, WALL_TOP - 0.52, 5.85)
+
+## Untere Vorderkante des Vordachs (Hütten-Raum): dort hängen Eiszapfen und tropft es
+static func porch_edge() -> AABB:
+	var a := atan(0.5 / 2.4)
+	var y := PORCH_ROOF_AT.y - PORCH_ROOF.z * 0.5 * sin(a) - PORCH_ROOF.y * 0.5 * cos(a) + 0.015
+	var z := PORCH_ROOF_AT.z + PORCH_ROOF.z * 0.5 * cos(a) - PORCH_ROOF.y * 0.5 * sin(a) - 0.01
+	return AABB(Vector3(PORCH_ROOF_AT.x - PORCH_ROOF.x * 0.5, y, z), Vector3(PORCH_ROOF.x, 0, 0))
+
+
 func _build_porch() -> void:
 	# Gred (Etappe 5 Waldlerhaus): Granitplatten statt Holzdielen, darunter dunkle Fugen
 	var deck := BuildKit.tex_mat("stone", 0.9, Color(1.15, 1.13, 1.1))
@@ -453,7 +464,7 @@ func _build_porch() -> void:
 		for i in n:
 			BuildKit.box(self, Vector3(0.05, 0.85, 0.05), Vector3(span.x + 0.2 + i * (len - 0.4) / maxf(n - 1, 1), FLOOR_Y + 0.45, 6.4), m_wood, false)
 	var roof_angle := rad_to_deg(atan(0.5 / 2.4))
-	BuildKit.box(self, Vector3(7.2, 0.12, 2.6), Vector3(-2.2, WALL_TOP - 0.52, 5.85), BuildKit.tex_mat("shingles", 1.3), true, Vector3(roof_angle, 0, 0), "PorchRoof")   # Christian 17.12.: fest (man sprang hinein)
+	BuildKit.box(self, PORCH_ROOF, PORCH_ROOF_AT, BuildKit.tex_mat("shingles", 1.3), true, Vector3(roof_angle, 0, 0), "PorchRoof")   # Christian 17.12.: fest (man sprang hinein)
 	BuildKit.box(self, Vector3(7.0, 0.16, 0.16), Vector3(-2.2, post_top + 0.02, 6.4), m_beam, false)
 	# Sitzbank an der Hauswand
 	_porch_bench()

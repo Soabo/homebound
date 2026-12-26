@@ -2,7 +2,8 @@ class_name ShepherdWagon
 extends Node3D
 ## Der Schäferkarren (Christian 23.12.2026, vorher ein massiver Kasten): betretbar, mit Tür, Fenstern, Pritsche, Klapptisch und Ofen.
 ## Ist das Ofenrohr gerichtet (PlaceWork „schaefer“), brennt der Ofen mit Holz oder Torf und man kann auf der Pritsche schlafen –
-## ein warmer Platz weit draußen. Der Karren schützt vor Wetter wie ein Zelt, nicht vor dem, was draußen herumläuft.
+## ein warmer Platz weit draußen. Der Karren schützt vor Wetter wie ein Zelt. Bei geschlossener Tür kommt der Zerfleischer nicht herein (26.12.), er schleicht
+## herum und schlägt gegen die Bretter; bei offener Tür erwischt er einen am Eingang.
 ## Die Herde: 22 Schafe im Kreis, Köpfe nach innen (Tagebuch des Schäfers: „Ich habe mich in die Mitte gestellt“). Nach der ersten Nacht
 ## im Karren steht der Kreis um den Karren, nach der zweiten enger, nach der dritten noch enger – danach ist die Wiese leer.
 ## Das passiert nur, während man schläft, und niemand sagt etwas dazu. Werte: place_works.json „schaefer“ (rings, hours_*).
@@ -36,6 +37,26 @@ static func is_inside(p: Vector3) -> bool:
 		return false
 	var q := current.to_local(p)
 	return absf(q.x) < HX and absf(q.z) < HZ and q.y > -0.3 and q.y < H + ARCH
+
+
+## Steht ein Punkt am Boden im Grundriss des Karrens (mit Treppe)? Für Gegner-Wege: außen herum, nie durch die Bretter (Christian 26.12.).
+static func blocks(p: Vector3, margin: float) -> bool:
+	if current == null or not current.is_inside_tree() or current.global_position.distance_squared_to(p) > 64.0:
+		return false
+	var q := current.to_local(p)
+	return absf(q.x) < HX + margin and q.z > -HZ - margin and q.z < HZ + 0.4 + margin
+
+
+static func door_open() -> bool:
+	if current == null or not current.is_inside_tree():
+		return false
+	var d := current.get_node_or_null("WagonDoor") as Door
+	return d == null or d.is_open or d.is_breached()
+
+
+## Platz am Fuß der Treppe
+static func door_step() -> Vector3:
+	return Mauler._ground(current.to_global(Vector3(-0.48, 0.0, HZ + 1.6)))
 
 
 func _enter_tree() -> void:

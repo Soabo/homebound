@@ -132,13 +132,13 @@ void fragment() {
 		col = mix(col, vec3(0.72, 0.76, 0.82), frost * 0.3 * (0.4 + 0.6 * n));
 	}
 	ALBEDO = col;
-	if (use_alpha) {
-		// Ränder der Blätter weich über die Kantenglättung (MSAA) statt hart ausgestanzt: ruhigeres Bild beim Gehen
-		ALPHA = alpha;
-		ALPHA_SCISSOR_THRESHOLD = alpha_cut;
-		ALPHA_ANTIALIASING_EDGE = 0.3;
-		ALPHA_TEXTURE_COORDINATE = UV * tex_scale * vec2(textureSize(albedo_tex, 0));
-	}
+	// Ränder der Blätter weich über die Kantenglättung (MSAA) statt hart ausgestanzt: ruhigeres Bild beim Gehen.
+	// IMMER alle Werte setzen (Christian 26.12.: „durchsichtige Büsche“): Ohne eigenen Wert nimmt die Engine Schwelle 1,0 und macht daraus
+	// genau 50 % Deckung. Pflanzen ohne Lochmuster (Büsche, Kronenkerne): Schwelle und Rand 0 = voll deckend.
+	ALPHA = alpha;
+	ALPHA_SCISSOR_THRESHOLD = use_alpha ? alpha_cut : 0.0;
+	ALPHA_ANTIALIASING_EDGE = use_alpha ? 0.3 : 0.0;
+	ALPHA_TEXTURE_COORDINATE = UV * tex_scale * vec2(textureSize(albedo_tex, 0));
 	// Christian 25.12.: Rückseiten der Blattkarten waren pechschwarz. Beide Seiten bekommen dieselbe, leicht zum Himmel geneigte Normale,
 	// und tiefe Sonne scheint durch dünne Blätter und Nadeln hindurch.
 	vec3 nn = FRONT_FACING ? NORMAL : -NORMAL;

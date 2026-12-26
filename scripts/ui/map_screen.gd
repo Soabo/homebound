@@ -15,7 +15,12 @@ var _drag := false
 var _dragged := 0.0
 
 var _root: Control
-var _map: TextureRect
+var _map: Control                 ## Platz der Karte
+var _clip: Control                ## schneidet auf die quadratische Kartenfläche zu
+var _base: TextureRect            ## ganze Karte (grob), liegt immer darunter
+var _sheet: TextureRect           ## scharfer Ausschnitt um _sheet_center
+var _sheet_center := Vector2.ZERO
+var _sheet_half := 0.0
 var _marks: Control
 var _player_mark: Label
 var _player: Player
@@ -34,13 +39,24 @@ func _ready() -> void:
 	bg.color = Color(0, 0, 0, 0.82)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
-	_map = TextureRect.new()
-	_map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_map = Control.new()
+	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map.offset_top = 40
 	_map.offset_bottom = -40
 	_root.add_child(_map)
+	_clip = Control.new()
+	_clip.clip_contents = true
+	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_clip)
+	_base = TextureRect.new()
+	_sheet = TextureRect.new()
+	for t: TextureRect in [_base, _sheet]:
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_SCALE
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_clip.add_child(t)
 	_marks = Control.new()
 	_marks.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_marks)
@@ -98,6 +114,7 @@ func _input(event: InputEvent) -> void:
 		_center -= (event as InputEventMouseMotion).relative / r.size.x * _half() * 2.0
 		_clamp_center()
 		_dragged += (event as InputEventMouseMotion).relative.length()
+		_place_sheet()
 		_place_marks()
 
 
@@ -113,10 +130,29 @@ func _clamp_center() -> void:
 func _refresh_view() -> void:
 	if _zoom_i == 0:
 		_center = Vector2.ZERO
-		_map.texture = _image
+		_sheet.texture = null
 	else:
-		_map.texture = ImageTexture.create_from_image(_render(_center, _half()))
+		_sheet.texture = ImageTexture.create_from_image(_render(_center, _half()))
+	_sheet_center = _center
+	_sheet_half = _half()
+	_place_sheet()
 	_place_marks()
+
+
+## Kartenbild an die Stelle rücken, die zu _center gehört. Christian 26.12.: Beim Ziehen wanderten nur die Orte, das Bild blieb stehen.
+func _place_sheet() -> void:
+	var r := _map_rect()
+	_clip.position = r.position
+	_clip.size = r.size
+	var lim := WorldMap.limit()
+	_base.texture = _image
+	_base.position = _to_screen(Vector2(-lim, -lim)) - r.position
+	_base.size = _to_screen(Vector2(lim, lim)) - _to_screen(Vector2(-lim, -lim))
+	_sheet.visible = _sheet.texture != null
+	if _sheet.visible:
+		var h := Vector2(_sheet_half, _sheet_half)
+		_sheet.position = _to_screen(_sheet_center - h) - r.position
+		_sheet.size = _to_screen(_sheet_center + h) - _to_screen(_sheet_center - h)
 
 
 func is_open() -> bool:
@@ -134,13 +170,15 @@ func open() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Player
 	if _image == null:
 		_image = ImageTexture.create_from_image(_render())
-	_map.texture = _image
+	_sheet.texture = null
+	_drag = false
 	_zoom_i = 0
 	_center = Vector2.ZERO
 	_root.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _player:
 		_player.input_locked = true
+	_place_sheet.call_deferred()
 	_place_marks.call_deferred()
 
 
@@ -176,8 +214,12 @@ func _render(center: Vector2 = Vector2.ZERO, half: float = -1.0) -> Image:
 			if Terrain.water_level_at(wx, wz) > h:
 				col = Color(0.25, 0.4, 0.55)
 			var ti := WorldMap.trail_info(wx, wz)
-			if ti.x < step * 0.6 or (wz > 16.0 and Terrain.road_distance(wx, wz) < step * 0.7):
-				col = Color(0.75, 0.62, 0.42) if ti.y != 2 else Color(0.3, 0.3, 0.32)
+			# weiche Kanten statt Treppenstufen
+			var way := 1.0 - smoothstep(step * 0.35, step * 1.0, ti.x)
+			if wz > 16.0:
+				way = maxf(way, 1.0 - smoothstep(step * 0.4, step * 1.1, Terrain.road_distance(wx, wz)))
+			if way > 0.0:
+				col = col.lerp(Color(0.75, 0.62, 0.42) if ti.y != 2 else Color(0.3, 0.3, 0.32), way)
 			img.set_pixel(x, y, Color(col.r, col.g, col.b))
 	return img
 

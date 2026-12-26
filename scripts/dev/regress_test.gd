@@ -485,6 +485,7 @@ func _t_more() -> void:
 	await _t_list_2512()
 	await _t_warm_places_2512()
 	await _t_beauty_2512()
+	await _t_list_2612()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -6041,6 +6042,8 @@ func _t_batch_1712d() -> void:
 	if scare:
 		var nrm := scare.get_node_or_null("Normal") as Node3D
 		var scy := scare.get_node_or_null("Scary") as Node3D
+		if nrm and scy:
+			NightChanges._scarecrow_scary(scare, false)   # eine frühere Prüfung kann eine Nacht ausgelöst haben, die sie getauscht hat
 		var okc := nrm != null and scy != null and nrm.visible and not scy.visible
 		if okc:
 			NightChanges._scarecrow_scary(scare, true)
@@ -11588,3 +11591,121 @@ func _t_beauty_2512() -> void:
 	for id: String in ["fallen_tree", "fallen_tree_2", "root_1", "oil_drum", "engine_block"]:
 		var m := VehicleModel.model_mesh(id)[0] as Mesh
 		_ok("Modell %s: höchstens 10 000 Dreiecke" % id, m != null and m.surface_get_array_index_len(0) / 3 <= 10000, str(m.surface_get_array_index_len(0) / 3) if m else "fehlt")
+
+
+## Christian 26.12.2026: durchsichtige Büsche, Nacht zu hell, Eiszapfen unter dem Vordach
+func _t_list_2612() -> void:
+	# Jeder Pflanzen-Shader mit alpha_to_coverage setzt Schwelle und Rand IMMER (sonst nimmt die Engine 1,0 = halb durchsichtig)
+	var code := FileAccess.get_file_as_string("res://shaders/foliage.gdshader")
+	_ok("Büsche: ohne Lochmuster voll deckend", code.contains("\n	ALPHA_SCISSOR_THRESHOLD = use_alpha ? alpha_cut : 0.0;") and code.contains("\n	ALPHA_ANTIALIASING_EDGE = use_alpha ? 0.3 : 0.0;"))
+	# Nachtlicht: 30 % von allem, tagsüber unverändert
+	var fc := FearConfig.get_default()
+	_ok("Nachtlicht: 30 %", is_equal_approx(fc.night_level, 0.3))
+	var dn := DayNightEnvironment.current
+	var keep := [TimeManager.hour, WorldState.weather, WorldState.snow, dn._indoor, dn.dark_adapt]
+	WorldState.weather = "clear"
+	WorldState.snow = 0.5
+	dn._indoor = 0.0
+	dn._flash = 0.0
+	var got := {}
+	for lv: float in [1.0, 0.3]:
+		fc.night_level = lv
+		for hour: float in [3.0, 12.0]:
+			TimeManager.hour = hour
+			dn.dark_adapt = 1.0 if hour < 6.0 else 0.0
+			dn._apply(hour, 0.0)
+			dn._apply(hour, 0.0)   # zweimal: die Wolken vor dem Mond hängen an seiner letzten Stellung
+			got["%.1f/%d" % [lv, int(hour)]] = [dn.env.ambient_light_energy, dn.moon.light_energy, dn.env.volumetric_fog_emission_energy]
+	fc.night_level = 0.3
+	var n1: Array = got["1.0/3"]
+	var n3: Array = got["0.3/3"]
+	_ok("Nacht: Grundlicht, Mond und Nebelschein auf 30 %", absf(n3[0] / n1[0] - 0.3) < 0.02 and absf(n3[1] / n1[1] - 0.3) < 0.02 and absf(n3[2] / n1[2] - 0.3) < 0.02, "%s → %s" % [n1, n3])
+	_ok("Tag: unverändert hell", is_equal_approx(got["1.0/12"][0], got["0.3/12"][0]))
+	TimeManager.hour = keep[0]
+	WorldState.weather = keep[1]
+	WorldState.snow = keep[2]
+	dn._indoor = keep[3]
+	dn.dark_adapt = keep[4]
+	dn._apply(TimeManager.hour, 0.0)
+	# Eiszapfen: keiner unter dem Vordach, dafür an seiner Vorderkante
+	var edge := Cabin.porch_edge()
+	var hm := HouseMood.current
+	var under := 0
+	for x: float in hm.get_node("Icicles_S").get_meta("xs"):
+		if x > edge.position.x and x < edge.end.x:
+			under += 1
+	var pn := hm.get_node("Icicles_P") as MultiMeshInstance3D
+	_ok("Eiszapfen: keine unter dem Vordach (%d), %d an der Vorderkante" % [under, pn.multimesh.instance_count], under == 0 and pn.multimesh.instance_count > 20 and pn.position.z > 7.0)
+	# Karte: Beim Ziehen bleiben Bild und Orte zusammen
+	Inventory.add("work_map", 1)
+	var ms := get_tree().get_first_node_in_group("map_screen") as MapScreen
+	ms.open()
+	await _frames(2)
+	ms._zoom_i = 2
+	ms._center = Vector2(100, -50)
+	ms._refresh_view()
+	var spot := Vector2(-42, -30)
+	var on_sheet := func() -> Vector2:   # wo liegt dieser Weltpunkt im gezeigten Bild?
+		return ms._clip.position + ms._sheet.position + (spot - ms._sheet_center + Vector2.ONE * ms._sheet_half) / (ms._sheet_half * 2.0) * ms._sheet.size
+	var before := (on_sheet.call() as Vector2).distance_to(ms._to_screen(spot))
+	ms._drag = true
+	var mv := InputEventMouseMotion.new()
+	mv.relative = Vector2(60, 25)
+	ms._input(mv)
+	var after := (on_sheet.call() as Vector2).distance_to(ms._to_screen(spot))
+	_ok("Karte: beim Ziehen wandert das Bild mit den Orten (%.2f / %.2f Punkte)" % [before, after], before < 0.5 and after < 0.5 and ms._sheet_center != ms._center)
+	ms._drag = false
+	ms.close()
+	Inventory.remove("work_map", 1)
+	# Regen: keine Sterne, Mond nur als Schimmer
+	_ok("Himmel: Sterne nur bei offener Wolkendecke", FileAccess.get_file_as_string("res://shaders/sky.gdshader").count("* open_sky") == 3)
+	# Wal: Außenhaut ist fest, der Eingang am Heck bleibt frei
+	var wal := _scene().get_node("Places/wal") as Node3D
+	var hull := wal.get_node("Hull") as Node3D
+	var space := wal.get_world_3d().direct_space_state
+	var open_spots: PackedStringArray = []
+	for t: float in [0.12, 0.25, 0.4, 0.55, 0.7, 0.85]:
+		for side: float in [-1.0, 1.0]:
+			var x := -DerWal.L * 0.5 + t * DerWal.L
+			var gy := DerWal.floor_y(wal, hull, x, side * DerWal.half_width(t, 1.0))
+			var y := gy + 1.0
+			if absf(y) > DerWal.radius(t) * 0.85:
+				continue   # hier steckt der Rumpf im Hang
+			var w := DerWal.half_width(t, y)
+			var rq := PhysicsRayQueryParameters3D.create(hull.to_global(Vector3(x, y, side * (w + 3.0))), hull.to_global(Vector3(x, y, side * (w - 1.2))))
+			if space.intersect_ray(rq).is_empty():
+				open_spots.append("%.2f/%d" % [t, int(side)])
+	_ok("Wal: nirgends durch die Haut", open_spots.is_empty(), ", ".join(open_spots))
+	var hx := DerWal.L * 0.5
+	var ey := DerWal.floor_y(wal, hull, hx, 0.0) + 1.2
+	var enter := PhysicsRayQueryParameters3D.create(hull.to_global(Vector3(hx + 3.0, ey, 0)), hull.to_global(Vector3(hx - 6.0, ey, 0)))
+	_ok("Wal: Eingang am Heck frei", space.intersect_ray(enter).is_empty(), str(space.intersect_ray(enter).get("collider")))
+	var logo := wal.find_child("ReZortLogo", true, false) as Node3D
+	_ok("Wal: Logo klein auf dem Schild", logo != null)
+	# Schäferkarren: der Zerfleischer bleibt draußen, Tür zu = nicht zu erreichen
+	var wagon := ShepherdWagon.current
+	var pl := _player()
+	var keep_pos := pl.global_position
+	pl.set_physics_process(false)
+	pl.global_position = wagon.to_global(Vector3(0.1, 0.05, 0.6))
+	await _frames(2)
+	var door := wagon.get_node("WagonDoor") as Door
+	door.set_open(false, true)
+	var ma := Mauler.new()
+	_scene().add_child(ma)
+	ma.set_process(false)
+	_ok("Karren: Tür zu – nicht zu erreichen", not ma._player_reachable())
+	var inside := 0
+	for start: Vector3 in [Vector3(6, 0, 0), Vector3(-6, 0, 1), Vector3(0, 0, -7), Vector3(0.5, 0, 7)]:
+		ma.global_position = Mauler._ground(wagon.to_global(start))
+		for i in 200:
+			ma._move_toward(pl.global_position, 5.0, 0.03)
+			var lp := wagon.to_local(ma.global_position)
+			if absf(lp.x) < ShepherdWagon.HX + 0.3 and absf(lp.z) < ShepherdWagon.HZ + 0.3:
+				inside += 1
+	_ok("Karren: Zerfleischer kommt nicht durch Wand oder Tür", inside == 0, str(inside))
+	ma.global_position = Mauler._ground(wagon.to_global(Vector3(2.1, 0, 0.6)))
+	_ok("Karren: kein Hieb durch die Bretter", ma._boards_between())
+	ma.queue_free()
+	pl.global_position = keep_pos
+	pl.set_physics_process(true)

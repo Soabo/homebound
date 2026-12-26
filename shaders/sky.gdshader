@@ -109,22 +109,24 @@ void sky() {
 
 	if (!AT_CUBEMAP_PASS) {
 		// Sterne und Milchstraße
-		if (night > 0.01 && y > -0.02) {
+		// Christian 26.12.: „sternenklare Nacht mit Regen“ – unter geschlossener Wolkendecke gibt es keine Sterne
+		float open_sky = 1.0 - smoothstep(0.3, 0.8, clouds);
+		if (night > 0.01 && y > -0.02 && open_sky > 0.01) {
 			vec3 g = floor(d * 260.0);
 			float h = hash3(g);
 			float star = step(0.9965, h);
 			float tw = 0.6 + 0.4 * sin(TIME * (2.0 + h * 9.0) + h * 40.0);
 			float bright = (h - 0.9965) / 0.0035;
 			vec3 scol = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.9, 0.75), fract(h * 91.0));
-			col += scol * star * tw * (0.35 + bright * 1.6) * night * night * night * smoothstep(-0.02, 0.15, y);
+			col += scol * star * tw * (0.35 + bright * 1.6) * night * night * night * open_sky * smoothstep(-0.02, 0.15, y);
 			// Milchstraße: schräges Band mit Staubwolken
 			vec3 band_n = normalize(vec3(0.35, 0.25, 0.9));
 			float bd = abs(dot(d, band_n));
 			float mw = exp(-bd * bd * 40.0);
 			float dust = texture(cloud_noise, vec2(atan(d.x, d.z) * 0.8, d.y * 1.5) + vec2(0.37, 0.11)).r;
 			float fine = step(0.985, hash3(floor(d * 520.0)));
-			col += vec3(0.32, 0.34, 0.42) * mw * (0.25 + dust * 0.75) * night * night * night * 0.35 * smoothstep(0.0, 0.25, y);
-			col += vec3(0.6, 0.65, 0.8) * fine * mw * night * night * night * 0.4;
+			col += vec3(0.32, 0.34, 0.42) * mw * (0.25 + dust * 0.75) * night * night * night * open_sky * 0.35 * smoothstep(0.0, 0.25, y);
+			col += vec3(0.6, 0.65, 0.8) * fine * mw * night * night * night * open_sky * 0.4;
 		}
 	}
 	if (aurora > 0.003 && y > 0.0) {

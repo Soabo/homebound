@@ -226,6 +226,8 @@ func _ready() -> void:
 			lamp.queue_free()
 			TimeManager.hour = 23.0
 			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--level="): FearConfig.get_default().night_level = float(b.get_slice("=", 1))
+			for b in OS.get_cmdline_user_args():
 				if b.begins_with("--hour="): TimeManager.hour = float(b.get_slice("=", 1))
 			add_child(RetroFilter.new())
 			var dn := DayNightEnvironment.new()
@@ -247,6 +249,9 @@ func _ready() -> void:
 				PowerManager.fuel = 50.0
 			for i in 10:
 				await get_tree().process_frame
+	if "--ice" in OS.get_cmdline_user_args() and HouseMood.current:   # Eiszapfen an der Traufe
+		WorldState.snow = 0.9
+		HouseMood.current._update_ice(true, 0.0)
 	StaticBatcher.preview(self, cabin, 5.0)
 	await get_tree().process_frame
 	await get_tree().process_frame

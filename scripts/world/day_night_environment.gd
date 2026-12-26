@@ -254,7 +254,7 @@ func _apply(h: float, delta: float) -> void:
 	sky_mat.set_shader_parameter("sun_color", sun.light_color)
 	sky_mat.set_shader_parameter("sun_vis", smoothstep(-3.0, 2.0, alt) * (1.0 - clouds * 0.8))
 	sky_mat.set_shader_parameter("moon_dir", moon_dir)
-	sky_mat.set_shader_parameter("moon_vis", moon_visible)
+	sky_mat.set_shader_parameter("moon_vis", moon_visible * (1.0 - 0.92 * smoothstep(0.65, 0.88, clouds)))   # hinter Regenwolken nur ein Schimmer
 	sky_mat.set_shader_parameter("moon_phase", phase)
 	sky_mat.set_shader_parameter("night", night * (1.0 - foggy * 0.85))
 	sky_mat.set_shader_parameter("clouds", clouds)
@@ -300,12 +300,15 @@ func _apply(h: float, delta: float) -> void:
 			dark_adapt = minf(dark_adapt + delta * 0.5 / maxf(fc.dark_adapt_seconds, 0.1), 1.0)
 	else:
 		dark_adapt = maxf(dark_adapt - delta / maxf(fc.dark_adapt_lose_seconds, 0.1), 0.0)
+	var level := lerpf(fc.night_level, 1.0, day)
+	env.ambient_light_energy = (env.ambient_light_energy - _flash * 0.4) * level + _flash * 0.4
+	moon.light_energy *= level
 	var eased := 1.0 - (1.0 - dark_adapt) * (1.0 - dark_adapt)   # die erste, schnelle Hälfte bringt das meiste
 	# Drinnen gilt es genauso: Kinderzimmer, Büro und Speis liegen außerhalb der Innenraum-Sonde und blieben bisher ganz schwarz
-	env.ambient_light_energy += eased * (fc.dark_adapt_light_underground if underground else lerpf(fc.dark_adapt_light, fc.dark_adapt_light_rooms, _indoor))
+	env.ambient_light_energy += level * eased * (fc.dark_adapt_light_underground if underground else lerpf(fc.dark_adapt_light, fc.dark_adapt_light_rooms, _indoor))
 	# Grundlicht in der Hütte folgt dem Tageslicht – nachts bleibt es drinnen dunkel.
 	for probe in get_tree().get_nodes_in_group("interior_probe"):
-		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03, 1.7, day) * (1.0 - clouds * 0.3) + eased * fc.dark_adapt_light_indoor
+		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03 * fc.night_level, 1.7, day) * (1.0 - clouds * 0.3) + level * eased * fc.dark_adapt_light_indoor
 		(probe as ReflectionProbe).ambient_color = PROBE_COLOR.lerp(Color(0.24, 0.27, 0.34), eased * (1.0 - day))
 	env.ambient_light_color = Color(0.05, 0.06, 0.09).lerp(Color(0.55, 0.52, 0.46), day)
 	# gewöhnte Augen: das Grundlicht kommt dann aus einem fahlen Blaugrau statt aus dem (schwarzen) Nachthimmel
@@ -333,7 +336,7 @@ func _apply(h: float, delta: float) -> void:
 	# Christian 25.12. („noch schöner“): Der räumliche Nebel schluckte in der Ferne nur Licht – ab ~40 m war bei Nebel und Dämmerung alles
 	# pechschwarz statt dunstig. Jetzt gibt er überall das Licht des Himmels zurück (Farbe wie der Fernnebel): Ferne wird hell und tief.
 	env.volumetric_fog_emission = env.fog_light_color
-	env.volumetric_fog_emission_energy = 0.0 if underground else lerpf(0.8, lerpf(0.5, 0.92, clampf(foggy + snowy + rainy * 0.7 + clouds * 0.35, 0.0, 1.0)), day) * lerpf(1.0, 0.68, low_sun) * lerpf(1.0, 0.3, _indoor)
+	env.volumetric_fog_emission_energy = 0.0 if underground else lerpf(0.8, lerpf(0.5, 0.92, clampf(foggy + snowy + rainy * 0.7 + clouds * 0.35, 0.0, 1.0)), day) * lerpf(1.0, 0.68, low_sun) * lerpf(1.0, 0.3, _indoor) * level
 	env.volumetric_fog_sky_affect = lerpf(0.3, 0.0, day)   # nachts sonst Bäume heller als der Himmel dahinter
 	# Der Himmel lag zu 70 % hinter grauem Dunst: Klare Tage zeigen jetzt Blau, Wolken und Sterne, bei Nebel verschwimmt er ganz
 	env.fog_sky_affect = clampf(0.16 + clouds * 0.2 + rainy * 0.3 + snowy * 0.4 + foggy * 0.8 + ground_fog * 0.4, 0.0, 1.0)
@@ -376,7 +379,7 @@ func _apply(h: float, delta: float) -> void:
 			_adapt = 0.55
 		_was_indoor = indoor
 	_adapt = move_toward(_adapt, 1.0, delta * 0.9)
-	env.tonemap_exposure = Settings.brightness * _adapt * (1.0 + dark_adapt * dark_adapt * (3.0 - 2.0 * dark_adapt) * FearConfig.get_default().dark_adapt_exposure)
+	env.tonemap_exposure = Settings.brightness * _adapt * (1.0 + dark_adapt * dark_adapt * (3.0 - 2.0 * dark_adapt) * FearConfig.get_default().dark_adapt_exposure * level)
 
 
 ## Wie dicht die Wolken in einer Himmelsrichtung sind (0..1) – dieselbe Rechnung wie im Himmels-Shader.

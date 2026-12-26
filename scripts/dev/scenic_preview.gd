@@ -83,6 +83,15 @@ func _ready() -> void:
 		dn._apply(TimeManager.hour, 0.0)
 		for i in int(a.get("frames", "14")):
 			await get_tree().process_frame
+		for lv: String in String(a.get("levels", "")).split(",", false):   # Nachtlicht-Stufen vergleichen (FearConfig.night_level), Augen gewöhnt
+			FearConfig.get_default().night_level = float(lv)
+			dn.set_process(false)
+			dn.dark_adapt = float(a.get("adapt", "1"))
+			dn._apply(TimeManager.hour, 0.0)
+			for i in 10:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s_%s_L%s.png" % [a.get("out", "/tmp/s"), q[0], lv])
 		var sets: PackedStringArray = String(a.get("set", "")).split("~")
 		for k in sets.size():
 			if sets[k] != "":

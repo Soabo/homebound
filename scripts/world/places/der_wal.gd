@@ -140,6 +140,15 @@ static func _hull_mesh(body: Node3D, skin: Material) -> void:
 	mi.mesh = st.commit()
 	mi.material_override = skin
 	body.add_child(mi)
+	# Christian 26.12.: Man lief durch die Außenhaut. Feste Form = die Haut selbst, von beiden Seiten (am Rumpf, nicht am atmenden Leib)
+	var solid := StaticBody3D.new()
+	solid.name = "SkinSolid"
+	var cs := CollisionShape3D.new()
+	var shape := mi.mesh.create_trimesh_shape()
+	shape.backface_collision = true
+	cs.shape = shape
+	solid.add_child(cs)
+	body.get_parent().add_child(solid)
 	# Nasenkappe (die Nase steckt im Hang)
 	BuildKit.sphere(body, 1.9, Vector3(-L * 0.5 + 0.4, 0, 0), skin, Vector3(1.2, 1.0, 1.0), 16)
 
@@ -802,11 +811,17 @@ static func _camp(root: Node3D) -> void:
 			BuildKit.cylinder(root, 0.02, 0.5, sp + Vector3(0, 0.25 + s * 0.5, 0), PlaceKit.mat("red" if s % 2 == 0 else "white"), false, Vector3(0, 0, 4), -1.0, 6)
 	# Sperrschild am Weg
 	var sp2 := PlaceKit.on_ground(root, -22.0, -12.0)
+	var stand := Node3D.new()   # Pfosten, Tafel und Logo zusammen gedreht (Tafel stand quer zu ihren Pfosten)
+	stand.name = "WarnSign"
+	stand.position = sp2
+	stand.rotation_degrees.y = 300.0
+	root.add_child(stand)
 	for s: float in [-0.7, 0.7]:
-		BuildKit.box(root, Vector3(0.08, 1.9, 0.08), sp2 + Vector3(s, 0.95, 0), PlaceKit.mat("metal"), true)
-	var warn := PlaceDetail.sign(root, "SPERRGEBIET\nReZort Industries · Messfeld W\nBetreten verboten – Lebensgefahr", sp2 + Vector3(0, 1.6, 0.06), Vector2(1.7, 0.7), 300.0, Color(0.95, 0.95, 0.92), Color(0.7, 0.08, 0.05), 40)
+		BuildKit.box(stand, Vector3(0.08, 2.3, 0.08), Vector3(s, 0.75, 0), PlaceKit.mat("metal"), true)
+	var warn := PlaceDetail.sign(stand, "SPERRGEBIET\nReZort Industries · Messfeld W\nBetreten verboten – Lebensgefahr", Vector3(0, 1.6, 0.06), Vector2(1.7, 0.7), 0.0, Color(0.95, 0.95, 0.92), Color(0.7, 0.08, 0.05), 40)
 	var _w := warn
-	AussenstelleMP4._logo(root, sp2 + Vector3(0, 2.15, 0.08), 0.3)
+	# Firmenlogo klein und flach auf dem Schild (Christian 26.12.: hing riesig darüber und war nicht als Logo zu erkennen)
+	AussenstelleMP4._logo(stand, Vector3(-0.68, 1.78, 0.105), 0.1, Color(0.12, 0.3, 0.2))
 	PlaceDetail.litter(root, Vector3(-4, 0, 14), 9.0, 2601, 30, ["paper", "twig", "stone"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 

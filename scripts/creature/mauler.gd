@@ -22,6 +22,7 @@ var _life: float = 0.0
 var _lost: float = 0.0
 var _lit: float = 0.0
 var _cue_t: float = 2.0
+var _bang_t: float = 4.0
 var _goal: Vector3
 var _circle_center: Vector3
 var _circle_angle: float = 0.0
@@ -313,10 +314,10 @@ func _process(delta: float) -> void:
 		State.CHARGE:
 			if not reachable:
 				_enter(State.PROWL)
-			elif dist <= cfg.strike_range:
+			elif dist <= cfg.strike_range and not _boards_between():
 				_enter(State.STRIKE)
 			else:
-				_move_toward(_player.global_position, cfg.charge_speed, delta)
+				_move_toward(ShepherdWagon.door_step() if ShepherdWagon.is_inside(_player.global_position) else _player.global_position, cfg.charge_speed, delta)
 				if _rng.randf() < delta * 0.8:
 					_voice("mauler_snarl", "breath", 1.4, -2.0, 0.7, 30.0)
 		State.STRIKE:
@@ -325,7 +326,7 @@ func _process(delta: float) -> void:
 			_swing = clampf(_t / 0.35, 0.0, 1.0)
 			if _t >= 0.28 and _t - delta < 0.28:
 				SoundBank.play_rec(get_parent(), "mauler_swipe", global_position + Vector3(0, 1.3, 0), 0.0, 35.0)
-				if dist <= cfg.strike_range + 0.5 and reachable:
+				if dist <= cfg.strike_range + 0.5 and reachable and not _boards_between():
 					hits += 1
 					if relentless:
 						# im Zelt: die Meute reißt die Plane auf
@@ -361,10 +362,18 @@ func _process(delta: float) -> void:
 			# um das Versteck / die Hütte herumschleichen, nicht hinein
 			_lost += delta
 			var a := _life * 0.25
-			var c := _player.global_position + Vector3(cos(a), 0, sin(a)) * 10.0
+			var c := _player.global_position + Vector3(cos(a), 0, sin(a)) * (4.2 if ShepherdWagon.is_inside(_player.global_position) else 10.0)
 			_move_toward(c, cfg.stalk_speed, delta)
 			if _rng.randf() < delta * 0.3:
 				_voice("mauler_snarl", "breath", 1.4, -8.0, 0.7, 30.0)
+			if ShepherdWagon.is_inside(_player.global_position):
+				# dicht um den Karren, ab und zu ein Schlag gegen die Bretter
+				_bang_t -= delta
+				if _bang_t <= 0.0 and dist < 6.0:
+					_bang_t = _rng.randf_range(7.0, 18.0)
+					SoundBank.play_at(get_parent(), "knock", global_position + Vector3(0, 1.2, 0), 4.0, _rng.randf_range(0.45, 0.65))
+					EventBus.screen_shake.emit(0.12)
+					EventBus.fear_spike.emit(0.35)
 			if reachable:
 				_lost = 0.0
 				_enter(State.STALK)
@@ -518,11 +527,11 @@ func _player_reachable() -> bool:
 	if relentless:
 		# die Meute findet dich überall – außer in Hütte oder Schuppen
 		var p0 := _player.global_position
-		return not GameState.dead and not Cabin.is_inside(p0) and not Shed.is_inside(p0)
+		return not GameState.dead and not Cabin.is_inside(p0) and not Shed.is_inside(p0) and (not ShepherdWagon.is_inside(p0) or ShepherdWagon.door_open())
 	if GameState.dead or not _player.detectable_from(global_position, cfg.cover_sniff_range):
 		return false   # versteckt oder getarnt im Gebüsch – er schleicht nur herum
 	var pp := _player.global_position
-	if Cabin.is_inside(pp) or Shed.is_inside(pp):
+	if Cabin.is_inside(pp) or Shed.is_inside(pp) or (ShepherdWagon.is_inside(pp) and not ShepherdWagon.door_open()):
 		return false
 	for t in get_tree().get_nodes_in_group("tent_camp"):
 		if t.has_method("occupied") and t.call("occupied"):
@@ -560,6 +569,15 @@ func _perceive(delta: float, dist: float, reachable: bool) -> void:
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if state in [State.STALK, State.PROWL, State.CIRCLE]:
 		awareness.hear(pos, radius, pos.distance_to(global_position), cfg.hearing, clampf(radius / 8.0, 0.5, 1.6))
+
+
+## Sitzt der Spieler im Schäferkarren und liegen Bretter zwischen ihm und dem Hieb?
+func _boards_between() -> bool:
+	if not ShepherdWagon.is_inside(_player.global_position):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), _player.global_position + Vector3(0, 0.9, 0))
+	q.exclude = [_player.get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _clear_line() -> bool:

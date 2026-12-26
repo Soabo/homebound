@@ -120,11 +120,13 @@ static func _fence(root: Node3D) -> void:
 
 
 ## Firmenzeichen „WURZELWERK“: Kreis mit drei verzweigten Wurzeln nach unten.
-static func _logo(parent: Node3D, pos: Vector3, s: float) -> void:
+static func _logo(parent: Node3D, pos: Vector3, s: float, tone: Color = Color(0.65, 0.85, 0.75)) -> void:
 	var n := Node3D.new()
 	n.position = pos
 	parent.add_child(n)
-	var c := PlaceDetail.col(Color(0.65, 0.85, 0.75), 0.5)
+	n.name = "ReZortLogo"
+	n.scale.z = 0.35   # flach wie aufgedruckt
+	var c := PlaceDetail.col(tone, 0.5)
 	HandKit.tube(n, HandKit.arc(Vector3.ZERO, s, 0, 360, 18, Vector3.RIGHT, Vector3.UP), s * 0.08, c, 5, Vector3(0, 0, 1))
 	for k in 3:
 		var x := (k - 1) * s * 0.45

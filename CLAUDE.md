@@ -120,6 +120,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Materialien aus `BuildKit.tex_mat/color_mat` sind geteilt: nie umfärben (alle Spießbarrikaden wurden grün) – erst `duplicate()`.
 - Shader-Rauschen über Zellen nie mit `fract(sin(…))` (auf NVIDIA harte Vierecke/Kreuze) – ganzzahliger Hash wie in `ground.gdshader`.
 - Rauschen in Shadern über die Rauschtabellen `lattice3`/`lattice2` (global, `vnoise` wie in `foliage.gdshader`), nicht mehr rechnen – es kostete die meiste Bildrate.
+- Shader mit `alpha_to_coverage`: ALPHA, SCISSOR_THRESHOLD und ANTIALIASING_EDGE immer für alle Fälle setzen, sonst wird Volles halb durchsichtig (26.12. Büsche).
 - Kamera-Wackeln nie als Zufallswert je Bild (zittert bei 100 FPS wie irre) – weiche Schwingung über die Zeit.
 - Durchsichtiges nah vor der Lampe (Atem, Nebel): `BreathFog.mist_mat`, sonst blendende Lichtbälle.
 - Nach dem Bau von Orten `float_check` laufen lassen (`technik.md`): findet Schwebendes und Schrift hinter Schildern.
