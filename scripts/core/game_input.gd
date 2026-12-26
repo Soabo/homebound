@@ -17,12 +17,12 @@ const KEY_ACTIONS := {
 	"pause_menu": [KEY_ESCAPE],
 	"toggle_help": [KEY_F1],
 	"toggle_retro": [KEY_F2],
-	"inventory": [KEY_TAB, KEY_I],
+	"inventory": [KEY_I, KEY_B],      # Christian 26.12.: Rucksack auf I und B …
 	"toggle_fullscreen": [KEY_F11],
 	"debug_time_fast": [KEY_T],
 	"zoom": [KEY_Q],
 	"map": [KEY_M],
-	"quest_log": [KEY_J],
+	"quest_log": [KEY_TAB, KEY_J],   # … Tab und J heben die Uhr
 	"bug_mark": [KEY_F8],   # Fehler-Taste (BugMarker)
 }
 

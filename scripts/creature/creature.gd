@@ -494,7 +494,7 @@ func _dist() -> float:
 
 
 func _player_outside() -> bool:
-	return not Cabin.is_inside(_player.global_position) and not Shed.is_inside(_player.global_position)
+	return not Cabin.is_inside(_player.global_position) and not Shed.is_inside(_player.global_position) and not ShepherdWagon.safe(_player.global_position)
 
 
 ## Sicht: Reichweite hängt davon ab, ob der Spieler Licht macht.

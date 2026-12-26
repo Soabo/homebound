@@ -246,6 +246,10 @@ func _process(delta: float) -> void:
 		return
 	_sounds(delta, seen)
 	_update_light(delta)
+	# atmet – kaum zu sehen, nur wer lange hinschaut, merkt es (Christian 26.12.: die Bank hatte keinen erkennbaren Fehler)
+	if mode == "day":
+		var br := sin(Time.get_ticks_msec() * 0.0013) * cfg.breath_swell
+		_mask.scale = Vector3(1.0 + br * 0.6, 1.0 + br, 1.0 + br * 0.6)
 	_check_mirror()
 
 

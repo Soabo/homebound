@@ -81,6 +81,41 @@ func _ready() -> void:
 		dn._apply(TimeManager.hour, 0.0)
 		dn._indoor = 0.0
 		dn._apply(TimeManager.hour, 0.0)
+		# 10. Feld: Dinge von unterwegs (WalkAdventure) vor die Kamera stellen: camp | pack | sack | tree (steht) | log (liegt) | fog | seeker | creature | scurrier
+		var act := q[9] if q.size() > 9 else ""
+		if act != "":
+			var wa := WalkAdventure.new()
+			wa.auto = false
+			add_child(wa)
+			var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam.rotation.y)
+			var at := foot + fw * (7.0 if act in ["camp", "tree", "log"] else 4.0)
+			match act:
+				"camp": wa._build_camp(at, foot - at, false)
+				"pack": wa._real_pack(at, foot - at)
+				"sack": wa._sack(at)
+				"tree", "log":
+					var pv := Node3D.new()
+					add_child(pv)
+					pv.global_position = wa._ground(at + fw.cross(Vector3.UP) * 3.0)
+					FallenTree.dead_tree(pv, null, Vector3.ZERO, 0.0, 0.3, wa._rng, 11.0)
+					var d := -fw.cross(Vector3.UP)
+					wa.tree = {"node": pv, "yaw": atan2(-d.z, d.x), "slope": 0.0}
+					wa._pose_tree(0.0 if act == "tree" else 1.0)
+					wa.tree = {}
+				"fog":
+					DayNightEnvironment.extra_fog = 0.95
+					dn._apply(TimeManager.hour, 0.0)
+				"seeker", "creature", "scurrier":
+					var f := DayFigure.new()
+					f.what = act
+					f.mode = "back_turned"
+					f.conf = DayEncounters.data()
+					add_child(f)
+					f.set_process(false)
+					f.global_position = wa._ground(at)
+					f.rotation.y = cam.rotation.y + PI
+					if f._seeker:
+						f._seeker._anim.advance(0.5)
 		for i in int(a.get("frames", "14")):
 			await get_tree().process_frame
 		for lv: String in String(a.get("levels", "")).split(",", false):   # Nachtlicht-Stufen vergleichen (FearConfig.night_level), Augen gewöhnt

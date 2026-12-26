@@ -399,3 +399,29 @@ darstellen“ – „Ich bin nicht dafür, dass man ihn einschmelzen kann“. Fr
   Weiter weg geht er aufrecht, unter 17 m geduckt; **angesehen richtet er sich langsam auf** („Idle“). Schlag „Melee Hook“ passend zum Treffer. Tempo je Bewegung: `CLIP_SPEED` (gemessen).
   Steckbrief `glass` (Merker `glass_seen/_hit/_cracked/_flash/_spotted`), Bild von Christian (zweite Fassung: Fußspuren in Laufrichtung).
 - Prüfungen `_t_glass_2512`, `_t_glass_plan_2512`. Vorschau `wild_preview --glass=Abstand,seitlich,bewegt,milch,blut,sprünge[,bewegung]`, `cabin_preview --dim --sun=… --ghost=0.5`.
+
+## Unterwegs im Wald: `WalkAdventure` (Christian 26.12.2026)
+Christians Wunsch: „Bisher habe ich eigentlich (Testtag ab 15) immer nur den Zerfleischer tagsüber auf Reisen gesehen. Das langweilt …
+Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was passiert.“
+- **Ursache vorher:** Am Tag draußen konnte nur der Zerfleischer jagen (`_roam_encounter`, `mauler_day_chance_per_hour`), auch die Figuren der
+  Tagbegegnungen waren ab Phase 2 zu 70 % er, und „hinter dem Baum“/„oben im Baum“ gab es nur im Tal.
+- `WalkAdventure` (`scripts/systems/walk_adventure.gd`, Kind des ThreatDirectors `walks`, `WalkAdventure.current`), Werte `data/threat/walks.json`.
+  Zählt gegangene Meter ab 90 m von der Hütte; alle 90–230 m × Tagesstimmung (`mood` 0,55–1,4) geschieht etwas. Nichts von den letzten 5 Dingen
+  wiederholt sich. Näher an der Hütte würfelt weiter `DayEncounters` allein. In Tests nichts von selbst (`auto`); auslösen `start(art)`, `danger(wer)`.
+  Protokoll `[Unterwegs] …` (Gegner mit „!“). Steht im Spielstand (`walks`).
+- Ereignisse: `figure` (DayFigure), `deer`, `carcass`, `scurry`, `pack` (3–5 Huscher ziehen durch, greifen nicht an), `follower` (Schritte laufen
+  hinter einem mit, 1–3 Schritte zu viel beim Stehenbleiben, jedes Mal näher, zweite Spur im Schnee; Ende nichts | Figur | die Kreatur springt
+  von hinten), `whisper`, `tracks` (fremde Spur → Fund | nichts | Wechselbalg), `pack_lost` (Rucksack mit Fund oder Wechselbalg, der einen unter
+  2,4 m anspringt: `snap`), `camp` (verlassenes Lager, Feuer raucht noch; manchmal ist das Zelt der Wechselbalg), `lure` (Hacken, Hämmern, Spieluhr,
+  Radio, Glocke im Wald – hört unter 21 m auf), `tree` (toter Baum 36–56 m voraus, knarrt ab 17 m und fällt quer über den Weg, trifft nur, wer
+  darunter steht), `fog` (`DayNightEnvironment.extra_fog`), `hush` (Stille, danach manchmal gleich etwas).
+- Gegner am Tag (`danger`, 1–2 am Tag, +1 ab Talstufe 2, mind. 280 m dazwischen, nie einer der letzten zwei): Zerfleischer, Kreatur
+  (Figur mit Ausgang attack: ein Schlag 17, Treffer/Block hilft), Sucher (`Seeker.spawn_day`: 95 s, schwächer, Gebüsch/Ducken hilft), Drohne
+  (`AlienDrone.walk_center`; erfasst sie einen, ruft sie nach 5–10 s etwas herbei), Sammler, Gläserner, Schein (über ihre eigenen Regien und Bedingungen).
+  Nichts davon tötet außer Zerfleischer, Sammler, Gläserner nach ihren eigenen Regeln. Vor Phase 2 nur Sucher/Drohne ab Tag 5.
+- `DayFigure.what` jetzt mauler | creature | seeker | scurrier (`figure.who`), Gruppe „day_striker“ = im Anlauf zu treffen. `WildForest.trees_near`.
+- Dinge am Weg verschwinden nur ungesehen ab 130 m oder nach 3 h; Funde darin werden nicht gespeichert. Prüfung `_t_walks_2612`,
+  Bilder: `scenic_preview` 10. Feld (`camp|pack|sack|tree|log|fog|seeker|creature|scurrier`).
+- **Wechselbalg am Tag:** war schon Christians 3D-Bank, aber die feine Fassung verrieten nur vier Fingerspitzen unter der Sitzkante. Jetzt:
+  höher und schmaler als die echte daneben, eine Hand greift von hinten über die Lehne, „atmet“ kaum merklich (`breath_swell`); steht in derselben Flucht
+  neben der echten (`WorldTrails.bench_yaw`, `RestSpot.bench_transform`). Wegweiser gebaut wie die echten: überall „Hütte 0 m“.

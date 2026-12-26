@@ -24,6 +24,7 @@ var _rng := RandomNumberGenerator.new()
 var _mm: Dictionary = {}          ## "art|region" -> [Transform3D…], Farben
 ## Wo Bänke/Pfosten stehen (für Tests)
 static var benches: Array[Vector3] = []
+static var bench_yaw: Dictionary = {}   ## Ort der Bank -> Drehung (Wechselbalg stellt sich genauso hin)
 static var marterl: Array[Vector3] = []
 static var markers: Array[Vector3] = []
 static var bridges: Array[Dictionary] = []
@@ -60,15 +61,7 @@ func _ready() -> void:
 	_schachten_signs()
 	# Rastplätze an den langen Wegen (feste Namen: Feuer und Holz stehen im Spielstand)
 	for r: Dictionary in WorldMap.data().get("rest_spots", []):
-		var q := Vector2(float(r["pos"][0]), float(r["pos"][1]))
-		var spot := RestSpot.new()
-		spot.name = "Rest_" + String(r["id"])
-		spot.spot_id = String(r["id"])
-		spot.title = String(r.get("name", "Rastplatz"))
-		spot.position = Vector3(q.x, Terrain.height_at(q.x, q.y), q.y)
-		var f: Array = r.get("face", [0, 1])
-		spot.rotation.y = atan2(float(f[0]), float(f[1]))
-		add_child(spot)
+		add_child(RestSpot.make(String(r["id"])))
 	print("[WorldTrails] Stege %d, Pfosten %d, Bänke %d, Rastplätze %d" % [bridges.size(), markers.size(), benches.size(), get_tree().get_nodes_in_group("rest_spot").size()])
 
 
@@ -534,6 +527,7 @@ func _bench(q: Vector2, facing: Vector2) -> void:
 	root.add_child(seat)
 	_view_limit(root)
 	benches.append(root.position)
+	bench_yaw[root.position] = root.rotation.y
 
 
 ## Holzpolter: gestapelte Stämme parallel zum Weg, die Stirnseiten hell.

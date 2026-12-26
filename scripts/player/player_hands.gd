@@ -843,6 +843,16 @@ func _melee_hit(kind: String) -> void:
 			gl.on_melee_hit(kind)
 			EventBus.screen_shake.emit(0.2)
 			return
+	# Kreatur am Tag im Anlauf (DayFigure): ein Treffer vertreibt sie
+	for n in get_tree().get_nodes_in_group("day_striker"):
+		var df := n as DayFigure
+		var td := df.global_position - player.global_position
+		td.y = 0.0
+		if td.length() < float(cfg["reach"]) + 0.8 and Vector3(fwd.x, 0.0, fwd.z).normalized().dot(td.normalized()) > 0.4:
+			df.on_melee_hit(kind)
+			SoundBank.play_at(get_tree().current_scene, "thud", df.global_position + Vector3(0, 1.0, 0), -2.0, 1.0)
+			EventBus.screen_shake.emit(0.2)
+			return
 	# Huscher: ein Treffer, und er lässt ab
 	for n in get_tree().get_nodes_in_group("scurrier"):
 		var sc := n as Scurrier
@@ -1047,6 +1057,7 @@ func _avoid_walls(delta: float) -> void:
 		var k := smoothstep(0.15, 1.0, f)
 		var t := Time.get_ticks_msec() * 0.001
 		var fc := Fear.cfg()
+		t *= fc.tremble_speed * TAU / 27.0   # Grundtakte unten sind rund 27 rad/s
 		position += Vector3(sin(t * 23.0) + sin(t * 37.0) * 0.6, sin(t * 29.0 + 1.3) + sin(t * 41.0) * 0.5, 0.0) * fc.tremble_pos * k * 0.6
 		rotation += Vector3(sin(t * 19.0 + 0.4) + sin(t * 31.0) * 0.5, sin(t * 17.0 + 2.1) + sin(t * 27.0) * 0.5, 0.0) * deg_to_rad(fc.tremble_rot) * k * 0.6
 

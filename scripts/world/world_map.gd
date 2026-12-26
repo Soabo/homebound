@@ -107,6 +107,10 @@ static func ensure() -> void:
 	for id: String in _places:
 		var p: Dictionary = _places[id]
 		_insert("places", p, p["pos"], maxf(float(p["flat"]) * 1.8, float(p["clear"]) * 1.25))
+	# Rastplätze (Christian 26.12.: „Lagerfeuer steht im Baum … sieht nicht aus wie ein Rastplatz“): eben und ringsum frei von Bäumen
+	for r: Dictionary in _data.get("rest_spots", []):
+		var rp := {"id": "rest_" + String(r["id"]), "pos": _v2(r["pos"]), "flat": float(r.get("flat", 5.0)), "clear": float(r.get("clear", 7.0)), "base": NAN}
+		_insert("places", rp, rp["pos"], 9.0)
 	for c: Dictionary in _clearings:
 		_insert("clearings", c, c["pos"], float(c["r"]) * 1.1)
 	for l: Dictionary in _lakes:

@@ -167,15 +167,30 @@ static func _bench(root: Node3D, subtle: bool) -> Dictionary:
 	# Christian 17.12.: dieselbe Parkbank wie an den Wegen – mit Fehler
 	if ResourceLoader.exists(String(VehicleModel.cfg("park_bench").get("file", ""))):
 		var sz := VehicleModel.size("park_bench")
-		VehicleModel.build(root, "park_bench", false)
+		var shape := Node3D.new()
+		root.add_child(shape)
+		VehicleModel.build(shape, "park_bench", false)
+		if subtle:
+			# Christian 26.12.: „einfach eine zweite Bank neben der ersten, ohne Fehler“ – bis dahin verrieten ihn nur vier Fingerspitzen
+			# unter der Sitzkante. Jetzt stimmen die Maße nicht: höher und schmaler als die echte daneben.
+			shape.scale = Vector3(0.9, 1.17, 1.0)
+			sz *= shape.scale
 		if not subtle:
 			# deutlich: Rücken an Rücken mit sich selbst verwachsen – Lehne auf beiden Seiten
 			var twin := Node3D.new()
 			twin.rotation_degrees.y = 180.0
 			root.add_child(twin)
 			VehicleModel.build(twin, "park_bench", false)
-		# Fingerspitzen unter der Sitzkante – fein: nur das; deutlich: zusätzlich zur doppelten Lehne
+		# Finger, die von hinten über die Lehne greifen (fein: eine Hand, deutlich: zwei), dazu die Fingerspitzen unter der Sitzkante
 		var skin := _m("skin")
+		for h: float in ([0.3] if subtle else [-0.34, 0.3]):
+			for i in 4:
+				var fx := h + i * 0.045
+				var top := sz.y * 0.957 - 0.006 * absf(i - 1.5)   # Oberkante der Lehne
+				var zb := -0.215
+				bar(root, Vector3(fx, top - 0.05, zb - 0.02), Vector3(fx, top, zb + 0.015), 0.011, skin, 6)
+				bar(root, Vector3(fx, top, zb + 0.015), Vector3(fx + 0.004, top - 0.012, zb + 0.06), 0.011, skin, 6)
+				bar(root, Vector3(fx + 0.004, top - 0.012, zb + 0.06), Vector3(fx + 0.004, top - 0.06, zb + 0.078), 0.009, skin, 6)
 		for i in 4:
 			var x := -0.28 + i * 0.07
 			bar(root, Vector3(x, sz.y * 0.4, sz.z * 0.36), Vector3(x + 0.01, sz.y * 0.47, sz.z * 0.44), 0.012, skin, 5)
@@ -213,39 +228,57 @@ static func _stump(root: Node3D, subtle: bool) -> Dictionary:
 
 
 static func _backpack(root: Node3D, subtle: bool) -> Dictionary:
+	# obvious = Fehler: Träger vorne UND hinten; subtle = Fehler: zwei Griffe oben
+	_backpack_parts(root, [-1.0] if subtle else [-1.0, 1.0], [0.0] if not subtle else [-0.08, 0.08])
+	return {"height": 0.6, "size": Vector3(0.4, 0.6, 0.3)}
+
+
+static func _backpack_parts(root: Node3D, sides: Array, handles: Array) -> void:
 	var p := _m("pack")
 	var blk := _m("black")
 	BuildKit.box(root, Vector3(0.36, 0.52, 0.22), Vector3(0, 0.26, 0), p, false)
 	BuildKit.box(root, Vector3(0.38, 0.16, 0.24), Vector3(0, 0.5, 0.01), p, false)
 	BuildKit.box(root, Vector3(0.26, 0.18, 0.06), Vector3(0, 0.2, 0.13), p, false)
-	var sides := [-1.0] if subtle else [-1.0, 1.0]   # obvious = Fehler: Träger vorne UND hinten
 	for s: float in sides:
 		for x: float in [-0.1, 0.1]:
 			bar(root, Vector3(x, 0.5, 0.12 * s), Vector3(x * 1.3, 0.06, 0.13 * s), 0.018, blk, 4)
-	var handles := [0.0] if not subtle else [-0.08, 0.08]   # subtle = Fehler: zwei Griffe oben
 	for hx: float in handles:
 		bar(root, Vector3(hx - 0.04, 0.58, 0), Vector3(hx + 0.04, 0.58, 0), 0.012, blk, 4)
-	return {"height": 0.6, "size": Vector3(0.4, 0.6, 0.3)}
 
 
+## Wegweiser wie die echten (WorldTrails._sign). Fehler: fein – beide Arme zeigen in dieselbe Richtung zum selben Ziel, 0 m;
+## deutlich – vier Arme in alle Richtungen, überall steht dasselbe.
 static func _signpost(root: Node3D, subtle: bool) -> Dictionary:
 	var dk := _m("dark")
-	BuildKit.cylinder(root, 0.05, 1.9, Vector3(0, 0.95, 0), dk, false, Vector3.ZERO, -1.0, 8)
-	var boards := [[1.0, 1.6]] if subtle else [[1.0, 1.6], [-1.0, 1.35]]
-	for b: Array in boards:
-		var dir: float = b[0]
-		var board := BuildKit.box(root, Vector3(0.62, 0.15, 0.03), Vector3(dir * 0.33, b[1], 0.05), _m("board"), false)
-		var l := Label3D.new()
-		l.text = "Hütte"
-		l.font_size = 34
-		l.pixel_size = 0.004
-		l.modulate = Color(0.08, 0.07, 0.06)
-		l.outline_size = 0
-		l.position = Vector3(0, 0, 0.018)
-		board.add_child(l)
-		bar(root, Vector3(dir * 0.64, b[1] + 0.075, 0.05), Vector3(dir * 0.72, b[1], 0.05), 0.02, _m("board"), 4)
-		bar(root, Vector3(dir * 0.64, b[1] - 0.075, 0.05), Vector3(dir * 0.72, b[1], 0.05), 0.02, _m("board"), 4)
-	return {"height": 1.9, "size": Vector3(0.4, 1.9, 0.4)}
+	var wd := _m("wood")
+	BuildKit.cylinder(root, 0.07, 2.4, Vector3(0, 1.2, 0), dk, false, Vector3.ZERO, 0.06, 7)
+	BuildKit.cylinder(root, 0.09, 0.08, Vector3(0, 2.42, 0), dk, false, Vector3.ZERO, 0.0, 7)
+	var arms := [[2.1, 0.0], [1.86, 6.0]] if subtle else [[2.1, 0.0], [1.88, 90.0], [1.66, 180.0], [1.44, 270.0]]
+	for a: Array in arms:
+		var arm := Node3D.new()
+		arm.position = Vector3(0, a[0], 0)
+		arm.rotation_degrees.y = a[1]
+		root.add_child(arm)
+		BuildKit.box(arm, Vector3(1.15, 0.2, 0.035), Vector3(-0.62, 0, 0), wd, false)
+		BuildKit.box(arm, Vector3(0.16, 0.16, 0.035), Vector3(-1.2, 0, 0), wd, false, Vector3(0, 0, 45))
+		for side: float in [1.0, -1.0]:
+			var l := Label3D.new()
+			l.shaded = true
+			l.double_sided = false
+			l.text = "Hütte  0 m"
+			l.font_size = 40
+			l.pixel_size = 0.0025
+			l.modulate = Color(0.08, 0.07, 0.06)
+			l.outline_size = 0
+			l.position = Vector3(-0.62, 0, 0.02 * side)
+			l.rotation_degrees.y = 0.0 if side > 0.0 else 180.0
+			arm.add_child(l)
+	return {"height": 2.4, "size": Vector3(0.4, 2.4, 0.4)}
+
+
+## Derselbe Rucksack ohne Fehler (ein echter, verlorener – WalkAdventure): Träger nur hinten, ein Griff.
+static func real_backpack(root: Node3D) -> void:
+	_backpack_parts(root, [-1.0], [0.0])
 
 
 static func _tent(root: Node3D, subtle: bool) -> Dictionary:

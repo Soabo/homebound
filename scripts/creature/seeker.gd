@@ -69,26 +69,54 @@ static func spawn_for(scene: Node, near: Vector3) -> Seeker:
 	return sk
 
 
+## Am Tag unterwegs (WalkAdventure): kommt aus `from`, bleibt kürzer, schlägt schwächer zu. Kein Teleporterton – man soll ihn erst sehen.
+static func spawn_day(scene: Node, near: Vector3, from: Vector3) -> Seeker:
+	for s in scene.get_tree().get_nodes_in_group("seeker"):
+		return s as Seeker
+	var d: Dictionary = WalkAdventure.data().get("seeker_day", {})
+	var sk := Seeker.new()
+	sk.name = "SeekerDay"
+	sk.target = near
+	sk.day_walk = true
+	sk.day_from = from
+	sk.cfg = SeekerConfig.get_default().duplicate()
+	sk.cfg.stay_time = float(d.get("stay_seconds", 95.0))
+	sk.cfg.strike_damage *= float(d.get("damage_factor", 0.6))
+	var w: Array = d.get("watch_seconds", [5, 11])
+	sk.cfg.watch_time = Vector2(float(w[0]), float(w[1]))
+	sk.set_meta("day_hunt", true)
+	scene.add_child(sk)
+	return sk
+
+
+var day_walk := false
+var day_from := Vector3.INF
+
 ## Verdacht in Stufen (Stealth)
 var awareness := Awareness.new()
 
 func _ready() -> void:
 	add_to_group("seeker")
 	add_to_group("aware")
-	cfg = SeekerConfig.get_default()
+	if cfg == null:
+		cfg = SeekerConfig.get_default()
 	_rng.randomize()
 	_player = get_tree().get_first_node_in_group("player") as Player
 	_build_model()
 	var a := _rng.randf() * TAU
 	var d := _rng.randf_range(cfg.spawn_distance.x, cfg.spawn_distance.y)
 	var p := target + Vector3(cos(a) * d, 0, sin(a) * d)
+	if day_from != Vector3.INF:
+		p = day_from
+		d = Vector2(p.x - target.x, p.z - target.z).length()
 	p.y = Terrain.height_at(p.x, p.z)
 	global_position = p
 	_go([_ground(target + (p - target).normalized() * (d * 0.55))])
 	EventBus.noise_made.connect(_on_noise)
 	_hum = SoundBank.attach_loop(self, "seeker_hum", -8.0, 30.0, 2.3)
 	_steps = SoundBank.attach_loop(self, "seeker_steps", -4.0, 35.0, 0.2)
-	SoundBank.play_rec.call_deferred(get_parent(), "seeker_teleport", p + Vector3(0, 1.4, 0), -6.0, 50.0)
+	if not day_walk:
+		SoundBank.play_rec.call_deferred(get_parent(), "seeker_teleport", p + Vector3(0, 1.4, 0), -6.0, 50.0)
 	Tasks.flag("seeker_seen")
 	print("[Seeker] erscheint bei ", global_position)
 
@@ -106,9 +134,14 @@ func _go(points: Array) -> void:
 ## In Hütte und Schuppen kommt er nicht: Punkte darin werden nach draußen vor die Wand geschoben.
 static func outside(p: Vector3) -> Vector3:
 	var q := p
-	for c: Vector3 in [Vector3.ZERO, Shed.ORIGIN]:
+	# am Schäferkarren (weit draußen) geht es vom Karren weg, sonst von Hütte und Schuppen
+	var centers: Array[Vector3] = [Vector3.ZERO, Shed.ORIGIN]
+	var wagon := ShepherdWagon.blocks(q, WALL_MARGIN)
+	if wagon:
+		centers = [ShepherdWagon.current.global_position]
+	for c: Vector3 in centers:
 		var guard := 0
-		while (Cabin.is_inside(q) or Shed.is_inside(q) or Cabin.blocks_ground(q)) and guard < 40:
+		while (Cabin.is_inside(q) or Shed.is_inside(q) or Cabin.blocks_ground(q) or (wagon and _blocked(q))) and guard < 40:
 			var dir := Vector3(q.x - c.x, 0, q.z - c.z)
 			if dir.length() < 0.1:
 				dir = Vector3(0, 0, 1)
@@ -233,7 +266,7 @@ func _process(delta: float) -> void:
 		if not SoundBank.play_rec(get_parent(), "seeker_chitter", global_position + Vector3(0, 2.2, 0), -12.0, 18.0):
 			CreatureSounds.play_phrase(self, "click", global_position + Vector3(0, 2.2, 0), -12.0, 1.2, 18.0)
 	# Am Morgen oder nach Ablauf der Zeit: abziehen
-	if state != State.LEAVE and (not TimeManager.is_night() or _life > cfg.stay_time):
+	if state != State.LEAVE and ((not TimeManager.is_night() and not day_walk) or _life > cfg.stay_time):
 		_leave()
 	_sense_t -= delta
 	if _sense_t <= 0.0:
@@ -287,8 +320,10 @@ func _move(delta: float) -> void:
 	var step := to.normalized() * _speed() * delta
 	var p := global_position + step
 	if _blocked(p):
-		# um die Hütte / den Schuppen herum statt hindurch
+		# um die Hütte / den Schuppen / den Schäferkarren herum statt hindurch
 		var c := Shed.ORIGIN if Shed.is_inside(p) else Vector3.ZERO
+		if ShepherdWagon.blocks(p, WALL_MARGIN + 1.0):
+			c = ShepherdWagon.current.global_position
 		var out := Vector3(global_position.x - c.x, 0, global_position.z - c.z).normalized()
 		var tan := Vector3(-out.z, 0, out.x)
 		if tan.dot(to) < 0.0:
@@ -371,7 +406,7 @@ func _sense() -> void:
 	var d := global_position.distance_to(pp)
 	var camp := _player.in_tent as TentCamp
 	var lit := _player.light_shining()
-	if _player.is_hidden():
+	if _player.is_hidden() or (_life < _wagon_until and ShepherdWagon.safe(pp)):
 		return
 	# Lichtköder (Forschung) zieht ihn an – solange du nicht direkt vor ihm stehst
 	if d > 6.0:
@@ -452,10 +487,38 @@ func _investigate_done() -> void:
 		_hold = 5.0
 		_start_search()
 		return
-	if camp == null and d < 2.2 and not _player.is_hidden() and not _blocked_at(_player.global_position):
+	# Schäferkarren: durch die Bretter kommt er nicht; nur bei offener Tür langt er vom Eingang hinein (Christian 26.12.)
+	var in_wagon := ShepherdWagon.is_inside(_player.global_position)
+	if in_wagon and ShepherdWagon.safe(_player.global_position):
+		_scan_wagon()
+		return
+	if in_wagon and global_position.distance_to(ShepherdWagon.door_step()) > 1.6 and _door_tries < 3:
+		_door_tries += 1
+		state = State.INVESTIGATE
+		_path.clear()
+		_path.append(ShepherdWagon.door_step())
+		return
+	_door_tries = 0
+	if camp == null and not _player.is_hidden() and ((d < 2.2 and not _blocked_at(_player.global_position)) or (in_wagon and d < 3.6)):
 		_strike(null)
 		return
 	_start_search()
+
+
+## Steht vor dem geschlossenen Karren: beugt sich an die Bretter, kratzt, horcht – und sucht weiter.
+var _door_tries := 0
+func _scan_wagon() -> void:
+	_face(_player.global_position, 1.0)
+	SoundBank.play_at(get_parent(), "scratch", _player.global_position + (global_position - _player.global_position).normalized() * 1.3 + Vector3(0, 1.2, 0), -4.0, 0.9)
+	awareness.value = 0.0
+	target = global_position
+	state = State.WATCH
+	_hold = _rng.randf_range(6.0, 12.0)
+	_wagon_until = _life + 25.0
+
+
+## So lange lässt er den Karren nach dem Absuchen in Ruhe
+var _wagon_until := -1.0
 
 
 func _strike(camp: TentCamp) -> void:

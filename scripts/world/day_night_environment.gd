@@ -183,6 +183,10 @@ static func sun_altitude_deg(h: float) -> float:
 	return -sin(PI * (t - day_len) / (24.0 - day_len)) * 45.0
 
 
+## Nebel, der unterwegs plötzlich aufzieht (WalkAdventure), 0..1
+static var extra_fog := 0.0
+
+
 func _w(kind: String) -> float:
 	return float(_weather_mix.get(kind, 0.0))
 
@@ -197,7 +201,7 @@ func _apply(h: float, delta: float) -> void:
 	for k: String in _weather_mix:
 		clouds += _w(k) * float(WorldState.config.get("clouds_" + k))
 	var rainy := _w("rain") + _w("storm")
-	var foggy := _w("fog")
+	var foggy := maxf(_w("fog"), extra_fog)
 	var snowy := _w("snow")
 
 	var alt := sun_altitude_deg(h)
@@ -321,7 +325,7 @@ func _apply(h: float, delta: float) -> void:
 	# Bodennebel in den Morgen- und Abendstunden (liegt unten in Senken und über dem Bach)
 	var fog_mult := (1.0 + (0.9 if WorldState.stage() >= 2 else 0.0) * (1.0 - day)) * (1.0 + Story.saat_progress() * 1.4)
 	var ground_fog := maxf(1.0 - absf(h - 6.5) / 2.2, 0.0) + maxf(1.0 - absf(h - 19.5) / 1.8, 0.0) * 0.7
-	env.fog_density = (lerpf(0.016, 0.004, day) + foggy * 0.05 + rainy * 0.008 + snowy * 0.018) * fog_mult
+	env.fog_density = (lerpf(0.016, 0.004, day) + foggy * 0.05 + extra_fog * 0.045 + rainy * 0.008 + snowy * 0.018) * fog_mult
 	env.fog_height_density = ground_fog * 0.35 + foggy * 0.2
 	# Christian 14.12. („auf einmal schwarz-weiß“): Die Höhe des Bodennebels war fest bei y = 1,5 m. Alles, was tiefer liegt
 	# (große Welt, Senken, Täler), war damit ganz im Nebel – auch die Axt in der Hand. Jetzt liegt er knapp über den Füßen

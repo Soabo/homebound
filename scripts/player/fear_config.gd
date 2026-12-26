@@ -101,7 +101,12 @@ static func get_default() -> FearConfig:
 ## Rennen kostet mehr Puste: × (1 + sprint_drain_extra × Angst)
 @export var sprint_drain_extra: float = 0.8
 ## Hände zittern (Meter / Grad) und die LED wackelt
-@export var tremble_pos: float = 0.009
-@export var tremble_rot: float = 2.4
+@export var tremble_pos: float = 0.004
+@export var tremble_rot: float = 1.0
+## Tempo des Zitterns (Schwingungen je Sekunde, ungefähr). Christian 26.12.: „Der Zittereffekt muss etwas harmloser werden“ (vorher 4–6)
+@export var tremble_speed: float = 1.2
+## Kamerawackeln bei Schlägen, Beben, Schreien: größter Ausschlag in Grad bei Stärke 1 und Tempo (vorher 2,0 Grad, 6–11 Hz)
+@export var shake_deg: float = 1.1
+@export var shake_speed: float = 2.6
 ## Ab hier Herzschlag
 @export var heart_from: float = 0.08

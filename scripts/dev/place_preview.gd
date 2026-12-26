@@ -63,6 +63,8 @@ func _ready() -> void:
 	var root: Node3D
 	# Einzelne Orte mit eigener Klasse (bauen sich selbst an ihren festen Platz)
 	var cls: Node3D = null
+	if id.begins_with("rest:"):   # ein Rastplatz: --place=rest:wal_50
+		cls = RestSpot.make(id.trim_prefix("rest:"))
 	match id:
 		"hochsitz": cls = RangerTower.new()
 		"hoehle": cls = StreamCave.new()

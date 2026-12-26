@@ -54,6 +54,11 @@ static func door_open() -> bool:
 	return d == null or d.is_open or d.is_breached()
 
 
+## Drinnen und die Tür zu: so sicher wie in der Hütte – nichts greift durch die Bretter (Christian 26.12.).
+static func safe(p: Vector3) -> bool:
+	return is_inside(p) and not door_open()
+
+
 ## Platz am Fuß der Treppe
 static func door_step() -> Vector3:
 	return Mauler._ground(current.to_global(Vector3(-0.48, 0.0, HZ + 1.6)))

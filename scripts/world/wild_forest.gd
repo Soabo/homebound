@@ -29,6 +29,7 @@ const ROOT_RANGE := 75.0
 
 func _ready() -> void:
 	name = "WildForest"
+	_me = self
 	FallenTree.warm()   # Christians Totholz-Modelle vorab laden (kein Ruckler beim ersten Waldstück)
 	for v in PropMeshes.rock_variants():
 		PropMeshes.rock(0.8, v)
@@ -381,6 +382,25 @@ func _trees(key: Vector2i) -> Array:
 				continue
 			out.append(TreeKit.make(tx, tz, Terrain.height_at(tx, tz), "hute", size, tyaw, tseed))
 	_tree_cache[key] = out
+	return out
+
+
+static var _me: WildForest
+
+
+## Bäume (x, Boden, z, Stammradius) um eine Stelle im großen Wald – nur aus Stücken, die schon gewürfelt sind.
+static func trees_near(p: Vector3, r: float) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	if _me == null or not is_instance_valid(_me):
+		return out
+	for cx in range(floori((p.x - r) / CHUNK), floori((p.x + r) / CHUNK) + 1):
+		for cz in range(floori((p.z - r) / CHUNK), floori((p.z + r) / CHUNK) + 1):
+			for t: Dictionary in _me._tree_cache.get(Vector2i(cx, cz), []):
+				if TreeKit.is_young(t):
+					continue
+				var q := Vector4(float(t["x"]), float(t["g"]), float(t["z"]), float(t.get("r", 0.25)))
+				if Vector2(q.x - p.x, q.z - p.z).length() <= r:
+					out.append(q)
 	return out
 
 

@@ -1,6 +1,6 @@
 class_name GameMenus
 extends CanvasLayer
-## Inventar (Tab) und Werkbank-Menü. Beide lassen die Welt weiterlaufen –
+## Inventar (I/B) und Werkbank-Menü. Beide lassen die Welt weiterlaufen –
 ## nachts ist man also auch beim Herumkramen nicht sicher.
 
 var _root: Control
@@ -174,7 +174,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 6)
 	scroll.add_child(_list)
 	var hint := Label.new()
-	hint.text = "Tab / Esc  schließen"
+	hint.text = "I / B / Esc  schließen"
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color(0.6, 0.58, 0.52))
 	v.add_child(hint)

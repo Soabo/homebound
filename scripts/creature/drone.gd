@@ -34,6 +34,7 @@ var _stagger: float = 0.0
 var _player: Player
 
 
+var walk_center := Vector3.INF   ## am Tag unterwegs (WalkAdventure): sucht hier den Wald ab
 var decoyed: bool = false   ## vom Drohnenköder abgelenkt (Forschung)
 
 
@@ -45,6 +46,8 @@ func _ready() -> void:
 	# Anflug aus einer zufälligen Richtung
 	var a := _rng.randf() * TAU
 	global_position = Vector3(cos(a), 0, sin(a)) * cfg.approach_distance + Vector3(0, HEIGHT + 8.0, 0)
+	if walk_center != Vector3.INF:
+		global_position += walk_center
 	_plan()
 	EventBus.noise_made.connect(_on_noise)
 	SoundBank.play_at(get_parent(), "signal", global_position, -6.0, 1.8)
@@ -60,6 +63,13 @@ func _plan() -> void:
 			var dp := (dn as Node3D).global_position
 			_leg(dp + Vector3(_rng.randf_range(-1.5, 1.5), 7.0, _rng.randf_range(-1.5, 1.5)), _rng.randf_range(float(hold[0]), float(hold[1])), dp)
 		decoyed = true
+		return
+	if walk_center != Vector3.INF:
+		for k in _rng.randi_range(6, 8):
+			var a := _rng.randf() * TAU
+			var r := _rng.randf_range(4.0, 24.0)
+			var q := walk_center + Vector3(cos(a) * r, 0, sin(a) * r)
+			_leg(Vector3(q.x, Terrain.height_at(q.x, q.z) + _rng.randf_range(7.0, 10.0), q.z), _rng.randf_range(2.0, 5.0))
 		return
 	var names := Array(cfg.patterns)
 	var weights := Array(cfg.pattern_weights)
@@ -191,7 +201,7 @@ func _physics_process(delta: float) -> void:
 	_ring.rotation.y += delta * 3.0
 	_blink.emission_energy_multiplier = 4.0 if fmod(_t, 1.0) < 0.12 else 0.2
 	# Morgengrauen: Die Drohne zieht ab, bei Tag späht sie niemanden aus (Christian 14.11.)
-	if _t > cfg.patrol_time or not TimeManager.is_night():
+	if _t > cfg.patrol_time or (not TimeManager.is_night() and walk_center == Vector3.INF):
 		_leave()
 	# Taumeln nach grellem Licht
 	if _stagger > 0.0:
@@ -307,7 +317,7 @@ func _leave() -> void:
 	_hold_left = 0.0
 	var away := Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)).normalized() * 90.0
 	_path.append(global_position + Vector3(0, 12, 0))
-	_path.append(away + Vector3(0, 30, 0))
+	_path.append(away + Vector3(0, 30, 0) + (walk_center if walk_center != Vector3.INF else Vector3.ZERO))
 
 
 ## Ab und zu ein Abtastgeräusch, solange der Lichtkegel sucht.
@@ -330,7 +340,7 @@ func _scan() -> void:
 		if p.distance_to(aim) > cfg.window_spot_distance:
 			return
 	else:
-		if Cabin.is_inside(p) or Shed.is_inside(p):
+		if Cabin.is_inside(p) or Shed.is_inside(p) or ShepherdWagon.is_inside(p):
 			return
 		var radius := tan(deg_to_rad(_spot.spot_angle)) * maxf(global_position.y - aim.y, 1.0) * 0.9
 		if Vector2(p.x - aim.x, p.z - aim.z).length() > radius:
@@ -353,7 +363,10 @@ func _scan() -> void:
 	EventBus.notify("Der Lichtkegel bleibt auf dir stehen – du wurdest gesehen!" if _aim == null else "Das Licht durchs Fenster bleibt auf dir stehen – du wurdest gesehen!", 3.5)
 	EventBus.noise_made.emit(p, 80.0)
 	var away := (p - Vector3(0, p.y, 0)).normalized() if Vector2(p.x, p.z).length() > 1.0 else Vector3(0, 0, 1)
-	ThreatDirector.spawn_ambush(p + away * 26.0)
+	if walk_center != Vector3.INF and WalkAdventure.current:
+		WalkAdventure.current.on_drone_alarm()   # am Tag ruft sie etwas anderes herbei
+	else:
+		ThreatDirector.spawn_ambush(p + away * 26.0)
 	get_tree().create_timer(4.0).timeout.connect(_leave)
 
 

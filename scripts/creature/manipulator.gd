@@ -178,7 +178,7 @@ func _process(delta: float) -> void:
 	# zu nah draußen: Falle schnappt zu
 	if _player and not GameState.dead:
 		var p := _player.global_position
-		var outside := not Cabin.is_inside(p) and not Shed.is_inside(p)
+		var outside := not Cabin.is_inside(p) and not Shed.is_inside(p) and not ShepherdWagon.is_inside(p)
 		if outside and p.distance_to(global_position) < cfg.vanish_distance:
 			_vanish(true)
 

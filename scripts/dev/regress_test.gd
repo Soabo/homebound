@@ -486,6 +486,7 @@ func _t_more() -> void:
 	await _t_warm_places_2512()
 	await _t_beauty_2512()
 	await _t_list_2612()
+	await _t_walks_2612()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -6944,7 +6945,7 @@ func _t_day_encounters_1812() -> void:
 		de.figure = null
 	await get_tree().process_frame
 	# echter Angriff: fängt genauso an, dann steht dort ein echter (schwächerer) Zerfleischer
-	ok = de.force("crossing", "attack")
+	ok = de.force("crossing", "attack", false, "mauler")
 	if ok and de.figure:
 		var fg2 := de.figure
 		_ok("Tag: gefährliche Begegnung sieht am Anfang gleich aus (gleiche Figur, keine Gruppe)", fg2.what == "mauler" and not fg2.is_in_group("apparition") and fg2.state == "act")
@@ -11594,6 +11595,245 @@ func _t_beauty_2512() -> void:
 
 
 ## Christian 26.12.2026: durchsichtige Büsche, Nacht zu hell, Eiszapfen unter dem Vordach
+## Christian 26.12. (abends): Waldspaziergänge als Abenteuer, Karren wie die Hütte, Rastplätze, Tasten, Zittern
+func _t_walks_2612() -> void:
+	var p := _player()
+	var wa := WalkAdventure.current
+	_ok("Unterwegs: System läuft, in Tests nichts von selbst", wa != null and not wa.auto)
+	if wa == null:
+		return
+	var keep := [p.global_position, p.rotation.y, TimeManager.hour, TimeManager.day, Story.phase, p.health, WorldState.snow, wa.get_state()]
+	for g: String in ["mauler", "seeker", "drone", "day_figure", "changeling", "creature"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	await get_tree().process_frame
+	TimeManager.day = 16
+	TimeManager.hour = 12.0
+	Story.phase = 3
+	WorldState.snow = 0.8
+	p.health = 100.0
+	p.input_locked = false
+	# am Nordweg weit draußen, Blick den Weg entlang
+	var at := Vector3(60.9, 0, -320.0)
+	at.y = Terrain.height_at(at.x, at.z) + 0.2
+	p.global_position = at
+	p.rotation.y = 0.0
+	p.velocity = Vector3.ZERO
+	for i in 20:
+		await get_tree().physics_frame
+	wa.set_state({})
+	# --- Mischung: nie derselbe Gegner zweimal hintereinander, viele verschiedene Arten
+	var names := {}
+	var twice := 0
+	var last := ""
+	for i in 60:
+		var pool := wa.danger_pool()
+		var k := wa._pick(pool)
+		if k == last:
+			twice += 1
+		last = k
+		names[k] = true
+		wa.dangers.append(k)
+	_ok("Unterwegs: mehrere Gegner am Tag, nie derselbe zweimal hintereinander", twice == 0 and names.size() >= 4 and names.has("seeker") and names.has("drone") and names.has("creature"), str(names.keys()))
+	wa.dangers.clear()
+	wa.history.clear()
+	wa._today.clear()
+	_ok("Unterwegs: große Auswahl an Ereignissen", wa.available().size() >= 12, str(wa.available().keys()))
+	wa.history = ["tree", "fog", "lure"]
+	var av := wa.available()
+	_ok("Unterwegs: nichts wiederholt sich gleich", not av.has("tree") and not av.has("fog") and not av.has("lure"))
+	Story.phase = 1
+	TimeManager.day = 3
+	_ok("Unterwegs: in den ersten Tagen jagt noch keiner", wa.danger_pool().is_empty(), str(wa.danger_pool().keys()))
+	TimeManager.day = 16
+	Story.phase = 3
+	wa.history.clear()
+	# --- verlorener Rucksack, echt und falsch
+	_ok("Unterwegs: ein Rucksack liegt am Weg", wa._lost_pack(p, 0))
+	if not wa.props.is_empty():
+		var n: Node3D = wa.props[-1]["node"]
+		var loot := n.find_children("*", "ItemPickup", true, false)
+		_ok("Unterwegs: im echten Rucksack ist etwas", loot.size() == 1 and String((loot[0] as ItemPickup).item_id) != "" and not loot[0].is_in_group("persistent"))
+		n.queue_free()
+	_ok("Unterwegs: der falsche Rucksack", wa._lost_pack(p, 1))
+	if not wa.props.is_empty():
+		var ch := wa.props[-1]["node"] as Changeling
+		_ok("Unterwegs: er ist ein Wechselbalg", ch != null and ch.disguise == "backpack" and ch.has_meta("snap"))
+		if ch:
+			ch.global_position = p.global_position + Vector3(0, 0, -1.8)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_ok("Unterwegs: kommt man ihm zu nah, schreckt er hoch (kleiner Schaden)", p.health < 100.0 and p.health > 80.0 and not ch.has_meta("snap"), "%.0f" % p.health)
+			ch.queue_free()
+	p.health = 100.0
+	await get_tree().process_frame
+	# --- Spur, Lager, Geräusch
+	wa.props.clear()
+	var tr := false
+	for i in 12:
+		tr = wa._tracks(p, "loot")
+		if tr:
+			break
+	_ok("Unterwegs: eine fremde Spur führt zu einem Fund", tr and wa.props.size() == 1)
+	var cp := false
+	for i in 8:
+		cp = wa._camp(p, 0)
+		if cp:
+			break
+	_ok("Unterwegs: ein verlassenes Lager", cp and wa.props[-1]["node"].find_child("LostTent", true, false) != null)
+	for d: Dictionary in wa.props:
+		(d["node"] as Node).queue_free()
+	wa.props.clear()
+	_ok("Unterwegs: Geräusch im Wald", wa._start_lure(p, "nothing") and not wa.lure.is_empty())
+	if not wa.lure.is_empty():
+		wa.lure["at"] = p.global_position + Vector3(6, 0, 0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_ok("Unterwegs: es verstummt, wenn man kommt", wa.lure.is_empty())
+	# --- Schritte
+	for i in 40:   # der Rucksack hat einen gestoßen
+		await get_tree().physics_frame
+	p.velocity = Vector3.ZERO
+	wa._start_follower()
+	wa.follower["out"] = "strike"
+	wa.follower["left"] = -30.0
+	wa.follower["t"] = 0.0
+	wa.follower["walking"] = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var de := DayEncounters.current
+	_ok("Unterwegs: der Verfolger zeigt sich hinter einem", wa.follower.is_empty() and de.figure != null and de.figure.what == "creature" and de.figure.outcome == "attack")
+	if de.figure:
+		var fg := de.figure
+		await get_tree().create_timer(2.2).timeout
+		_ok("Unterwegs: die Kreatur rennt an und ist zu treffen", is_instance_valid(fg) and fg.state == "charge" and fg.is_in_group("day_striker"), fg.state if is_instance_valid(fg) else "weg")
+		if is_instance_valid(fg) and fg.state == "charge":
+			fg.global_position = p.global_position + Vector3(0, 0, 1.5)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_ok("Unterwegs: ein Schlag, dann dreht sie ab", p.health < 100.0 and p.health > 60.0 and fg.state == "veer", "%.0f %s" % [p.health, fg.state])
+			fg.queue_free()
+		de.figure = null
+	p.health = 100.0
+	# Schlag vertreibt sie
+	var hit_ok := false
+	if de.force_behind("creature"):
+		var f2 := de.figure
+		f2.pounce = false
+		f2._start_warn()
+		f2.on_melee_hit("fist")
+		hit_ok = f2.state == "flee"
+		f2.queue_free()
+		de.figure = null
+	_ok("Unterwegs: ein Treffer vertreibt sie", hit_ok)
+	await get_tree().process_frame
+	# --- alle Gestalten lassen sich bauen
+	for who: String in ["mauler", "creature", "seeker", "scurrier"]:
+		var f := de._make(who, "back_turned", "scare", Vector3.RIGHT, Vector3.ZERO)
+		f.global_position = p.global_position + Vector3(0, 0, -20)
+		await get_tree().process_frame
+		_ok("Tagfigur %s: Modell da, kein echter Gegner" % who, not f.find_children("*", "MeshInstance3D", true, false).is_empty() \
+				and get_tree().get_nodes_in_group("seeker").is_empty() and get_tree().get_nodes_in_group("scurrier").is_empty() and get_tree().get_nodes_in_group("mauler").is_empty())
+		f.queue_free()
+		await get_tree().process_frame
+	# --- Sucher am Tag bleibt
+	var sk := Seeker.spawn_day(get_tree().current_scene, p.global_position, p.global_position + Vector3(0, 0, -45))
+	for i in 5:
+		await get_tree().process_frame
+	_ok("Sucher am Tag: kommt aus der Richtung und zieht nicht gleich ab", is_instance_valid(sk) and sk.state != Seeker.State.LEAVE and sk.global_position.distance_to(p.global_position) > 38.0)
+	sk.queue_free()
+	await get_tree().process_frame
+	# --- Drohne am Tag
+	var dr := AlienDrone.new()
+	dr.walk_center = p.global_position
+	get_tree().current_scene.add_child(dr)
+	for i in 5:
+		await get_tree().physics_frame
+	_ok("Drohne am Tag: sucht den Wald um einen ab", not dr._leaving and dr._path.size() >= 5 and dr._path[1].distance_to(p.global_position) < 45.0)
+	dr.queue_free()
+	# --- Baum
+	var got := false
+	for i in 10:
+		got = wa._start_tree(p)
+		if got:
+			break
+	_ok("Unterwegs: ein toter Baum steht bereit", got)
+	if got:
+		var tn := wa.tree["node"] as Node3D
+		_ok("Unterwegs: er steht aufrecht", tn.basis.x.y > 0.95)
+		wa.tree["t"] = 0.0
+		await get_tree().create_timer(4.4).timeout
+		_ok("Unterwegs: er liegt am Boden und versperrt den Weg", wa.tree.is_empty() and is_instance_valid(tn) and absf(tn.basis.x.y) < 0.4 and tn.get_node_or_null("TrunkBody") != null)
+		tn.queue_free()
+	# --- Nebel
+	wa._start_fog()
+	wa.fog["fig"] = false
+	wa.fog["t"] = 40.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok("Unterwegs: Nebel zieht auf", DayNightEnvironment.extra_fog > 0.8, "%.2f" % DayNightEnvironment.extra_fog)
+	wa.fog["t"] = 9999.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_ok("Unterwegs: und wieder ab", DayNightEnvironment.extra_fog == 0.0 and wa.fog.is_empty())
+	_ok("Bäume im großen Wald: hinter ihnen kann etwas stehen", WildForest.trees_near(p.global_position, 40.0).size() > 5)
+	for d: Dictionary in wa.props:
+		if is_instance_valid(d["node"]):
+			(d["node"] as Node).queue_free()
+	wa.props.clear()
+	# --- Karren
+	var wg := ShepherdWagon.current
+	if wg:
+		p.global_position = wg.to_global(Vector3(0, 0.3, 0))
+		await get_tree().physics_frame
+		var door := wg.get_node("WagonDoor") as Door
+		var was_open := door.is_open
+		door.is_open = false
+		_ok("Karren: Tür zu = sicher wie die Hütte", ShepherdWagon.safe(p.global_position))
+		var s2 := Seeker.spawn_day(get_tree().current_scene, p.global_position, ShepherdWagon.door_step() + wg.global_basis.z * 3.0)
+		p.health = 100.0
+		s2.awareness.value = 1.0
+		s2._investigate(p.global_position)
+		var closest := 99.0
+		var inside := false
+		for i in 240:
+			await get_tree().process_frame
+			if not is_instance_valid(s2):
+				break
+			closest = minf(closest, s2.global_position.distance_to(p.global_position))
+			inside = inside or ShepherdWagon.blocks(s2.global_position, 0.3)
+		_ok("Karren: der Sucher kommt nicht durch die Wand und tut einem nichts", not inside and p.health >= 99.9, "%.1f m, %.0f" % [closest, p.health])
+		if is_instance_valid(s2):
+			s2._investigate_done()
+			_ok("Karren: er kratzt an den Brettern und schlägt nicht zu", s2.state != Seeker.State.STRIKE)
+			s2.queue_free()
+		door.is_open = was_open
+	# --- Rastplätze
+	var tree_in := 0
+	var steep := 0
+	for r: Dictionary in WorldMap.data()["rest_spots"]:
+		var c := Vector2(float(r["pos"][0]), float(r["pos"][1]))
+		for i in 24:
+			var q := c + Vector2.from_angle(TAU * i / 24.0) * (2.0 if i % 2 == 0 else 6.0)
+			if WorldMap.tree_density(q.x, q.y, Terrain.height_at(q.x, q.y)) > 0.0:
+				tree_in += 1
+			if i % 2 == 0 and absf(Terrain.height_at(q.x, q.y) - Terrain.height_at(c.x, c.y)) > 0.25:
+				steep += 1
+	_ok("Rastplätze: keine Bäume im Kreis, eben", tree_in == 0 and steep == 0, "%d, %d" % [tree_in, steep])
+	# --- Tasten
+	var keys := func(a: String) -> Array: return InputMap.action_get_events(a).map(func(e: InputEvent) -> int: return (e as InputEventKey).physical_keycode if e is InputEventKey else 0)
+	_ok("Tasten: Rucksack auf I und B, Uhr auf Tab und J", keys.call("inventory") == [KEY_I, KEY_B] and keys.call("quest_log") == [KEY_TAB, KEY_J])
+	_ok("Zittern: langsam und klein", Fear.cfg().shake_speed <= 3.5 and Fear.cfg().shake_deg <= 1.3 and Fear.cfg().tremble_speed <= 1.8)
+	p.global_position = keep[0]
+	p.rotation.y = keep[1]
+	TimeManager.hour = keep[2]
+	TimeManager.day = keep[3]
+	Story.phase = keep[4]
+	p.health = keep[5]
+	WorldState.snow = keep[6]
+	wa.set_state(keep[7])
+
+
 func _t_list_2612() -> void:
 	# Jeder Pflanzen-Shader mit alpha_to_coverage setzt Schwelle und Rand IMMER (sonst nimmt die Engine 1,0 = halb durchsichtig)
 	var code := FileAccess.get_file_as_string("res://shaders/foliage.gdshader")

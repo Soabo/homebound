@@ -65,7 +65,7 @@ func get_prompt(_player: Node) -> String:
 		return "%s – dafür brauchst du: %s" % [action_label, Inventory.display_name(tool)]
 	if tool != "" and Inventory.equipped() != tool:
 		var slot := Inventory.slot_of(tool)
-		var how := ("Taste %d" % (slot + 1)) if slot >= 0 else "Inventar (Tab), auf einen Platz 1–9 ziehen"
+		var how := ("Taste %d" % (slot + 1)) if slot >= 0 else "Rucksack (I), auf einen Platz 1–9 ziehen"
 		return "%s – %s in die Hand nehmen (%s)" % [action_label, Inventory.display_name(tool), how]
 	if tool != "":
 		return "[Linksklick / E] %s  (%s, noch %d)" % [action_label, Inventory.display_name(item_id), amount]

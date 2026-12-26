@@ -106,7 +106,7 @@ func _draw() -> void:
 		var p := Vector2(x + 6.0, R + 6.0)
 		var pulse := 0.6 + 0.4 * sin(t * 2.5)
 		draw_circle(p, 5.0, Color(UiStyle.EMBER.r, UiStyle.EMBER.g, UiStyle.EMBER.b, pulse))
-		var s := "%d neu · J" % unread
+		var s := "%d neu · Tab" % unread
 		draw_string_outline(_font, p + Vector2(12, 7), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 4, Color(0, 0, 0, 0.6))
 		draw_string(_font, p + Vector2(12, 7), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(UiStyle.INK.r, UiStyle.INK.g, UiStyle.INK.b, 0.8))
 

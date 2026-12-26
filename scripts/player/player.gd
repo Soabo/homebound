@@ -507,12 +507,12 @@ func _update_lean(delta: float) -> void:
 var _shake_t: float = 0.0
 
 
-## Frieren (Survival.shiver 0..1): ein Schauer von gut einer Sekunde, der den Körper schüttelt – etwa 7 Mal je Sekunde.
+## Frieren (Survival.shiver 0..1): ein Schauer von gut einer Sekunde, der den Körper schüttelt – etwa 3 Mal je Sekunde (26.12., vorher 7).
 func shiver_wave() -> Vector2:
 	var k := Survival.shiver
 	if k <= 0.001:
 		return Vector2.ZERO
-	return Vector2(sin(_shake_t * 43.0) + sin(_shake_t * 31.0 + 0.9) * 0.5, sin(_shake_t * 37.0 + 1.7)) * k
+	return Vector2(sin(_shake_t * 19.0) + sin(_shake_t * 13.0 + 0.9) * 0.5, sin(_shake_t * 16.0 + 1.7)) * k * 0.8
 
 
 func _process(delta: float) -> void:
@@ -527,13 +527,15 @@ func _process(delta: float) -> void:
 	# (als winzige Drehung, nicht als Bildversatz: der Versatz ließ die nahen Hände stark zittern, die ferne Welt
 	# aber gar nicht – Christians Fehler vom 18.12.)
 	# Christian 24.12.: „Ich zittere auf 90.000 BPM“ – das Wackeln sprang in jedem Bild an eine neue Zufallsstelle (bei 70–120 Bildern/s ein
-	# Flimmern). Jetzt schwingt der Kopf in wenigen festen Takten (6–11 Hz) und das Frieren schüttelt ihn nur kurz und langsam.
+	# Flimmern). Jetzt schwingt der Kopf in wenigen festen Takten. Christian 26.12.: immer noch zu schnell – Tempo und Ausschlag stehen
+	# in FearConfig (shake_speed ≈ Schwingungen je Sekunde, shake_deg).
 	_shake_t += delta
-	var sh := _shake * deg_to_rad(2.0)
+	var sh := _shake * deg_to_rad(Fear.cfg().shake_deg)
+	var st := _shake_t * Fear.cfg().shake_speed * TAU / 50.0   # Grundtakte unten sind rund 50 rad/s
 	var sv := shiver_wave()
-	camera.rotation.y = LiveWorld.head.x + (sin(_shake_t * 47.0) + sin(_shake_t * 67.0 + 1.3) * 0.6) * sh + sv.x * deg_to_rad(0.16)
-	camera.rotation.x = LiveWorld.head.y + (sin(_shake_t * 53.0 + 0.7) + sin(_shake_t * 38.0 + 2.1) * 0.6) * sh + sv.y * deg_to_rad(0.12)
-	camera.rotation.z = sin(_shake_t * 41.0) * sh * 0.5
+	camera.rotation.y = LiveWorld.head.x + (sin(st * 47.0) + sin(st * 67.0 + 1.3) * 0.6) * sh + sv.x * deg_to_rad(0.16)
+	camera.rotation.x = LiveWorld.head.y + (sin(st * 53.0 + 0.7) + sin(st * 38.0 + 2.1) * 0.6) * sh + sv.y * deg_to_rad(0.12)
+	camera.rotation.z = sin(st * 41.0) * sh * 0.5
 	# Angst (Fear): Wesen gesehen/gehört, Dunkelheit, Treffer, Schreck – Herzschlag wird schneller und lauter
 	fear.update(self, delta)
 	var fl := fear.level

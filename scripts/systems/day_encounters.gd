@@ -109,6 +109,9 @@ func _process(delta: float) -> void:
 	if _check_t > 0.0:
 		return
 	_check_t = _f("check_seconds", 30.0) * _rng.randf_range(0.6, 1.5)
+	# weiter draußen entscheidet WalkAdventure, was geschieht (26.12.) – hier nur noch die Nähe der Hütte
+	if WalkAdventure.current and WalkAdventure.current.auto and WalkAdventure.current.far_out(pl.global_position):
+		return
 	if left <= 0 or _blocked() or Time.get_ticks_msec() - _last_ms < int(_f("min_gap_seconds", 160.0) * 1000.0):
 		return
 	if Vector2(pl.global_position.x, pl.global_position.z).length() < _f("min_cabin_distance", 32.0):
@@ -180,6 +183,13 @@ func _tree_near(pl: Player, dmin: float, dmax: float, ahead: bool) -> Vector4:
 		found.append(t)
 		if found.size() >= 30:
 			break
+	# draußen im großen Wald (vorher gab es „hinter dem Baum“ und „oben im Baum“ nur im Tal, 26.12.)
+	if found.is_empty():
+		for t in WildForest.trees_near(pp, dmax):
+			var to2 := Vector3(t.x - pp.x, 0, t.z - pp.z)
+			var d2 := to2.length()
+			if d2 >= dmin and d2 <= dmax and not (ahead and fwd.dot(to2 / d2) < 0.55):
+				found.append(t)
 	if found.is_empty():
 		return Vector4.ZERO
 	return found[_rng.randi() % found.size()]
@@ -233,7 +243,8 @@ func _start_random(follow: bool) -> bool:
 
 
 ## Löst eine Begegnung aus (Tests: mit festem Ausgang). Gibt false zurück, wenn gerade kein Platz dafür ist.
-func force(kind: String, outcome: String = "", follow: bool = false) -> bool:
+func force(kind: String, outcome: String = "", follow: bool = false, who: String = "") -> bool:
+	_who = who
 	var pl := _player()
 	if pl == null:
 		return false
@@ -259,12 +270,84 @@ func force(kind: String, outcome: String = "", follow: bool = false) -> bool:
 	return ok
 
 
-func _what(outcome: String) -> String:
-	if Story.phase < 2:
-		return "creature"
-	if outcome == "attack":
-		return "mauler"
-	return "creature" if _rng.randf() < float(data().get("figure", {}).get("creature_share_from_phase2", 0.3)) else "mauler"
+var _who := ""             ## erzwungene Gestalt
+var last_who := ""
+
+
+## Irgendeine Figur-Art, die hier gerade geht (WalkAdventure). near = dichter dran (im Nebel).
+func random_figure(outcome: String = "", who: String = "", near: bool = false) -> bool:
+	if figure != null and is_instance_valid(figure):
+		return false
+	var pool: Array = FIGURE_KINDS.filter(func(k: String) -> bool: return k != last_kind and available(k) and not (outcome == "attack" and k == "treetop"))
+	pool.shuffle()
+	for k: String in pool:
+		if force(k, outcome, near, who):
+			return true
+	return false
+
+
+## Etwas zeigt sich in einer Weile noch einmal, näher.
+func follow_later(seconds: float = -1.0) -> void:
+	var r: Array = data().get("outcome", {}).get("follow_seconds", [30, 90])
+	_follow_at = Time.get_ticks_msec() / 1000.0 + (seconds if seconds > 0.0 else _rng.randf_range(float(r[0]), float(r[1])))
+
+
+## Der Verfolger zeigt sich: hinter einem, schon im Anlauf (WalkAdventure „follower“).
+func force_behind(who: String) -> bool:
+	var pl := _player()
+	if pl == null or (figure != null and is_instance_valid(figure)):
+		return false
+	var fwd := -pl.camera.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	for i in 8:
+		var p := _ground(pl.global_position - fwd.rotated(Vector3.UP, _rng.randf_range(-0.7, 0.7)) * _rng.randf_range(13.0, 18.0))
+		if not _free_spot(p):
+			continue
+		var f := _make(who, "back_turned", "attack", Vector3.RIGHT, Vector3.ZERO)
+		f.global_position = p
+		f.rotation.y = atan2(-fwd.x, -fwd.z)
+		f.pounce = true
+		figure = f
+		return true
+	return false
+
+
+func _make(who: String, kind: String, outcome: String, dir: Vector3, anchor: Vector3) -> DayFigure:
+	var f := DayFigure.new()
+	f.what = who
+	f.mode = kind
+	f.outcome = outcome
+	f.conf = data()
+	f.move_dir = dir
+	f.anchor = anchor
+	_scene().add_child(f)
+	f.attack_now.connect(_on_attack.bind(who))
+	f.done.connect(_on_done)
+	last_who = who
+	return f
+
+
+## Wer zeigt sich? Vor Phase 2 die Kreatur; danach gemischt (figure.who), selten zweimal derselbe.
+func _what(_outcome: String) -> String:
+	if _who != "":
+		return _who
+	var all: Dictionary = data().get("figure", {}).get("who", {})
+	var pool := {}
+	for k: String in all:
+		var d: Dictionary = all[k]
+		if Story.phase < int(d.get("phase", 0)) or TimeManager.day < int(d.get("from_day", 1)):
+			continue
+		pool[k] = float(d.get("weight", 1.0)) * (0.2 if k == last_who else 1.0)
+	var total := 0.0
+	for k: String in pool:
+		total += float(pool[k])
+	var r := _rng.randf() * total
+	for k: String in pool:
+		r -= float(pool[k])
+		if r <= 0.0:
+			return k
+	return "creature"
 
 
 func _ground(p: Vector3) -> Vector3:
@@ -364,23 +447,18 @@ func _spawn_figure(pl: Player, kind: String, outcome: String, follow: bool) -> b
 	# nichts entsteht im Blick: nah und sichtbar → lieber gar nicht
 	if kind != "crossing" and kind != "back_turned" and Unease.current and Unease.current.sees(pos + Vector3(0, 1.1, 0), 22.0):
 		return false
-	var f := DayFigure.new()
-	f.what = _what(outcome)
-	f.mode = kind
+	var who := _what(outcome)
 	# vom Baum und vom Dach herab greift nichts an
-	f.outcome = "scare" if (kind in ["treetop", "at_house"] and outcome in ["bluff", "attack"]) else outcome
-	if f.outcome == "attack" and (not get_tree().get_nodes_in_group("mauler").is_empty() or Story.phase < int(data().get("outcome", {}).get("attack_from_phase", 2))):
-		f.outcome = "bluff"
-	f.conf = data()
-	f.move_dir = dir
-	f.anchor = anchor
-	_scene().add_child(f)
+	var out := "scare" if (kind in ["treetop", "at_house"] and outcome in ["bluff", "attack"]) else outcome
+	var forced := _who != "" and outcome == "attack"   # WalkAdventure hat sich für einen echten Gegner entschieden
+	if out == "attack" and (not get_tree().get_nodes_in_group("mauler").is_empty() or who == "scurrier"
+			or (not forced and Story.phase < int(data().get("outcome", {}).get("attack_from_phase", 2)))):
+		out = "bluff"   # der Huscher ist am Tag nur ein Schatten (Christian 19.12.)
+	var f := _make(who, kind, out, dir, anchor)
 	f.global_position = pos
 	f.rotation.y = yaw
 	if kind == "back_turned" and Unease.current and Unease.current.sees(pos + Vector3(0, 1.1, 0)):
 		Unease.current._fade_in(f, 5.0)   # steht weit voraus im Blick: langsam aus dem Dunst
-	f.attack_now.connect(_on_attack)
-	f.done.connect(_on_done)
 	figure = f
 	return true
 
@@ -400,7 +478,13 @@ func follow_due() -> bool:
 
 # --- Echter Angriff am Tag: schwächer als nachts -----------------------------------------------------------
 
-func _on_attack(at: Transform3D) -> void:
+func _on_attack(at: Transform3D, who: String = "mauler") -> void:
+	if who == "seeker":
+		var pl := _player()
+		var sk := Seeker.spawn_day(_scene(), pl.global_position, at.origin)
+		sk.rotation.y = at.basis.get_euler().y
+		sk._investigate(pl.global_position)
+		return
 	var d: Dictionary = data().get("day_attack", {})
 	var m := Mauler.new()
 	m.name = "MaulerDay"

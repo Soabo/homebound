@@ -17,10 +17,10 @@
       ["Rechtsklick", "Blocken / Gießkanne füllen / Kamera: Fotos ansehen (halten, Mausrad blättert)"],
       ["1–9 / Mausrad", "Schnellplatz wählen"],
       ["F", "Uhrlicht an/aus (halten: LED oder Display)"],
-      ["J", "Blick auf die Uhr: Aufgaben, Bedürfnisse, Neues (halten)"]
+      ["Tab / J", "Blick auf die Uhr: Aufgaben, Bedürfnisse, Neues (halten)"]
     ]},
     {"title": "Rucksack und Welt", "keys": [
-      ["Tab / I", "Rucksack, Werkbank, Kochen"],
+      ["I / B", "Rucksack, Werkbank, Kochen"],
       ["R", "Bauteil in der Hand drehen (halten: Gebautes abbauen)"],
       ["Q", "Fernglas (halten)"],
       ["M", "Karte"],

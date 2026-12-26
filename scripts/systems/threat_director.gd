@@ -57,6 +57,7 @@ var dread: Dread
 var percht: PerchtDirector
 var collector: CollectorDirector   ## der Sammler auf langen Märschen (Christian 24.12.)
 var glass: GlassDirector           ## der Gläserne: jagt draußen, sobald man ihn freigelassen hat (Christian 25.12.)
+var walks: WalkAdventure          ## unterwegs im Wald (Christian 26.12.)
 var shine: ShineDirector           ## der Schein: Lichtsäule im Wald, wanderndes Licht im Haus (Christian 25.12.)
 var changeling_offended_day: int = -100
 var _changeling_tonight := false
@@ -94,6 +95,10 @@ func _ready() -> void:
 	shine.name = "ShineDirector"
 	shine.td = self
 	add_child(shine)
+	walks = WalkAdventure.new()
+	walks.name = "WalkAdventure"
+	walks.td = self
+	add_child(walks)
 	EventBus.siege_finished.connect(func(_ok: bool) -> void: siege_done_day = _planned_for_day)
 	_plan_if_needed.call_deferred()
 
@@ -114,7 +119,8 @@ func get_state() -> Dictionary:
 		"last_siege": last_siege_day, "siege_count": siege_count, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
 		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
-		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}, "glass": glass.get_state() if glass else {}}
+		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}, "glass": glass.get_state() if glass else {},
+		"walks": walks.get_state() if walks else {}}
 
 
 func set_state(s: Dictionary) -> void:
@@ -142,6 +148,8 @@ func set_state(s: Dictionary) -> void:
 		shine.set_state(s.get("shine", {}))
 	if glass:
 		glass.set_state(s.get("glass", {}))
+	if walks:
+		walks.set_state(s.get("walks", {}))
 
 
 func reset_for_new_scene() -> void:
@@ -668,6 +676,11 @@ func _check_mauler(delta: float) -> void:
 	if TimeManager.hour < config.mauler_day_from_hour or near_tent:
 		return
 	if far_from_home() and WorldMap.tree_density(p.x, p.z, p.y) >= config.mauler_day_density and _rng.randf() < config.mauler_day_chance_per_hour * dh:
+		# 26.12.: nicht mehr immer der Zerfleischer – wer kommt, entscheidet die Regie für unterwegs (nie zweimal derselbe)
+		if walks and walks.auto:
+			if walks.danger_due() and not walks._blocked(player):
+				walks.danger()
+			return
 		var m := Mauler.spawn_near(scene, p)
 		m.set_meta("day_hunt", true)
 
@@ -740,7 +753,8 @@ func _roam_encounter(scene: Node, player: Player) -> void:
 	if config.roam_warn_first and not _roam_warned:
 		_roam_warned = true
 		_play_phantom_steps(scene)
-		EventBus.notify("Da war etwas. Hinter mir, zwischen den Bäumen.", 3.5)
+		if TimeManager.is_night():
+			EventBus.notify("Da war etwas. Hinter mir, zwischen den Bäumen.", 3.5)
 		return
 	_roam_warned = false   # nach einer Begegnung warnt es wieder erst
 	_roam_last = TimeManager.get_total_hours()
@@ -750,7 +764,11 @@ func _roam_encounter(scene: Node, player: Player) -> void:
 	if Story.phase >= 2 and get_tree().get_nodes_in_group("mauler").is_empty():
 		options.append("mauler")
 	if by_day:
-		# bei Tag jagt nur der Zerfleischer (die anderen sind Nachtwesen)
+		# Christian 26.12.: „immer nur den Zerfleischer tagsüber“ – jetzt wählt WalkAdventure aus allen Gegnern
+		if walks and walks.auto:
+			if walks.danger_due() and not walks._blocked(player):
+				walks.danger()
+			return
 		if options.is_empty():
 			_play_phantom_steps(scene)
 			return
@@ -1371,13 +1389,15 @@ func _check_changeling_day(delta: float) -> void:
 func changeling_day_spot(at: Vector3, rng: RandomNumberGenerator) -> Dictionary:
 	var cands: Array = []
 	for b: Vector3 in WorldTrails.benches:
-		cands.append({"disguise": "bench", "pos": b + Vector3(2.1, 0, 0.4), "face": at - b})
+		# genau neben der echten, fast in derselben Flucht – so fällt der Unterschied der Maße auf (Christian 26.12.)
+		var by := Basis(Vector3.UP, float(WorldTrails.bench_yaw.get(b, 0.0)))
+		cands.append({"disguise": "bench", "pos": b + by * Vector3(2.15, 0, 0.12), "face": by * Vector3(0, 0, 1)})
 	for sg: Dictionary in WorldMap.data().get("signs", []):
 		var p := Vector3(float(sg["pos"][0]), 0, float(sg["pos"][1]))
 		cands.append({"disguise": "signpost", "pos": p + Vector3(1.2, 0, 0.8), "face": at - p})
-	for r: Dictionary in WorldMap.data().get("rest_spots", []):
-		var p := Vector3(float(r["pos"][0]), 0, float(r["pos"][1]))
-		cands.append({"disguise": "bench", "pos": p + Vector3(2.5, 0, -1.5), "face": at - p})
+	for r in get_tree().get_nodes_in_group("rest_spot"):
+		var bt := (r as RestSpot).bench_transform()
+		cands.append({"disguise": "bench", "pos": bt * Vector3(1.75, 0, -0.1), "face": bt.basis.z})
 	cands.shuffle()
 	var player := get_tree().get_first_node_in_group("player") as Player
 	for c: Dictionary in cands:

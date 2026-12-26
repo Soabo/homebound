@@ -290,6 +290,18 @@ func _changeling_lineup(world: Node3D, what: String, angle: float) -> void:
 		cam.look_at(Vector3(0, 0.95, 0))
 		cam.fov = 50
 		return
+	if what in ["bench", "signpost", "backpack"]:   # echt (nur Bank) | fein | deutlich nebeneinander
+		if what == "bench":
+			VehicleModel.build(world, "park_bench", false)
+		for i in 2:
+			var r := Node3D.new()
+			world.add_child(r)
+			r.position = Vector3(2.15 * (i + 1), 0, 0)
+			ChangelingModel.build(r, what, i == 0)
+		cam.position = Vector3(2.15, 1.6, 4.6)
+		cam.look_at(Vector3(2.15, 0.7 if what == "bench" else 1.0, 0))
+		cam.fov = 60
+		return
 	var kinds := ChangelingModel.KINDS
 	for row in 2:
 		for i in kinds.size():

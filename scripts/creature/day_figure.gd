@@ -13,7 +13,8 @@ extends Node3D
 signal attack_now(at: Transform3D)
 signal done(outcome: String, was_seen: bool)
 
-var what: String = "mauler"        ## mauler | creature
+var what: String = "mauler"        ## mauler | creature | seeker | scurrier (26.12.)
+var pounce := false                ## ohne Vorspiel: gleich aufrichten und los
 var mode: String = "crossing"
 var outcome: String = "scare"
 var conf: Dictionary = {}          ## ganze Datei
@@ -31,6 +32,10 @@ var _player: Player
 var _rng := RandomNumberGenerator.new()
 var _mauler: Mauler
 var _rig: CreatureRig
+var _seeker: Seeker
+var _hus: AnimationPlayer
+var _hus_cfg: ScurrierConfig
+var _hit_done := false
 var _react_after: float = 2.0
 var _stare_max: float = 7.0
 var _timeout: float = 200.0
@@ -90,7 +95,22 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	if what == "mauler":
+	if what == "seeker":
+		_seeker = Seeker.new()
+		_seeker.cfg = SeekerConfig.get_default()
+		_seeker.name = "Body"
+		_seeker._build_model()   # nur das Modell – nie im Baum als echter Sucher (keine Gruppe, keine Töne)
+		_seeker._eye_light.visible = false   # am Tag nur die Gestalt
+		var m := _seeker._model
+		_seeker.remove_child(m)
+		add_child(m)
+	elif what == "scurrier":
+		var hh := Node3D.new()
+		hh.name = "Body"
+		add_child(hh)
+		_hus_cfg = ScurrierConfig.get_default()
+		_hus = ScurrierModel.build(hh, _hus_cfg).get("anim") as AnimationPlayer
+	elif what == "mauler":
 		_mauler = Mauler.new()
 		add_child(_mauler)
 		# nur das Aussehen: kein Verhalten, keine Gruppen, hört nichts
@@ -123,6 +143,18 @@ func _clip(kind: String, speed: float = 0.0) -> void:
 			"walk": _mauler._play("Walk", 0.3, clampf(speed / 2.4, 0.6, 1.8))
 			"run": _mauler._play("Sprint", 0.2, clampf(speed / 5.3, 0.7, 1.6))
 			"warn": _mauler._play("Idle Shield", 0.2)
+	elif _seeker:
+		match kind:
+			"idle": _seeker._play("Idle", 0.4)
+			"warn": _seeker._play("Overhand Throw", 0.2, 0.7)
+			"crouch": _seeker._play("Crouch Idle", 0.4)
+			"walk": _seeker._play("Walk", 0.3, clampf(speed / Seeker.CLIP_WALK_SPEED, 0.5, 2.2))
+			"run": _seeker._play("Walk Forward", 0.3, clampf(speed / Seeker.CLIP_FAST_SPEED, 0.7, 2.4))
+	elif _hus:
+		match kind:
+			"idle", "crouch": _hus_play("lurk", 1.0)
+			"warn": _hus_play("scratch", 1.0)
+			"walk", "run": _hus_play("run", ScurrierModel.clip_length("run") * maxf(speed, 1.0) / maxf(_hus_cfg.run_stride, 0.5))
 	elif _rig:
 		match kind:
 			"idle", "warn": _rig.play_clip("Idle")
@@ -131,8 +163,14 @@ func _clip(kind: String, speed: float = 0.0) -> void:
 			"run": _rig.play_clip("Zombie Run Forward Right", clampf(speed / Creature.CLIP_RUN_SPEED, 0.5, 3.2))
 
 
+func _hus_play(clip: String, speed: float) -> void:
+	if _hus.current_animation != "h/" + clip:
+		_hus.play("h/" + clip, 0.12)
+	_hus.speed_scale = speed
+
+
 func _eye() -> Vector3:
-	return global_position + Vector3(0, 1.1, 0)
+	return global_position + Vector3(0, 0.5 if what == "scurrier" else 1.1, 0)
 
 
 func seen_now() -> bool:
@@ -197,6 +235,12 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	_state_t += delta
+	if _seeker and _seeker._anim:
+		_seeker._anim.advance(delta)   # sein Player läuft von Hand (Kopfbewegung im echten Sucher)
+	if pounce and state == "act" and _t > 0.5:
+		pounce = false
+		_start_warn()
+		return
 	var pp := _player.global_position
 	var to_p := pp - global_position
 	to_p.y = 0.0
@@ -300,7 +344,7 @@ func _leave(seen: bool, to_p: Vector3) -> void:
 
 func _start_warn() -> void:
 	EventBus.fear_spike.emit(0.9)
-	if outcome == "attack":
+	if outcome == "attack" and what != "creature":
 		# ab hier übernimmt ein echter Zerfleischer an derselben Stelle (er richtet sich selbst auf und schreit)
 		rotation.y = atan2(-(_player.global_position.x - global_position.x), -(_player.global_position.z - global_position.z))
 		_ended = true
@@ -310,6 +354,9 @@ func _start_warn() -> void:
 		queue_free()
 		return
 	add_to_group("apparition")   # macht ab jetzt Angst wie ein echtes Wesen – sonst verriete der Indikator den Scheinangriff
+	if what == "creature":
+		add_to_group("day_striker")   # man kann sie treffen (PlayerHands._melee_hit)
+		CreatureSounds.play(get_parent(), "shriek", global_position + Vector3(0, 1.6, 0), 0.0, 1.0)
 	_clip("warn")
 	if _mauler:
 		_mauler._voice("mauler_roar", "shriek", 1.6, 2.0, 0.78, 70.0)
@@ -326,10 +373,37 @@ func _warn(delta: float, to_p: Vector3) -> void:
 func _charge(delta: float, to_p: Vector3, dist: float) -> void:
 	var speed := float(_fig().get("charge_speed", 5.3))
 	_run(to_p, speed, delta)
+	# echter Angriff der Kreatur: sie dreht nicht ab, sie schlägt einmal zu (Scheinangriff sieht bis 6 m davor genauso aus)
+	if outcome == "attack" and not _player.is_hidden() and _player.in_tent == null and not Collector.under_roof(_player):
+		var st: Dictionary = _fig().get("strike", {})
+		if dist <= float(st.get("range", 1.7)):
+			_hit_done = true
+			CreatureSounds.play(get_parent(), "shriek", global_position + Vector3(0, 1.6, 0), 2.0, 1.1)
+			_player.take_damage(float(st.get("damage", 17.0)), global_position, "creature", float(st.get("floor", 15.0)))
+			EventBus.screen_shake.emit(0.5)
+		elif _state_t < 14.0:
+			return
 	if dist <= float(_fig().get("veer_distance", 6.0)) or _state_t > 14.0:
 		# dreht ab und rennt an einem vorbei in den Wald
 		_veer = to_p.normalized().rotated(Vector3.UP, (1.0 if _rng.randf() < 0.5 else -1.0) * _rng.randf_range(0.9, 1.3))
 		_enter("veer")
+
+
+## Getroffen (Faust, Axt): sie schreit und rennt davon.
+func on_melee_hit(_kind: String) -> void:
+	if state in ["flee", "veer", "gone"]:
+		return
+	remove_from_group("day_striker")
+	CreatureSounds.play(get_parent(), "shriek", global_position + Vector3(0, 1.6, 0), 0.0, 0.9)
+	var to := _player.global_position - global_position
+	to.y = 0.0
+	_leave(true, to)
+
+
+func _exit_tree() -> void:
+	if _seeker and is_instance_valid(_seeker):
+		_seeker.free()
+		_seeker = null
 
 
 func _flee(delta: float, seen: bool) -> void:

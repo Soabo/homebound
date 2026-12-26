@@ -41,6 +41,8 @@ static func get_default() -> ChangelingConfig:
 @export var echo_stop_chance: float = 0.5
 ## Hältst du den Atem an, hörst du ihn aus dieser Nähe atmen
 @export var breath_range: float = 4.5
+## Tagsüber „atmet“ die Tarnung: Anteil, um den sie größer und kleiner wird (kaum zu sehen)
+@export var breath_swell: float = 0.012
 ## Stuhl/Bank knarrt, als setze sich jemand (Wahrscheinlichkeit pro Sekunde, in sit_range)
 @export var sit_chance: float = 0.03
 @export var sit_range: float = 9.0
