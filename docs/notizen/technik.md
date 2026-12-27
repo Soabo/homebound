@@ -217,3 +217,11 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - Verworfen: SSIL (dunkler, kein Gewinn).
 - Vorschau: `scenes/dev/scenic_preview.tscn` (echte Tageszeit/Wetter/Bildfilter, viele Aufnahmen je Lauf, zählt Objekte/Dreiecke auch im Schatten, `--set=eigenschaft:wert~…`; mit `--cabin` reicht der Speicher nicht),
   `cabin_preview --adapt=0 --hour=12`. Prüfung `_t_beauty_2512`.
+
+## Großer Fehlerdurchgang 27.12.2026 (Christian: „Mach mal 2 und 4“)
+- Gelaufen: Rückfall-Prüfungen (1840), alle 23 Nacht-Tests, Lauftest, Daten, Geschichte (7 Enden), Orts-Prüfer an 28 Orten, `float_check`, 15-Tage-Durchlauf.
+- **Behoben:** Wal – die Nase war hohl und eine Falle (hinein, nicht heraus): `NoseFill` in `DerWal._hull_mesh`. Schneemann stellte sich in ein Gewächs der
+  Talverwandlung: `OddGuests.overgrown`. Grashalme schwebten an Hängen: `PlaceDetail.weeds` setzt jeden Halm aufs Gelände.
+- **Durchlauf-Bot** (`PlaythroughTest`) war veraltet, nicht das Spiel: wehrt sich jetzt bei der Belagerung (`_siege_work`; vorher verlor er jede), geht aus einem
+  zerrissenen, eiskalten Zelt heim, spielt nach einem Tod in der Nacht keinen zweiten Tag („Tag 6 → 8“), wartet das Aufstehen ab.
+- Geprüft und kein Fehler: Klause „Falle“ = Wasser vor dem Tor; Schacht B (nur mit Karte); schwebende Lampen/Schilder/Steine der Struktur; Leuchtschrift am Polizeianhänger.

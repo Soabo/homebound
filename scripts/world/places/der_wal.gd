@@ -149,6 +149,17 @@ static func _hull_mesh(body: Node3D, skin: Material) -> void:
 	cs.shape = shape
 	solid.add_child(cs)
 	body.get_parent().add_child(solid)
+	# Die Nase ist innen massiv: vor der Abschlusswand gibt es keinen Raum – wer vom Hang her hineingeriet, kam nicht mehr heraus (Orts-Prüfer 27.12.)
+	var pts := PackedVector3Array()
+	for i in 13:
+		for j in 24:
+			pts.append(point(0.29 * i / 12.0, TAU * j / 24.0) * Vector3(1.0, 0.97, 0.97))
+	var fill := ConvexPolygonShape3D.new()
+	fill.points = pts
+	var fs := CollisionShape3D.new()
+	fs.name = "NoseFill"
+	fs.shape = fill
+	solid.add_child(fs)
 	# Nasenkappe (die Nase steckt im Hang)
 	BuildKit.sphere(body, 1.9, Vector3(-L * 0.5 + 0.4, 0, 0), skin, Vector3(1.2, 1.0, 1.0), 16)
 

@@ -695,6 +695,11 @@ static func weeds(parent: Node3D, pos: Vector3, seed_v: int, count: int = 5, spr
 	rng.seed = seed_v
 	for i in count:
 		var p := pos + Vector3(rng.randf_range(-spread, spread), 0, rng.randf_range(-spread, spread))
+		if parent.is_inside_tree():   # jeder Halm steht auf dem Gelände, auch am Hang (Schwebe-Prüfer 27.12.)
+			var g := parent.to_global(p)
+			var dy := Terrain.height_at(g.x, g.z) - g.y
+			if absf(dy) < 0.8:
+				p.y += dy
 		var h := rng.randf_range(0.15, 0.45)
 		var c := Color(0.32, 0.3, 0.16).lerp(Color(0.5, 0.42, 0.22), rng.randf())   # Spätherbst: strohig
 		BuildKit.cylinder(parent, 0.004, h, p + Vector3(0, h * 0.5, 0), col(c, 1.0), false, Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20)), 0.001, 3)

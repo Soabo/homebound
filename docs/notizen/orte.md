@@ -290,3 +290,17 @@ Christian: „Wäre es nicht auch cool, wenn man das Wesen selbst irgendwie frei
 - Durchsichtiges fasst der `StaticBatcher` nicht zusammen → `PlacesGlass._merge` macht je Regal ein Netz je Glasfarbe.
 - Dabei gefunden: **Gras wuchs in allen Hütten der weiten Welt durch die Dielen** → `WildForest._drop_covered` (Strahl von oben je Büschel, nur in Orten).
 - Prüfungen `_t_glass_hut_2512`, `_t_floor_grass_2512`. Vorschau `wild_preview --place=glashuette [--open=1] --above=1.7 --eyes=…`.
+
+## Alte Orte verändern sich: `PlaceMemory` (Christian 27.12.2026)
+Vorschlag aus dem Gespräch („Du kommst nach Tagen zurück, und etwas ist anders“), Christian: „Mach mal 2 und 4 erst“.
+- `PlaceMemory` (`scripts/systems/place_memory.gd`, in main, `PlaceMemory.current`), Werte `data/world/place_memory.json`. Merkt sich je Ort die letzte
+  Stunde dort. Nach mindestens 2 Tagen ist mit 75 % beim Wiederkommen etwas anders; gebaut wird ab 150 m, nur ungesehen, es bleibt bis man wieder
+  weg ist (175 m). Alte Spielstände: `visit_*` gesetzt, Zeit unbekannt → gilt als vor 3 Tagen. Unkommentiert, Angstindikator wie bei `Unease`.
+- Arten: `candle`, `laid` (für vier gedeckt), `tally` (eingeritzte Striche = Tage, die man fort war), `teddy`, `gift` (etwas zum Mitnehmen),
+  `music_box` (spielt, bis man auf 9 m heran ist), `chair_stack`, `wall_chairs` (Stühle mit Gesicht zur Wand), `guest` (Gestalt drinnen, fort sobald man
+  näher kommt und wegsieht), `prints` (Spur im Schnee hin, keine zurück), `chair_ring`, `scarecrow`, `votives`, `stones`, `wood_gift`. Nicht bei Ilse, am
+  Schäferkarren und an den Orten im Tal (`skip`).
+- Freie Stellen stehen in `data/world/place_spots.json` – **nach Umbauten an einem Ort neu suchen lassen**:
+  `xvfb-run -a godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 res://scenes/dev/place_spots.tscn -- [--places=a,b]` (~2 Min.).
+  Findet Tische/Stühle, die über `PlaceDetail.table/chair` gebaut sind.
+- Vorschau: `place_preview --place=grenze --change=tally,gift,…`. Prüfung `_t_places_2712`. Protokoll `[Alte Orte] …`.

@@ -263,7 +263,7 @@ func _garden(day: int) -> void:
 	for i in Supplies.BED_COUNT:
 		var bed := _scene().get_node_or_null("Garden/GardenBed%d" % (i + 1)) as GardenBed
 		if bed == null:
-			if day == 2:
+			if day == 2 and i < 4:   # die weiteren stehen an instand gesetzten Orten
 				_problem("Hochbeet %d nicht gefunden" % (i + 1))
 			continue
 		bed.get_prompt(p)
@@ -546,6 +546,7 @@ func _camp_night(day: int) -> bool:
 	if not tent.camp.occupied():
 		_problem("Hineinkriechen ins Zelt ging nicht")
 	var uid := tent.uid
+	_camp_left = false
 	await _sleep_loop(func() -> void:
 		var t := _camp_of(uid)
 		if t and t.occupied() and not t.torn:
@@ -561,10 +562,12 @@ func _camp_night(day: int) -> bool:
 	if camp and camp.occupied():
 		camp.leave()
 		await _wait(1.4)
+	if _camp_left:
+		await _wait(5.0)   # daheim im Bett aufgewacht: Aufstehen abwarten
 	_fix_ui("nach der Zeltnacht")
 	if camp and is_instance_valid(camp.structure):
 		camp.structure.secondary_interact(_player())
-	if not Tasks.flags.has("slept_outside"):
+	if not Tasks.flags.has("slept_outside") and not _camp_left:
 		_problem("Zeltnacht wurde nicht als „draußen geschlafen“ gezählt (wach wegen: %s)" % str(_awake_why))
 	print("  Zeltnacht Tag %d: Wärme %.0f, Gesundheit %.0f, Zelt zerrissen: %s" % [day, Survival.warmth, _player().health, Tasks.flags.has("tent_torn")])
 	return true
@@ -619,6 +622,14 @@ func _sleep_loop(try_sleep: Callable) -> void:
 		# Solange draußen etwas umgeht, läuft die Uhr normal weiter (wie beim echten Spieler, der wach liegt und
 		# wartet) – im Zeitraffer wäre sonst die ganze Nacht vorbei, bevor das Wesen wieder weg ist.
 		# Belagerung: wie ein vorsichtiger Spieler im Kleiderschrank abwarten (sonst holt es einen nach zwei Fehlschlägen)
+		# Zerrissenes, eiskaltes Zelt: ein echter Spieler geht heim, statt zu erfrieren (27.12.)
+		if p.in_tent == null and Survival.warmth < 25.0 and not Cabin.is_inside(p.global_position) and not p.input_locked:
+			await _teleport(Vector3(-4.0, Cabin.FLOOR_Y + 0.1, -3.0))
+			try_sleep = func() -> void:
+				var hb := _scene().get_node_or_null("Cabin/Bed") as Bed
+				if hb:
+					hb.interact(_player())
+			_camp_left = true
 		if ThreatDirector.siege_tonight() and not p.is_hidden() and not p.input_locked:
 			await _hide_in_wardrobe(p)
 		if why != "" and why != "Uhrzeit" and why != "Steuerung gesperrt":
@@ -627,6 +638,8 @@ func _sleep_loop(try_sleep: Callable) -> void:
 			while waited < 150.0 and not _restarted and not GameState.dead and ThreatDirector.sleep_blocker() != "":
 				# Steht etwas vor dem Versteck: Atem anhalten (Alt), wie ein echter Spieler
 				var sn := SiegeNight.current
+				if sn:
+					_siege_work(sn)
 				if sn and is_instance_valid(sn._intruder) and _player() and _player().is_hidden():
 					Input.action_press("walk_slow")
 				else:
@@ -661,6 +674,22 @@ func _sleep_loop(try_sleep: Callable) -> void:
 	_fast_clock = false
 	if guard >= 400:
 		_problem("Nacht endet nicht (Tag %d, %s)" % [TimeManager.day, TimeManager.get_clock_text()])
+
+
+## Belagerung: sich kümmern wie ein Spieler – Fenster anleuchten, Spieluhr aufziehen, Luke zuhalten, Mauer abstützen (27.12.:
+## vorher saß der Bot nur im Schrank und verlor jede Belagerung). Direkt über die Funktionen, die auch die Tasten auslösen.
+func _siege_work(sn: SiegeNight) -> void:
+	if sn._stalker_phase == "work" and sn.pressure("window") > 0.45:
+		sn._repel()
+	if sn.active("music") and sn.wind < 0.4:
+		sn.wind_music_box()
+	if sn.active("attic") and sn.pressure("attic") > 0.5:
+		sn.attic_hold()
+	if sn.active("cellar") and sn.pressure("cellar") > 0.6:
+		sn.cellar_brace()
+
+
+var _camp_left := false
 
 
 # --- Vergleich vor/nach dem Neuladen -------------------------------------------
@@ -724,6 +753,8 @@ func _compare(day: int, a: Dictionary, b: Dictionary) -> void:
 		if not b.has(k):
 			lost += 1
 			_problem("Tag %d nach dem Laden VERLOREN: %s = %s" % [day, k, a[k]])
+		elif k == "bedrohung/shine/last_house":
+			pass   # die kommende Nacht wird nach dem Laden neu gewürfelt
 		elif a[k] != b[k]:
 			_problem("Tag %d nach dem Laden ANDERS: %s  vorher %s, nachher %s" % [day, k, a[k], b[k]])
 	for k: String in b:
@@ -816,6 +847,15 @@ func _play_day(day: int) -> void:
 	var p := _player()
 	print("TAG %d  %s  Hunger %.0f Durst %.0f Wärme %.0f Gesundheit %.0f Tank %.0f Stufe %d  (%s)" % [TimeManager.day, TimeManager.get_clock_text(),
 		Survival.hunger, Survival.thirst, Survival.warmth, p.health, PowerManager.fuel, WorldState.stage(), ThreatDirector.night_kind])
+	if TimeManager.hour > 20.0 or TimeManager.hour < 5.0:
+		# nach einem Tod aus der Nacht heraus geladen: nur noch schlafen, keinen zweiten Tag spielen (sonst „Tag 6 → 8“)
+		await _go_home()
+		await _teleport(Vector3(-4.0, Cabin.FLOOR_Y + 0.1, -3.0))
+		await _sleep_loop(func() -> void:
+			var nb := _scene().get_node_or_null("Cabin/Bed") as Bed
+			if nb:
+				nb.interact(_player()))
+		return
 	await _go_home()
 	# Haus und Hof: alles einsammeln, was herumliegt
 	if day == 1:
