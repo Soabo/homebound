@@ -253,8 +253,14 @@ static func pew(parent: Node3D, pos: Vector3, length: float, kind: String = "fur
 	return n
 
 
+## Nur fürs Werkzeug scenes/dev/place_spots.tscn: merkt sich Tische und Stühle.
+static var record: Variant = null
+
+
 static func table(parent: Node3D, pos: Vector3, size: Vector3, kind: String = "table", rot_y: float = 0.0) -> Node3D:
 	var n := Node3D.new()
+	if record != null:
+		(record as Array).append({"kind": "table", "node": n, "size": size})
 	n.position = pos
 	n.rotation_degrees.y = rot_y
 	parent.add_child(n)
@@ -269,6 +275,8 @@ static func table(parent: Node3D, pos: Vector3, size: Vector3, kind: String = "t
 
 static func chair(parent: Node3D, pos: Vector3, rot_y: float, kind: String = "furn", tipped: bool = false) -> Node3D:
 	var n := Node3D.new()
+	if record != null:
+		(record as Array).append({"kind": "chair", "node": n})
 	n.position = pos
 	n.rotation_degrees.y = rot_y
 	if tipped:

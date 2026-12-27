@@ -1,0 +1,28 @@
+{
+ "_info": "Alte Orte verändern sich (Christian 27.12.2026, PlaceMemory): Wer einen schon besuchten Ort nach min_days wieder aufsucht, findet mit chance etwas anders vor. need = welche freien Stellen es braucht (place_spots.json: table, wall, floor, yard, multi = mehrere davon). Unkommentiert, entsteht nur ungesehen, bleibt bis man wieder geht.",
+ "min_days": 2.0,
+ "chance": 0.75,
+ "build_m": 150,
+ "gone_m": 175,
+ "no_repeat": 4,
+ "return_figure_chance": 0.15,
+ "skip": ["schaefer", "ilse", "brunnen", "absturz", "struktur", "hoehle", "hochsitz"],
+ "kinds": {
+  "candle":      {"need": "table", "weight": 1.0},
+  "laid":        {"need": "table", "weight": 1.4, "min_size": [0.95, 0.55]},
+  "tally":       {"need": "table", "weight": 1.6, "min_size": [0.36, 0.3]},
+  "teddy":       {"need": "table", "weight": 0.8, "min_size": [0.36, 0.3]},
+  "gift":        {"need": "table", "weight": 1.6},
+  "music_box":   {"need": "table", "weight": 1.0, "every": [15, 24], "stop_m": 9},
+  "chair_stack": {"need": "table", "weight": 0.9, "min_size": [0.6, 0.5]},
+  "wall_chairs": {"need": "wall",  "weight": 1.6},
+  "guest":       {"need": "floor", "weight": 1.2, "gone_m": 13},
+  "prints":      {"need": "yard",  "weight": 1.2, "snow": true},
+  "chair_ring":  {"need": "yard",  "weight": 1.2},
+  "scarecrow":   {"need": "yard",  "weight": 1.2},
+  "votives":     {"need": "yard",  "weight": 1.1},
+  "stones":      {"need": "yard",  "weight": 0.9},
+  "wood_gift":   {"need": "yard",  "weight": 1.0}
+ },
+ "gifts": [["food", 2], ["honey", 1], ["bandage", 1], ["aa_batteries", 2], ["matches", 1], ["ration", 1]]
+}

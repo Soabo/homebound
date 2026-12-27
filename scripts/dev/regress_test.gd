@@ -487,6 +487,7 @@ func _t_more() -> void:
 	await _t_beauty_2512()
 	await _t_list_2612()
 	await _t_walks_2612()
+	await _t_places_2712()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -8384,6 +8385,8 @@ func _t_snowman_2312() -> void:
 			var m := g as MeshInstance3D
 			if m.mesh == null or not m.is_visible_in_tree():
 				continue
+			if o.overgrown(q) and "/Patches/" in str(m.get_path()):
+				continue   # find_spot lässt zugewachsene Plätze aus
 			var bb := m.global_transform * m.get_aabb()
 			if bb.size.length() < 9.0 and bb.intersects(box):
 				bad.append("%s in %s" % [str(s), m.get_path()])
@@ -11597,6 +11600,95 @@ func _t_beauty_2512() -> void:
 
 
 ## Christian 26.12.2026: durchsichtige Büsche, Nacht zu hell, Eiszapfen unter dem Vordach
+## Christian 27.12.: alte Orte verändern sich, wenn man nach Tagen wiederkommt
+func _t_places_2712() -> void:
+	var p := _player()
+	var pm := PlaceMemory.current
+	_ok("Alte Orte: System läuft, in Tests nichts von selbst", pm != null and not pm.auto)
+	if pm == null:
+		return
+	var keep := [p.global_position, TimeManager.day, WorldState.snow, pm.get_state(), TimeManager.hour]
+	var skip: Array = PlaceMemory.data()["skip"]
+	var poor: Array = []
+	for id: String in WorldMap.places():
+		if id not in skip and pm.options(id).size() < 4:
+			poor.append(id)
+	_ok("Alte Orte: überall sind mindestens vier Dinge möglich", poor.is_empty(), str(poor))
+	WorldState.snow = 0.8
+	pm.set_state({})
+	# alles lässt sich bauen (der Spieler steht weit weg an der Hütte)
+	p.global_position = Vector3(0, Cabin.FLOOR_Y + 0.2, 0)
+	for kind: String in PlaceMemory.data()["kinds"]:
+		var done := ""
+		for id: String in ["raststation", "grenze", "wetterstation", "friedhof", "messstelle"]:
+			if pm._fitting(PlaceMemory.spots(id), PlaceMemory.data()["kinds"][kind]).is_empty():
+				continue
+			pm.change(id, kind)
+			pm._build(id)
+			if pm.nodes.has(id):
+				done = id
+				var n := pm.nodes[id]["root"] as Node3D
+				var solid := n.find_children("*", "CollisionObject3D", true, false).size()
+				await get_tree().process_frame
+				_ok("Alte Orte: %s gebaut (%s)" % [kind, id], n.global_position.distance_to(WorldMap.place_point(id)) < 70.0 and (n.get_child_count() > 0 or kind == "prints"), "%d Körper" % solid)
+				pm._drop(id)
+			pm.active.clear()
+			if done != "":
+				break
+		if done == "":
+			_ok("Alte Orte: %s irgendwo gebaut" % kind, false)
+	# Ablauf: war da, zwei Tage später zurück, geht wieder
+	var id2 := "messstelle"
+	var c := WorldMap.place_point(id2)
+	pm.set_state({})
+	var kc: float = PlaceMemory.data()["chance"]
+	PlaceMemory.data()["chance"] = 1.0
+	p.set_physics_process(false)
+	p.global_position = c + Vector3(3, 0.2, 0)
+	pm.check(0.25)
+	_ok("Alte Orte: merkt sich den Besuch", pm.last.has(id2) and pm.active.is_empty())
+	p.global_position = c + Vector3(0, 5, 100)
+	TimeManager.day += 1
+	pm.check(0.25)
+	_ok("Alte Orte: nach einem Tag ist noch alles beim Alten", pm.active.is_empty())
+	TimeManager.day += 2
+	for i in 8:
+		p.rotation.y = i * 0.8
+		await get_tree().process_frame
+		pm.check(0.25)
+	_ok("Alte Orte: nach drei Tagen ist etwas anders", pm.active.has(id2) and pm.nodes.has(id2), str(pm.active))
+	var st := pm.get_state()
+	pm.set_state(st)
+	_ok("Alte Orte: im Spielstand", pm.active.has(id2) and int(pm.active[id2]["days"]) == 3, str(pm.active))
+	pm.check(0.25)
+	p.global_position = c + Vector3(3, 0.2, 0)
+	pm.check(0.25)
+	pm.check(0.25)
+	p.global_position = c + Vector3(0, 5, 260)
+	for i in 8:
+		p.rotation.y = i * 0.8
+		await get_tree().process_frame
+		pm.check(0.25)
+	_ok("Alte Orte: wieder fort, wenn man gegangen ist", not pm.active.has(id2) and not pm.nodes.has(id2), str(pm.active))
+	# Geschenk: einmal nehmen
+	pm.change("grenze", "gift")
+	pm._build("grenze")
+	if pm.nodes.has("grenze"):
+		var pick: Variant = pm.nodes["grenze"].get("pick")
+		_ok("Alte Orte: es liegt etwas da", pick is ItemPickup)
+		if pick is ItemPickup:
+			(pick as ItemPickup).free()
+			pm._tick("grenze", 0.25, p)
+			_ok("Alte Orte: genommen ist genommen", bool(pm.active["grenze"]["taken"]))
+	PlaceMemory.data()["chance"] = kc
+	p.set_physics_process(true)
+	p.global_position = keep[0]
+	TimeManager.day = keep[1]
+	WorldState.snow = keep[2]
+	pm.set_state(keep[3])
+	TimeManager.hour = keep[4]
+
+
 ## Christian 26.12. (abends): Waldspaziergänge als Abenteuer, Karren wie die Hütte, Rastplätze, Tasten, Zittern
 func _t_walks_2612() -> void:
 	var p := _player()

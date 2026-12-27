@@ -188,9 +188,18 @@ func find_spot() -> Vector3:
 		var s: Array = list[i]
 		list.remove_at(i)
 		var p := Vector3(float(s[0]), Terrain.height_at(float(s[0]), float(s[1])) - 0.03, float(s[1]))
-		if spot_free(p) and not _watched(p):
+		if spot_free(p) and not overgrown(p) and not _watched(p):
 			return p
 	return Vector3.INF
+
+
+## Steht dort schon ein Gewächs der Talverwandlung? (hat keinen festen Körper; der Schneemann steckte darin, 27.12.)
+func overgrown(p: Vector3) -> bool:
+	for g in get_tree().current_scene.find_children("Patches", "Node3D", true, false):
+		for c in g.get_children():
+			if c is Node3D and Vector2((c as Node3D).global_position.x - p.x, (c as Node3D).global_position.z - p.z).length() < 1.8:
+				return true
+	return false
 
 
 ## Nichts Festes im Weg (auch nichts, was der Spieler dort gebaut hat)?

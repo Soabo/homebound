@@ -137,11 +137,43 @@ func _ready() -> void:
 			for q in a.get_slice("=", 1).split(";"):
 				var eye := _v(q.get_slice(":", 0))
 				list.append([root.to_local(eye), root.to_local(eye + _v(q.get_slice(":", 1)) * 5.0)])
+	# --change=laid,tally: was PlaceMemory hier verändern würde (Kamera sucht sich selbst eine Seite)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--change="):
+			list.clear()
+			var pm := PlaceMemory.new()
+			pm.auto = false
+			add_child(pm)
+			WorldState.snow = 0.7
+			for kind in a.get_slice("=", 1).split(","):
+				pm.active[id] = {"kind": kind, "seed": 3, "days": 13, "seen": false, "taken": false}
+				pm._build(id, root)
+				var info: Dictionary = pm.nodes.get(id, {})
+				if info.is_empty():
+					print("CHANGE %s: nichts" % kind)
+					continue
+				var pt: Vector3 = info["point"]
+				if kind == "wall_chairs":
+					pt = (info["root"].get_child(0) as Node3D).global_position + Vector3(0, 0.5, 0)
+				pm.nodes.erase(id)
+				var dist := 1.3 if PlaceMemory.data()["kinds"][kind]["need"] == "table" else (2.6 if kind in ["wall_chairs", "guest"] else 5.0)
+				var best := Vector3.INF
+				await get_tree().physics_frame
+				for k in 24:
+					var c := pt + Vector3(cos(k * 0.785 + 0.4), 0.55 if k < 16 else 0.9, sin(k * 0.785 + 0.4)) * dist * (1.0 if k < 8 else 0.7)
+					if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(c, pt + Vector3(0, 0.25, 0))).is_empty():
+						best = c
+						break
+				if best != Vector3.INF:
+					list.append([root.to_local(best), root.to_local(pt - Vector3(0, 0.3, 0)), info["root"]])
 	for i in list.size():
 		# Orte, die selbst auf y = 0 stehen (Absturzstelle): Blick über dem Gelände
 		var lift := Vector3.ZERO
 		if absf(root.global_position.y) < 0.01:
 			lift.y = Terrain.height_at(root.global_position.x, root.global_position.z)
+		for k in list.size():
+			if list[k].size() > 2:
+				(list[k][2] as Node3D).visible = k == i
 		cam.global_position = root.to_global(list[i][0] + lift)
 		cam.look_at(root.to_global(list[i][1] + lift))
 		for k in 12:
