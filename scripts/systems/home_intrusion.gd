@@ -172,6 +172,14 @@ func clean(fade: bool = false) -> void:
 			_vis.queue_free()
 	_vis = null
 	active = ""
+	_flat_blanket()
+
+
+## Die glatte Bettdecke liegt nur da, wenn sie niemand zerwühlt hat.
+func _flat_blanket() -> void:
+	var flat := _cabin.get_node_or_null("Bed/Blanket") as Node3D if _cabin else null
+	if flat:
+		flat.visible = active != "sleeper"
 
 
 # --- Diebstahl ----------------------------------------------------------------------------------
@@ -232,6 +240,7 @@ func _rebuild() -> void:
 		_vis.queue_free()
 	_vis = null
 	_build_stolen()
+	_flat_blanket()
 	if active == "" or active == "inside":
 		return
 	_vis = Node3D.new()
@@ -393,6 +402,57 @@ func _drag_marks(r: RandomNumberGenerator) -> void:
 		BuildKit.box(_vis, Vector3(0.35, 0.01, 1.1), Vector3(c.x, gy + 0.02, c.y), mud, false, Vector3(0, rad_to_deg(atan2(d.x, d.y)) + r.randf_range(-12, 12), 0))
 
 
+## Umrisse aus Ellipsen: [Mitte x, Mitte y, Halbachse x, Halbachse y, Drehung in Grad], alles 0..1 des Rechtecks, y = 0 am Kopfende
+const BODY := [[0.5, 0.15, 0.085, 0.062, 0.0], [0.5, 0.24, 0.05, 0.05, 0.0], [0.5, 0.35, 0.17, 0.12, 0.0], [0.5, 0.49, 0.125, 0.1, 0.0],
+	[0.27, 0.43, 0.045, 0.17, -14.0], [0.73, 0.42, 0.045, 0.17, 11.0], [0.2, 0.62, 0.035, 0.07, 6.0], [0.78, 0.61, 0.035, 0.07, -8.0],
+	[0.42, 0.69, 0.062, 0.18, -4.0], [0.59, 0.69, 0.062, 0.18, 5.0], [0.39, 0.89, 0.045, 0.09, 0.0], [0.63, 0.88, 0.045, 0.09, 0.0]]
+const FOOT := [[0.5, 0.84, 0.2, 0.11, 0.0], [0.56, 0.6, 0.15, 0.2, 0.0], [0.48, 0.37, 0.26, 0.15, 0.0], [0.24, 0.16, 0.075, 0.1, -12.0],
+	[0.44, 0.11, 0.06, 0.09, -3.0], [0.62, 0.14, 0.055, 0.08, 6.0], [0.77, 0.21, 0.05, 0.065, 14.0]]
+static var _shapes: Dictionary = {}
+
+
+static func _shape_tex(shape: Array) -> ImageTexture:
+	if _shapes.has(shape):
+		return _shapes[shape]
+	var w := 96
+	var h := 192
+	var img := Image.create(w, h, true, Image.FORMAT_RGBA8)
+	var n := FastNoiseLite.new()
+	n.seed = 7
+	n.frequency = 0.05
+	for y in h:
+		for x in w:
+			var v := 0.0
+			for e: Array in shape:
+				var q := Vector2((x + 0.5) / w - float(e[0]), (y + 0.5) / h - float(e[1])).rotated(-deg_to_rad(float(e[4])))
+				v = maxf(v, 1.0 - Vector2(q.x / float(e[2]), q.y / float(e[3])).length())
+			# fleckiger, weicher Rand
+			img.set_pixel(x, y, Color(1, 1, 1, smoothstep(-0.12, 0.3, v + n.get_noise_2d(x, y) * 0.22 - 0.05) if v > 0.0 else 0.0))
+	img.generate_mipmaps()
+	_shapes[shape] = ImageTexture.create_from_image(img)
+	return _shapes[shape]
+
+
+## Flacher Fleck mit weichem Umriss (Nässe, Schlamm). Negative Breite = gespiegelt.
+static func _smear(p: Node3D, at: Vector3, size: Vector2, color: Color, rough: float, shape: Array, yaw: float) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.albedo_texture = _shape_tex(shape)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = rough
+	m.uv1_scale.x = signf(size.x)
+	var mi := MeshInstance3D.new()
+	mi.name = "Smear%d" % p.get_child_count()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(absf(size.x), size.y)
+	mi.mesh = pm
+	mi.material_override = m
+	mi.position = at
+	mi.rotation_degrees.y = yaw
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.add_child(mi)
+
+
 func _sleeper(r: RandomNumberGenerator) -> void:
 	var y := _floor()
 	var bed := _cabin.get_node_or_null("Bed") as Node3D
@@ -403,21 +463,22 @@ func _sleeper(r: RandomNumberGenerator) -> void:
 	var W := Bed.WIDTH
 	var L := Bed.LENGTH
 	# Abdruck (Bett-Koordinaten: Kopfende z = 0): dunkel, nass, länger als das Bett
-	var stain := PlaceDetail.col(Color(0.08, 0.07, 0.07, 0.75), 0.15)
-	stain.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	BuildKit.box(b, Vector3(0.5, 0.004, L + 0.45), Vector3(W * 0.5 + 0.1, 0.565, L * 0.5 + 0.2), stain, false, Vector3(0, 6, 0))
-	BuildKit.sphere(b, 0.22, Vector3(W * 0.5 + 0.05, 0.57, 0.3), stain, Vector3(1.0, 0.05, 1.3), 10)
-	# zurückgeschlagene, zerknüllte Decke an der Seite
-	var blanket := _dark(Color(0.52, 0.48, 0.43), 0.95)
-	for k in 5:
-		BuildKit.sphere(b, 0.24, Vector3(0.22 + r.randf_range(-0.05, 0.05), 0.6, 0.8 + k * 0.27), blanket, Vector3(0.9, 0.35, 0.8), 8)
+	# 27.12.: weicher Umriss eines Körpers statt eines Rechtecks – Arme und Beine zu lang, die Füße reichen bis ans Bettende
+	_smear(b, Vector3(W * 0.5 + 0.1, 0.505, L * 0.5 + 0.02), Vector2(1.15, L - 0.12), Color(0.09, 0.08, 0.08, 0.72), 0.2, BODY, -4.0)
+	# zurückgeschlagene, zerwühlte Decke am Fußende (Christians Modell, 27.12.)
+	var duvet := Node3D.new()
+	duvet.name = "MessyDuvet"
+	duvet.position = Vector3(W * 0.5 - 0.02, 0.49, L - 0.72)
+	duvet.rotation_degrees.y = r.randf_range(-9.0, 9.0)
+	duvet.scale = Vector3(1.0, 1.35, 1.0)
+	b.add_child(duvet)
+	VehicleModel.build(duvet, "messy_duvet", false)
 	# lange Kratzer am Kopfteil, Schlamm auf dem Boden neben dem Bett
 	for k in 4:
 		BuildKit.box(b, Vector3(0.012, 0.45, 0.004), Vector3(W * 0.5 - 0.1 + k * 0.05, 0.75, -0.045), _dark(Color(0.85, 0.72, 0.55)), false, Vector3(0, 0, 8))
-	var mud := _dark(Color(0.16, 0.12, 0.08))
 	for k in 7:
 		var lp := Vector3(W + 0.35 + (0.08 if k % 2 == 0 else -0.08), 0.006, L - 0.2 - k * 0.32)
-		BuildKit.box(b, Vector3(0.11, 0.004, 0.27), lp, mud, false)
+		_smear(b, lp, Vector2(0.17 if k % 2 == 0 else -0.17, 0.36), Color(0.13, 0.095, 0.06, 0.9), 0.85, FOOT, r.randf_range(-10.0, 10.0))
 	_mess_point(b.transform * Vector3(W + 0.6, 0.0, 1.0), String(_kind_cfg("sleeper").get("prompt", "[E] Bett abziehen")))
 
 

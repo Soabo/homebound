@@ -5800,6 +5800,8 @@ func _t_wishes_1412e() -> void:
 			_:
 				ok = ok and hi.has_node("Visuals") and hi.get_node("Visuals").find_children("*", "", true, false).size() > 3
 		_ok("Haustür: Überraschung %s" % kind, ok)
+		if kind == "sleeper":   # Christians Decke (27.12.): die glatte ist so lange weg
+			_ok("Bett: zerwühlte Decke statt der glatten", hi.find_child("MessyDuvet", true, false) != null and not (cabin.get_node("Bed/Blanket") as Node3D).visible)
 		if kind == "growth":
 			var g := hi.find_child("HouseGrowth", true, false)
 			var l0 := _count_class(sc, "RigidBody3D")
@@ -5811,7 +5813,7 @@ func _t_wishes_1412e() -> void:
 			var m := hi.find_child("Mess", true, false) as Interactable
 			m.interact(pl)
 			await _wait(1.8)
-			_ok("Haustür: %s aufgeräumt" % kind, hi.active == "" and not hi.has_node("Visuals"))
+			_ok("Haustür: %s aufgeräumt" % kind, hi.active == "" and not hi.has_node("Visuals") and (cabin.get_node("Bed/Blanket") as Node3D).visible)
 		hi.clean(false)
 		hi.last = ""
 	hi.stolen = {}

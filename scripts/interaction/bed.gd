@@ -29,7 +29,7 @@ func _ready() -> void:
 	_sheet_mat = _sheet.material_override if _sheet.material_override else sheet
 	Supplies.changed.connect(_refresh_sheet)
 	_refresh_sheet()
-	BuildKit.box_mm(self, Vector3(0.03, 0.5, 0.75), Vector3(WIDTH - 0.03, 0.56, LENGTH - 0.02), blanket, false)
+	BuildKit.box_mm(self, Vector3(0.03, 0.5, 0.75), Vector3(WIDTH - 0.03, 0.56, LENGTH - 0.02), blanket, false).name = "Blanket"   # verschwindet, wenn sie zerwühlt daliegt (HomeIntrusion)
 	# Ein Kissen benutzt, eines unberührt.
 	BuildKit.box(self, Vector3(0.6, 0.13, 0.38), Vector3(0.38, 0.57, 0.3), pillow, false, Vector3(0, 6, 0))
 	BuildKit.box(self, Vector3(0.6, 0.15, 0.38), Vector3(1.1, 0.58, 0.28), pillow, false)

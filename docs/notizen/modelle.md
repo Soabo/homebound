@@ -212,3 +212,9 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   „standing“ 3/8/15/22), immer Kopf zum Karren. Kein Kommentar dazu.
 - Sammler: kein Modell nötig (Gestalt aus Code, beugt sich, setzt Füße einzeln) – nur Klänge `collector_*` fehlen.
 - Prüfung `_t_models_2512`.
+
+## Zerwühlte Bettdecke (Christian 27.12.2026)
+`messy_duvet` (`assets/models/props/messy_duvet.glb`, 40 000 → 6 000 Dreiecke, Textur 1024, Farbe an `fab_blanket` #807265 angeglichen, Metallglanz
+entfernt). Nur bei der Haustür-Überraschung „sleeper“ (`HomeIntrusion._sleeper`); die glatte Decke `Bed/Blanket` ist so lange unsichtbar
+(`_flat_blanket`). Körperabdruck und Schlammspuren jetzt mit weichem Umriss (`_smear`, Formen `BODY`/`FOOT` aus Ellipsen) statt Rechtecken.
+Vorschau: `cabin_preview --intrusion=sleeper --cam=-3.3,2.1,-1.6 --look=-5.1,0.9,-3.3`. Prüfung in `_t_wishes_1412e`.
