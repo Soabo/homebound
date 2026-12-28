@@ -102,6 +102,26 @@ func _ready() -> void:
 					wa.tree = {"node": pv, "yaw": atan2(-d.z, d.x), "slope": 0.0}
 					wa._pose_tree(0.0 if act == "tree" else 1.0)
 					wa.tree = {}
+				"shadow":
+					var shp := foot + fw * 3.0
+					shp.y = Terrain.height_at(shp.x, shp.z)
+					var shn := UneaseMore.shadow_on_ground(shp, cam.rotation.y + PI + 0.6, 4.0, 0.52)
+					add_child(shn)
+					shn.global_position = shp
+				"siege":   # Wesen vor dem Fenster in der Belagerungsnacht
+					for sk in 4:
+						var sf := SiegeExtras.deco_figure(self, ["creature", "seeker", "mauler", "scurrier"][sk])
+						sf.global_position = wa._ground(foot + fw * (6.0 + sk * 2.5) + fw.cross(Vector3.UP) * (float(sk) * 3.0 - 4.5))
+						sf.rotation.y = cam.rotation.y + PI * (0.5 if sk % 2 == 0 else 0.8)
+						sf._clip("walk", 1.6)
+				"hide":   # vor den Eingang des Verstecks in diesem Waldstück
+					var hk := Vector2i(floori(x / WildForest.CHUNK), floori(z / WildForest.CHUNK))
+					var hp: Dictionary = WildHides._settled.get(hk, {})
+					if not hp.is_empty():
+						var hy := float(hp["yaw"]) + 0.12
+						var hc: Vector3 = (hp["pos"] as Vector3) + Vector3(sin(hy), 0, cos(hy)) * 3.6
+						cam.global_position = Vector3(hc.x, Terrain.height_at(hc.x, hc.z) + 1.5, hc.z)
+						cam.rotation = Vector3(deg_to_rad(-20.0), hy, 0)
 				"fog":
 					DayNightEnvironment.extra_fog = 0.95
 					dn._apply(TimeManager.hour, 0.0)

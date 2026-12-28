@@ -54,7 +54,8 @@ func _annex_wall(a: Vector2, b: Vector2, top: float, inner: Vector2, openings: A
 	var world_ops := []
 	for o: Vector4 in openings:
 		world_ops.append(Vector4(o.x, o.y, o.z + y, o.w + y))
-	BuildKit.log_wall(c, a, b, y - 0.02, top - Cabin.LOG_R, Cabin.LOG_R, 0.3, c.m_logs, world_ops)
+	# bis dicht unters Pultdach: die oberste Lage fehlte, darüber sah man die Innenbretter (Christian 27.12.)
+	BuildKit.log_wall(c, a, b, y - 0.02, top - Cabin.LOG_R + 0.06, Cabin.LOG_R, 0.3, c.m_logs, world_ops)
 	# Innenverkleidung etwas vor der Wandmitte
 	var off := inner * Cabin.CLAD
 	var dir := (b - a).normalized()

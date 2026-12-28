@@ -222,8 +222,15 @@ static func door_signs(c: Cabin) -> void:
 	n.position = Vector3(-3.0, y + 2.33, Cabin.HALF_Z + Cabin.LOG_R - 0.002)
 	c.add_child(n)
 	BuildKit.box(n, Vector3(0.5, 0.25, 0.03), Vector3.ZERO, BuildKit.tex_mat("planks_h", 0.5, Color(0.95, 0.82, 0.62)), false)
-	drudenfuss(n, Vector3(0, 0.035, 0.017), 0.072, BuildKit.color_mat(Color(0.12, 0.07, 0.04)), 0.011)
+	var star := Node3D.new()   # eigener Knoten: manchmal ist hier ein anderes Zeichen (UneaseMore „door_sign“)
+	star.name = "Star"
+	star.position = Vector3(0, 0.035, 0.017)
+	n.add_child(star)
+	drudenfuss(star, Vector3.ZERO, 0.072, BuildKit.color_mat(Color(0.12, 0.07, 0.04)), 0.011)
+	for i in star.get_child_count():
+		star.get_child(i).name = "Line%d" % i   # mit Namen: wird nicht mit der Hütte verschmolzen
 	var chalk := PlacesDay.label(n, "20 * C + M + B * 26", Vector3(0, -0.085, 0.0), 12, Color(0.92, 0.92, 0.88))
+	chalk.name = "Chalk"
 	chalk.position.z = 0.0165
 	chalk.shaded = true
 	chalk.pixel_size = 0.003

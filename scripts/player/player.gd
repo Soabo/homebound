@@ -82,7 +82,8 @@ var grabbed_by: Node = null
 ## Hände bleiben bei jedem Sichtfeld gleich groß und am gleichen Fleck im Bild (gebaut sind sie für 75°).
 func _fit_hands() -> void:
 	var k := tan(deg_to_rad(Settings.fov) * 0.5) / tan(deg_to_rad(Settings.FOV_BASE) * 0.5)
-	hands.scale = Vector3(k, k, 1.0)
+	hands.fit = Vector3(k, k, 1.0)
+	hands.scale = hands.fit * hands.squeeze
 
 
 func _ready() -> void:

@@ -192,8 +192,9 @@ static func _assembly(root: Node3D) -> void:
 	PlaceDetail.cable(root, bp + Vector3(0.42, 2.0, 0), bp + Vector3(0.42, 1.2, 0.05), 0.0, 0.006, Color(0.6, 0.5, 0.35))
 	# Tafel mit dem Programm des letzten Tages
 	var tafel := Node3D.new()
-	tafel.position = PlaceKit.on_ground(root, -4.8, -5.4)
-	tafel.rotation_degrees.y = 20.0
+	tafel.name = "DayBoard"
+	tafel.position = PlaceKit.on_ground(root, -1.9, -5.5)   # stand mitten in der Tischtennisplatte (Christian 27.12.)
+	tafel.rotation_degrees.y = 8.0
 	root.add_child(tafel)
 	for sx: float in [-0.55, 0.55]:
 		BuildKit.box(tafel, Vector3(0.08, 1.9, 0.08), Vector3(sx, 0.95, 0), PlaceKit.mat("wood_old"), true)

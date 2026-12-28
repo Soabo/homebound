@@ -181,3 +181,14 @@ func _run_fp() -> void:
 			print("PROBE item=", camn.global_transform.affine_inverse() * hands._r_item.global_position, " right=", hands._right.position)
 		var path := out if ps.size() == 1 else out.replace(".png", "_%d.png" % i)
 		get_viewport().get_texture().get_image().save_png(path)
+		# --squeeze=0.22: dieselben Hände dicht vors Auge gestaucht (wie vor einer Wand) – das Bild muss gleich bleiben
+		if _arg("squeeze") != "":
+			var sq := float(_arg("squeeze"))
+			hands.process_mode = Node.PROCESS_MODE_DISABLED
+			hands.position *= sq
+			hands.scale *= sq
+			get_viewport().get_camera_3d().near = maxf(0.05 * sq, 0.011)
+			for w in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(path.replace(".png", "_sq.png"))

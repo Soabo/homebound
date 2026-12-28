@@ -467,9 +467,14 @@ func _wendt_corner() -> void:
 		BuildKit.box(shelter, Vector3(1.95, 0.2, 0.025), Vector3(0, 0.15 + k * 0.24, -0.53), wood, false, Vector3(0, 0, (k % 2) * 1.5 - 0.7))
 	for zz: float in [-0.25, 0.2]:
 		BuildKit.box(shelter, Vector3(1.9, 0.08, 0.08), Vector3(0, 0.04, zz), wood, false)
-	for row in 4:
-		for k in 7:
-			PropMeshes.firewood(shelter, Vector3(-0.78 + k * 0.25 + (row % 2) * 0.1, 0.16 + row * 0.17, -0.05), 0.34, 0.08, rng.randf() * 180.0, 90.0)
+	# Christian 27.12.: die Scheite schwebten einzeln nebeneinander – jetzt dicht an dicht, jede Lage liegt in den Mulden der unteren,
+	# zwei Reihen hintereinander, damit der Stapel auf beiden Balken aufliegt
+	const WR := 0.078
+	for row in 5:
+		for k in 11 - row % 2:
+			for back in 2:
+				PropMeshes.firewood(shelter, Vector3(-0.82 + k * WR * 2.1 + (row % 2) * WR * 1.05, 0.08 + WR + row * WR * 1.76, 0.17 - back * 0.4 + rng.randf_range(-0.015, 0.015)),
+						0.39, WR, rng.randf() * 180.0, 90.0)
 	var sb := StaticBody3D.new()
 	sb.name = "WoodShelterBody"
 	shelter.add_child(sb)

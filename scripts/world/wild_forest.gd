@@ -569,6 +569,9 @@ func _granite(gp: GroundParts, rng: RandomNumberGenerator, x: float, z: float, g
 		return
 	var sc := Vector3(rs * rng.randf_range(1.0, 1.6), rs * rng.randf_range(0.55, 0.85), rs * rng.randf_range(1.0, 1.45))
 	var rb := Basis.from_euler(Vector3(rng.randf() * 0.35, yaw, rng.randf() * 0.35))
+	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
+	if WildHides.covers(WildHides.settled_plan(key, CHUNK, INNER, _trees(key)), x, z, 0.8 * maxf(sc.x, sc.z)):
+		return
 	# am Hang mitgekippt und so tief, dass er auch auf der Talseite aufliegt (24.12.: Platten ragten frei über den Weg)
 	var seat := Terrain.seat(x, z, 0.8 * maxf(sc.x, sc.z))
 	gp.rocks.append(Transform3D(seat.basis * rb.scaled(sc), seat.origin + seat.basis.y * sc.y * 0.25))

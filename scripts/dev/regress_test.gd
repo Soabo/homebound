@@ -488,6 +488,7 @@ func _t_more() -> void:
 	await _t_list_2612()
 	await _t_walks_2612()
 	await _t_places_2712()
+	await _t_list_2812()
 	await _t_scale_fov_2312()
 	await _t_sound_rework_2012()
 	await _t_list_1812_evening()
@@ -6318,7 +6319,7 @@ func _t_batch_1712() -> void:
 				print("  Gruppe: ", n.name, " ", n.get_groups())
 				grouped = true
 		for c in ex.get_children():
-			if (c as Node3D).position.length() < 35.0:
+			if (c as Node3D).position.length() < 35.0 and not String(c.name).begins_with("Walker"):
 				print("  zu nah: ", c.name, " ", (c as Node3D).position)
 				grouped = true
 	_ok("Kulisse: weit weg, nicht fotografier-/aufnehmbar", not grouped)
@@ -8381,11 +8382,12 @@ func _t_snowman_2312() -> void:
 		if not o.spot_free(q):
 			bad.append("fest %s" % str(s))
 		var box := AABB(q + Vector3(-0.5, 0.35, -0.5), Vector3(1.0, 1.3, 1.0))
+		var grown := o.overgrown(q)   # einmal je Platz, nicht je Netz (dauerte Minuten)
 		for g in _scene().find_children("*", "MeshInstance3D", true, false):
 			var m := g as MeshInstance3D
 			if m.mesh == null or not m.is_visible_in_tree():
 				continue
-			if o.overgrown(q) and "/Patches/" in str(m.get_path()):
+			if grown and "/Patches/" in str(m.get_path()):
 				continue   # find_spot lässt zugewachsene Plätze aus
 			var bb := m.global_transform * m.get_aabb()
 			if bb.size.length() < 9.0 and bb.intersects(box):
@@ -8638,7 +8640,7 @@ func _t_scale_fov_2312() -> void:
 		var end := Time.get_ticks_msec() + 200
 		while Time.get_ticks_msec() < end:
 			await get_tree().physics_frame
-		var hx := (p.hands.scale.x / tan(deg_to_rad(p.camera.fov) * 0.5)) * tan(deg_to_rad(75.0) * 0.5)
+		var hx := (p.hands.scale.x / p.hands.squeeze / tan(deg_to_rad(p.camera.fov) * 0.5)) * tan(deg_to_rad(75.0) * 0.5)
 		_ok("Sichtfeld %d°: Kamera folgt, Hände bleiben gleich groß im Bild" % int(f), absf(p.camera.fov - f) < 1.0 and absf(hx - 1.0) < 0.03, "%.1f / %.2f" % [p.camera.fov, hx])
 	_ok("Einstellungen: Texte zeigen Auflösung und Breite", Settings.scale_text(0.75).begins_with("75 %") and Settings.fov_text(75.0).contains("Breite"))
 	var panel := SettingsPanel.new()
@@ -11934,7 +11936,7 @@ func _t_list_2612() -> void:
 	_ok("Büsche: ohne Lochmuster voll deckend", code.contains("\n	ALPHA_SCISSOR_THRESHOLD = use_alpha ? alpha_cut : 0.0;") and code.contains("\n	ALPHA_ANTIALIASING_EDGE = use_alpha ? 0.3 : 0.0;"))
 	# Nachtlicht: 30 % von allem, tagsüber unverändert
 	var fc := FearConfig.get_default()
-	_ok("Nachtlicht: 30 %", is_equal_approx(fc.night_level, 0.3))
+	_ok("Nachtlicht: 15 %", is_equal_approx(fc.night_level, 0.15))
 	var dn := DayNightEnvironment.current
 	var keep := [TimeManager.hour, WorldState.weather, WorldState.snow, dn._indoor, dn.dark_adapt]
 	WorldState.weather = "clear"
@@ -11950,7 +11952,7 @@ func _t_list_2612() -> void:
 			dn._apply(hour, 0.0)
 			dn._apply(hour, 0.0)   # zweimal: die Wolken vor dem Mond hängen an seiner letzten Stellung
 			got["%.1f/%d" % [lv, int(hour)]] = [dn.env.ambient_light_energy, dn.moon.light_energy, dn.env.volumetric_fog_emission_energy]
-	fc.night_level = 0.3
+	fc.night_level = 0.15
 	var n1: Array = got["1.0/3"]
 	var n3: Array = got["0.3/3"]
 	_ok("Nacht: Grundlicht, Mond und Nebelschein auf 30 %", absf(n3[0] / n1[0] - 0.3) < 0.02 and absf(n3[1] / n1[1] - 0.3) < 0.02 and absf(n3[2] / n1[2] - 0.3) < 0.02, "%s → %s" % [n1, n3])
@@ -12043,3 +12045,198 @@ func _t_list_2612() -> void:
 	ma.queue_free()
 	pl.global_position = keep_pos
 	pl.set_physics_process(true)
+
+
+## Christians Fehlerliste vom 27.12. (11 Punkte)
+func _t_list_2812() -> void:
+	var pl := _player()
+	var keep_pos := pl.global_position
+	var space := pl.get_world_3d().direct_space_state
+	# 1 Schatten liegt am Hang auf
+	var sh := UneaseMore.shadow_on_ground(Mauler._ground(Vector3(147.0, 0, 112.0)), 1.2, 4.2, 0.5)
+	_scene().add_child(sh)
+	sh.global_position = Mauler._ground(Vector3(147.0, 0, 112.0))
+	var worst := 0.0
+	for v: Vector3 in ((sh.get_node("Shade") as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var w := sh.to_global(v)
+		worst = maxf(worst, absf(w.y - Terrain.height_at(w.x, w.z) - 0.035))
+	_ok("Schatten: liegt überall auf dem Boden (%.3f m)" % worst, worst < 0.01)
+	sh.free()
+	# 2 hohler Stamm: von vorn hinein und von oben darauf trifft man überall Holz
+	var tm := WildHides.log_mesh().generate_triangle_mesh()
+	var holes := 0
+	for i in 200:
+		var a := TAU * i / 200.0
+		var r := 0.42 * sqrt(float(i % 20) / 20.0)
+		var from := Vector3(cos(a) * r * 1.2, sin(a) * r * 1.2 + 0.25, 3.2)
+		var to := Vector3(cos(a * 3.0) * r, sin(a * 3.0) * r, -1.2)
+		if tm.intersect_ray(from, (to - from).normalized()).is_empty():
+			holes += 1
+	_ok("Hohler Stamm: innen kein Loch", holes == 0, str(holes))
+	_ok("Hohler Stamm: kein Felsen darin", WildHides.covers({"pos": Vector3(10, 0, 10), "yaw": 0.0}, 10.3, 11.0, 0.4) and not WildHides.covers({"pos": Vector3(10, 0, 10), "yaw": 0.0}, 14.0, 10.0, 0.6))
+	# 3 Schrott: nicht im Felsen, nichts schwebt darüber
+	var field := get_tree().get_first_node_in_group("scrap_field")
+	var in_rock := 0
+	for s in field.get_children():
+		if Forest.near_rock((s as Node3D).position.x, (s as Node3D).position.z, 0.3):
+			in_rock += 1
+	_ok("Schrott: keine Fundstelle im Felsen (%d Felsen bekannt)" % Forest.rock_spots.size(), in_rock == 0 and Forest.rock_spots.size() > 50, str(in_rock))
+	# 4 Zeichen über der Tür
+	var cab: Cabin = null
+	for c in _scene().get_children():
+		if c is Cabin:
+			cab = c
+	var sign_n := cab.get_node("Drudenfuss") as Node3D
+	var chalk := sign_n.get_node("Chalk") as Label3D
+	var was := chalk.text
+	for mark: String in UneaseMore.DOOR_MARKS:
+		var back := UneaseMore.alter_door_sign(sign_n, "20 * S + L + B * 26", mark)
+		_ok("Türzeichen „%s“: anders" % mark, chalk.text != was and (not (sign_n.get_node("Star") as Node3D).visible or absf((sign_n.get_node("Star") as Node3D).rotation.z) > 3.0))
+		back.call()
+		await _frames(2)
+		_ok("Türzeichen „%s“: wieder wie immer" % mark, chalk.text == was and (sign_n.get_node("Star") as Node3D).visible and sign_n.get_node_or_null("OddMark") == null and not sign_n.has_meta("doubt"))
+	# 6 Hände vor der Wand
+	pl.set_physics_process(false)
+	pl.global_position = Vector3(3.95, 0.02, -8.6)
+	pl.rotation.y = deg_to_rad(136.4)
+	for i in 25:
+		await get_tree().physics_frame
+	_ok("Hände: dicht an der Hüttenecke liegt alles vor dem Holz (%.2f)" % pl.hands.squeeze, pl.hands.squeeze < 0.5 and pl.camera.near < 0.05)
+	pl.global_position = Vector3(0, Terrain.height_at(0, 34) + 0.05, 34)
+	for i in 25:
+		await get_tree().physics_frame
+	_ok("Hände: im Freien normal", pl.hands.squeeze > 0.99 and is_equal_approx(pl.camera.near, 0.05), "%.2f" % pl.hands.squeeze)
+	# 8 Ferienlager: Tafel neben der Platte
+	var camp := _scene().get_node("Places/ferienlager") as Node3D
+	var board := camp.get_node("DayBoard") as Node3D
+	_ok("Ferienlager: Tafel nicht mehr in der Tischtennisplatte", Vector2(board.position.x + 5.0, board.position.z + 4.5).length() > 2.4)
+	# 9 Moor: Unterstand und Schild neben dem Steg
+	var moor := _scene().get_node("Places/moor") as Node3D
+	var shelter := moor.get_node("Shelter") as Node3D
+	var gap := 99.0
+	for sx: float in [-1.4, 1.4]:
+		for sz: float in [-0.95, 0.95]:
+			var c := shelter.to_global(Vector3(sx, 0, sz))
+			gap = minf(gap, WorldMap.trail_info(c.x, c.z).x)
+	_ok("Moor: Unterstand steht neben dem Steg (%.2f m zum Wegrand)" % gap, gap > -0.1 and gap < 0.6)
+	var note := moor.get_node("Note_moor_schild") as ResearchNote
+	var note_at := moor.to_global(note.anchor)
+	_ok("Moor: Schild steht neben dem Steg", WorldMap.trail_info(note_at.x, note_at.z).x > 0.1 and WorldMap.trail_info(note_at.x, note_at.z).x < 2.2, "%.2f m" % WorldMap.trail_info(note_at.x, note_at.z).x)
+	var deck := moor.to_global(Vector3(note.anchor.x - 1.5, 0, 89.2))
+	deck.y = Terrain.height_at(deck.x, deck.z) + 0.3
+	pl.global_position = deck
+	pl.set_physics_process(true)
+	for i in 8:
+		_aim(pl, note_at)
+		await get_tree().physics_frame
+	_ok("Moor: Schild vom Steg aus lesbar", pl.current_interactable == note, str(pl.current_interactable))
+	pl.set_physics_process(false)
+	var facing := shelter.global_transform.basis.z
+	_ok("Moor: offene Seite zum Steg", WorldMap.trail_info(shelter.global_position.x + facing.x, shelter.global_position.z + facing.z).x < WorldMap.trail_info(shelter.global_position.x, shelter.global_position.z).x - 0.8)
+	# 10 Zerfleischer in der Technikhütte: nicht durch die Wand, aber durch die Tür
+	var hut := _scene().get_node("Places/funkmast/TechHut") as Node3D
+	pl.global_position = hut.to_global(Vector3(-0.2, 0.08, -0.2))
+	pl.velocity = Vector3.ZERO
+	await _frames(3)
+	TimeManager.set_time(TimeManager.day, 22.5)
+	var ma := Mauler.new()
+	_scene().add_child(ma)
+	ma.set_process(false)
+	ma.global_position = hut.to_global(Vector3(0.0, 0, -1.95))
+	ma.state = Mauler.State.CHARGE
+	_ok("Zerfleischer: kein Hieb durch die Hüttenwand", ma._boards_between())
+	var clip := 0
+	var hit_at := Vector3.INF
+	var min_d := 99.0
+	for start: Vector3 in [Vector3(0.4, 0, -4.5), Vector3(4.5, 0, -1.0), Vector3(-4.5, 0, 0.5), Vector3(0.5, 0, 6.0)]:
+		ma.global_position = Mauler._ground(hut.to_global(start))
+		ma._path.clear()
+		ma._search = {}
+		ma._path_at = 0
+		ma._no_way_from = Vector3.INF
+		hit_at = Vector3.INF
+		var slow := 0
+		for i in 900:
+			var tt := Time.get_ticks_usec()
+			ma._route(pl.global_position)
+			slow = maxi(slow, Time.get_ticks_usec() - tt)
+			var d := Mauler._flat(pl.global_position - ma.global_position).length()
+			min_d = minf(min_d, d)
+			if d <= ma.cfg.strike_range and not ma._boards_between():
+				hit_at = hut.to_local(ma.global_position)
+				break
+			ma._move_toward(ma._route(pl.global_position), ma.cfg.charge_speed, 0.03)
+			ma._keep_clear(0.03)
+			var lp := hut.to_local(ma.global_position)
+			# in der Wand (außer in der Türöffnung vorn)
+			if absf(lp.x) < 1.75 and absf(lp.z) < 1.45 and (absf(lp.x) > 1.45 or lp.z < -1.15 or (lp.z > 1.15 and absf(lp.x) > 0.45)):
+				clip += 1
+		_ok("Zerfleischer: von %s durch die Tür bis in Reichweite" % start, hit_at != Vector3.INF, "%.1f m, längster Schritt %d µs, zuletzt %s, Weg %d" % [min_d, slow, hut.to_local(ma.global_position), ma._path.size()])
+	_ok("Zerfleischer: läuft nie in der Wand", clip == 0, str(clip))
+	# dicht an der Außenwand entlang: Schultern bleiben draußen
+	ma.global_position = hut.to_global(Vector3(0.0, 0, -1.7))
+	ma.rotation.y = hut.global_rotation.y + PI * 0.5
+	for i in 60:
+		ma._keep_clear(0.03)
+	_ok("Zerfleischer: Schultern stecken nicht in der Wand", hut.to_local(ma.global_position).z < -2.1, "%.2f" % hut.to_local(ma.global_position).z)
+	ma.queue_free()
+	# 11 Kapelle: Mauer hinter den Gräbern, Hügel frei
+	var chapel := _scene().get_node("Places/kapelle") as Node3D
+	var wall_ray := PhysicsRayQueryParameters3D.create(chapel.to_global(Vector3(3.0, PlaceKit.ground(chapel, 3.0, -11.9) + 0.2, -11.9)), chapel.to_global(Vector3(3.0, PlaceKit.ground(chapel, 3.0, -14.0) + 0.2, -14.0)))
+	_ok("Kapelle: Mauer erst hinter den Grabhügeln", not space.intersect_ray(wall_ray).is_empty())
+	pl.global_position = keep_pos
+	pl.set_physics_process(true)
+	await _t_list_2812b()
+
+
+## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
+func _t_list_2812b() -> void:
+	var beech := _scene().get_node("Places/kreuzbuche/Beech") as Node3D
+	var photo := beech.get_node("XarePhoto") as Node3D
+	var c := PlacesPercht._on_bark(photo.position - Vector3(0, photo.position.y, 0), photo.position.y, 0.0)
+	_ok("Kreuzbuche: Foto liegt vor der Rinde", Vector2(photo.position.x, photo.position.z).length() > Vector2(c.x, c.z).length() - 0.01 and Vector2(photo.position.x, photo.position.z).length() > 0.49, str(photo.position))
+	var fp := _scene().get_node("Places/kreuzbuche/FixedPrints") as MultiMeshInstance3D
+	var worst := 0.0
+	for i in fp.multimesh.instance_count:
+		var w := fp.global_transform * fp.multimesh.get_instance_transform(i).origin
+		worst = maxf(worst, absf(w.y - float(SnowTracks.ground(w)[0])))
+	_ok("Kreuzbuche: %d echte Stiefelabdrücke liegen auf dem Boden" % fp.multimesh.instance_count, fp.multimesh.instance_count > 120 and worst < 0.05, "%.3f" % worst)
+	# Belagerung: Vorbeiziehende
+	var pl := _player()
+	var keep := pl.global_position
+	pl.set_physics_process(false)
+	pl.global_position = Vector3(-2.0, Cabin.FLOOR_Y + 0.1, 1.0)
+	await _frames(3)
+	var ex := SiegeExtras.new()
+	_scene().add_child(ex)
+	ex.set_process(false)
+	_ok("Belagerung: Wesen zum Hinsehen da (%d)" % ex._walkers.size(), ex._walkers.size() == 3)
+	var ways := 0
+	var bad := 0
+	for i in 20:
+		var way := ex.pick_way()
+		if way.is_empty():
+			continue
+		ways += 1
+		for t in 11:
+			if Cabin.blocks_ground((way["from"] as Vector3).lerp(way["to"], t / 10.0), 0.5):
+				bad += 1
+	_ok("Belagerung: findet Wege vor den Fenstern (%d von 20)" % ways, ways >= 15 and bad == 0, str(bad))
+	var walked := false
+	var groups := 0
+	for i in 1600:
+		ex._update_walkers(0.05)
+		for w: Dictionary in ex._walkers:
+			var f := w["node"] as DayFigure
+			walked = walked or (f.visible and float(w["fade"]) > 0.9)
+			if f.visible and Cabin.is_inside(f.global_position):
+				bad += 1
+			for g in f.get_groups():
+				groups += 0 if String(g).begins_with("_") else 1
+	_ok("Belagerung: sie ziehen vorbei, nie ins Haus, ohne Gruppe", walked and bad == 0 and groups == 0, "%s %d %d" % [walked, bad, groups])
+	ex.queue_free()
+	pl.global_position = keep
+	pl.set_physics_process(true)
+	# Hinweis am fremden Gerät, solange kein eigenes gebaut ist
+	var dev := _scene().find_child("AlienAnalyzer", true, false) as ItemPickup
+	_ok("Fremdes Gerät: sagt, was man zuerst bauen muss", dev != null and dev.locked_text_early.contains("Werkbank"))

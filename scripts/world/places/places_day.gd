@@ -750,7 +750,7 @@ static func _moor(root: Node3D) -> void:
 			ccs.position = c + Vector3(0, -0.01, 0)
 			body.add_child(ccs)
 	# Schild am Stegbeginn (Süden)
-	var sp := PlaceKit.on_ground(root, 26.0, 88.0)
+	var sp := PlaceKit.on_ground(root, _beside_trail(root, 88.0, 1.0, 0.25), 88.0)   # stand mitten auf den Bohlen (28.12.)
 	BuildKit.box(root, Vector3(0.1, 1.6, 0.1), sp + Vector3(0, 0.8, 0), PlaceKit.mat("bark"), true)
 	BuildKit.box(root, Vector3(1.15, 0.66, 0.04), sp + Vector3(0, 1.45, 0.05), BuildKit.color_mat(Color(0.2, 0.4, 0.2)), false)
 	label(root, "NATIONALPARK\nBAYERISCHER WALD\nFinsterauer Filz\nStege nicht verlassen!", sp + Vector3(0, 1.45, 0.08), 21, Color(0.95, 0.95, 0.85))
@@ -1387,6 +1387,29 @@ static func _schaefer_details(root: Node3D) -> void:
 	PlaceDetail.litter(root, Vector3(0, 0, -14.0), 8.0, 2121, 50, ["leaf", "twig"], func(x: float, z: float) -> float: return PlaceKit.ground(root, x, z) + 0.02)
 
 
+## x-Wert (Ortskoordinaten) in der Reihe z, der `gap` Meter neben dem Weg liegt; way = +1 östlich, -1 westlich davon.
+static func _beside_trail(root: Node3D, z: float, way: float, gap: float) -> float:
+	var mid := 26.0
+	var best := INF
+	for i in 80:
+		var x := 18.0 + i * 0.25
+		var w := root.to_global(Vector3(x, 0, z))
+		var d := WorldMap.trail_info(w.x, w.z).x
+		if d < best:
+			best = d
+			mid = x
+	for i in 60:
+		var x := mid + way * i * 0.1
+		var w := root.to_global(Vector3(x, 0, z))
+		if WorldMap.trail_info(w.x, w.z).x >= gap:
+			return x
+	return mid + way * 3.0
+
+
+const MOOR_SHELTER_Z := 80.9
+const MOOR_SHELTER_YAW := 106.7
+
+
 ## Lebendige Orte: Torfziegel zum Trocknen, Spaten im Stich, Schubkarre; Unterstand mit Bank und Tafel „Moorschichten“;
 ## Moorleiche mit Anorak, Rucksack, Taschenlampe und einem Stiefel im Schlamm; Birkenstangen, Wollgras.
 static func _moor_details(root: Node3D, tp: Vector3, corpse: Node3D) -> void:
@@ -1399,11 +1422,12 @@ static func _moor_details(root: Node3D, tp: Vector3, corpse: Node3D) -> void:
 	BuildKit.cylinder(root, 0.02, 1.0, sp + Vector3(0, 0.65, -0.12), PlaceKit.mat("wood_old"), false, Vector3(-15, 0, 0), -1.0, 6)
 	BuildKit.box(root, Vector3(0.14, 0.03, 0.03), sp + Vector3(0, 1.15, -0.25), PlaceKit.mat("wood_old"), false)
 	# Unterstand mit Bank und Tafel am Steg
-	var us := PlaceKit.on_ground(root, 24.5, 80.0)
+	# Christian 27.12.: stand mit Pfosten und Bank auf dem Steg – jetzt daneben, die offene Seite schaut auf die Bohlen
+	var us := PlaceKit.on_ground(root, _beside_trail(root, MOOR_SHELTER_Z, -1.0, 1.0), MOOR_SHELTER_Z)
 	var shelter := Node3D.new()
 	shelter.name = "Shelter"
 	shelter.position = us
-	shelter.rotation_degrees.y = 15.0
+	shelter.rotation_degrees.y = MOOR_SHELTER_YAW
 	root.add_child(shelter)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -1412,7 +1436,7 @@ static func _moor_details(root: Node3D, tp: Vector3, corpse: Node3D) -> void:
 	BuildKit.box(shelter, Vector3(2.5, 1.2, 0.04), Vector3(0, 1.6, -0.72), PlaceKit.mat("wood"), true)
 	# Lehne an der Rückwand, Blick ins Moor (stand andersherum, mit den Knien an der Tafel)
 	PlaceDetail.pew(shelter, Vector3(0, 0, -0.4), 2.0, "wood_old", false).rotation_degrees.y = 180.0
-	PlaceDetail.sign(shelter, "MOORSCHICHTEN\nTorf wächst 1 mm im Jahr.\nDieser Filz ist 9000 Jahre alt.\nWas hier versinkt, bleibt.", Vector3(0, 1.75, -0.69), Vector2(1.6, 0.8), 0.0, Color(0.85, 0.8, 0.65), Color(0.15, 0.1, 0.05), 28)
+	PlaceDetail.sign(shelter, "MOORSCHICHTEN\nTorf wächst 1 mm im Jahr.\nDieser Filz ist 9000 Jahre alt.\nWas hier versinkt, bleibt.", Vector3(0, 1.86, -0.69), Vector2(1.6, 0.68), 0.0, Color(0.85, 0.8, 0.65), Color(0.15, 0.1, 0.05), 24)   # die letzte Zeile steckte hinter den Schichten
 	for k in 5:
 		BuildKit.box(shelter, Vector3(1.4, 0.1, 0.01), Vector3(0, 1.45 - k * 0.1, -0.68), PlaceDetail.col(Color(0.15 + k * 0.08, 0.1 + k * 0.05, 0.05), 1.0), false)
 	# Moorleiche: Anorak, Rucksack, Lampe, Stiefel

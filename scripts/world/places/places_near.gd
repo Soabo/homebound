@@ -346,7 +346,7 @@ static func _kapelle_grounds(root: Node3D) -> void:
 	var iron := PlaceDetail.col(Color(0.08, 0.08, 0.08), 0.5, 0.7)
 	# Feldsteinmauer (U-förmig hinter der Kapelle), Tor mit zwei Pfosten
 	var z0 := -5.0
-	var z1 := -11.5
+	var z1 := -13.0   # Christian 27.12.: die hinteren Grabhügel (bis -11,7) steckten in der Mauer
 	var x0 := -4.5
 	var x1 := 4.5
 	var segs := [[Vector2(x0, z0), Vector2(x0, z1)], [Vector2(x0, z1), Vector2(x1, z1)], [Vector2(x1, z1), Vector2(x1, z0)],

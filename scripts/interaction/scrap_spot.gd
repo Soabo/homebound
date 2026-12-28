@@ -10,7 +10,6 @@ var _busy := false
 func _ready() -> void:
 	var rust := BuildKit.tex_mat("metal", 0.3, Color(0.75, 0.42, 0.26), 0.5)
 	var dark := BuildKit.tex_mat("metal", 0.3, Color(0.4, 0.38, 0.36), 0.5)
-	var moss := BuildKit.tex_mat("moss", 0.4)
 	var size := Vector3(1.2, 0.6, 0.8)
 	match kind:
 		"exhaust":
@@ -86,9 +85,7 @@ func _ready() -> void:
 		"jacket":
 			_jacket()
 			size = Vector3(0.7, 1.4, 0.6)
-	# etwas Moos und Laub darauf
-	if not is_cloth() and not kind in ["heap", "exhaust"]:   # auf diesen schwebte das Moos
-		BuildKit.box(self, Vector3(0.3, 0.02, 0.2), Vector3(0.05, size.y * 0.9, 0), moss, false, Vector3(0, 30, 5))
+	# (Die Moosplatte obendrauf ist weg: sie schwebte über Christians Modellen, 27.12.)
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()

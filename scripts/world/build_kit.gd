@@ -496,7 +496,26 @@ static func log_wall(parent: Node, a: Vector2, b: Vector2, first_row_y: float, t
 				cylinder(root, rr * 0.97, 0.01, Vector3(e, y, 0), log_end_mat(), false, Vector3(0, 0, 90), -1.0, 12)
 		y += step
 		row += 1
+	_log_fillers(root, openings, first_row_y, top_y, radius, step, mat)
 	return root
+
+
+## Ganze Stammlagen weichen einem Fenster aus – darüber und darunter bliebe ein Loch bis zur Innenwand (Christian 27.12., Badfenster).
+## Dort sitzt ein behauenes Kantholz zwischen den Stammenden.
+static func _log_fillers(root: Node3D, openings: Array, first_row_y: float, top_y: float, radius: float, step: float, mat: Material) -> void:
+	for o: Vector4 in openings:
+		var lo := INF
+		var hi := -INF
+		var y := first_row_y
+		while y <= top_y:
+			if y + radius * 0.6 > o.z and y - radius * 0.6 < o.w:
+				lo = minf(lo, y - step * 0.5)
+				hi = maxf(hi, y + step * 0.5)
+			y += step
+		for g: Vector2 in [Vector2(lo - 0.03, o.z), Vector2(o.w, hi + 0.03)]:
+			if is_finite(g.x) and is_finite(g.y) and g.y - g.x > 0.05 and g.x > first_row_y - radius:
+				var f := box(root, Vector3(o.y + 0.02, g.y - g.x, radius * 1.86), Vector3(o.x, (g.x + g.y) * 0.5, 0), mat, false)
+				f.name = "LogFiller"
 
 
 ## Dreieckiger Giebel (Prisma). Basis liegt auf y=0, Spitze bei y=height.

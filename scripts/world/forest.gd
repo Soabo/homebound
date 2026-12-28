@@ -14,6 +14,8 @@ const PLANT_RANGE := 60.0
 var _rng := RandomNumberGenerator.new()
 ## Alle Baumstämme (x, Bodenhöhe, z, Stammradius) – z. B. für Eichhörnchen
 static var trees: Array[Vector4] = []
+## Felsen im Tal-Wald: (x, z, Halbmesser)
+static var rock_spots: PackedVector3Array = []
 
 
 func _ready() -> void:
@@ -138,6 +140,7 @@ func _build_rocks() -> void:
 	var cols: Array[Color] = []
 	var moss: Array[Transform3D] = []
 	var moss_cols: Array[Color] = []
+	rock_spots.clear()
 	var body := StaticBody3D.new()
 	body.name = "RockColliders"
 	add_child(body)
@@ -163,6 +166,7 @@ func _build_rocks() -> void:
 			_rng.randf()
 			placed += 1   # zählt mit, damit der Zufall danach gleich bleibt
 			continue
+		rock_spots.append(Vector3(x, z, 0.8 * maxf(scale.x, scale.z)))
 		cols.append(Color(0.75, 0.75, 0.72) * _rng.randf_range(0.8, 1.1) if not mossy else Color(0.45, 0.6, 0.32) * _rng.randf_range(0.8, 1.1))
 		if mossy:
 			# Moospolster oben, etwas zur Nordseite
@@ -781,6 +785,13 @@ static func _plant_mat(kind: String) -> ShaderMaterial:
 
 ## Keine Pflanzen auf Wegen, im Haus, im Schuppen oder im Wasser.
 ## Liegt der Punkt auf einem Waldweg (oder näher als margin am Wegrand)? Die Kabeltrasse zählt als schmaler Weg.
+static func near_rock(x: float, z: float, margin: float = 0.0) -> bool:
+	for r in rock_spots:
+		if Vector2(r.x - x, r.y - z).length() < r.z + margin:
+			return true
+	return false
+
+
 static func on_trail(x: float, z: float, margin: float = 0.0) -> bool:
 	return WorldMap.trail_info(x, z).x < margin or WorldMap.cable_distance(x, z) < margin + 0.3
 

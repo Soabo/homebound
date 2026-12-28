@@ -636,7 +636,7 @@ func finish(survived: bool) -> void:
 const WINDOW_ROOMS := {"WindowLiving": "Stube", "WindowBedroom": "Schlafz.", "WindowKids": "Kinderz.",
 		"WindowKidsNorth": "Kinderz.", "WindowOffice": "Büro", "WindowOfficeWest": "Büro", "WindowTechnical": "Bad",
 		"WindowWorkshopEast": "Werkst.", "WindowWorkshopFront": "Werkst."}
-const ROW_LABELS := {"music": "Spieluhr · Kinderz.", "attic": "Dachboden · Luke", "cellar": "Keller · Mauer", "fake": "Etwas rückt näher"}
+const ROW_LABELS := {"music": "Spieluhr · Kinderz.", "attic": "Dachboden · Luke", "cellar": "Keller · Mauer", "fake": "Falsches Ding · LED"}
 
 
 func monitor_rows() -> Array:

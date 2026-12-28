@@ -107,13 +107,48 @@ static func bell(parent: Node3D, pos: Vector3, rot := Vector3.ZERO, s: float = 1
 	return b
 
 
-static func _footprints(root: Node3D, from: Vector2, dir: Vector2, length: float, mat: Material) -> void:
-	var n := int(length / 0.7)
+## Stiefelspuren einer flüchtenden Person (Christian 28.12.: vorher schwarze Rechtecke): dieselben echten Mulden wie die eigenen Abdrücke.
+static func _footprints(from: Vector2, dir: Vector2, length: float, rng: RandomNumberGenerator, out: Array) -> void:
+	var stride := 0.95   # im Laufen
 	var side := Vector2(-dir.y, dir.x)
-	for i in n:
-		var p := from + dir * (i * 0.7) + side * (0.12 if i % 2 == 0 else -0.12)
-		var g := PlaceKit.on_ground(root, p.x, p.y, 0.012)
-		BuildKit.box(root, Vector3(0.13, 0.01, 0.28), g, mat, false, Vector3(0, rad_to_deg(atan2(dir.x, dir.y)), 0))
+	for i in int(length / stride):
+		var left := i % 2 == 0
+		var p := from + dir * (i * stride + rng.randf_range(-0.06, 0.06)) + side * ((0.13 if left else -0.13) + rng.randf_range(-0.03, 0.03))
+		out.append([p, atan2(-dir.x, -dir.y) + (0.1 if left else -0.1) + rng.randf_range(-0.07, 0.07), left, 1.12])
+
+
+## Weicher dunkler Fleck, der dem Boden folgt (aufgewühlte Erde im Schnee).
+static func _smudge(root: Node3D, c: Vector2, r: float, turn: float, mat: Material) -> void:
+	const N := 12
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in N + 1:
+		for ix in N + 1:
+			var uv := Vector2(float(ix) / N, float(iz) / N)
+			var q := c + ((uv - Vector2(0.5, 0.5)) * 2.0 * r).rotated(turn)
+			st.set_uv(uv)
+			st.set_normal(Vector3.UP)
+			var w := root.to_global(Vector3(q.x, 0, q.y))
+			w.y = float(SnowTracks.ground(w)[0]) + 0.015   # Höhe des gezeichneten Geländes, sonst verschwindet er darunter
+			st.add_vertex(root.to_local(w))
+	for iz in N:
+		for ix in N:
+			var a := iz * (N + 1) + ix
+			for i: int in [a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1]:
+				st.add_index(i)
+	var mi := MeshInstance3D.new()
+	mi.name = "Smudge"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
+## Punkt auf der Rinde der alten Buche: Höhe h, Richtung dir, Abstand vor der Rinde (Stamm ist gebogen und unten dicker, siehe _old_beech)
+static func _on_bark(dir: Vector3, h: float, gap: float) -> Vector3:
+	var t := h / 5.6
+	var r := lerpf(0.46, 0.36, t) + 0.32 * pow(1.0 - minf(t * 3.0, 1.0), 2.0)
+	return Vector3(sin(t * 2.2) * 0.12, h, cos(t * 1.4) * 0.06 - 0.06) + dir.normalized() * (r + gap)
 
 
 # --- Kreuzbuche (Überfallstelle) ------------------------------------------------------------
@@ -127,22 +162,37 @@ static func _kreuzbuche(root: Node3D) -> void:
 	root.add_child(tree)
 	_old_beech(tree, rng)
 	_kreuzbuche_shrine(root, tree)
-	# Der zertrampelte Kreis im Schnee: dunkle, aufgewühlte Erde
-	var mud := PlaceDetail.col(Color(0.16, 0.13, 0.1), 1.0)
-	for i in 24:
-		var a0 := i * TAU / 24.0
-		var a1 := (i + 1.15) * TAU / 24.0
-		DerWal.strip(root, Vector2(cos(a0), sin(a0)) * 3.2, Vector2(cos(a1), sin(a1)) * 3.2, 0.55 + 0.15 * sin(i * 1.7), 0.5 + 0.15 * sin(i * 2.3), mud, 0.02)
+	# Der zertrampelte Kreis im Schnee: aufgewühlte Erde, darin Dutzende Tritte übereinander
+	var mud := StandardMaterial3D.new()
+	mud.albedo_texture = Cabin.stain_texture()
+	mud.albedo_color = Color(0.12, 0.092, 0.07, 1.0)
+	mud.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mud.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mud.roughness = 1.0
+	var prng := RandomNumberGenerator.new()
+	prng.seed = 2812
+	for i in 15:
+		var a := i * TAU / 15.0
+		_smudge(root, Vector2(cos(a), sin(a)) * prng.randf_range(2.95, 3.4), prng.randf_range(0.5, 0.85), prng.randf() * TAU, mud)
+	var prints: Array = []
+	for i in 95:
+		var a := prng.randf() * TAU
+		prints.append([Vector2(cos(a), sin(a)) * prng.randf_range(2.6, 3.8), -a + (PI if prng.randf() < 0.3 else 0.0) + prng.randf_range(-0.6, 0.6), prng.randf() < 0.5, 1.0])
 	# Fünf Spuren führen weg (in Panik, auseinander) – die sechste hört nach drei Schritten auf
 	for k in 5:
 		var a := 2.2 + k * 0.32
-		_footprints(root, Vector2(cos(a), sin(a)) * 3.4, Vector2(cos(a), sin(a)), 9.0 + k, mud)
-	_footprints(root, Vector2(cos(0.4), sin(0.4)) * 3.4, Vector2(cos(0.4), sin(0.4)), 2.1, mud)
-	# Fellfetzen, eine abgebrannte Fackel, eine verlorene Larve, der Laufplan
+		_footprints(Vector2(cos(a), sin(a)) * 3.4, Vector2(cos(a), sin(a)), 9.0 + k, prng, prints)
+	_footprints(Vector2(cos(0.4), sin(0.4)) * 3.4, Vector2(cos(0.4), sin(0.4)), 2.9, prng, prints)
+	SnowTracks.fixed_prints(root, "boot", prints)
+	# Büschel ausgerissener Haare, eine abgebrannte Fackel, eine verlorene Larve, der Laufplan
 	var fur_mat := BuildKit.tex_mat("fabric", 0.3, Color(0.3, 0.22, 0.16), 1.0)
+	var hair := PlaceDetail.col(Color(0.1, 0.075, 0.055), 1.0)
 	for k in 6:
 		var p := Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5))
-		BuildKit.box(root, Vector3(rng.randf_range(0.15, 0.35), 0.03, rng.randf_range(0.1, 0.25)), PlaceKit.on_ground(root, p.x, p.y, 0.02), fur_mat, false, Vector3(0, rng.randf() * 180.0, 0))
+		var way := prng.randf() * 360.0
+		for h in 16:
+			BuildKit.cylinder(root, 0.0035, prng.randf_range(0.08, 0.2), PlaceKit.on_ground(root, p.x + prng.randf_range(-0.05, 0.05), p.y + prng.randf_range(-0.05, 0.05), 0.012), hair, false,
+					Vector3(90.0 + prng.randf_range(-14, 14), way + prng.randf_range(-35, 35), 0), 0.001, 3)
 	var fur := PlaceKit.loot(root, "Fur", "perchten_fur", 1, PlaceKit.on_ground(root, 1.2, 0.6, 0.0), "none")
 	var fv := Node3D.new()
 	fur.add_child(fv)
@@ -302,10 +352,11 @@ static func _kreuzbuche_shrine(root: Node3D, tree: Node3D) -> void:
 	# Christians kleines Marterl (22.12.), am Stamm befestigt, darunter das Täfelchen
 	var mt := VehicleModel.build(shrine, "marterl_small")
 	mt.position = Vector3(0, -0.45, VehicleModel.size("marterl_small").z * 0.5 - 0.02)
-	PlaceDetail.sign(shrine, "Herr, gib ihm\ndie ewige Ruh", Vector3(0, -0.56, 0.02), Vector2(0.28, 0.1), 0.0, Color(0.8, 0.75, 0.6), Color(0.2, 0.12, 0.08), 14)
+	PlaceDetail.sign(shrine, "Herr, gib ihm\ndie ewige Ruh", Vector3(0, -0.56, 0.085), Vector2(0.28, 0.1), 0.0, Color(0.8, 0.75, 0.6), Color(0.2, 0.12, 0.08), 14)
 	# Foto in der Klarsichthülle, mit Reißnägeln
 	var photo := Node3D.new()
-	photo.position = front.rotated(Vector3.UP, 0.55) * 0.47 + Vector3(0, 1.45, 0)
+	photo.name = "XarePhoto"
+	photo.position = _on_bark(front.rotated(Vector3.UP, 0.55), 1.45, 0.02)   # steckte halb im Stamm (Christian 28.12.)
 	photo.rotation_degrees.y = yaw + rad_to_deg(0.55)
 	tree.add_child(photo)
 	BuildKit.box(photo, Vector3(0.17, 0.22, 0.004), Vector3.ZERO, PlaceDetail.col(Color(0.92, 0.92, 0.9), 0.15), false)
@@ -319,7 +370,7 @@ static func _kreuzbuche_shrine(root: Node3D, tree: Node3D) -> void:
 	carve.modulate = Color(0.25, 0.24, 0.22)
 	carve.outline_size = 0
 	carve.shaded = true
-	carve.position = front.rotated(Vector3.UP, -0.6) * 0.465 + Vector3(0, 1.25, 0)
+	carve.position = _on_bark(front.rotated(Vector3.UP, -0.6), 1.25, 0.012)
 	carve.rotation_degrees.y = yaw - rad_to_deg(0.6)
 	tree.add_child(carve)
 	# Grablichter (eins brennt), gefrorene Blumen
@@ -362,7 +413,7 @@ static func _kreuzbuche_search(root: Node3D, rng: RandomNumberGenerator) -> void
 		m.rotation_degrees.y = rng.randf() * 360.0
 		root.add_child(m)
 		for sz: float in [-1.0, 1.0]:
-			BuildKit.box(m, Vector3(0.12, 0.13, 0.006), Vector3(0, 0.06, sz * 0.025), yellow, false, Vector3(sz * 20.0, 0, 0))
+			BuildKit.box(m, Vector3(0.12, 0.13, 0.006), Vector3(0, 0.06, sz * 0.024), yellow, false, Vector3(-sz * 20.0, 0, 0))   # oben zusammen, unten offen (standen kopf)
 		var lbl := Label3D.new()
 		lbl.text = str(k + 1)
 		lbl.font_size = 64
@@ -370,7 +421,7 @@ static func _kreuzbuche_search(root: Node3D, rng: RandomNumberGenerator) -> void
 		lbl.modulate = Color(0.05, 0.05, 0.05)
 		lbl.outline_size = 0
 		lbl.shaded = true
-		lbl.position = Vector3(0, 0.07, 0.05)
+		lbl.position = Vector3(0, 0.066, 0.027)
 		lbl.rotation_degrees.x = -20.0
 		m.add_child(lbl)
 		# orangener Sprühkreis drumherum

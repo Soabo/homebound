@@ -56,6 +56,16 @@ const LOOPS := ["Idle", "Idle Shield", "Walk", "Walk Backward", "Sprint", "Crouc
 ## Bei welchem Tempo (m/s) der Clip mit normaler Geschwindigkeit läuft
 const CLIP_SPEED := {"Walk": 2.4, "Walk Backward": 2.4, "Sprint": 5.3, "Crouch Forward": 1.8, "Jog Forward Left": 3.6}
 static var _scene: PackedScene
+## Weg um Wände herum bis zum Spieler (Türen!), siehe _route
+var _path: PackedVector3Array = []
+var _path_at: int = 0
+## Hier stand der Spieler, als es keinen Weg zu ihm gab (INF = es gibt einen), gilt bis zu dieser Zeit
+var _no_way_from := Vector3.INF
+var _no_way_until: int = 0
+const ROUTE_REACH := 15.0     ## ab dieser Nähe wird um Wände herum gesucht
+const ROUTE_CELL := 0.42      ## kleiner als eine halbe Türbreite: mindestens eine Linie geht durch jede Tür
+const BODY_SIDE := 0.95       ## Platz zur Seite (Schultern und Arme)
+const BODY_FRONT := 1.55      ## Platz nach vorn (Kopf und Klauen ragen weit vor)
 ## Verdacht (Stealth): erst wenn er dich wirklich bemerkt hat, richtet er sich auf und greift an
 var awareness := Awareness.new()
 ## Meute in der Belagerungsnacht (Christian 09.12.): kein Licht, kein Gebüsch, kein Zelt hält sie auf, sie geben nicht auf.
@@ -290,7 +300,7 @@ func _process(delta: float) -> void:
 			_flee("bright", b)
 			return
 	# Wer im Haus, im Versteck oder im Zelt ist, den verliert er
-	var reachable := _player_reachable()
+	var reachable := _player_reachable() and not _no_way()
 	_perceive(delta, dist, reachable)
 	match state:
 		State.STALK:
@@ -298,7 +308,7 @@ func _process(delta: float) -> void:
 				_enter(State.PROWL)
 			else:
 				_cues(delta, dist)
-				_move_toward(_player.global_position, cfg.stalk_speed, delta)
+				_move_toward(_route(_player.global_position), cfg.stalk_speed, delta)
 				# die Meute braucht keine freie Sicht (Christian 17.12.: im Zelt war man sicher, weil die Plane die Sicht nahm)
 				if dist < cfg.charge_distance and (relentless or _clear_line()) and awareness.alert():
 					_enter(State.WARN)
@@ -312,12 +322,16 @@ func _process(delta: float) -> void:
 			if _t >= cfg.charge_warning:
 				_enter(State.CHARGE)
 		State.CHARGE:
+			if _t > 14.0 and not _in_tent():   # kommt einfach nicht heran (Hochsitz, verstellte Tür): schleicht lauernd herum
+				_no_way_from = _player.global_position
+				_no_way_until = Time.get_ticks_msec() + 20000
+				reachable = false
 			if not reachable:
 				_enter(State.PROWL)
 			elif dist <= cfg.strike_range and not _boards_between():
 				_enter(State.STRIKE)
 			else:
-				_move_toward(ShepherdWagon.door_step() if ShepherdWagon.is_inside(_player.global_position) else _player.global_position, cfg.charge_speed, delta)
+				_move_toward(ShepherdWagon.door_step() if ShepherdWagon.is_inside(_player.global_position) else _route(_player.global_position), cfg.charge_speed, delta)
 				if _rng.randf() < delta * 0.8:
 					_voice("mauler_snarl", "breath", 1.4, -2.0, 0.7, 30.0)
 		State.STRIKE:
@@ -343,7 +357,7 @@ func _process(delta: float) -> void:
 			if _t >= 0.6:
 				_start_retreat()
 		State.RETREAT:
-			_move_toward(_goal, cfg.retreat_speed, delta)
+			_move_toward(_route(_goal), cfg.retreat_speed, delta)
 			if _flat(_goal - global_position).length() < 1.0 or _t > 5.0:
 				_start_circle()
 		State.CIRCLE:
@@ -381,7 +395,7 @@ func _process(delta: float) -> void:
 				_enter(State.LEAVE)
 		State.FLEE:
 			if _flat(_goal - global_position).length() > 2.0:
-				_move_toward(_goal, cfg.flee_speed, delta)
+				_move_toward(_route(_goal), cfg.flee_speed, delta)
 			else:
 				_speed_now = 0.0
 				visible = false   # im Wald untergetaucht
@@ -398,6 +412,7 @@ func _process(delta: float) -> void:
 			if _flat(_goal - global_position).length() < 2.0 or _t > 20.0:
 				queue_free()
 				return
+	_keep_clear(delta)
 	_animate(delta)
 
 
@@ -571,13 +586,183 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 		awareness.hear(pos, radius, pos.distance_to(global_position), cfg.hearing, clampf(radius / 8.0, 0.5, 1.6))
 
 
-## Sitzt der Spieler im Schäferkarren und liegen Bretter zwischen ihm und dem Hieb?
+## Liegt etwas Festes zwischen ihm und dem Hieb? Im Schäferkarren zählt jedes Brett, sonst muss Brust UND Kopf verdeckt sein –
+## durch Wände trifft er nicht (Christian 27.12., Technikhütte am Funkmast).
 func _boards_between() -> bool:
-	if not ShepherdWagon.is_inside(_player.global_position):
-		return false
-	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), _player.global_position + Vector3(0, 0.9, 0))
+	if _in_tent():
+		return false   # Zeltplane hält keine Klaue auf
+	var space := get_world_3d().direct_space_state
+	var wagon := ShepherdWagon.is_inside(_player.global_position)
+	for h: float in ([0.9] if wagon else [0.9, 1.5]):
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), _player.global_position + Vector3(0, h, 0))
+		q.exclude = [_player.get_rid()]
+		if space.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+# --- Wege um Wände (Christian 27.12.: „kommt optisch rein, aber er erreicht mich nicht“) -------------------------
+
+func _in_tent() -> bool:
+	for t in get_tree().get_nodes_in_group("tent_camp"):
+		if (t as Node3D).global_position.distance_to(_player.global_position) < 3.0:
+			return true
+	return false
+
+
+func _ray_free(a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.0, 0), b + Vector3(0, 1.0, 0))
 	q.exclude = [_player.get_rid()]
-	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## Kommt er geradeaus von a nach b? Zwei Strahlen nebeneinander, damit er nicht an Türpfosten hängen bleibt.
+func _walk_free(a: Vector3, b: Vector3) -> bool:
+	var d := _flat(b - a)
+	if d.length() < 0.05:
+		return true
+	var s := d.normalized().cross(Vector3.UP) * 0.24
+	return _ray_free(a + s, b + s) and _ray_free(a - s, b - s)
+
+
+## Nächster Punkt auf dem Weg zu `goal`: geradeaus, wenn frei – sonst durch die Tür. Gibt es keinen Weg, merkt er sich das.
+func _route(goal: Vector3) -> Vector3:
+	var far := _flat(goal - global_position).length()
+	if _flat(_player.global_position - global_position).length() > ROUTE_REACH or _in_tent():
+		_path.clear()
+		return goal
+	var aim := _ground(goal)
+	if goal.distance_to(_player.global_position) < 0.1:
+		aim.y = goal.y
+	if far > ROUTE_REACH:
+		aim = _ground(global_position + _flat(goal - global_position).normalized() * 9.0)
+	if _walk_free(global_position, aim):
+		_path.clear()
+		_search = {}
+		return goal
+	var now := Time.get_ticks_msec()
+	if now >= _path_at and _search.is_empty():
+		_path_at = now + 900 + _rng.randi() % 300
+		_start_search(aim, goal.distance_to(_player.global_position) < 0.1)
+	_advance_search()
+	while not _path.is_empty():
+		var near := _flat(_path[0] - global_position).length()
+		# an Hausecken drückt ihn die Wand etwas vom Weg ab: dann genügt freie Sicht zum nächsten Punkt
+		if near < 0.3 or (near < 0.75 and _path.size() > 1 and _ray_free(global_position, _path[1])):
+			_path.remove_at(0)
+		else:
+			break
+	if _path.is_empty():
+		return goal
+	for i in range(mini(_path.size(), 12) - 1, 0, -1):
+		if _walk_free(global_position, _path[i]):
+			_path = _path.slice(i)   # was dahinter liegt, ist geschafft
+			break
+	return _path[0]
+
+
+func _no_way() -> bool:
+	if _no_way_from == Vector3.INF:
+		return false
+	if Time.get_ticks_msec() > _no_way_until or _flat(_no_way_from - _player.global_position).length() > 1.2:
+		_no_way_from = Vector3.INF
+		return false
+	return true
+
+
+## Breitensuche auf einem feinen Raster vom Ziel zu ihm, in Häppchen über mehrere Bilder (kein Ruckler). Fertig = _path steht; leer = kein Weg.
+var _search: Dictionary = {}
+const SEARCH_USEC := 1500
+const SEARCH_CELLS := 6000
+
+
+func _start_search(to: Vector3, player_goal: bool) -> void:
+	_search = {"to": to, "came": {Vector2i.ZERO: Vector2i.ZERO}, "at": {Vector2i.ZERO: to}, "open": [Vector2i.ZERO], "i": 0, "player": player_goal}
+
+
+func _advance_search() -> void:
+	if _search.is_empty():
+		return
+	var stop := Time.get_ticks_usec() + SEARCH_USEC
+	var to: Vector3 = _search["to"]
+	var came: Dictionary = _search["came"]
+	var at: Dictionary = _search["at"]
+	var open: Array = _search["open"]
+	var i: int = _search["i"]
+	var rel := _flat(global_position - to) / ROUTE_CELL
+	var want := Vector2i(roundi(rel.x), roundi(rel.z))
+	var limit := int(ROUTE_REACH / ROUTE_CELL) + 8
+	# ist er inzwischen an einer schon untersuchten Stelle? (Er bewegt sich ja weiter)
+	var found := Vector2i(9999, 9999)
+	for dx in range(-1, 2):
+		for dy in range(-1, 2):
+			var c := want + Vector2i(dx, dy)
+			if found.x == 9999 and at.has(c) and _ray_free(at[c], global_position):
+				found = c
+	while found.x == 9999 and i < open.size() and i < SEARCH_CELLS and Time.get_ticks_usec() < stop:
+		var c: Vector2i = open[i]
+		i += 1
+		if absi(c.x - want.x) <= 1 and absi(c.y - want.y) <= 1 and _ray_free(at[c], global_position):
+			found = c
+			break
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := c + d
+			if came.has(n) or absi(n.x) > limit or absi(n.y) > limit:
+				continue
+			var p := to + Vector3(n.x * ROUTE_CELL, 0, n.y * ROUTE_CELL)
+			p.y = Terrain.height_at(p.x, p.z)
+			if not _may_stand(p) or not _ray_free(at[c], p):
+				continue
+			came[n] = c
+			at[n] = p
+			open.append(n)
+	_search["i"] = i
+	if found.x != 9999:
+		_path.clear()
+		var k := found
+		while true:
+			_path.append(at[k])
+			if k == Vector2i.ZERO:
+				break
+			k = came[k]
+		_search = {}
+	elif i >= open.size() or i >= SEARCH_CELLS:
+		_path.clear()
+		if bool(_search["player"]) and state in [State.STALK, State.CHARGE]:
+			_no_way_from = _player.global_position
+			_no_way_until = Time.get_ticks_msec() + 20000
+		_search = {}
+
+
+static func _may_stand(p: Vector3) -> bool:
+	return not Cabin.is_inside(p) and not Shed.is_inside(p) and not Cabin.blocks_ground(p, 0.2)
+
+
+## Hält Schultern, Arme und Kopf aus den Wänden: rückt weg, wenn seitlich oder vorn zu wenig Platz ist. In einer Türöffnung drücken
+## beide Seiten gleich stark – er steht dann mitten darin.
+func _keep_clear(delta: float) -> void:
+	if not visible or _flat(_player.global_position - global_position).length() > 45.0:
+		return
+	if state in [State.CHARGE, State.STRIKE] and (_in_tent() or ShepherdWagon.is_inside(_player.global_position)):
+		return
+	var space := get_world_3d().direct_space_state
+	var push := Vector3.ZERO
+	var f := Vector3(sin(rotation.y), 0, cos(rotation.y))
+	var s := Vector3(f.z, 0, -f.x)
+	for r: Array in [[f, BODY_FRONT], [s, BODY_SIDE], [-s, BODY_SIDE], [(f + s).normalized(), 1.15], [(f - s).normalized(), 1.15]]:
+		var d: Vector3 = r[0]
+		var want: float = float(r[1]) * (0.5 if not _path.is_empty() else 1.0)   # auf dem Weg um Ecken und durch Türen macht er sich schmal
+		var from := global_position + Vector3(0, 1.1, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + d * want)
+		q.exclude = [_player.get_rid()]
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			push -= d * (want - from.distance_to(hit["position"]))
+	if push.length() < 0.03:
+		return
+	var p := global_position + push.limit_length(maxf(_speed_now, 2.5) * 0.8 * delta)
+	if _may_stand(p):
+		global_position = _ground(p)
 
 
 func _clear_line() -> bool:
@@ -636,7 +821,8 @@ func _move_toward(goal: Vector3, speed: float, delta: float) -> void:
 	for ang: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
 		var d := dir.rotated(Vector3.UP, ang)
 		var from := global_position + Vector3(0, 1.0, 0)
-		var q := PhysicsRayQueryParameters3D.create(from, from + d * 1.3)
+		# nicht weiter tasten, als er gehen will (Wegpunkt in einer Tür, Wand gleich dahinter)
+		var q := PhysicsRayQueryParameters3D.create(from, from + d * minf(1.3, to.length() + 0.25))
 		q.exclude = [_player.get_rid()]
 		var next := global_position + d * maxf(speed * delta, 0.05) * 6.0
 		if space.intersect_ray(q).is_empty() and not Cabin.is_inside(next) and not Shed.is_inside(next) and not Cabin.blocks_ground(next, 0.2):

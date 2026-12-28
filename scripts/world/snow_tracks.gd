@@ -78,19 +78,7 @@ func _exit_tree() -> void:
 func _make_ring(n: String, kind: String) -> Ring:
 	var r := Ring.new()
 	var def: Array = PRINTS[kind] if PRINTS.has(kind) else ANIMALS[kind]
-	var tex := load("res://assets/textures/tracks/depth/%s.png" % def[0]) as Texture2D
-	var length: float = def[1]
-	var mesh := PlaneMesh.new()
-	var size := Vector2(length * float(tex.get_width()) / tex.get_height(), length)
-	const GROW := 1.6   # wie in tools/tracks_gen.py: das Tiefenbild hat ringsum Platz für den Wulst
-	mesh.size = size * GROW
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/snow_print.gdshader")
-	m.set_shader_parameter("print_tex", tex)
-	m.set_shader_parameter("size_m", size)
-	m.set_shader_parameter("grow", GROW)
-	m.set_shader_parameter("depth_m", clampf(length * 0.2, 0.012, 0.06) if kind != "hare" else 0.035)
-	mesh.material = m
+	var mesh := print_mesh(String(def[0]), float(def[1]), 0.035 if kind == "hare" else -1.0)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -111,6 +99,50 @@ func _make_ring(n: String, kind: String) -> Ring:
 	r.at.resize(MAX)
 	r.yaw.resize(MAX)
 	return r
+
+
+## Feste Abdrücke, die zu einem Ort gehören (verblassen nicht). list = [[Ort (x, z) lokal, Richtung, gespiegelt, Streckung], …]
+static func fixed_prints(root: Node3D, kind: String, list: Array) -> MultiMeshInstance3D:
+	var def: Array = PRINTS[kind]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = print_mesh(String(def[0]), float(def[1]))
+	mm.instance_count = list.size()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = list.size()
+	var inv := root.global_transform.affine_inverse()
+	for i in list.size():
+		var e: Array = list[i]
+		var g := ground(root.to_global(Vector3((e[0] as Vector2).x, 0, (e[0] as Vector2).y)))
+		var w := root.to_global(Vector3((e[0] as Vector2).x, 0, (e[0] as Vector2).y))
+		var up: Vector3 = g[1]
+		var tilt := Basis(Quaternion(Vector3.UP, up)) if up.y < 0.9999 else Basis()
+		var b := tilt * Basis(Vector3.UP, float(e[1]) + root.global_rotation.y) * Basis.from_scale(Vector3(-1.0 if bool(e[2]) else 1.0, 1.0, float(e[3])))
+		mm.set_instance_transform(i, inv * Transform3D(b, Vector3(w.x, float(g[0]), w.z) + up * (0.018 + rng.randf() * 0.004)))
+		mm.set_instance_color(i, Color(rng.randf_range(0.6, 1.0), rng.randf_range(0.15, 0.6), rng.randf(), rng.randf_range(0.6, 0.9)))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "FixedPrints"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	return mi
+
+
+static func print_mesh(file: String, length: float, depth: float = -1.0) -> PlaneMesh:
+	var tex := load("res://assets/textures/tracks/depth/%s.png" % file) as Texture2D
+	var mesh := PlaneMesh.new()
+	var size := Vector2(length * float(tex.get_width()) / tex.get_height(), length)
+	const GROW := 1.6   # wie in tools/tracks_gen.py: das Tiefenbild hat ringsum Platz für den Wulst
+	mesh.size = size * GROW
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/snow_print.gdshader")
+	m.set_shader_parameter("print_tex", tex)
+	m.set_shader_parameter("size_m", size)
+	m.set_shader_parameter("grow", GROW)
+	m.set_shader_parameter("depth_m", clampf(length * 0.2, 0.012, 0.06) if depth < 0.0 else depth)
+	mesh.material = m
+	return mesh
 
 
 ## Liegt hier genug Schnee für einen Abdruck? (draußen, nicht im Wasser, nicht auf Veranda/Haus)

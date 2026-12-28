@@ -159,7 +159,10 @@ func _update_fill(delta: float) -> void:
 		if player.flashlight and player.flashlight.visible:
 			lv = maxf(lv, c.hand_fill_watch)
 		_fill_target = c.hand_fill_energy * maxf(lv, c.hand_fill_min)
-	_fill.light_energy = move_toward(_fill.light_energy, _fill_target, delta * 0.3)
+	_fill_now = move_toward(_fill_now, _fill_target, delta * 0.3)
+	# vor einer Wand sind die Hände gestaucht und damit näher am Streulicht (squeeze)
+	_fill.light_energy = _fill_now * squeeze
+	_fill.omni_range = 0.6 * squeeze
 
 
 func _ready() -> void:
@@ -1021,6 +1024,13 @@ func _process(delta: float) -> void:
 ## Steht man dicht vor einer Wand oder Tür, zieht man Hände und Werkzeug zurück und senkt sie –
 ## so verschwinden sie nicht in der Wand.
 var _wall_push: float = 0.0
+var _fill_now: float = 0.25
+## Größe der Hände je nach Sichtfeld (Player._fit_hands)
+var fit := Vector3.ONE
+## Dicht vor einer Wand rücken Hände und Werkzeug verkleinert ans Auge heran (Christian 27.12.: „Axt glitcht ins Holz“). Vom Auge aus
+## gestaucht sieht das Bild genau gleich aus, nur liegt alles vor der Wand statt in ihr. 1 = normal.
+var squeeze: float = 1.0
+const SQUEEZE_MIN := 0.22
 
 
 func _avoid_walls(delta: float) -> void:
@@ -1033,7 +1043,7 @@ func _avoid_walls(delta: float) -> void:
 	var nearest := 9.0
 	# Mitte und Richtung der beiden Hände prüfen
 	for off: Vector3 in [Vector3(0, 0, -1), Vector3(0.35, -0.25, -1).normalized(), Vector3(-0.3, -0.25, -1).normalized(), Vector3(0.3, 0.15, -1).normalized()]:
-		var q := PhysicsRayQueryParameters3D.create(origin, origin + b * off * 1.0)
+		var q := PhysicsRayQueryParameters3D.create(origin, origin + b * off * 1.4)
 		if player:
 			q.exclude = [player.get_rid()]
 		var hit := space.intersect_ray(q)
@@ -1060,6 +1070,19 @@ func _avoid_walls(delta: float) -> void:
 		t *= fc.tremble_speed * TAU / 27.0   # Grundtakte unten sind rund 27 rad/s
 		position += Vector3(sin(t * 23.0) + sin(t * 37.0) * 0.6, sin(t * 29.0 + 1.3) + sin(t * 41.0) * 0.5, 0.0) * fc.tremble_pos * k * 0.6
 		rotation += Vector3(sin(t * 19.0 + 0.4) + sin(t * 31.0) * 0.5, sin(t * 17.0 + 2.1) + sin(t * 27.0) * 0.5, 0.0) * deg_to_rad(fc.tremble_rot) * k * 0.6
+	_squeeze_to(nearest)
+
+
+func _squeeze_to(nearest: float) -> void:
+	# nur mit dem großen Renderer: im Browser reicht die Tiefengenauigkeit für die nähere Schnittebene nicht
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		# Stammenden und Rinde stehen bis zu 35 cm vor dem festen Körper der Wand, das Werkzeug reicht rund 95 cm weit
+		squeeze = clampf((nearest - 0.36) / 0.95, SQUEEZE_MIN, 1.0)
+	position *= squeeze
+	scale = fit * squeeze
+	var cam := get_parent() as Camera3D
+	if cam:
+		cam.near = maxf(0.05 * squeeze, 0.011)
 
 
 ## Brennt die Fackel in der Hand gerade?

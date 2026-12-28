@@ -23,6 +23,8 @@ var visuals: Array[Node3D] = []
 ## der Fund nicht nehmen – man sieht nur locked_text als Hinweis und beim Versuch als Gedanken.
 var locked_until: String = ""
 var locked_text: String = ""
+## Anderer Hinweis, solange es noch gar kein Analysegerät gibt (leer = immer locked_text)
+var locked_text_early: String = ""
 
 
 func is_locked() -> bool:
@@ -80,7 +82,7 @@ func interact(_player: Node) -> void:
 	if amount <= 0:
 		return
 	if is_locked():
-		EventBus.notify(locked_text, 6.0)
+		EventBus.notify(locked_text_early if locked_text_early != "" and Research.tier < 1 else locked_text, 7.0)
 		return
 	# Christian 17.12.: immer nur eins pro Griff (Nägel zählen einzeln – die gibt es weiter als Handvoll)
 	var took := Inventory.add(item_id, mini(per_take if item_id in BULK_ITEMS else 1, amount))

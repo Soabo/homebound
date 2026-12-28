@@ -95,6 +95,12 @@ extends Resource
 ## Schleichen: Lautes im Haus (Schritte, knarrende Dielen) hört es auf dem Dach/vor dem Fenster – Druck je 9 m Hörweite
 @export var siege_noise_pressure: float = 0.05
 ## Nach überstandenem Eindringen so viele Sekunden Ruhe, bevor die Aufgaben wieder drängen
+## Wesen, die in Belagerungsnächten nur zum Hinsehen ums Haus ziehen (Christian 28.12.): wie viele, wie weit vor dem Fenster (m),
+## Pause bis zum nächsten Vorbeiziehen (s), Helligkeit ihres Umrisses. Sie tun nichts.
+@export var siege_walkers: int = 3
+@export var siege_walker_distance: Vector2 = Vector2(5.5, 15.0)
+@export var siege_walker_wait: Vector2 = Vector2(8.0, 30.0)
+@export var siege_walker_rim: float = 0.22
 @export var siege_calm_after: float = 40.0
 ## Im Versteck, wenn es davorsteht: Atem länger als so viele Sekunden nicht angehalten (Alt) = es findet dich
 @export var siege_breath_grace: float = 2.0

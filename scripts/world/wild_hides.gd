@@ -68,26 +68,52 @@ static func plan(key: Vector2i, chunk: float, inner: float) -> Dictionary:
 
 ## Baut das Versteck in das Waldstück `root` (liegt im Ursprung). trees = Bäume des Stücks (damit kein Stamm mittendrin steht).
 static func populate(root: Node3D, key: Vector2i, chunk: float, inner: float, trees: Array = []) -> Node3D:
-	var p := plan(key, chunk, inner)
+	var p := settled_plan(key, chunk, inner, trees)
 	if p.is_empty():
 		return null
+	var n := build(String(p["kind"]), p["pos"], float(p["yaw"]))
+	n.name = "WildHide_%d_%d" % [key.x, key.y]
+	n.get_node("Hide").name = "Hide_%d_%d" % [key.x, key.y]   # eigener Name: die Gegner merken sich benutzte Verstecke einzeln
+	root.add_child(n)
+	return n
+
+
+static var _settled: Dictionary = {}
+
+
+## Wie `plan`, aber schon zwischen die Bäume gerückt (gemerkt je Waldstück).
+static func settled_plan(key: Vector2i, chunk: float, inner: float, trees: Array) -> Dictionary:
+	if _settled.has(key):
+		return _settled[key]
+	var p := plan(key, chunk, inner)
+	if p.is_empty():
+		_settled[key] = p
+		return p
 	var at: Vector3 = p["pos"]
 	# etwas zur Seite rücken, falls ein Baum im Weg steht
 	for k in 9:
 		var q := at + (Vector3.ZERO if k == 0 else Vector3(cos(k * 0.8), 0, sin(k * 0.8)) * 2.4)
 		var ok := true
 		for t: Dictionary in trees:
-			if t.has("x") and Vector2(float(t["x"]) - q.x, float(t["z"]) - q.z).length() < 2.1:
+			if t.has("x") and covers({"pos": q, "yaw": p["yaw"]}, float(t["x"]), float(t["z"]), 0.6):   # auch vor dem Eingang kein Stamm
 				ok = false
 				break
 		if ok:
 			at = Vector3(q.x, Terrain.height_at(q.x, q.z), q.z)
 			break
-	var n := build(String(p["kind"]), at, float(p["yaw"]))
-	n.name = "WildHide_%d_%d" % [key.x, key.y]
-	n.get_node("Hide").name = "Hide_%d_%d" % [key.x, key.y]   # eigener Name: die Gegner merken sich benutzte Verstecke einzeln
-	root.add_child(n)
-	return n
+	p["pos"] = at
+	_settled[key] = p
+	return p
+
+
+## Liegt der Kreis (x, z, r) auf dem Versteck oder vor seinem Eingang? Dort wächst kein Felsen (Christian 27.12.: ein Brocken ragte in den Stamm).
+static func covers(p: Dictionary, x: float, z: float, r: float) -> bool:
+	if p.is_empty():
+		return false
+	var f := Vector2(sin(float(p["yaw"])), cos(float(p["yaw"])))
+	var at := Vector2((p["pos"] as Vector3).x, (p["pos"] as Vector3).z)
+	var q := Vector2(x, z)
+	return q.distance_to(Geometry2D.get_closest_point_to_segment(q, at - f * 1.9, at + f * 3.0)) < r + 0.75
 
 
 ## Neigung des Bodens unter dem Versteck (lokale +z = Öffnung)
@@ -129,6 +155,7 @@ static func _spot(n: Node3D, label: String, anchor: Vector3, eye: float, move: V
 static func bark() -> StandardMaterial3D:
 	if not _mats.has("bark"):
 		var m := StandardMaterial3D.new()
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		var b := "res://assets/textures/ground/bark_dead_"
 		m.albedo_texture = load(b + "color.jpg")
 		m.normal_enabled = true
@@ -142,9 +169,10 @@ static func bark() -> StandardMaterial3D:
 		i.albedo_texture = load(b + "color.jpg")
 		i.normal_enabled = true
 		i.normal_texture = load(b + "normal.jpg")
-		i.albedo_color = Color(0.3, 0.21, 0.15)
+		i.albedo_color = Color(0.5, 0.37, 0.27)
 		i.vertex_color_use_as_albedo = true
 		i.roughness = 1.0
+		i.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_mats["inner"] = i
 	return _mats["bark"]
 
@@ -182,8 +210,8 @@ static func log_mesh() -> ArrayMesh:
 					z += jag[i]
 				elif r == RINGS - 1:
 					z += jag[i] * 0.5
-				if part == 1 and r == 0:
-					z += 0.25
+				if part == 1:
+					z = lerpf(-LOG_LEN * 0.5 + 0.3, z, smoothstep(0.0, 0.2, t))   # Boden der Höhle – vorher schob sich der erste Ring vor den zweiten
 				row.append(Vector3(cos(a) * rad, sin(a) * rad * 0.94, z))
 			rows.append(row)
 		var shade := func(t: float) -> Color:
@@ -233,6 +261,13 @@ static func log_mesh() -> ArrayMesh:
 static func _log(at: Vector3, yaw: float) -> Node3D:
 	var n := Node3D.new()
 	n.transform = _on_slope(at, yaw, LOG_LEN * 0.5)
+	# liegt auf der höchsten Bodenwelle auf – sonst schaut der Waldboden innen durch das Holz (Christian 27.12.: „man kann hindurchsehen“)
+	var lift := 0.0
+	for k in 13:
+		for sx: float in [-0.3, 0.0, 0.3]:
+			var w := n.transform * Vector3(sx, 0, LOG_LEN * (float(k) / 12.0 - 0.5))
+			lift = maxf(lift, Terrain.height_at(w.x, w.z) - w.y - (0.05 if sx != 0.0 else 0.0))
+	n.position.y += minf(lift, 0.4)
 	var mi := MeshInstance3D.new()
 	mi.name = "HollowLog"
 	mi.mesh = log_mesh()

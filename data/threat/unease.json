@@ -180,6 +180,10 @@
     "weight": 1.2,
     "when": "day"
    },
+   "door_sign": {
+    "where": "outside",
+    "weight": 3.0
+   },
    "ground_shadow": {
     "where": "outside",
     "weight": 2.0,

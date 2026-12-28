@@ -425,3 +425,9 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
 - **Wechselbalg am Tag:** war schon Christians 3D-Bank, aber die feine Fassung verrieten nur vier Fingerspitzen unter der Sitzkante. Jetzt:
   höher und schmaler als die echte daneben, eine Hand greift von hinten über die Lehne, „atmet“ kaum merklich (`breath_swell`); steht in derselben Flucht
   neben der echten (`WorldTrails.bench_yaw`, `RestSpot.bench_transform`). Wegweiser gebaut wie die echten: überall „Hütte 0 m“.
+
+## Zerfleischer: Wände und Türen (Christian 28.12.: „kommt optisch rein, aber er erreicht mich nicht“)
+- Er wusste nichts von Hütten draußen: lief an der Wand entlang, Schultern ragten hindurch, und der Hieb traf sogar durch die Wand.
+- `Mauler._route`: unter 15 m und ohne freie Linie sucht er einen Weg um Wände (Raster 0,42 m, `_advance_search` höchstens 1,5 ms je Bild) – also durch die Tür.
+  Kein Weg → 20 s herumschleichen (`_no_way`). `_keep_clear` hält Schultern/Kopf aus Wänden, `_boards_between` gilt jetzt überall (Zeltplane ausgenommen).
+- Fremde Hütten sind damit KEIN sicherer Ort: durch die offene Tür kommt er herein. Sicher bleiben Hütte, Schuppen, Karren mit Tür zu.

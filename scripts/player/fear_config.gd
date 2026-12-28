@@ -38,7 +38,8 @@ static var _cached: FearConfig
 @export var dark_adapt_light_underground: float = 0.07
 ## Restlicht ohne eigene Lampe (Christian 26.12.2026: „man sieht zu viel … auf etwa 30 % runter“): Anteil an allem Nachtlicht –
 ## Himmel, Mond, Nebelschein und gewöhnte Augen, drinnen wie draußen. 1 = Stand vom 25.12.; Lampen, Feuer und Blitze bleiben gleich hell.
-@export var night_level: float = 0.3
+## 28.12.: „nochmal um etwa 50 % dunkler“ → 0,15
+@export var night_level: float = 0.15
 ## Zusätzlich hellt das ganze Bild um diesen Anteil auf
 @export var dark_adapt_exposure: float = 0.3
 

@@ -10,7 +10,7 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "pane_hand", "toy_blocks", "ceiling_chair",
 	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost",
-	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger", "fir_balls"]
+	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger", "fir_balls", "door_sign"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
 	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
@@ -27,6 +27,7 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"stick_signs": return _hanging(u, "sticks")
 		"bike_in_tree": return _model_thing(u, "bicycle", 22.0, 45.0, "high")
 		"ground_shadow": return _ground_shadow(u)
+		"door_sign": return _door_sign(u)
 		"scarecrows": return _scarecrows(u)
 		"crt_forest": return _crt_forest(u)
 		"door_row": return _door_row(u)
@@ -437,31 +438,180 @@ static func _hanging(u: Unease, what: String) -> Dictionary:
 	return _thing(n, p + Vector3(0, 1.8, 0), u, 4.0, 30.0, 2.5)
 
 
+## Über der Haustür steht etwas anderes als sonst (Christian 27.12.): falsche Kreide oder ein anderes Zeichen, manchmal beides.
+## Wer es ansieht, liest denselben Satz wie immer – die Spielfigur merkt nichts.
+const DOOR_CHALK := ["20 * C + M + B * 62", "20 * S + L + B * 26", "19 * C + M + B * 83", "20 * C + M + * 26", "20 * B + E + N * 26", "20 * C + C + C * 26",
+	"02 * C + M + B * 62", "20 * C + M + B * 27", "20 * W + 1 + 7 * 26", "20 * K + O + M * 26", "", "20 + + + + + 26"]
+const DOOR_MARKS := ["flip", "six", "seven", "ring", "eye", "none", "spiral", "tally"]
+
+
+static func _door_sign(u: Unease) -> Dictionary:
+	var cab: Node3D = null
+	for c in u._scene().get_children():
+		if c is Cabin:
+			cab = c
+	var sign_n := (cab.get_node_or_null("Drudenfuss") if cab else null) as Node3D
+	if sign_n == null or sign_n.has_meta("doubt"):
+		return {}
+	var at := sign_n.global_position
+	if u.sees(at) or at.distance_to(u.player_pos()) > 60.0:
+		return {}
+	var both := u._rng.randf() < 0.25
+	var chalk_first := u._rng.randf() < 0.5
+	var chalk := DOOR_CHALK[u._rng.randi() % DOOR_CHALK.size()] as String if both or chalk_first else "-"
+	var mark := DOOR_MARKS[u._rng.randi() % DOOR_MARKS.size()] as String if both or not chalk_first else ""
+	var restore := alter_door_sign(sign_n, chalk, mark)
+	return {"point": at, "linger": u._rng.randf_range(4.0, 40.0), "patient": true, "restore": restore}
+
+
+## Ändert Kreide („-“ = bleibt) und Zeichen („“ = bleibt). Zurück kommt, was alles wieder herstellt.
+static func alter_door_sign(sign_n: Node3D, chalk: String, mark: String) -> Callable:
+	sign_n.set_meta("doubt", true)
+	var lab := sign_n.get_node("Chalk") as Label3D
+	var star := sign_n.get_node("Star") as Node3D
+	var old := lab.text
+	if chalk != "-":
+		lab.text = chalk
+	var extra: Node3D = null
+	if mark == "flip":
+		star.rotation.z = PI
+	elif mark != "":
+		star.visible = false
+		extra = Node3D.new()
+		extra.name = "OddMark"
+		extra.position = star.position
+		sign_n.add_child(extra)
+		_door_mark(extra, mark)
+	return func() -> void:
+		if not is_instance_valid(sign_n):
+			return
+		lab.text = old
+		star.rotation.z = 0.0
+		star.visible = true
+		if extra and is_instance_valid(extra):
+			extra.queue_free()
+		sign_n.remove_meta("doubt")
+
+
+static func _door_mark(n: Node3D, mark: String) -> void:
+	var m := BuildKit.color_mat(Color(0.12, 0.07, 0.04))
+	const R := 0.072
+	const T := 0.011
+	var line := func(pts: Array) -> void:
+		for i in pts.size() - 1:
+			BuildKit.beam_between(n, pts[i], pts[i + 1], T, m)
+	var on := func(a: float, r: float) -> Vector3: return Vector3(sin(a) * r, cos(a) * r, 0)
+	match mark:
+		"six":
+			for off: float in [0.0, PI]:
+				line.call([on.call(off, R), on.call(off + TAU / 3.0, R), on.call(off + TAU * 2.0 / 3.0, R), on.call(off, R)])
+		"seven":
+			for k in 7:
+				line.call([on.call(TAU * k / 7.0, R), on.call(TAU * ((k + 3) % 7) / 7.0, R)])
+		"ring":
+			var pts := []
+			for k in 17:
+				pts.append(on.call(TAU * k / 16.0, R * 0.9))
+			line.call(pts)
+		"eye":
+			for s: float in [1.0, -1.0]:
+				var pts := []
+				for k in 9:
+					var t := float(k) / 8.0
+					pts.append(Vector3((t - 0.5) * 0.2, s * sin(t * PI) * 0.05, 0))
+				line.call(pts)
+			BuildKit.sphere(n, 0.021, Vector3.ZERO, m, Vector3(1, 1, 0.3), 10)
+		"spiral":
+			var pts := []
+			for k in 30:
+				pts.append(on.call(TAU * k / 11.0, 0.008 + 0.0023 * k))
+			line.call(pts)
+		"tally":
+			# vier Striche, der fünfte quer
+			for k in 4:
+				line.call([Vector3(-0.045 + k * 0.03, -0.055, 0), Vector3(-0.04 + k * 0.03, 0.055, 0)])
+			line.call([Vector3(-0.075, -0.04, 0), Vector3(0.075, 0.04, 0)])
+
+
 ## Ein Schatten liegt auf dem Boden. Niemand steht da, der ihn werfen könnte.
 static func _ground_shadow(u: Unease) -> Dictionary:
 	var p := u.spot_outside(7.0, 16.0, 0.6)
 	if p == Vector3.INF or TimeManager.is_night():
 		return {}
-	var n := Node3D.new()
-	n.name = "DoubtShadow"
-	var fig := Unease.figure()
-	var m := _unshaded(Color(0.02, 0.02, 0.03, 0.62))
-	for c in fig.get_children():
-		(c as MeshInstance3D).material_override = m
-		(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# flach auf den Boden gelegt und in die Länge gezogen
-	fig.rotation.x = -PI * 0.5
-	fig.scale = Vector3(1.0, u._rng.randf_range(1.6, 2.6), 0.02)
-	n.add_child(fig)
-	u._place(n, p + Vector3(0, 0.07, 0), false)
-	# in Richtung des Sonnenschattens, Füße zum Spieler
+	# in Richtung des Sonnenschattens
 	var dn := DayNightEnvironment.current
 	var yaw := u._rng.randf() * TAU
 	if dn and dn.sun:
 		var d := -dn.sun.global_transform.basis.z
-		yaw = atan2(d.x, d.z) + PI
-	n.rotation.y = yaw
+		yaw = atan2(d.x, d.z)
+	var n := shadow_on_ground(p, yaw, u._rng.randf_range(3.0, 4.6), u._rng.randf_range(0.42, 0.6))
+	u._place(n, p, false)
 	return _thing(n, p + Vector3(0, 0.1, 0), u, 1.5, 9.0, 2.0)
+
+
+static var _shadow_tex: Texture2D
+
+
+## Umriss einer Gestalt von oben gesehen, weich auslaufend (Füße unten im Bild scharf, Kopf verschwommen – wie ein echter langer Schatten).
+static func _shadow_texture() -> Texture2D:
+	if _shadow_tex:
+		return _shadow_tex
+	const W := 96
+	const H := 192
+	# [von, bis, Halbmesser] in Metern, x quer, y vom Fuß zum Kopf (Gestalt ~1,85 m)
+	var parts := [[Vector2(-0.13, 0.02), Vector2(-0.09, 0.9), 0.07], [Vector2(0.13, 0.02), Vector2(0.09, 0.9), 0.07],
+		[Vector2(0, 0.95), Vector2(0, 1.36), 0.16], [Vector2(-0.2, 1.42), Vector2(0.2, 1.42), 0.07],
+		[Vector2(-0.3, 0.55), Vector2(-0.23, 1.4), 0.045], [Vector2(0.3, 0.55), Vector2(0.23, 1.4), 0.045],
+		[Vector2(0, 1.45), Vector2(0.02, 1.62), 0.05], [Vector2(0.03, 1.72), Vector2(0.03, 1.76), 0.105]]
+	var img := Image.create(W, H, true, Image.FORMAT_RGBA8)
+	for y in H:
+		for x in W:
+			var q := Vector2((float(x) + 0.5) / W - 0.5, 1.0 - (float(y) + 0.5) / H) * Vector2(1.0, 2.0) - Vector2(0, 0.06)
+			var d := 9.0
+			for pt: Array in parts:
+				d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, pt[0], pt[1])) - float(pt[2]))
+			var soft := lerpf(0.02, 0.075, clampf(q.y / 1.85, 0.0, 1.0))
+			img.set_pixel(x, y, Color(1, 1, 1, 1.0 - smoothstep(-soft, soft, d)))
+	img.generate_mipmaps()
+	_shadow_tex = ImageTexture.create_from_image(img)
+	return _shadow_tex
+
+
+## Schattenfläche, die dem Boden folgt (Christian 27.12.: der alte lag als starre Platte in der Luft). p = Füße, yaw = Richtung zum Kopf.
+static func shadow_on_ground(p: Vector3, yaw: float, length: float, alpha: float) -> Node3D:
+	var n := Node3D.new()
+	n.name = "DoubtShadow"
+	var f := Vector3(sin(yaw), 0, cos(yaw))
+	var side := Vector3(f.z, 0, -f.x)
+	const NX := 10
+	const NZ := 40
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in NZ + 1:
+		for ix in NX + 1:
+			var tx := float(ix) / NX
+			var tz := float(iz) / NZ
+			var o := side * (tx - 0.5) * 1.25 + f * tz * length
+			o.y = _g(p.x + o.x, p.z + o.z) + 0.035 - p.y
+			st.set_uv(Vector2(tx, 1.0 - tz))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(o)
+	for iz in NZ:
+		for ix in NX:
+			var a := iz * (NX + 1) + ix
+			for i: int in [a, a + 1, a + NX + 1, a + 1, a + NX + 2, a + NX + 1]:
+				st.add_index(i)
+	var mi := MeshInstance3D.new()
+	mi.name = "Shade"
+	mi.mesh = st.commit()
+	var m := _unshaded(Color(0.01, 0.012, 0.02, alpha))
+	m.albedo_texture = _shadow_texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(mi)
+	return n
 
 
 ## Vogelscheuchen im Wald. Sie drehen sich nach einem um – nur, wenn man nicht hinsieht.
