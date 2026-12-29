@@ -119,7 +119,7 @@ func get_state() -> Dictionary:
 	return {"night_kind": night_kind, "nights_since": nights_since_appearance, "quiet_left": quiet_left,
 		"arc_day": _arc_day, "last_inside_day": _last_inside_day, "forest_day": _forest_day_done,
 		"scared_until": scared_until, "blocked": blocked_memory.duplicate(), "mauler_until": mauler_until,
-		"last_siege": last_siege_day, "shown": shown.duplicate(), "missed": missed.duplicate(), "siege_count": siege_count, "siege_last": siege_last.duplicate(), "siege_chosen": siege_chosen.duplicate(), "siege_chosen_for": siege_chosen_for, "siege_done": siege_done_day,
+		"last_siege": last_siege_day, "peace": peace_night, "shown": shown.duplicate(), "missed": missed.duplicate(), "siege_count": siege_count, "siege_last": siege_last.duplicate(), "siege_chosen": siege_chosen.duplicate(), "siege_chosen_for": siege_chosen_for, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
 		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
 		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}, "glass": glass.get_state() if glass else {},
@@ -136,6 +136,7 @@ func set_state(s: Dictionary) -> void:
 	scared_until = float(s.get("scared_until", -1.0))
 	mauler_until = float(s.get("mauler_until", -1.0))
 	last_siege_day = int(s.get("last_siege", -100))
+	peace_night = int(s.get("peace", -1))
 	shown = (s.get("shown", {}) as Dictionary).duplicate()
 	missed = (s.get("missed", []) as Array).duplicate()
 	siege_count = int(s.get("siege_count", 0))
@@ -241,6 +242,40 @@ func _plan_if_needed() -> void:
 	plan_night(night_day)
 
 
+## Drei Kerzen im Fenster (CandleVigil): die eine Nacht, in der wirklich nichts kommt
+var peace_night: int = -1
+
+
+## Ruhige Nacht: die ersten Nächte und die nach den Kerzen
+func calm_night(night_day: int) -> bool:
+	return night_day <= config.calm_first_nights or night_day == peace_night
+
+
+func peaceful() -> bool:
+	return peace_night >= 0 and current_night() == peace_night
+
+
+func make_peace(night_day: int) -> void:
+	peace_night = night_day
+	if night_kind == "siege" and siege_done_day != night_day:
+		# aufgeschoben: morgen ist sie wieder fällig
+		last_siege_day = night_day - maxi(config.siege_every, config.endgame_siege_every)
+		siege_count = maxi(siege_count - 1, 0)
+	night_kind = "quiet"
+	events.clear()
+	missed.clear()
+	if Keepsakes.current:
+		Keepsakes.current.plan = {}
+	for g in ["creature", "seeker", "mauler", "scurrier", "manipulator", "changeling", "drone", "schellenbalg"]:
+		for n in get_tree().get_nodes_in_group(g):
+			if n.has_method("_leave_gone"):
+				n.call("_leave_gone")
+			elif n.has_method("leave"):
+				n.call("leave")
+			elif n.has_method("dawn"):
+				n.call("dawn")
+
+
 func plan_night(night_day: int) -> void:
 	threat_level = config.base_threat + float(night_day - 1) * config.threat_per_day
 	# Nach einem Neustart (Tod) dieselbe Nacht nicht neu würfeln – der Bogen läuft weiter wie geplant
@@ -268,7 +303,9 @@ func plan_night(night_day: int) -> void:
 		if night_day <= config.calm_first_nights:
 			night_kind = "quiet"
 		_update_menace()
-	var calm := night_day <= config.calm_first_nights
+	if night_day == peace_night:
+		night_kind = "quiet"
+	var calm := night_day <= config.calm_first_nights or night_day == peace_night
 	night_intensity = int({"quiet": 0, "hints": 1, "sighting": 1, "visit": 2, "hunt": 3, "siege": 3}[night_kind])
 	_appeared_tonight = false
 	events.clear()
@@ -1425,7 +1462,7 @@ func changeling_awake_possible() -> bool:
 		return false
 	if Story.phase < config.changeling_from_phase or night_kind == "siege" or _changeling_tonight:
 		return false
-	if current_night() <= config.calm_first_nights or far_from_home():
+	if calm_night(current_night()) or far_from_home():
 		return false
 	return get_tree().get_nodes_in_group("changeling").is_empty()
 
@@ -1516,9 +1553,12 @@ func dawn_vanish() -> void:
 			if not (n is Node3D) or n.is_queued_for_deletion():
 				continue
 			var at: Vector3 = n.global_position + Vector3(0, 1.4, 0)
+			# Kreatur und Sucher gehen ohne Blitz (29.12.): fort, sobald man nicht hinsieht
+			if g in ["creature", "seeker"]:
+				if n.has_method("_leave_gone"):
+					n.call("_leave_gone")
+				continue
 			Apparition.flash(n.get_parent(), at, true)
-			if g == "seeker":
-				SoundBank.play_rec(n.get_parent(), "seeker_teleport", at, 0.0, 60.0)
 			n.queue_free()
 
 

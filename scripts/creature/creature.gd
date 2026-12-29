@@ -87,6 +87,9 @@ func begin(m: String) -> void:
 	# Erscheint tief im Wald und läuft zum Beobachtungsplatz
 	var dir := (_spot * Vector3(1, 0, 1)).normalized()
 	global_position = _ground(_spot + dir * 22.0)
+	# steht dort, wo man vorhin selbst stand – schon da, bevor man hinsieht (PlayerTrail)
+	if _haunted:
+		global_position = _ground(_spot)
 	_go([_spot], cfg.walk_speed)
 	state = State.ARRIVE
 	# Ruf aus der Ferne, bevor sie kommt (Soundpack 20.12.) – nicht jedes Mal, damit er nichts ankündigt, worauf man sich verlassen kann
@@ -101,11 +104,13 @@ func begin(m: String) -> void:
 var _leave_at: float = -1.0
 
 
-func _leave_gone() -> void:
+## Kein Blitz mehr (29.12.): Sie ist fort, sobald man nicht hinsieht – spätestens nach ein paar Anläufen.
+func _leave_gone(tries: int = 5) -> void:
 	if not is_instance_valid(self) or is_queued_for_deletion():
 		return
-	if _player and global_position.distance_to(_player.global_position) < 40.0:
-		Apparition.flash(get_parent(), global_position + Vector3(0, 1.4, 0), true)
+	if tries > 0 and _watched_now():
+		get_tree().create_timer(3.0).timeout.connect(_leave_gone.bind(tries - 1))
+		return
 	queue_free()
 
 
@@ -113,7 +118,9 @@ func leave() -> void:
 	if state == State.LEAVE:
 		return
 	state = State.LEAVE
-	# Sicherheitsnetz: Wer nach `leave_timeout` Sekunden noch da ist, verschwindet im Teleporterblitz.
+	_end_hang()
+	_frozen = false
+	# Sicherheitsnetz: Wer nach `leave_timeout` Sekunden noch da ist, verschwindet, sobald man wegsieht.
 	get_tree().create_timer(cfg.leave_timeout).timeout.connect(_leave_gone)
 	var away := (global_position * Vector3(1, 0, 1)).normalized()
 	if away.length() < 0.1:
@@ -142,6 +149,9 @@ func _physics_process(delta: float) -> void:
 		_seen_check = 0.4
 		if Bestiary.player_sees(self, global_position + Vector3(0, body_height(1.7), 0), 45.0):
 			Bestiary.note("creature_seen")
+	_update_watched(delta)
+	if _update_hang(delta) or _update_frozen(delta):
+		return
 	var moving := false if is_instance_valid(_breaking) else _follow_path(delta)
 	_animate(delta, moving)
 	_sounds(delta, moving)
@@ -182,9 +192,14 @@ func _physics_process(delta: float) -> void:
 		_face(_player.global_position)
 		_path.clear()
 		_stare += delta
-		if _stare > cfg.stare_time:
-			Apparition.flash(get_parent(), global_position + Vector3(0, 1.4, 0), true)
+		# Schaut man weg, ist sie fort. Schaut man weiter hin, tritt sie langsam hinter einen Stamm.
+		if _stare > 0.8 and not _watched:
+			if _rng.randf() < 0.5:
+				SoundBank.play_at(get_parent(), "twig", global_position, -6.0)
 			queue_free()
+		elif _stare > cfg.stare_time * 2.0:
+			_stare = -1.0
+			_step_behind_tree()
 		return
 	match state:
 		State.ARRIVE:
@@ -215,6 +230,9 @@ func _physics_process(delta: float) -> void:
 				state = State.HIT_ENTRY
 				_hit_timer = 0.8
 				_timer = _rng.randf_range(cfg.probe_time.x, cfg.probe_time.y) if mode == "probe" else 60.0
+				if _wants_hang():
+					_start_hang()
+					return
 				if not is_instance_valid(_target_entry) or _target_entry.call("is_breached"):
 					state = State.REACH
 					_timer = 25.0
@@ -319,7 +337,7 @@ func _physics_process(delta: float) -> void:
 					_look_pos = Vector3.INF
 					_start_prowl()
 		State.LEAVE:
-			if not moving:
+			if not moving or (_hiding and not _watched and _dist() > 5.0):
 				queue_free()
 
 
@@ -337,6 +355,185 @@ func _spotted() -> void:
 		_stare = 0.0
 		_head_track = 4.0
 		CreatureSounds.play(get_parent(), "head_snap", global_position + Vector3(0, 1.9, 0), -1.0)
+
+
+# --- Nie beim Bewegen erwischt (Christian 29.12.2026: „den anderen Wesen das Plumpe nehmen“) ------------------
+
+const SNEAK_STATES := [State.ARRIVE, State.OBSERVE, State.PROWL, State.GO_ENTRY, State.SUSPECT, State.INVESTIGATE]
+var _haunted := false       ## Beobachtungsplatz = wo der Spieler vorhin stand
+var _watched := false       ## gerade wirklich zu sehen und im Blick
+var _watch_t := 0.0
+var _frozen := false
+var _freeze_roll := false   ## bei diesem Blick hält sie still
+var _freeze_left := 0.0
+var _hiding := false
+var _hang := -1.0           ## >= 0: hängt kopfüber am Fenster (Restzeit)
+var _hang_look := 0.0
+var _hang_up := false       ## zieht sich hoch
+var _hang_drop := 0.0       ## 0 = oben außer Sicht, 1 = ganz herunten
+
+
+## Im Blick UND hell oder nah genug, um sie wirklich zu erkennen.
+func _watched_now() -> bool:
+	if _player == null or _dist() > cfg.freeze_range:
+		return false
+	var visible_now := _dist() < 7.0 or _lit_time > 0.0 or not TimeManager.is_night() \
+			or (_player.light_shining() and _dist() < 24.0) or _near_lamp()
+	return visible_now and _player_looks_at_me()
+
+
+## Steht sie im Schein einer brennenden Lampe (Hof, Fenster)?
+func _near_lamp() -> bool:
+	if not PowerManager.has_power():
+		return false
+	for sw in get_tree().get_nodes_in_group("light_switch"):
+		if sw.is_on and (sw as Node3D).global_position.distance_to(global_position) < 7.0:
+			return true
+	return false
+
+
+func _update_watched(delta: float) -> void:
+	_watch_t -= delta
+	if _watch_t > 0.0:
+		return
+	_watch_t = 0.1
+	var was := _watched
+	_watched = _watched_now()
+	if _watched and not was:
+		_freeze_roll = _rng.randf() < cfg.freeze_chance
+		if _freeze_left <= 0.0:
+			_freeze_left = _rng.randf_range(cfg.freeze_patience.x, cfg.freeze_patience.y)
+
+
+## Angesehen: mitten im Schritt erstarrt, ohne einen Laut. Sieht man zu lange hin, reicht es ihr.
+func _update_frozen(delta: float) -> bool:
+	_frozen = _watched and _freeze_roll and state in SNEAK_STATES and _stare < 0.0 and mode != "observe"
+	if not _frozen:
+		if not _watched:
+			_freeze_left = minf(_freeze_left + delta * 0.5, cfg.freeze_patience.y)
+		return false
+	_update_light(delta)
+	_perceive(delta, _can_see_player())
+	_mind_and_light(delta)
+	_freeze_left -= delta
+	if _freeze_left <= 0.0:
+		_freeze_left = 0.0
+		_freeze_roll = false
+		if mode == "attack" and _player_outside():
+			_start_chase()
+		else:
+			_step_behind_tree()
+	return true
+
+
+## Tritt rückwärts aus dem Blick: hinter den nächsten Stamm vom Spieler weg – und ist dann nicht mehr da.
+func _step_behind_tree() -> void:
+	var away := (global_position - _player.global_position) * Vector3(1, 0, 1)
+	away = away.normalized() if away.length() > 0.1 else Vector3(0, 0, 1)
+	var best := Vector3.INF
+	var bd := 16.0
+	for t: Vector4 in Forest.trees:
+		var tp := Vector3(t.x, t.y, t.z)
+		var d := Vector2(tp.x - global_position.x, tp.z - global_position.z).length()
+		if d < bd and (tp - global_position).normalized().dot(away) > 0.1:
+			bd = d
+			best = tp
+	leave()
+	_hiding = true
+	if best != Vector3.INF:
+		var behind := (best - _player.global_position) * Vector3(1, 0, 1)
+		_go([best + behind.normalized() * 0.7, best + behind.normalized() * 14.0], cfg.walk_speed)
+
+
+## Es wurde an die Wand geklopft: Sie kommt an diese Stelle und lauscht (KnockReply antwortet).
+func listen_at(p: Vector3) -> void:
+	if state not in SNEAK_STATES or _hang >= 0.0:
+		return
+	state = State.INVESTIGATE
+	_look_pos = p
+	_timer = _rng.randf_range(6.0, 11.0)
+	_go([_ground(p + (p * Vector3(1, 0, 1)).normalized() * 1.0)], cfg.prowl_speed)
+
+
+# --- Kopfüber am Fenster ---------------------------------------------------------------------------------
+
+func _wants_hang() -> bool:
+	return mode == "probe" and _target_entry is CabinWindow and not _target_entry.call("is_breached") and not _player_outside() \
+			and not _watched and _rng.randf() < cfg.hang_chance
+
+
+func _start_hang() -> void:
+	_hang = _rng.randf_range(cfg.hang_seconds.x, cfg.hang_seconds.y)
+	_hang_look = _rng.randf_range(cfg.hang_look.x, cfg.hang_look.y)
+	_hang_up = false
+	_hang_drop = 0.0
+	_path.clear()
+	_crawl = false
+	_crawl_blend = 0.0
+	var w := _target_entry as CabinWindow
+	var out := _forward_of_entry()
+	var at := w.global_position + out * 0.42
+	global_position = Vector3(at.x, global_position.y, at.z)
+	global_basis = Basis(Vector3.UP, atan2(-out.x, -out.z))
+	_pose_hang()
+
+
+## Der ganze Körper hängt an der Wand, Kopf unten, Gesicht zum Zimmer. drop 0 = über dem Fenster, 1 = Gesicht mitten in der Scheibe.
+func _pose_hang() -> void:
+	var w := _target_entry as CabinWindow
+	var h := cfg.model_height
+	var face_y := w.global_position.y + w.height * 0.62
+	var top := face_y + h * 0.88 + (1.0 - smoothstep(0.0, 1.0, _hang_drop)) * (w.height + 0.5) - global_position.y
+	for c in get_children():
+		if c is Node3D and not c is AudioStreamPlayer3D:
+			if not c.has_meta("rest"):
+				c.set_meta("rest", (c as Node3D).transform)
+			(c as Node3D).transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(0, top, 0)) * (c.get_meta("rest") as Transform3D)
+
+
+func _end_hang() -> void:
+	if _hang < 0.0:
+		return
+	_hang = -1.0
+	for c in get_children():
+		if c.has_meta("rest"):
+			(c as Node3D).transform = c.get_meta("rest")
+			c.remove_meta("rest")
+
+
+func _update_hang(delta: float) -> bool:
+	if _hang < 0.0:
+		return false
+	if not is_instance_valid(_target_entry) or _player_outside():
+		_end_hang()
+		leave()
+		return false
+	_hang -= delta
+	if _watched:
+		_hang_look -= delta
+	if (_hang <= 0.0 or _hang_look <= 0.0) and not _hang_up:
+		_hang_up = true
+		if _hang_look <= 0.0:
+			EventBus.fear_spike.emit(0.7)
+	_hang_drop = move_toward(_hang_drop, 0.0 if _hang_up else 1.0, delta * (2.6 if _hang_up else 0.35))
+	_head_track = 1.0
+	_animate(delta, false)
+	_mind_and_light(delta)
+	_pose_hang()
+	if not _hang_up and _rng.randf() < delta * 0.12:
+		SoundBank.play_rec(get_parent(), "creature_window_tap", (_target_entry as Node3D).global_position, -4.0, 18.0)
+	if _hang_up and _hang_drop <= 0.0:
+		_hang = 0.0
+		_end_hang()
+		ThreatDirector.remember_blocked(_target_entry.call("entry_name"))
+		_probes_left -= 1
+		if _probes_left <= 0 or _hang_look <= 0.0:
+			# oben übers Dach davon: ein paar Schritte, dann nichts mehr
+			SoundBank.play_at(get_parent(), "scratch", global_position + Vector3(0, 3.6, 0), -6.0, 0.7)
+			queue_free()
+		else:
+			_choose_entry()
+	return true
 
 
 func _start_prowl() -> void:
@@ -689,6 +886,8 @@ func _follow_path(delta: float) -> bool:
 	var to := target - global_position
 	to.y = 0.0
 	var step := _speed * lerpf(1.0, cfg.crawl_speed_factor, _crawl_blend) * delta
+	if not _watched and state in SNEAK_STATES and _dist() < cfg.freeze_range:
+		step *= cfg.unseen_speed
 	if to.length() <= step + 0.05:
 		global_position = target
 		_path.remove_at(0)
@@ -839,6 +1038,12 @@ func _ring_path_to(target_index: int) -> Array[Vector3]:
 
 
 func _pick_observe_spot() -> Vector3:
+	_haunted = false
+	if _player and _rng.randf() < cfg.haunt_chance:
+		var p := PlayerTrail.recent(_rng, 45.0, 9.0, cfg.haunt_hours, _player.global_position)
+		if p != Vector3.INF:
+			_haunted = true
+			return p
 	return OBSERVE_SPOTS[_rng.randi() % OBSERVE_SPOTS.size()]
 
 

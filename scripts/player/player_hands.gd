@@ -913,6 +913,8 @@ func _melee_hit(kind: String) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		_impact_sound(hit["collider"] as Node, hit["position"])
+		if KnockReply.current:
+			KnockReply.current.struck(hit["position"], player.global_position)
 		# Schlag gegen ein echtes Ding: dumpf und laut – nachts hören das auch andere (Stealth melee_noise)
 		player.make_noise(Stealth.cfg().melee_noise * (1.0 - Stealth.mask_at(hit["position"])))
 

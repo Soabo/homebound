@@ -1665,9 +1665,9 @@ func _t_seeker_house() -> void:
 	var was_inside := false
 	for i in 900:
 		await get_tree().process_frame
-		was_inside = was_inside or Cabin.is_inside(sk.global_position)
 		if not is_instance_valid(sk):
-			break
+			break   # Morgengrauen: ungesehen fort
+		was_inside = was_inside or Cabin.is_inside(sk.global_position)
 	_ok("Sucher: kommt nicht in die Hütte", not was_inside)
 	_ok("Sucher: schlägt niemanden im Haus", not Tasks.flags.has("seeker_struck"))
 	if is_instance_valid(sk):
@@ -12227,6 +12227,7 @@ func _t_list_2812() -> void:
 	await _t_mauler_camo_2912()
 	_t_first_sight_2912()
 	await _t_list_2912()
+	await _t_eerie_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -12687,3 +12688,240 @@ func _t_list_2912() -> void:
 	hi.unlocked = false
 	_ok("Haustür nicht abgeschlossen: nur passende Überraschungen", not kinds.has("growth") and not kinds.has("cold") and not kinds.has("inside") and kinds.size() >= 2, str(kinds.keys()))
 	pl.global_position = keep_pos
+
+
+## Christian 29.12. („setze alles so um, wie du es für gut empfindest“): Kreatur nie beim Bewegen erwischt, Klopfen, Sucher sucht Licht,
+## Phase 4/5: Kerzen-Abend, stilles Tal.
+func _t_eerie_2912() -> void:
+	var p := _player()
+	var td := ThreatDirector
+	var keep_pos := p.global_position
+	var keep_rot := p.rotation
+	var keep_d := TimeManager.day
+	var keep_h := TimeManager.hour
+	var keep_hp := p.health
+	var st := td.get_state()
+	var keep_ev: Array = td.events.duplicate(true)
+	TimeManager.set_time(maxi(keep_d, 8), 23.0)
+	p.set_physics_process(false)
+	# --- Kreatur: angesehen steht sie still, weggesehen kommt sie
+	p.global_position = Vector3(-30, Terrain.height_at(-30, 30) + 0.1, 30)
+	var c := Creature.new()
+	_scene().add_child(c)
+	c.cfg = c.cfg.duplicate()
+	c.cfg.freeze_chance = 1.0
+	c.cfg.freeze_patience = Vector2(50, 50)
+	c.cfg.mind_from_night = 999
+	c.mode = "probe"
+	c.state = Creature.State.PROWL
+	c.set_physics_process(false)
+	c.global_position = Creature._ground(p.global_position + Vector3(0, 0, -5))
+	c._path = [Creature._ground(p.global_position + Vector3(6, 0, -5))] as Array[Vector3]
+	await get_tree().physics_frame
+	c._watched = true
+	c._freeze_roll = true
+	c._freeze_left = 50.0
+	c._watch_t = 999.0
+	var a := c.global_position
+	for i in 30:
+		c._physics_process(1.0 / 60.0)
+	_ok("Kreatur: angesehen steht sie reglos", a.distance_to(c.global_position) < 0.01 and c._frozen, "%.2f" % a.distance_to(c.global_position))
+	c._watched = false
+	c.state = Creature.State.PROWL
+	c._path = [Creature._ground(p.global_position + Vector3(6, 0, -5))] as Array[Vector3]
+	for i in 30:
+		c._physics_process(1.0 / 60.0)
+	_ok("Kreatur: sieht man weg, bewegt sie sich", a.distance_to(c.global_position) > 0.5, "%.2f" % a.distance_to(c.global_position))
+	c._step_behind_tree()
+	_ok("Kreatur: tritt zurück statt im Blitz zu verschwinden", c.state == Creature.State.LEAVE and c._hiding and not c._path.is_empty())
+	c._watched = false
+	c._watch_t = 999.0
+	c.global_position = Creature._ground(p.global_position + Vector3(0, 0, -12))
+	c._physics_process(1.0 / 60.0)
+	await _frames(2)
+	_ok("Kreatur: ungesehen einfach fort", not is_instance_valid(c))
+	# --- kopfüber am Fenster
+	p.global_position = Vector3(-7.5, Cabin.FLOOR_Y + 0.05, -2.0)
+	var h := Creature.new()
+	_scene().add_child(h)
+	h.set_physics_process(false)
+	h.mode = "probe"
+	h.state = Creature.State.HIT_ENTRY
+	h._probes_left = 1
+	h._target_entry = _scene().get_node("Cabin/WindowKids") as Node3D
+	h._start_hang()
+	h._watch_t = 999.0
+	for i in 200:
+		h._physics_process(1.0 / 30.0)
+	var up := (h._parts["head"] as Node3D).global_basis.y.normalized().y
+	var hsk := (h._parts["rig"] as CreatureRig).skeleton
+	var hy := (hsk.global_transform * hsk.get_bone_global_pose(hsk.find_bone("mixamorigHead")).origin).y - (h._target_entry as Node3D).global_position.y
+	_ok("Kreatur: hängt kopfüber mitten vor der Scheibe", up < -0.6 and hy > 0.1 and hy < 0.9 and not Cabin.is_inside(h.global_position), "%.2f / %.2f m" % [up, hy])
+	h._watched = true
+	h._hang_look = 0.1
+	for i in 60:
+		if is_instance_valid(h) and not h.is_queued_for_deletion():
+			h._physics_process(1.0 / 30.0)
+	await _frames(2)
+	_ok("Kreatur: schaut man hin, zieht sie sich hoch und ist weg", not is_instance_valid(h))
+	# --- steht, wo man selbst stand
+	PlayerTrail.spots.clear()
+	var tr := _scene().get_node("PlayerTrail") as PlayerTrail
+	var stood := Vector3(12, 0, 13)
+	for i in 10:
+		tr.tick(stood, 1.0)
+	var rng := RandomNumberGenerator.new()
+	_ok("Kreatur: merkt sich, wo du draußen standst", PlayerTrail.spots.size() == 1 and PlayerTrail.recent(rng, 45.0, 9.0, 10.0, p.global_position).is_equal_approx(stood))
+	_ok("Kreatur: aber nicht direkt neben dir", PlayerTrail.recent(rng, 45.0, 9.0, 10.0, stood) == Vector3.INF)
+	PlayerTrail.spots.clear()
+	# --- Klopfen
+	var kr := KnockReply.current
+	var kc := Creature.new()
+	_scene().add_child(kc)
+	kc.set_physics_process(false)
+	kc.mode = "probe"
+	kc.state = Creature.State.PROWL
+	kc.global_position = Creature._ground(Vector3(-12, 0, -2))
+	var keep_c: Variant = td.creature
+	td.creature = kc
+	var keep_k := td.config.knock_reply_chance
+	td.config.knock_reply_chance = 1.0
+	kr._next_ok = 0.0
+	for i in 3:
+		kr.struck(Vector3(-8.8, 1.6, -2.0), p.global_position)
+	await _wait(1.8)
+	_ok("Klopfen: es klopft genauso oft zurück, und sie kommt an die Stelle", kr.last_reply == 3 and kc.state == Creature.State.INVESTIGATE, str(kr.last_reply))
+	td.config.knock_reply_chance = keep_k
+	td.creature = keep_c
+	kc.queue_free()
+	# --- Sucher: Licht aus + stillhalten
+	p.health = 100.0
+	Tasks.flags.erase("seeker_struck")
+	p.global_position = Vector3(-34, Terrain.height_at(-34, 34) + 0.1, 34)
+	p.flashlight.visible = false
+	var keep_inv := Inventory.count("w17")
+	if keep_inv > 0:
+		Inventory.remove("w17", keep_inv)
+	var sk := Seeker.spawn_for(_scene(), p.global_position)
+	sk.set_process(false)
+	sk.global_position = Mauler._ground(p.global_position + Vector3(1.9, 0, 0))
+	sk._still_t = 5.0
+	var sig := Research.carried_signature()
+	sk._lure = p.global_position
+	sk.state = Seeker.State.INVESTIGATE
+	sk._investigate_done()
+	_ok("Sucher: Licht aus und reglos – er steht davor und findet dich nicht (Signatur %.2f)" % sig, sig >= sk.cfg.signature_min or (sk.state == Seeker.State.WATCH and sk._linger_at != Vector3.INF and not Tasks.flags.has("seeker_struck")))
+	sk._sense()
+	_ok("Sucher: auch danach nicht", sig >= sk.cfg.signature_min or sk.state == Seeker.State.WATCH)
+	sk._still_t = 0.0
+	sk.state = Seeker.State.INVESTIGATE
+	sk._investigate_done()
+	_ok("Sucher: bewegt man sich vor ihm, schlägt er zu", sk.state == Seeker.State.STRIKE)
+	await _wait(1.6)
+	_ok("Sucher: danach erlöschen seine Augen, kein Blitz", is_instance_valid(sk) and sk.state == Seeker.State.FADE)
+	if is_instance_valid(sk):
+		sk._fade_tick(1.6)
+		var half := float(sk._skin.get_shader_parameter("eyes_out"))
+		_ok("Sucher: eins nach dem anderen", half > 0.3 and half < 0.9, "%.2f" % half)
+		sk._fade_tick(2.0)
+		sk._fade_tick(9.0)
+	await _frames(2)
+	_ok("Sucher: dann fort", not is_instance_valid(sk))
+	if keep_inv > 0:
+		Inventory.add("w17", keep_inv)
+	# dunkles Haus: er zieht weiter
+	p.global_position = Vector3(0, Cabin.FLOOR_Y + 0.05, 1.0)
+	var on_sw: Array = []
+	for sw in get_tree().get_nodes_in_group("light_switch"):
+		if sw.is_on:
+			on_sw.append(sw)
+			sw.is_on = false
+	var s2 := Seeker.spawn_for(_scene(), Vector3.ZERO)
+	s2.set_process(false)
+	s2.global_position = Mauler._ground(Vector3(0, 0, 14))
+	s2._house_check()
+	var dark := s2._house_lit()
+	for i in 8:
+		if s2.state == Seeker.State.HOUSE:
+			s2._path.clear()
+			s2._house_t = 99.0
+			s2._beam_lock = 0.0
+			s2._house_tick(0.01)
+	_ok("Sucher: im dunklen Haus findet er nichts und zieht weiter", not dark and s2.state == Seeker.State.LEAVE)
+	for sw in on_sw:
+		sw.is_on = true
+	s2.queue_free()
+	# geordnete Reihen
+	var row := SeekerRows.lay(_scene(), Vector3(-34, 0, 60), Vector3.ZERO, 99, 5)
+	_ok("Sucher: Durchsuchtes liegt der Größe nach in Reihen", row != null and row.get_child_count() == 3 and SeekerRows.lay(_scene(), Vector3(-34, 0, 61), Vector3.ZERO, 99, 6) == null)
+	if row:
+		row.queue_free()
+	# --- Kerzen-Abend
+	var keep_notes: Array = Research.notes.duplicate()
+	var keep_flags: Dictionary = Tasks.flags.duplicate()
+	var vig := _scene().get_node("Cabin/CandleVigil") as CandleVigil
+	Research.notes.erase("tunnel_massnahme11")
+	vig.refresh()
+	_ok("Kerzen: vorher steht nichts im Fenster", vig.get_prompt(p) == "" and vig._vis.get_child_count() == 0)
+	Research.notes.append("tunnel_massnahme11")
+	TimeManager.set_time(30, 12.0)
+	_ok("Kerzen: tagsüber nur zu sehen", not vig.get_prompt(p).begins_with("[E]"))
+	TimeManager.set_time(30, 20.0)
+	td.night_kind = "siege"
+	td._add(TimeManager.get_total_hours() + 2.0, "siege")
+	for i in 3:
+		vig.interact(p)
+	_ok("Kerzen: alle drei brennen, Nacht ist sicher ruhig", vig.lit == 3 and vig.burning() and td.peaceful() and td.events.is_empty() and td.night_kind == "quiet" and Tasks.flags.has("vigil_done"))
+	td._arc_day = -1
+	td.plan_night(30)
+	_ok("Kerzen: auch nach dem Laden bleibt die Nacht leer", td.events.is_empty() and td.night_kind == "quiet", str(td.events.size()))
+	TimeManager.set_time(31, 9.0)
+	p.global_position = Vector3(-8, Cabin.FLOOR_Y + 0.05, -3.5)
+	vig._t = 0.0
+	vig._process(0.1)
+	_ok("Kerzen: am Morgen stehen vier Stummel da", vig.fourth and vig.burnt() and Tasks.flags.has("vigil_morning") and not td.peaceful())
+	vig.set_state({})
+	# --- stilles Tal
+	var keep_phase := Story.phase
+	var keep_pd: Dictionary = Story.phase_days.duplicate()
+	var keep_open := Story.shaft_open_day
+	Story.shaft_open_day = -1
+	Story.phase = 4
+	var l0 := HushedValley.level()
+	Story.phase = 5
+	Story.phase_days = {"5": 31}
+	var l1 := HushedValley.level()
+	TimeManager.set_time(36, 12.0)
+	var l2 := HushedValley.level()
+	_ok("Stilles Tal: erst ab Phase 5, dann Tag für Tag mehr", l0 == 0.0 and l1 == 0.0 and l2 > 0.6 and HushedValley.animals() < 0.5, "%.2f %.2f %.2f" % [l0, l1, l2])
+	p.global_position = Vector3(-60, Terrain.height_at(-60, 45) + 0.1, 45)
+	p.rotation.y = 0.0
+	Tasks.flags.erase("hush_exodus")
+	var made := 0
+	for i in 12:
+		made = HushedValley.current.exodus(p)
+		if made > 0:
+			break
+	_ok("Stilles Tal: ein Rudel zieht fort", made >= 3 and Tasks.flags.has("hush_exodus"), str(made))
+	var deer: Array = (_scene().get_node("Wildlife") as Node).get_children().filter(func(n: Node) -> bool: return n is Animal and (n as Animal).march != Vector3.ZERO)
+	var d0 := (deer[0] as Animal).global_position if not deer.is_empty() else Vector3.ZERO
+	await _wait(1.0)
+	_ok("Stilles Tal: sie gehen geradeaus und beachten dich nicht", not deer.is_empty() and is_instance_valid(deer[0]) and (deer[0] as Animal).global_position.distance_to(d0) > 0.6)
+	for n in deer:
+		if is_instance_valid(n):
+			n.queue_free()
+	Story.phase = keep_phase
+	Story.phase_days = keep_pd
+	Story.shaft_open_day = keep_open
+	Research.notes = keep_notes
+	Tasks.flags = keep_flags
+	vig.refresh()
+	# aufräumen
+	td.set_state(st)
+	td.events.assign(keep_ev)
+	TimeManager.set_time(keep_d, keep_h)
+	p.health = keep_hp
+	p.global_position = keep_pos
+	p.rotation = keep_rot
+	p.set_physics_process(true)
+	await _frames(2)

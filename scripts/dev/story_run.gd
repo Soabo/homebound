@@ -635,6 +635,16 @@ func _solve(c: String, depth: int = 0) -> bool:
 		if not Tasks.check(c):
 			_why = "Besuch wird nicht gezählt"
 		return Tasks.check(c)
+	if c == "flag:vigil_done":   # Drei Kerzen im Stubenfenster (29.12.)
+		var vig := get_tree().current_scene.get_node("Cabin/CandleVigil") as CandleVigil
+		var kh := TimeManager.hour
+		await _goto(vig)
+		TimeManager.hour = 20.0
+		for i in 3:
+			vig.interact(p)
+		TimeManager.hour = kh
+		_how = "Kerzen angezündet"
+		return Tasks.check(c)
 	if c == "flag:w17_carried":
 		return await _carry_w17()
 	if c == "flag:truck_repaired":

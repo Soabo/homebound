@@ -92,3 +92,22 @@ static func get_default() -> SeekerConfig:
 @export var reach_led_time: float = 0.6
 ## höchstens so viele Arme gleichzeitig
 @export var reach_max: int = 2
+
+@export_group("Er sucht Licht (Christian 29.12.)")
+## Wer ohne Licht stillhält, wird viel schlechter gesehen (Faktor auf die Sichtweite) – auch wenn er direkt davorsteht
+@export var still_dark_factor: float = 0.35
+## So lange (s) muss man stillhalten, und so nah (m) berührt er einen trotzdem
+@export var still_seconds: float = 1.2
+@export var touch_range: float = 0.9
+## Geht das Licht aus, das ihn gelockt hat, bleibt er so lange (s) an der Stelle stehen und tastet mit dem Strahl
+@export var linger: Vector2 = Vector2(6.0, 13.0)
+## Dunkles Haus: nach so vielen Fenstern ohne Fund zieht er weiter; Arme greifen dann seltener herein (Faktor auf den Abstand)
+@export var dark_windows: Vector2i = Vector2i(2, 4)
+@export var dark_reach_factor: float = 2.2
+## Der Strahl tastet auch draußen über den Boden
+@export var outside_beam: bool = true
+## Was er durchsucht hat, liegt danach der Größe nach geordnet da (SeekerRows): Chance je Halt, höchstens so viele
+@export var rows_chance: float = 0.45
+@export var rows_max: int = 4
+## So lange (s) erlöschen seine Augen, bevor er fort ist
+@export var fade_seconds: float = 3.2

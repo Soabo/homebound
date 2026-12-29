@@ -3,10 +3,11 @@ extends Node3D
 ## Der Sucher (seit 09.12. echtes Modell assets/models/seeker/seeker.glb): hoch, dürr, vornübergebeugt, statt eines Gesichts ein schmaler Schlitz voller kleiner,
 ## fahl leuchtender Augen. Er sucht nach Lebenszeichen – Licht, Geräusche, das Signal von W-17.
 ## Ablauf: erscheinen (Waldrand) → lange beobachten → Umgebung absuchen → bei einem Reiz hingehen →
-## wer gefunden wird, wird verletzt (Zelt reißt auf), dann verschwindet er im Teleporterblitz.
+## wer gefunden wird, wird verletzt (Zelt reißt auf), dann erlöschen seine Augen eins nach dem anderen, und er ist fort (29.12.).
+## Seit 29.12. sucht er vor allem LICHT: Wer die Lampe ausmacht und stillhält, wird nicht gesehen, selbst wenn er direkt davorsteht.
 ## Er tötet nicht. Werte: data/creatures/seeker.tres. Wann er kommt: ThreatConfig seeker_*.
 
-enum State { ARRIVE, WATCH, SEARCH, INVESTIGATE, STRIKE, LEAVE, HOUSE }
+enum State { ARRIVE, WATCH, SEARCH, INVESTIGATE, STRIKE, LEAVE, HOUSE, FADE }
 
 var _scan_snd: float = 4.0
 var _last_rustle_pos := Vector3.ZERO
@@ -254,6 +255,10 @@ func _play(clip: String, blend: float = 0.3, speed: float = 1.0) -> void:
 # --- Verhalten -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if state == State.FADE:
+		_fade_tick(delta)
+		return
+	_track_stillness(delta)
 	# Wer sich durchs Gebüsch bewegt, bringt es zum Rascheln (Wind-Knoten: Pflanzen wackeln, „ist das nur der Wind?“)
 	var _moved := global_position.distance_to(_last_rustle_pos)
 	if _moved > 0.02:
@@ -279,7 +284,7 @@ func _process(delta: float) -> void:
 			_move(delta)
 		State.WATCH:
 			_hold -= delta
-			_face(target, delta)
+			_face(_linger_at if _linger_at != Vector3.INF else target, delta)
 			_scan_head(delta)
 			if _hold <= 0.0:
 				_start_search()
@@ -292,6 +297,8 @@ func _process(delta: float) -> void:
 				_move(delta)
 			else:
 				_house_tick(delta)
+	if state != State.HOUSE:
+		_outside_beam()
 	SoundBank.loop_level(_hum, 1.0 if state in [State.WATCH, State.HOUSE] else 0.7, delta, 1.0)
 	SoundBank.loop_level(_steps, 1.0 if _moving else 0.0, delta)
 	_animate(delta)
@@ -316,6 +323,8 @@ func _move(delta: float) -> void:
 		_path.pop_front()
 		if state == State.SEARCH:
 			_hold = _rng.randf_range(cfg.search_hold.x, cfg.search_hold.y)
+			if _rng.randf() < cfg.rows_chance:
+				SeekerRows.lay(get_parent(), global_position, target, cfg.rows_max, _rng.randi())
 		return
 	var step := to.normalized() * _speed() * delta
 	var p := global_position + step
@@ -369,15 +378,13 @@ func _arrived() -> void:
 		State.HOUSE:
 			pass   # am Fenster angekommen: _house_tick übernimmt
 		State.LEAVE:
-			# zieht er von selbst ab, verschwindet er ebenfalls im Blitz – manchmal mit Asche
-			Apparition.flash(get_parent(), global_position + Vector3(0, 1.4, 0))
-			SoundBank.play_rec(get_parent(), "seeker_teleport", global_position + Vector3(0, 1.4, 0), 0.0, 60.0)
-			_drop_ash(cfg.ash_leave_chance)
-			queue_free()
+			# weit genug weg: seine Augen erlöschen – manchmal bleibt Asche
+			_fade_out(cfg.ash_leave_chance)
 
 
 func _start_search() -> void:
 	state = State.SEARCH
+	_linger_at = Vector3.INF
 	var pts: Array = []
 	for i in _rng.randi_range(cfg.search_points.x, cfg.search_points.y):
 		var a := _rng.randf() * TAU
@@ -388,14 +395,16 @@ func _start_search() -> void:
 
 ## Geräusche bringen Verdacht (Stealth): ab „sieht nach“ geht er hin, vorher hält er nur inne.
 func _on_noise(pos: Vector3, radius: float) -> void:
-	if state in [State.STRIKE, State.LEAVE]:
+	if state in [State.STRIKE, State.LEAVE, State.FADE]:
 		return
 	if awareness.hear(pos, radius, pos.distance_to(global_position), cfg.hearing, clampf(radius / 8.0, 0.5, 1.6)):
 		awareness.tick(0.0)
-		if awareness.stage() >= Awareness.Stage.INVESTIGATE:
+		# Geräusche allein machen ihn nur neugierig: Er hält inne und dreht den Strahl hin. Erst bei viel Lärm kommt er.
+		if awareness.stage() >= Awareness.Stage.ALERT:
 			_investigate(pos)
 		elif awareness.stage() >= Awareness.Stage.SUSPECT:
 			_hold = maxf(_hold, 1.5)
+			_beam_look = pos
 
 
 ## Reize: Licht (Uhr, Zelt, Feuer), W-17, den Spieler direkt sehen.
@@ -427,6 +436,12 @@ func _sense() -> void:
 		return
 	if lit and d < cfg.light_range and (camp != null or _sees(pp)):
 		_investigate(pp)
+		return
+	# Ohne Licht und reglos: Er sieht dich nicht, auch wenn sein Strahl über dich streicht – nur berühren darf er dich nicht
+	if camp == null and hidden_by_dark():
+		awareness.tick(0.5)
+		if d < cfg.touch_range:
+			_strike(null)
 		return
 	for f in get_tree().get_nodes_in_group("campfire"):
 		var fp := (f as Node3D).global_position
@@ -465,7 +480,133 @@ func _investigate(pos: Vector3) -> void:
 	_eye_light.light_energy = 1.0
 	if not SoundBank.play_rec(get_parent(), "seeker_found", global_position + Vector3(0, 2.3, 0), -2.0, 45.0):
 		CreatureSounds.play(self, "head_snap", global_position + Vector3(0, 2.3, 0), -4.0, 0.8, 30.0)
-	_go([_ground(pos)])
+	# Er bleibt eine Armlänge davor stehen und beugt sich herunter
+	var back := (global_position - pos) * Vector3(1, 0, 1)
+	_go([_ground(pos + back.normalized() * 1.0 if back.length() > 1.4 else pos)])
+
+
+# --- Licht, Stillhalten, Verschwinden (Christian 29.12.2026: „den anderen Wesen das Plumpe nehmen“) ----------------
+
+var _still_t := 0.0
+var _last_pp := Vector3.INF
+var _linger_at := Vector3.INF      ## hier stand das Licht, das ausging
+var _beam_look := Vector3.INF
+var _dark_left := -1               ## dunkles Haus: so viele Fenster noch
+var _fade := 0.0
+var _fade_ash := 0.0
+var _fade_over := 0.0
+
+
+func _track_stillness(delta: float) -> void:
+	if _player == null:
+		return
+	var pp := _player.global_position
+	var moved := _last_pp != Vector3.INF and pp.distance_to(_last_pp) > 0.25 * delta + 0.002
+	_last_pp = pp
+	_still_t = 0.0 if moved or _player.light_shining() else _still_t + delta
+
+
+## Kein Licht, keine Bewegung, nichts Fremdes am Körper
+func hidden_by_dark() -> bool:
+	return _player != null and TimeManager.is_night() and _still_t >= cfg.still_seconds and not _player.light_shining() \
+			and Research.carried_signature() < cfg.signature_min
+
+
+func _house_lit() -> bool:
+	if _player.light_shining():
+		return true
+	if not PowerManager.has_power():
+		return false
+	for sw in get_tree().get_nodes_in_group("light_switch"):
+		if sw.is_on and (sw as Node3D).global_position.distance_to(_player.global_position) < 7.0:
+			return true
+	return false
+
+
+## Draußen tastet der Strahl langsam über den Boden (ohne Schatten und ohne Nebel: Grafiktreiber).
+func _outside_beam() -> void:
+	var on: bool = cfg.outside_beam and not day_walk and TimeManager.is_night() and state in [State.WATCH, State.SEARCH, State.INVESTIGATE]
+	if on:
+		var ahead := global_basis.z * 5.0 + global_basis.x * sin(_life * 0.5) * 3.0
+		var goal := global_position + ahead
+		if _beam_look != Vector3.INF and _hold > 0.0:
+			goal = _beam_look
+		elif _linger_at != Vector3.INF:
+			goal = _linger_at + global_basis.x * sin(_life * 0.7) * 1.6
+		else:
+			_beam_look = Vector3.INF
+		# nicht durch die Hauswand leuchten (der Strahl hat draußen keinen Schatten)
+		if Cabin.in_footprint(goal.x, goal.z, 0.3) or Shed.is_inside(goal):
+			on = false
+		else:
+			goal.y = Terrain.height_at(goal.x, goal.z) + 0.3
+			_beam_on(true)
+			_beam.shadow_enabled = false
+			_beam.light_volumetric_fog_energy = 0.0
+			_beam.light_energy = 4.0
+			_beam_aim = _beam_aim.lerp(goal, 0.03) if _beam_aim != Vector3.ZERO and _beam_aim.distance_to(goal) < 14.0 else goal
+			if _beam.global_position.distance_to(_beam_aim) > 0.3:
+				_beam.look_at(_beam_aim, Vector3.UP)
+	if not on:
+		_beam_on(false)
+
+
+## Das Licht, das ihn gelockt hat, ist aus: Er steht davor, tastet, horcht – und geht irgendwann.
+func _linger(at: Vector3) -> void:
+	state = State.WATCH
+	_linger_at = at
+	_path.clear()
+	_hold = _rng.randf_range(cfg.linger.x, cfg.linger.y)
+	awareness.calm_down()
+	CreatureSounds.play_phrase(self, "breath_click", global_position + Vector3(0, 2.0, 0), -6.0, 3.5, 12.0)
+
+
+## Die Augen erlöschen eins nach dem anderen. Danach ist er fort, sobald man nicht hinsieht (starrt man, flackert die Lampe aus).
+func _fade_out(ash: float) -> void:
+	if state == State.FADE:
+		return
+	_beam_on(false)
+	_path.clear()
+	state = State.FADE
+	_fade = cfg.fade_seconds
+	_fade_ash = ash
+	_fade_over = 0.0
+	remove_from_group("seeker")
+	_play("Idle", 0.6)
+
+
+func _fade_tick(delta: float) -> void:
+	_fade -= delta
+	var k := clampf(1.0 - _fade / cfg.fade_seconds, 0.0, 1.0)
+	_skin.set_shader_parameter("eyes_out", k)
+	_eye_light.light_energy = 0.35 * (1.0 - k)
+	SoundBank.loop_level(_hum, 1.0 - k, delta, 2.0)
+	SoundBank.loop_level(_steps, 0.0, delta)
+	if _anim:
+		_anim.advance(delta * (1.0 - k))
+	if _fade > 0.0:
+		return
+	_fade_over += delta
+	var seen := Unease.current != null and Unease.current.sees(global_position + Vector3(0, 1.6, 0), 60.0)
+	if seen and _fade_over < 4.0:
+		return
+	if seen and _player and _fade_over < 4.5:
+		if not has_meta("dark"):
+			set_meta("dark", true)
+			_player.hands.interfere(0.3, 1.4)   # Lampe fällt kurz aus – danach steht da niemand mehr
+		return
+	_drop_ash(_fade_ash)
+	queue_free()
+
+
+## Morgengrauen: fort, sobald man wegsieht (ThreatDirector.dawn_vanish)
+func _leave_gone(tries: int = 5) -> void:
+	if not is_instance_valid(self) or is_queued_for_deletion() or state == State.FADE:
+		return
+	if tries > 0 and Unease.current and Unease.current.sees(global_position + Vector3(0, 1.6, 0), 80.0):
+		get_tree().create_timer(3.0).timeout.connect(_leave_gone.bind(tries - 1))
+		return
+	queue_free()
 
 
 ## Am Reiz angekommen: Spieler da? Dann zuschlagen (Zelt aufreißen), sonst weitersuchen.
@@ -499,7 +640,11 @@ func _investigate_done() -> void:
 		_path.append(ShepherdWagon.door_step())
 		return
 	_door_tries = 0
-	if camp == null and not _player.is_hidden() and ((d < 2.2 and not _blocked_at(_player.global_position)) or (in_wagon and d < 3.6)):
+	# Licht aus und reglos: Er steht direkt vor dir und findet dich nicht
+	if camp == null and not in_wagon and hidden_by_dark() and d < 6.0 and d > cfg.touch_range:
+		_linger(_lure)
+		return
+	if camp == null and not _player.is_hidden() and ((d < 2.6 and not _blocked_at(_player.global_position)) or (in_wagon and d < 3.6)):
 		_strike(null)
 		return
 	_start_search()
@@ -540,7 +685,12 @@ func _strike(camp: TentCamp) -> void:
 		CreatureSounds.play(self, "shriek", global_position + Vector3(0, 2.2, 0), 0.0)
 	Tasks.flag("seeker_struck")
 	await get_tree().create_timer(0.8).timeout
-	if is_inside_tree():
+	if not is_inside_tree():
+		return
+	if TimeManager.is_night():
+		_fade_out(1.0)
+	else:
+		# am hellen Tag sähe man ihn sonst einfach verschwinden
 		Apparition.flash(get_parent(), global_position + Vector3(0, 1.4, 0), true)
 		SoundBank.play_rec(get_parent(), "seeker_teleport", global_position + Vector3(0, 1.4, 0), 0.0, 60.0)
 		_drop_ash(1.0)
@@ -556,7 +706,7 @@ func _drop_ash(chance: float) -> void:
 
 ## Morgengrauen (ThreatDirector): abziehen.
 func dawn() -> void:
-	if state != State.LEAVE:
+	if state not in [State.LEAVE, State.FADE]:
 		_leave()
 
 
@@ -616,7 +766,7 @@ func _player_in_house() -> bool:
 
 ## Alle 0,5 s: Ist der Spieler im Haus und der Sucher nah genug? Dann belagert er das Haus. true = Haus-Modus läuft.
 func _house_check() -> bool:
-	if state in [State.STRIKE, State.LEAVE]:
+	if state in [State.STRIKE, State.LEAVE, State.FADE]:
 		return false
 	var inside := _player_in_house() and Vector2(global_position.x, global_position.z).length() < cfg.house_range \
 			and SiegeNight.current == null
@@ -626,6 +776,7 @@ func _house_check() -> bool:
 		_eye_mat.emission_energy_multiplier = 3.0
 		_eye_light.light_energy = 0.8
 		_reach_t = _rng.randf_range(3.0, cfg.reach_interval.x)
+		_dark_left = _rng.randi_range(cfg.dark_windows.x, cfg.dark_windows.y)
 		_pick_window()
 		return true
 	if not inside and state == State.HOUSE:
@@ -657,7 +808,8 @@ func _pick_window() -> void:
 	if wins.is_empty():
 		return
 	var best: Node3D = wins[0]
-	if _rng.randf() < cfg.house_random_window:
+	# Brennt nirgends Licht, weiß er nicht, wo du bist: irgendein Fenster
+	if _rng.randf() < cfg.house_random_window or not _house_lit():
 		best = wins[_rng.randi() % wins.size()]
 	else:
 		var bd := INF
@@ -706,6 +858,10 @@ func _beam_on(on: bool) -> void:
 		_beam.position = Vector3(0, cfg.model_height * 0.9, 0.28)
 	if _beam:
 		_beam.visible = on
+		if on and state == State.HOUSE:
+			_beam.shadow_enabled = true
+			_beam.light_volumetric_fog_energy = 2.5
+			_beam.light_energy = 7.0
 
 
 ## Am Fenster: Strahl pendelt durchs Zimmer; erfasst er dich (freie Sicht, Glas zählt nicht), folgt er dir und brennt.
@@ -743,6 +899,14 @@ func _house_tick(delta: float) -> void:
 		_beam_lock = maxf(_beam_lock - delta, 0.0)
 	_head_yaw = 0.0
 	if _house_t > _house_until and _beam_lock <= 0.0:
+		# Dunkles Haus: ein paar Fenster lang sucht er, dann zieht er weiter (Licht aus hilft)
+		if _house_lit():
+			_dark_left = maxi(_dark_left, 2)
+		else:
+			_dark_left -= 1
+			if _dark_left <= 0:
+				_leave()
+				return
 		_pick_window()
 
 
@@ -751,7 +915,7 @@ func _house_arms(delta: float) -> void:
 	_reach_t -= delta
 	if _reach_t > 0.0:
 		return
-	_reach_t = _rng.randf_range(cfg.reach_interval.x, cfg.reach_interval.y)
+	_reach_t = _rng.randf_range(cfg.reach_interval.x, cfg.reach_interval.y) * (1.0 if _house_lit() else cfg.dark_reach_factor)
 	if get_tree().get_nodes_in_group("seeker_arm").size() >= cfg.reach_max:
 		return
 	var arm := SeekerArm.spawn(get_parent(), _player, cfg, _rng, _rng.randf() < cfg.reach_behind_chance)

@@ -102,6 +102,7 @@ func _process(delta: float) -> void:
 	# Terraforming: Tiere verlassen das Tal – erst leiser, ab Stufe 3 fast verstummt
 	var st := WorldState.stage()
 	var fauna_db := 0.0 if st == 0 else (-7.0 if st < 3 else -22.0)
+	fauna_db -= 26.0 * HushedValley.level()
 	_crickets.volume_db += fauna_db
 	_birds.volume_db = linear_to_db(maxf(bird_vol, 0.0001)) - 18.0 + indoor_db + fauna_db + float(amb.get("winter_birds", {}).get("birds_db", 0.0))
 

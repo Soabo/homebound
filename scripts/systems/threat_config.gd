@@ -50,6 +50,12 @@ extends Resource
 @export var siege_from_night: int = 5
 @export var siege_every: int = 4
 ## Endspurt (Schacht offen, Story-Bibel Phase 5): Belagerung frühestens alle N Nächte, ruhige Nächte werden zu Besuch (Chance) oder Jagd
+## Phase 5 vor dem offenen Schacht (HushedValley): in so vielen Tagen wird das Tal still, dann erste leise Beben und flackernde Lampen
+@export var hush_days: float = 7.0
+@export var hush_animals: float = 0.12
+@export var hush_quake_from: float = 0.55
+@export var hush_quake_gap: Vector2 = Vector2(420.0, 900.0)
+@export var hush_flicker_chance: float = 0.6
 @export var endgame_siege_every: int = 4
 ## Zelt an einem Rastplatz (map.json rest_spots): so nah dran zählt, so viele der Zeltnacht-Ereignisse bleiben
 @export var camp_rest_radius: float = 14.0
@@ -470,3 +476,11 @@ extends Resource
 @export var fourth_board_show_distance: float = 35.0
 @export var fourth_board_seen_distance: float = 9.0
 @export var fourth_board_fear: float = 0.35
+
+@export_group("Klopfen (KnockReply)")
+## Klopft man nachts im Haus an Wand oder Tür: Chance, dass es genauso oft zurückklopft, wenn die Kreatur nah ist – und wenn niemand da ist
+@export var knock_reply_chance: float = 0.6
+@export var knock_reply_ghost_chance: float = 0.05
+@export var knock_reply_range: float = 14.0
+@export var knock_reply_max: int = 6
+@export var knock_reply_pause: float = 90.0

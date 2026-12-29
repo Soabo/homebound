@@ -65,6 +65,23 @@ func _ready() -> void:
 				(sb as SinkBasin)._level = 0.8
 				if a.ends_with("dirty"):
 					(sb as SinkBasin)._tint(true)
+		if a.begins_with("--vigil="):   # Kerzen im Stubenfenster: 0..3 brennend, 4 = Morgen danach
+			var cv := cabin.get_node("CandleVigil") as CandleVigil
+			Research.notes.append("tunnel_massnahme11")
+			var vk := int(a.get_slice("=", 1))
+			cv.lit = mini(vk, 3)
+			cv.night = -1 if vk < 4 else 0
+			cv.fourth = vk == 4
+			cv.refresh()
+		if a.begins_with("--hang="):   # Kreatur hängt kopfüber vor einem Fenster: --hang=WindowKids[,drop]
+			var hc := Creature.new()
+			hc.set_physics_process(false)
+			add_child(hc)
+			hc.mode = "probe"
+			hc._target_entry = cabin.get_node(a.get_slice("=", 1).get_slice(",", 0))
+			hc._start_hang()
+			hc._hang_drop = float(a.get_slice(",", 1)) if a.contains(",") else 1.0
+			hc._pose_hang()
 		if a.begins_with("--guest="):   # Belagerung, Kinderzimmer: --guest=0..1[,f] (f = Spieluhr spielt)
 			var kg := KidsRoomGuest.new()
 			kg.progress = float(a.get_slice("=", 1))

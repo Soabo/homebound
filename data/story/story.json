@@ -115,15 +115,15 @@
     ],
     "optional": true
    },
-{
-"label": "Schlüsselkarte MP4 (Messstelle, Tisch im Container)",
-"need": {
-"keycard_m4": 1
-},
-"for": "aussenstelle",
-"until": "flag:shaft_b_open",
-"optional": true
-}
+   {
+    "label": "Schlüsselkarte MP4 (Messstelle, Tisch im Container)",
+    "need": {
+     "keycard_m4": 1
+    },
+    "for": "aussenstelle",
+    "until": "flag:shaft_b_open",
+    "optional": true
+   }
   ]
  },
  "steps": [
@@ -566,7 +566,9 @@
     "note:lkw_raststation"
    ],
    "target": "raststation",
-   "finish": "Ich habe lange vor diesem Lastwagen gestanden."
+   "finish": "Ich habe lange vor diesem Lastwagen gestanden.",
+   "hint_days": 4,
+   "hint": "Das Rasthaus liegt an der B12, ganz im Süden, die Zufahrt hinunter. Der Lastwagen steht hinten auf dem Parkplatz."
   },
   {
    "id": "n4_dorf",
@@ -581,7 +583,9 @@
     "note:dorf_chronik"
    ],
    "target": "dorf",
-   "finish": "Es leuchtete schon vor sechzig Jahren. Das Ding ist älter als die Firma."
+   "finish": "Es leuchtete schon vor sechzig Jahren. Das Ding ist älter als die Firma.",
+   "hint_days": 5,
+   "hint": "Altenreuth liegt im Süden, wo früher der Stausee war. In der Kirche ist man am ehesten trocken geblieben: dort nach der Chronik sehen."
   },
   {
    "id": "n4_wetter",
@@ -596,7 +600,28 @@
     "flag:telescope"
    ],
    "target": "wetterstation",
-   "finish": "Von hier oben sieht man, wie weit es schon ist."
+   "finish": "Von hier oben sieht man, wie weit es schon ist.",
+   "hint_days": 5,
+   "hint": "Die Wetterstation steht oben auf dem Grat. Am Geländer steht ein Fernrohr."
+  },
+  {
+   "id": "n5_kerzen",
+   "phase": 5,
+   "main": false,
+   "title": "Drei Kerzen",
+   "text": "In der Weihnachtskiste lagen drei Kerzen. Stefanie hat sie jedes Jahr ins Stubenfenster gestellt, damit wir heimfinden.",
+   "start": [
+    "note:tunnel_massnahme11"
+   ],
+   "done": [
+    "flag:vigil_done"
+   ],
+   "target": "hut",
+   "thought": "In der Weihnachtskiste lagen drei Kerzen. Heute Abend, im Stubenfenster.",
+   "thought_delay": 9.0,
+   "finish": "Heute Nacht bleibe ich einfach hier sitzen.",
+   "hint_days": 3,
+   "hint": "Die Kerzen stehen in der Stube auf dem Fensterbrett. Anzünden, sobald es dämmert."
   },
   {
    "id": "p5_abschaltung",
@@ -659,7 +684,9 @@
    "done": [
     "flag:ilse_knocked"
    ],
-   "target": "ilse"
+   "target": "ilse",
+   "hint_days": 4,
+   "hint": "Das Lusenschutzhaus liegt hoch im Nordwesten, hinter der Außenstelle. Anklopfen."
   },
   {
    "id": "n5_saat",
@@ -674,7 +701,9 @@
     "note:gw_bericht"
    ],
    "target": "gewaechshaus",
-   "finish": "Sie haben es selbst ausgesät."
+   "finish": "Sie haben es selbst ausgesät.",
+   "hint_days": 5,
+   "hint": "Die Gewächshäuser liegen weit im Südwesten. Der Versuchsbericht müsste noch dort sein."
   },
   {
    "id": "n5_wal",
@@ -688,7 +717,9 @@
    "done": [
     "flag:visit_wal"
    ],
-   "target": "wal"
+   "target": "wal",
+   "hint_days": 5,
+   "hint": "Es liegt im Hang, weit im Südosten. Man hört es atmen, lange bevor man es sieht."
   },
   {
    "id": "n5_moor",
@@ -702,7 +733,9 @@
    "done": [
     "got:alien_implant"
    ],
-   "target": "moor"
+   "target": "moor",
+   "hint_days": 5,
+   "hint": "Das Finsterauer Filz: auf den Bohlen bleiben, die Toten liegen am Rand des dunklen Wassers."
   },
   {
    "id": "p5_brunnen",

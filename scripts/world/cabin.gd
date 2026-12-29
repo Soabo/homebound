@@ -161,6 +161,9 @@ func _ready() -> void:
 	_build_reflection_probe()
 	add_child(HouseUse.new())        # nasse Stiefel, Beschlag beim Kochen (Christian 23.12.)
 	add_child(HouseMood.new())       # Licht durch die Fenster, Eisblumen, Eiszapfen, Fliegen, Maus (Christian 23.12.)
+	var vigil := CandleVigil.new()   # drei Kerzen im Stubenfenster (29.12.)
+	vigil.position = Vector3(0.0, FLOOR_Y + 0.9 + 0.02, HALF_Z - CLAD - 0.09)
+	add_child(vigil)
 	add_child(HomeIntrusion.new())   # Haustür offen gelassen → Überraschung bei der Rückkehr (Christian 14.12.)
 	_build_wear()
 	# Staub in der Luft (sichtbar im Licht) und Rauch aus dem Schornstein

@@ -101,6 +101,22 @@
    "text": "Waldfunk Ostbayern: „…ein Erdstoß, Stärke zwei Komma eins, Zentrum unter dem Nationalpark. Keine Schäden.“ Unter der Stimme etwas, das wie sehr tiefes, sehr langsames Atmen klingt."
   },
   {
+   "id": "ev_ilse_wahrheit",
+   "when": [
+    "note:tunnel_massnahme11",
+    "flag:mast_repaired"
+   ],
+   "voice": "ilse_wahrheit",
+   "text": "Ilse über Funk, lange nur Rauschen, dann: „I hob's ned gwusst, Bua. I hob den Lastwagn gsehn, in dera Nacht, ohne Liacht … und i hob mir nix dabei denkt.“ Sie atmet. „Des trog i jetzt aa. Aber du bist ned alloa damit. Hörst?“"
+  },
+  {
+   "id": "ev_massnahme",
+   "when": [
+    "note:tunnel_massnahme11"
+   ],
+   "text": "ReZort Industries, dieselbe freundliche Stimme wie immer: „Vorgang Messpunkt vier wird wieder aufgenommen. Bewohner hat Kenntnis.“ Eine Pause, Papier raschelt. „Maßnahme zwölf wird vorbereitet. Vielen Dank für Ihr Verständnis.“"
+  },
+  {
    "id": "ev_phase5",
    "when": [
     "phase>=5"
@@ -132,6 +148,22 @@
    ],
    "voice": "ilse_perchten",
    "text": "Ilse über Funk: „Da Xare vo de Rauhpercht'n is ned hoamkemma. Wennst Schellen hearst und koana is do – schau hi. Und schau ja ned weg. Übers Wasser kimmt er ned.“"
+  },
+  {
+   "id": "ev_ilse_kerzen",
+   "when": [
+    "flag:vigil_morning",
+    "flag:mast_repaired"
+   ],
+   "voice": "ilse_kerzen",
+   "text": "Ilse über Funk: „Heit Nacht hob i nunter gschaut ins Tal. Ois schwarz, bloß bei dir a Liacht im Fenster. Vier Kerzn hob i zählt. Schee, dass d' an koan vergisst.“"
+  },
+  {
+   "id": "ev_wild",
+   "when": [
+    "flag:hush_exodus"
+   ],
+   "text": "Grenzfunk: „…Bučina … seit heute früh steht die Straße voll Wild. Rehe, Hirsche, Füchse nebeneinander. Sie laufen nicht. Sie gehen. Alle in dieselbe Richtung …“"
   }
  ],
  "later_by_phase": {

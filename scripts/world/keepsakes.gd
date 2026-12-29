@@ -318,7 +318,7 @@ func _on_phase(is_night: bool) -> void:
 
 
 func roll_night() -> void:
-	if not turned() or _rolled_day == TimeManager.day or at_home().is_empty():
+	if ThreatDirector.peaceful() or not turned() or _rolled_day == TimeManager.day or at_home().is_empty():
 		return
 	_rolled_day = TimeManager.day
 	if _rng.randf() >= float(tw().get("night_chance", 0.65)):

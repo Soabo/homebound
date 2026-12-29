@@ -16,6 +16,7 @@ uniform vec3 front_tint : source_color = vec3(0.74, 0.69, 0.62);  // Brust/Bauch
 uniform vec3 slit_flesh : source_color = vec3(0.2, 0.045, 0.06); // Fleisch im Augenspalt
 uniform vec3 eye_color : source_color = vec3(0.55, 0.9, 1.0);   // die vielen kleinen Augen
 uniform float eye_glow = 1.2;            // Leuchtkraft (Seeker setzt sie wie früher emission_energy)
+uniform float eyes_out = 0.0;            // 0 = alle Augen offen, 1 = alle erloschen (eins nach dem anderen, in zufälliger Reihenfolge)
 uniform float eye_scale = 62.0;          // Größe der Augen (größer = kleinere Augen)
 uniform vec3 tip_color : source_color = vec3(0.3, 0.2, 0.2);     // Finger-/Zehenspitzen: rötlich-dunkel
 uniform vec3 crease_color : source_color = vec3(0.45, 0.3, 0.3); // Furchen: rötlich, dünne Haut
@@ -72,7 +73,7 @@ float eye_cells(vec3 p) {
 	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
 		vec3 cell = c + vec3(float(x), float(y), float(z));
 		float h = hash(cell);
-		if (h < 0.35) continue;
+		if (h < 0.35 || hash(cell + 12.7) < eyes_out) continue;
 		vec3 ctr = cell + vec3(hash(cell + 1.7), hash(cell + 3.1), hash(cell + 5.3)) * 0.6 + 0.2;
 		float r = mix(0.18, 0.42, hash(cell + 9.2));
 		best = max(best, smoothstep(r, r * 0.75, distance(p, ctr)));
@@ -111,7 +112,9 @@ void fragment() {
 	skin = mix(skin, slit_flesh * (0.7 + 0.5 * tex), slit);
 	skin = mix(skin, eye_color * 0.7, eyes);
 	ALBEDO = skin;
-	EMISSION = eye_color * eyes * eye_glow;
+	// Aus der Ferne wären die Augen kleiner als ein Bildpunkt: dann glimmt der ganze Spalt
+	float away = smoothstep(2.5, 9.0, length(VERTEX));
+	EMISSION = eye_color * mix(eyes, slit * 0.55 * (1.0 - eyes_out), away) * eye_glow * (1.0 + away);
 	float r = tri(skin_rough, w, tile).g;
 	ROUGHNESS = mix(mix(0.4 + 0.3 * r, 0.65, tips), 0.15, slit);   // Spalt nass glänzend
 	SPECULAR = 0.55;

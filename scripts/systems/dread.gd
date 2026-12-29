@@ -79,7 +79,7 @@ func _reset_night() -> void:
 
 func _quiet_time(player: Player) -> bool:
 	var c := cfg()
-	return td.call("current_night") <= c.calm_first_nights or SiegeNight.current != null or td.call("far_from_home") \
+	return td.call("calm_night", td.call("current_night")) or SiegeNight.current != null or td.call("far_from_home") \
 			or EventBus.sleeping or player.in_tent != null
 
 

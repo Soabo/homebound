@@ -104,6 +104,8 @@ func _process(delta: float) -> void:
 	if _check > 0.0:
 		return
 	_check = 3.0
+	if ThreatDirector.peaceful():
+		return
 	if not out:
 		_try_ghost(pl)
 		return

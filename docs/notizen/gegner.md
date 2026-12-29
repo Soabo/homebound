@@ -453,3 +453,13 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
 ## Gestalten am Tag liefen rückwärts (gefunden 29.12.2026)
 - Seit 18.12. liefen alle Tagesgestalten (`DayFigure`) und die Fenstergänger der Belagerung rückwärts und zeigten beim Anstarren den Rücken: Modelle schauen nach +z,
   `DayFigure` geht nach -z. Der Körper ist jetzt in `_build` um PI gedreht, die Übergabe an echten Zerfleischer/Sucher auch. Prüfung in `_t_list_2912`.
+
+## Kreatur und Sucher unheimlicher (Christian 29.12.2026: „setze alles so um wie du es für gut empfindest“)
+- **Kreatur** (`creature.gd`, Werte `creature.tres` „Nie beim Bewegen erwischt“): sieht man sie, steht sie mitten im Schritt still (`_update_frozen`, meist, nicht
+  immer); sieht man weg, kommt sie schneller. Starrt man zu lange: Jagd oder `_step_behind_tree`. Kein Blitz mehr, `_leave_gone` wartet, bis man wegsieht.
+  Steht oft dort, wo man selbst vorhin stand (`PlayerTrail`). Erkundung: hängt kopfüber vor dem Fenster (`_start_hang`), zieht sich hoch, wenn man hinsieht.
+- **Klopfen** (`KnockReply`, ThreatConfig): Faust/Werkzeug nachts im Haus an die Wand → klopft manchmal genauso oft zurück; selten auch, wenn niemand da ist.
+- **Sucher** (`seeker.gd`, „Er sucht Licht“): Lampe aus + stillhalten (`hidden_by_dark`) = er steht davor und findet einen nicht (`_linger`); Bewegung, Licht, W-17 oder
+  Berührung = Schlag. Geräusche lassen ihn nur hinleuchten. Dunkles Haus: nach ein paar Fenstern zieht er weiter. Strahl auch draußen (ohne Schatten/Nebel).
+  Hinterlässt geordnete Reihen (`SeekerRows`). Verschwindet, indem die Augen nacheinander erlöschen (Shader `eyes_out`, State FADE); Blitz nur noch am Tag.
+- Prüfung `_t_eerie_2912`. Vorschau `cabin_preview --hang=WindowKids[,drop]`, scenic_preview-Feld `rows`, `seeker_dark[/0.5]`.

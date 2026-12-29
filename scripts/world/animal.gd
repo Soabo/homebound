@@ -16,6 +16,7 @@ var tree: Vector4 = Vector4.ZERO      ## Eichhörnchen: Baum (x, Boden, z, Radiu
 var flock_size: int = 24
 var fly_dir: Vector3 = Vector3(0.7, 0, 0.7)
 
+var march := Vector3.ZERO             ## zieht stur in diese Richtung (HushedValley.exodus), beachtet niemanden
 var _t: float = 0.0
 var _player: Player
 var _rng := RandomNumberGenerator.new()
@@ -114,6 +115,17 @@ func _process(delta: float) -> void:
 
 ## Bodentiere, die laufen: Hase hoppelt, Fuchs trabt, Reh äst und flieht in Sprüngen, Igel trippelt.
 func _walker(delta: float, pd: float) -> void:
+	if march != Vector3.ZERO:
+		_state = "move"
+		_speed = 1.5
+		var dir := march
+		if _blocked(global_position + dir * 1.5):
+			dir = dir.rotated(Vector3.UP, 1.1)
+		var n := global_position + dir * _speed * delta
+		global_position = Vector3(n.x, Terrain.height_at(n.x, n.z), n.z)
+		_face(global_position + dir * 4.0)
+		_gait(delta)
+		return
 	var sneaking := Input.is_action_pressed("crouch") or Input.is_action_pressed("walk_slow")
 	var shy := cfg.shy_distance * (0.5 if sneaking else 1.0)
 	var c: Node3D = ThreatDirector.creature if is_instance_valid(ThreatDirector.creature) else null

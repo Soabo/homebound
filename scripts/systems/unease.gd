@@ -141,7 +141,7 @@ func sees(point: Vector3, max_dist: float = 110.0) -> bool:
 
 func _blocked() -> bool:
 	var pl := _player()
-	return pl == null or GameState.dead or EventBus.sleeping or pl.in_tent != null or SiegeNight.current != null \
+	return pl == null or ThreatDirector.peaceful() or GameState.dead or EventBus.sleeping or pl.in_tent != null or SiegeNight.current != null \
 			or Tutorial.active() or Story.ending_running or RootChamber.is_inside(pl.global_position)
 
 

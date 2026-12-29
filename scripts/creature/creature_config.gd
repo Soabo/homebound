@@ -111,3 +111,20 @@ static func get_default() -> CreatureConfig:
 @export var hide_tear_damage: float = 30.0
 ## Ist man nicht mehr im Versteck, wenn sie davor steht: Schlag
 @export var hide_open_damage: float = 34.0
+
+@export_group("Nie beim Bewegen erwischt (Christian 29.12.)")
+## Sieht man sie, steht sie mitten in der Bewegung still – meistens (nicht jedes Mal, sonst wäre es eine Regel)
+@export var freeze_chance: float = 0.85
+## So lange (s) hält sie es aus, angesehen zu werden; dann kommt sie trotzdem (Jagd) oder tritt zurück
+@export var freeze_patience: Vector2 = Vector2(7.0, 16.0)
+## Tempo, sobald man wieder wegsieht
+@export var unseen_speed: float = 1.7
+@export var freeze_range: float = 45.0
+## Chance, dass sie dort steht, wo man selbst vor Kurzem stand (PlayerTrail)
+@export var haunt_chance: float = 0.6
+@export var haunt_hours: float = 14.0
+## Erkundung: hängt kopfüber an der Wand vor dem Fenster und schaut herein
+@export var hang_chance: float = 0.4
+@export var hang_seconds: Vector2 = Vector2(9.0, 18.0)
+## So lange darf man sie dort ansehen, bis sie sich hochzieht
+@export var hang_look: Vector2 = Vector2(0.9, 2.4)

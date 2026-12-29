@@ -104,6 +104,25 @@ func _ready() -> void:
 				add_child(ln)
 				for wp: Vector2 in [Vector2(4, -26), Vector2(9, -31), Vector2(17, -29), Vector2(22, -24), Vector2(25, -17)]:
 					ln.add_watcher(Vector3(wp.x, Terrain.height_at(wp.x, wp.y), wp.y))
+			if act == "rows":   # Was der Sucher geordnet hat (SeekerRows)
+				SeekerRows.lay(self, foot + fw * 3.2, foot + fw * 20.0, 99, 7)
+			if act.begins_with("seeker_dark"):   # Sucher mit Strahl; seeker_dark/0.5 = Augen halb erloschen
+				var sd := Seeker.new()
+				sd.target = foot
+				add_child(sd)
+				sd.set_process(false)
+				sd.global_position = wa._ground(foot + fw * 5.5)
+				sd.rotation.y = cam.rotation.y   # Modelle schauen nach +z = zur Kamera
+				if act.contains("/"):
+					sd._skin.set_shader_parameter("eyes_out", float(act.get_slice("/", 1)))
+					sd._skin.set_shader_parameter("eye_glow", 3.0)
+				else:
+					sd._beam_on(true)
+					sd._beam.shadow_enabled = false
+					sd._beam.light_volumetric_fog_energy = 0.0
+					sd._beam.light_energy = 4.0
+					sd._skin.set_shader_parameter("eye_glow", 3.0)
+					sd._beam.look_at(wa._ground(foot + fw * 2.0 + fw.cross(Vector3.UP) * 1.2), Vector3.UP)
 			if act == "glassman":
 				var gs := GlassStalker.new()
 				add_child(gs)

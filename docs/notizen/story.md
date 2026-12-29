@@ -159,5 +159,12 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 ## Die letzten Nächte (Christian 29.12.2026: „Phase 4 und 5 prüfen und ausbauen“ – gebauter Teil)
 - `LastNights` (main.gd): Sobald der Schacht offen ist, stehen nachts reglose Wesen um den Brunnen und schauen hin (1, 2, 3, 5, 7, 7: `endgame_watchers`), Beben immer
   öfter (`endgame_quake_first/last`). Kommen/gehen ungesehen, keine Meldung. Vorschau scenic_preview, 10. Feld `watchers`. Prüfung `_t_list_2912`.
-- Lücken (Vorschläge liegen bei Christian, noch NICHT bauen): nach der Wahrheit in Phase 4 passiert nichts; zwischen Beginn Phase 5 und Schacht steigert sich nichts;
+- Lücken (am 29.12. geschlossen, siehe unten): nach der Wahrheit in Phase 4 passiert nichts; zwischen Beginn Phase 5 und Schacht steigert sich nichts;
   Nebenspuren n4_*/n5_* ohne zweiten Hinweis.
+
+## Phase 4/5 ausgebaut (29.12.2026, Christian will es NICHT vorab erzählt bekommen – im Bericht keine Einzelheiten)
+- **Drei Kerzen** (`CandleVigil`, Stubenfenster, Nebenspur `n5_kerzen`, ab `note:tunnel_massnahme11`): abends drei anzünden → `ThreatDirector.make_peace`: diese eine Nacht
+  ist sicher ruhig (`calm_night`/`peaceful`, fällige Belagerung rutscht). Am Morgen vier Stummel (ungesehen); Ilse zählt im Funk vier. Unkommentiert.
+- **Reaktionen im Funk** (`radio.json`): `ev_ilse_wahrheit`, `ev_massnahme`, `ev_ilse_kerzen`, `ev_wild`. Noch ohne Aufnahme.
+- **Stilles Tal** (`HushedValley`, `hush_*`, `Story.phase_day(5)`): Tiere/Vögel werden weniger, ein Rudel zieht fort, Lampen flackern, erste Beben – bis der Schacht offen ist.
+- **Zweite Hinweise** für alle n4_*/n5_* (`hint_days`, `hint`; bewusst ohne `hint_ilse`, weil es dafür keine Aufnahmen gibt).

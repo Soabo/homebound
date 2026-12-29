@@ -59,6 +59,9 @@ func _ready() -> void:
 	add_child(LiveWorld.new())   # Schwaden, Schneewehen, Vögel, Gegenlicht, leichte Kopfbewegung (Christian 18.12.)
 	# Endspurt: Kammer des Wurzelknotens unter dem Brunnen, Christians Pickup auf dem Hof
 	add_child(RootChamber.new())
+	add_child(PlayerTrail.new())   # wo man draußen stand – dort steht später die Kreatur (29.12.)
+	add_child(KnockReply.new())    # es klopft zurück (29.12.)
+	add_child(HushedValley.new())  # Phase 5: das Tal wird still (29.12.)
 	add_child(LastNights.new())   # Wesen, die zum Brunnen schauen, und Beben (Christian 29.12.)
 	var truck := EscapeTruck.new()
 	truck.position = EscapeTruck.HOME

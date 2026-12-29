@@ -9,6 +9,7 @@ signal phase_changed(phase: int)
 signal steps_changed
 
 var phase: int = 1
+var phase_days: Dictionary = {}     ## Phase (als Text) -> Spieltag, an dem sie begann
 var steps_active: Dictionary = {}   ## id -> Aufgaben-Tag, an dem die Spur begann
 var steps_done: Array = []          ## erledigte Spuren in der Reihenfolge
 var hinted: Array = []              ## Spuren, für die der zweite Hinweis schon kam
@@ -59,6 +60,13 @@ func update(announce: bool) -> void:
 	_check_beats()
 	_check_phase()
 	_check_steps(announce)
+
+
+## Spieltag, an dem Phase n begann (unbekannt bei alten Spielständen: ab jetzt gezählt)
+func phase_day(n: int) -> int:
+	if not phase_days.has(str(n)):
+		phase_days[str(n)] = TimeManager.day
+	return int(phase_days[str(n)])
 
 
 func _check_phase() -> void:
@@ -249,6 +257,7 @@ func set_phase(n: int) -> void:
 	if n <= phase:
 		return
 	phase = n
+	phase_days[str(n)] = TimeManager.day
 	var text := String(phase_def(n).get("text", ""))
 	if text != "":
 		EventBus.notify(text, 7.0)
@@ -484,12 +493,13 @@ func start_ending(id: String, save_before: bool = true) -> void:
 
 
 func get_state() -> Dictionary:
-	return {"phase": phase, "active": steps_active.duplicate(), "done": steps_done.duplicate(), "hinted": hinted.duplicate(),
+	return {"phase": phase, "phase_days": phase_days.duplicate(), "active": steps_active.duplicate(), "done": steps_done.duplicate(), "hinted": hinted.duplicate(),
 		"shaft_open_day": shaft_open_day, "warned": warned.duplicate()}
 
 
 func set_state(s: Dictionary) -> void:
 	phase = int(s.get("phase", 1))
+	phase_days = (s.get("phase_days", {}) as Dictionary).duplicate()
 	steps_active = (s.get("active", {}) as Dictionary).duplicate()
 	steps_done = (s.get("done", []) as Array).duplicate()
 	hinted = (s.get("hinted", []) as Array).duplicate()

@@ -100,7 +100,7 @@ func _stage_factor() -> float:
 	var st := WorldState.stage()
 	if cfg.stage_factor.is_empty():
 		return 1.0
-	return cfg.stage_factor[clampi(st, 0, cfg.stage_factor.size() - 1)]
+	return cfg.stage_factor[clampi(st, 0, cfg.stage_factor.size() - 1)] * HushedValley.animals()
 
 
 func _count(pred: Callable) -> int:
