@@ -34,6 +34,7 @@ func _ready() -> void:
 	for v in PropMeshes.rock_variants():
 		PropMeshes.rock(0.8, v)
 		PropMeshes.rock_collision(Transform3D(Basis.IDENTITY, Vector3((float(v) + 0.5) / 13.7, 0, 0))).free()   # Hülle vorab berechnen
+	WildHides.warm()
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.55
 	trunk.bottom_radius = 1.0
@@ -152,6 +153,8 @@ func update_around(focus: Vector3, budget_ms: float) -> void:
 				if not _work_job(limit):
 					return
 			continue
+		if stepwise and not _dice_trees(key, limit):
+			return
 		if _chunks.has(key):
 			(_chunks[key]["node"] as Node3D).queue_free()
 			_chunks.erase(key)
@@ -226,8 +229,8 @@ func _work_job(limit: int) -> bool:
 	match j.stage:
 		0:
 			# Bäume auswürfeln (wird gemerkt)
-			var cached := _tree_cache.has(j.key)
-			_trees(j.key)
+			if not _dice_trees(j.key, limit):
+				return false
 			j.root = Node3D.new()
 			j.root.name = "W_%d_%d_2" % [j.key.x, j.key.y]
 			j.body = StaticBody3D.new()
@@ -235,13 +238,13 @@ func _work_job(limit: int) -> bool:
 			j.root.add_child(j.body)
 			j.parts = TreeKit.Parts.new()
 			j.stage = 1
-			return cached
+			return Time.get_ticks_usec() <= limit
 		1:
 			var trees := _trees(j.key)
 			while j.index < trees.size():
 				TreeKit.build(trees[j.index], 2, j.parts, j.body)
 				j.index += 1
-				if j.index % 6 == 0 and Time.get_ticks_usec() > limit:
+				if j.index % 2 == 0 and Time.get_ticks_usec() > limit:
 					return false
 			j.stage = 2
 			return Time.get_ticks_usec() <= limit
@@ -293,11 +296,15 @@ func _work_job(limit: int) -> bool:
 		_:
 			if not Terrain.claim_heavy_step():
 				return false
-			if is_instance_valid(j.root) and _chunks.has(j.key) and _chunks[j.key]["node"] == j.root:
-				_ground_finish(j.key, j.root, j.ground)
-			else:
+			if not (is_instance_valid(j.root) and _chunks.has(j.key) and _chunks[j.key]["node"] == j.root):
 				j.ground.body.free()
-			_job = null
+				_job = null
+				return false
+			# Fertigstellen in vier Schritten, je Bild einer
+			_ground_finish(j.key, j.root, j.ground, j.stage - 8)
+			j.stage += 1
+			if j.stage >= 8 + FINISH_STEPS:
+				_job = null
 			return false
 	return false
 
@@ -322,13 +329,30 @@ static func _chunk_rng(key: Vector2i, salt: int) -> RandomNumberGenerator:
 ## Bäume eines Stücks (Position, Höhe, Art) – einmal gewürfelt, solange in der Nähe gemerkt.
 ## In Lücken wächst Jungwuchs (junge Fichten und Laubbäume).
 func _trees(key: Vector2i) -> Array:
+	if not _tree_cache.has(key):
+		_dice_trees(key, -1)
+	return _tree_cache[key]
+
+
+## Angefangenes Auswürfeln: {key, rng, row, out} – läuft über mehrere Bilder weiter (29.12.: 5–12 ms am Stück ließen das Laufen stocken).
+var _dice: Dictionary = {}
+
+
+## Würfelt die Bäume eines Stücks bis zur Zeitgrenze (limit < 0: ganz). true = fertig und gemerkt.
+## Die Würfelfolge ist dieselbe, egal in wie vielen Schritten – der Wald bleibt, wie er war.
+func _dice_trees(key: Vector2i, limit: int) -> bool:
 	if _tree_cache.has(key):
-		return _tree_cache[key]
-	var rng := _chunk_rng(key, 1)
+		return true
+	if _dice.get("key") != key:
+		_dice = {"key": key, "rng": _chunk_rng(key, 1), "row": 0, "out": []}
+	var rng: RandomNumberGenerator = _dice["rng"]
 	var cfg := TreeKit.cfg()
-	var out: Array = []
+	var out: Array = _dice["out"]
 	var n := int(CHUNK / SPACING)
-	for gz in n:
+	for gz in range(int(_dice["row"]), n):
+		if limit >= 0 and Time.get_ticks_usec() > limit:
+			_dice["row"] = gz
+			return false
 		for gx in n:
 			var x := key.x * CHUNK + gx * SPACING + SPACING * 0.5 + rng.randf_range(-1.6, 1.6)
 			var z := key.y * CHUNK + gz * SPACING + SPACING * 0.5 + rng.randf_range(-1.6, 1.6)
@@ -382,7 +406,8 @@ func _trees(key: Vector2i) -> Array:
 				continue
 			out.append(TreeKit.make(tx, tz, Terrain.height_at(tx, tz), "hute", size, tyaw, tseed))
 	_tree_cache[key] = out
-	return out
+	_dice = {}
+	return true
 
 
 static var _me: WildForest
@@ -437,7 +462,8 @@ func _build_chunk(key: Vector2i, lod: int) -> void:
 		var gp := _ground_start(key)
 		gp.rock_root = root
 		_ground_scatter(key, gp, -1)
-		_ground_finish(key, root, gp)
+		for step in FINISH_STEPS:
+			_ground_finish(key, root, gp, step)
 
 
 ## Nahbereich: Felsen, Gras (auf Lichtungen dicht), Farn, Büsche, liegende Stämme.
@@ -678,7 +704,27 @@ func _drop_covered(gp: GroundParts) -> void:
 	gp.grass_cols = cols
 
 
-func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
+const FINISH_STEPS := 4
+
+
+## Schritt 0: liegende Stämme, 1: Steinhaufen/Gras, 2: Felsen, 3: Kleinkram und Verstecke – immer in dieser Reihenfolge (Würfelfolge).
+func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts, step: int) -> void:
+	match step:
+		0: _finish_logs(key, root, gp)
+		1:
+			_stone_pile(key, root, gp.rng)
+			_drop_covered(gp)
+			_mm(root, "Grass", _meshes["cross"], gp.grass, gp.grass_cols, _mats["grass"], false)
+			_mm(root, "Ferns", _meshes["cross"], gp.ferns, gp.fern_cols, _mats["fern"], false)
+			_ground_bushes(root, gp)
+			Cover.remove_owner(key)
+			for c: Vector4 in gp.cover:
+				Cover.add(key, c.x, c.y, c.z, c.w)
+		2: _finish_rocks(root, gp)
+		_: _finish_litter(key, root, gp)
+
+
+func _finish_logs(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	var rng := gp.rng
 	var x0 := key.x * CHUNK
 	var z0 := key.y * CHUNK
@@ -744,14 +790,10 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 				FallenTree.snag(root, gp.body, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(0.2, 0.34))
 			elif FallenTree.has(FallenTree.ROOT):
 				FallenTree.root_piece(root, Vector3(x, g, z), rng.randf() * 360.0, rng.randf_range(1.4, 2.6), rng.randf_range(-6, 6))
-	_stone_pile(key, root, rng)
-	_drop_covered(gp)
-	_mm(root, "Grass", _meshes["cross"], gp.grass, gp.grass_cols, _mats["grass"], false)
-	_mm(root, "Ferns", _meshes["cross"], gp.ferns, gp.fern_cols, _mats["fern"], false)
-	_ground_bushes(root, gp)
-	Cover.remove_owner(key)
-	for c: Vector4 in gp.cover:
-		Cover.add(key, c.x, c.y, c.z, c.w)
+
+
+func _finish_rocks(root: Node3D, gp: GroundParts) -> void:
+	var rng := gp.rng
 	# je Felsform ein eigenes MultiMesh (Christians Felsen, gleichmäßig verteilt)
 	var rs := PropMeshes.split_rocks(gp.rocks, gp.rock_cols)
 	for v in rs.size():
@@ -762,6 +804,9 @@ func _ground_finish(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	var ms := PropMeshes.split_rocks(gp.moss, mc)
 	for v in ms.size():
 		_mm(root, "RockMoss" + ("" if v == 0 else str(v)), PropMeshes.rock(0.8, v), ms[v][0], ms[v][1], _mats["moss_tri"], false)
+
+
+func _finish_litter(key: Vector2i, root: Node3D, gp: GroundParts) -> void:
 	# Waldboden: dürre Zweige und Pilzgruppen (verstreut im eigenen Schritt, _ground_litter)
 	_ground_litter(key, gp)
 	var twigs := gp.twigs

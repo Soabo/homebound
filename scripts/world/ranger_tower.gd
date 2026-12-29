@@ -470,11 +470,13 @@ func _wendt_corner() -> void:
 	# Christian 27.12.: die Scheite schwebten einzeln nebeneinander – jetzt dicht an dicht, jede Lage liegt in den Mulden der unteren,
 	# zwei Reihen hintereinander, damit der Stapel auf beiden Balken aufliegt
 	const WR := 0.078
+	var stack: Array[Transform3D] = []
 	for row in 5:
 		for k in 11 - row % 2:
 			for back in 2:
-				PropMeshes.firewood(shelter, Vector3(-0.82 + k * WR * 2.1 + (row % 2) * WR * 1.05, 0.08 + WR + row * WR * 1.76, 0.17 - back * 0.4 + rng.randf_range(-0.015, 0.015)),
-						0.39, WR, rng.randf() * 180.0, 90.0)
+				stack.append(PropMeshes.firewood_xf(Vector3(-0.82 + k * WR * 2.1 + (row % 2) * WR * 1.05, 0.08 + WR + row * WR * 1.76, 0.17 - back * 0.4 + rng.randf_range(-0.015, 0.015)),
+						0.39, WR, rng.randf() * 180.0, 90.0))
+	PropMeshes.firewood_stack(shelter, stack)
 	var sb := StaticBody3D.new()
 	sb.name = "WoodShelterBody"
 	shelter.add_child(sb)

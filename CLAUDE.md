@@ -107,6 +107,8 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Dauerbewegung der Kamera nie über `h_offset`/`v_offset` (Nahes wie Hände/Uhr zittert stark, Fernes gar nicht) – winzige Drehung nehmen.
 - Zusatzlichter, die sich schnell bewegen oder aufblitzen: ohne Schatten und ohne Volumennebel (zwei Treiber-Abstürze bei Christian).
 - Kleine, oft wiederholte Modelle nur über `VehicleModel.prop` (~400 Dreiecke), sonst kostet jedes Glas einen eigenen Zeichenaufruf.
+- `load()` einer Modelldatei, die niemand festhält, liest sie samt Bildern jedes Mal neu (0,2 s, zig MB): nie in Schleifen, über `VehicleModel`.
+  Neuer Gegner → in `ModelWarmup.paths()` eintragen, sonst verrät ihn ein Ruckler.
 - Modelle verkleinern: Feste Dinge `tools/decimate_static.py` (MeshLab mit Textur), Pflanzen/Laub `tools/bake_lowpoly.py`,
   Figuren `tools/decimate_skinned.py`. Auf die Dreiecke achten: Büsche mit 30 000 Dreiecken kosteten die halbe Bildrate.
 - Neue Orte/Bauten außerhalb von `Places` in `Main._limit_views()` eintragen (Sichtweiten/Schatten).

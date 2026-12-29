@@ -228,3 +228,22 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - 29.12.2026: neuer Lauf `--night-test=freq` (Häufigkeit aller Ereignisse über 40 Tage, `naechte.md`).
 - 29.12.2026: Der Orts-Prüfer meldet den Container der Messstelle als „nicht erreichbar“ (Raster 0,2 m, Tür schräg zum Raster) – mit dem echten Spieler kommt man hinein
   (`_t_mess_entry_2912` geht wirklich hinein).
+
+## Optimierung 29.12.2026 (Christian: „irgendwelche Optimierungsläufe“) – ohne sichtbare Änderung
+- **Neue Messung** `--night-test=cpu [--cpu-at=x,z;…] [--cpu-night]`: Rechenzeit je Skript-Klasse an festen Orten (`CpuProfile`).
+  `--night-test=cpu --cpu-walk`: vier Strecken durch den Wald rennen, zu jedem Ruckler steht das schuldige Skript dabei. Der `fps`-Lauf maß vorher die
+  Schlafpause der Engine (überall 6,9 ms) – Sparmodus wird jetzt abgeschaltet.
+- **Ergebnis:** Skripte brauchen überall nur ~1,5 ms je Bild, wie am 25.12. Schuld am Stocken waren einzelne Brocken:
+  Waldverstecke (`WildHides._rock`: Felshülle jedes Mal neu berechnet, 130–280 ms) → `hull_points` gemerkt, `warm()` beim Start.
+  Bäume auswürfeln (5–12 ms) → `WildForest._dice_trees` in Schritten; Fertigstellen eines Stücks in vier Schritten (`FINISH_STEPS`, Würfelfolge gleich).
+  Vier Strecken zusammen, 7200 Bilder: über 16 ms 59 → 2, über 33 ms 19 → 1.
+- **`ModelWarmup`**: Gegner- und Tiermodelle luden erst beim ersten Auftauchen (~0,2 s Stillstand, verriet die Gefahr). Jetzt nach dem Start
+  einzeln im Hintergrund, bleiben im Speicher (rechnerisch gut 400 MB Texturen); im Browser aus. **Neuer Gegner → Datei in `ModelWarmup.paths()` eintragen.**
+- **Holzstapel am Hochsitz** (`PropMeshes.firewood_stack`): 106 Scheite als ein Teil, Schatten aus schlichten Rundhölzern.
+- **`VehicleModel.size/build/model_mesh`** luden die Datei bei jedem Aufruf neu, wenn sie gerade niemand festhielt (0,2 s + zig MB; 106-mal in einer
+  Schleife = mehrere GB, der Bildlauf stürzte ab). Jetzt `_scene()` mit Merker beim Weltbau, `release()` danach (`ModelWarmup`), Maße immer gemerkt.
+  Start im Workspace 38 → 34 s.
+- Hochsitz gesamt: 214 → 110 Zeichenaufrufe, Schatten 305 000 → 64 000 Dreiecke.
+- Verkleinert: `antler` 8000, `security_camera_base` 3000, `security_camera_head` 6000. Whiteboard, Röhrenmonitor, Funkgerät, Analysegerät bleiben groß –
+  verkleinert fransten die Kanten sichtbar aus.
+- Prüfung `_t_smooth_2912`.

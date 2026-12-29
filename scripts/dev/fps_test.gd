@@ -26,6 +26,9 @@ static func run(host: Node) -> int:
 	var player := tree.get_first_node_in_group("player") as Player
 	var terrain := scene.get_node("Terrain") as Terrain
 	var render := DisplayServer.get_name() != "headless"
+	# Ohne Fenster schläft die Engine sonst 6,9 ms je Bild – dann zeigte jeder Ort dieselbe Zahl (gefunden 29.12.)
+	OS.low_processor_usage_mode = false
+	OS.low_processor_usage_mode_sleep_usec = 0
 	ThreatDirector.set_process(false)
 	TimeManager.set_time(2, 13.0)
 	TimeManager.running = false

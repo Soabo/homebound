@@ -293,6 +293,25 @@ static func _root_mat() -> Material:
 	return _mats["inner"]
 
 
+static var _hulls: Dictionary = {}
+
+
+## Hülle einer Felsform – einmal berechnet und gemerkt (29.12.: 68 ms je Fels, das waren die großen Ruckler beim Laufen im Wald).
+static func hull_points(v: int) -> PackedVector3Array:
+	if not _hulls.has(v):
+		var h := PropMeshes.rock(0.8, v).create_convex_shape(true, true) as ConvexPolygonShape3D
+		_hulls[v] = h.points if h else PackedVector3Array()
+	return _hulls[v]
+
+
+## Alles, was sonst das erste Versteck im Wald ausbremst, schon beim Start vorbereiten.
+static func warm() -> void:
+	for v in 3:
+		hull_points(v)
+	log_mesh()
+	stone()
+
+
 static func _rock(n: Node3D, body: StaticBody3D, pos: Vector3, size: Vector3, rot: Vector3, v: int) -> void:
 	if not _mats.has("rock"):
 		_mats["rock"] = null
@@ -305,9 +324,9 @@ static func _rock(n: Node3D, body: StaticBody3D, pos: Vector3, size: Vector3, ro
 	mi.material_override = stone()
 	n.add_child(mi)
 	var cs := CollisionShape3D.new()
-	var hull := mi.mesh.create_convex_shape(true, true) as ConvexPolygonShape3D
+	var hull := ConvexPolygonShape3D.new()
 	var pts := PackedVector3Array()
-	for p in hull.points:
+	for p in hull_points(v):
 		pts.append(p * size)
 	hull.points = pts
 	cs.shape = hull

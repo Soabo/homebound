@@ -5,6 +5,27 @@ class_name VehicleModel
 
 const DATA := "res://data/world/vehicles.json"
 static var _cfg: Dictionary = {}
+static var _scenes: Dictionary = {}   ## Datei → Szene, nur solange die Welt gebaut wird (`release`)
+static var _hold := true
+
+
+## Modelldatei holen. Beim Weltbau gemerkt: Hält sie niemand fest, lädt Godot sie samt Bildern bei JEDEM Aufruf neu von der Platte
+## (29.12.: 0,2 s und zig MB je Aufruf, in einer Schleife mehrere GB).
+static func _scene(file: String) -> PackedScene:
+	if _scenes.has(file):
+		return _scenes[file]
+	var sc := load(file) as PackedScene if file != "" else null
+	if _hold and sc:
+		_scenes[file] = sc
+	return sc
+
+
+## Welt steht: nur vermessene, nirgends aufgestellte Modelle wieder freigeben.
+static func release() -> void:
+	_hold = false
+	_scenes.clear()
+
+
 static var _boxes: Dictionary = {}   ## Datei → AABB in der Datei (einmal gemessen)
 
 
@@ -21,7 +42,7 @@ static func build(parent: Node3D, id: String, outdoor := true) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Model"
 	parent.add_child(root)
-	var sc := load(String(c.get("file", ""))) as PackedScene
+	var sc := _scene(String(c.get("file", "")))
 	if sc == null:
 		push_warning("VehicleModel: Datei fehlt für " + id)
 		return root
@@ -151,7 +172,7 @@ static func settle(node: Node3D, id: String, ground: Callable) -> void:
 ## Die Transform bringt das Dateinetz auf die Maße aus vehicles.json (Unterkante y = 0, mittig) – Instanz-Transform * diese.
 static func model_mesh(id: String) -> Array:
 	var c := cfg(id)
-	var sc := load(String(c.get("file", ""))) as PackedScene
+	var sc := _scene(String(c.get("file", "")))
 	if sc == null:
 		return [null, Transform3D.IDENTITY]
 	var m := sc.instantiate() as Node3D
@@ -176,13 +197,13 @@ static func model_mesh(id: String) -> Array:
 ## Echte Maße des gebauten Modells (Breite, Höhe, Länge) – für Kollision und Fundstellen.
 static func size(id: String) -> Vector3:
 	var c := cfg(id)
-	var sc := load(String(c.get("file", ""))) as PackedScene
-	if sc == null:
-		return Vector3.ONE
 	var box: AABB
-	if _boxes.has(c["file"]):
-		box = _boxes[c["file"]]
+	if _boxes.has(c.get("file", "")):
+		box = _boxes[c["file"]]   # Maße bekannt: Datei nicht noch einmal laden
 	else:
+		var sc := _scene(String(c.get("file", "")))
+		if sc == null:
+			return Vector3.ONE
 		var m := sc.instantiate() as Node3D
 		box = _box(String(c["file"]), m)
 		m.free()

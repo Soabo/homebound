@@ -5028,6 +5028,10 @@ func _t_models_1012() -> void:
 	var old := pl.global_position
 	pl.global_position = Creature._ground(Vector3(-80, 0, 70)) + Vector3(0, 0.1, 0)
 	var wolves := wl._spawn_rare("wolf")
+	for k in 10:   # der gewürfelte Platz kann zu nah am Grundstück liegen, dann kommt absichtlich keiner
+		if not wolves.is_empty():
+			break
+		wolves = wl._spawn_rare("wolf")
 	_ok("Wolf: taucht weit weg vom Grundstück auf", not wolves.is_empty())
 	if not wolves.is_empty():
 		var w: Animal = wolves[0]
@@ -12234,6 +12238,7 @@ func _t_list_2812() -> void:
 	await _t_eerie_2912()
 	await _t_first_days_2912()
 	await _t_mess_entry_2912()
+	await _t_smooth_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13153,3 +13158,68 @@ func _t_mess_entry_2912() -> void:
 	var lp := c.to_local(p.global_position)
 	_ok("Messstelle: zu Fuß über die Stufen hinein", lp.z <= 0.5 and absf(lp.y) < 0.3, str(lp))
 	p.global_position = keep
+
+
+## Optimierung 29.12.: Laufen im Wald ohne Ruckler, Modelle vorab, Holzstapel als ein Teil – alles muss aussehen wie vorher.
+func _t_smooth_2912() -> void:
+	# Hüllen der Versteck-Felsen gemerkt und gleich der frisch berechneten
+	WildHides.warm()
+	var same := true
+	for v in 3:
+		var fresh := PropMeshes.rock(0.8, v).create_convex_shape(true, true) as ConvexPolygonShape3D
+		same = same and fresh.points == WildHides.hull_points(v) and fresh.points.size() > 8
+	_ok("Waldversteck: gemerkte Felshülle = frisch berechnete", same)
+	var worst := 0.0
+	for kind: String in ["rocks", "roots", "log"]:
+		var t0 := Time.get_ticks_usec()
+		var n := WildHides.build(kind, Vector3(200, 0, 200), 0.3)
+		if kind != "roots":   # der erste Wurzelteller wird einmalig gebaut
+			worst = maxf(worst, (Time.get_ticks_usec() - t0) / 1000.0)
+		n.free()
+	_ok("Waldversteck baut sich schnell (vorher 270 ms)", worst < 40.0, "%.1f ms" % worst)
+	# Bäume in Schritten gewürfelt = in einem Rutsch
+	var wild := _scene().get_node("WildForest") as WildForest
+	wild.set_process(false)
+	var good := true
+	for key: Vector2i in [Vector2i(6, -5), Vector2i(-7, 4), Vector2i(1, 6)]:
+		wild._tree_cache.erase(key)
+		var whole := str(wild._trees(key))
+		wild._tree_cache.erase(key)
+		var steps := 0
+		while not wild._dice_trees(key, Time.get_ticks_usec() + 400) and steps < 5000:
+			steps += 1
+		good = good and steps > 0 and str(wild._tree_cache.get(key)) == whole
+	wild.set_process(true)
+	_ok("Wald: Bäume schrittweise gewürfelt = derselbe Wald", good)
+	# Holzstapel: jedes Scheit liegt genau wie das Einzelmodell
+	var root := Node3D.new()
+	_scene().add_child(root)
+	var ok := true
+	for a: Array in [[Vector3(0.3, 0.2, -0.4), 0.39, 0.078, 73.0, 90.0], [Vector3(-1, 0.5, 0.2), 0.5, 0.06, 200.0, -35.0]]:
+		var single := PropMeshes.firewood(root, a[0], a[1], a[2], a[3], a[4])
+		var mi := single.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var stack := PropMeshes.firewood_stack(root, [PropMeshes.firewood_xf(a[0], a[1], a[2], a[3], a[4])])
+		var want := root.global_transform.affine_inverse() * mi.global_transform
+		# Headless merkt sich das Sammel-Netz die Lage nicht: gegen die Rechnung prüfen
+		var got := PropMeshes.firewood_xf(a[0], a[1], a[2], a[3], a[4]) * (VehicleModel.model_mesh("firewood")[1] as Transform3D)
+		ok = ok and got.is_equal_approx(want) and stack.multimesh.mesh == mi.mesh
+	root.free()
+	_ok("Holzstapel: Scheite liegen wie die Einzelmodelle", ok)
+	var tower := _scene().find_children("FirewoodStack", "MultiMeshInstance3D", true, false)
+	_ok("Hochsitz: Stapel ist ein Teil mit 106 Scheiten", tower.size() == 1 and (tower[0] as MultiMeshInstance3D).multimesh.instance_count == 106,
+		"%d" % ((tower[0] as MultiMeshInstance3D).multimesh.instance_count if not tower.is_empty() else -1))
+	# Gegner und Tiere im Hintergrund geladen
+	var w := _scene().get_node("ModelWarmup") as ModelWarmup
+	var end := Time.get_ticks_msec() + 60000
+	while w.is_processing() and Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+	var missing := ModelWarmup.paths().filter(func(p: String) -> bool: return not ModelWarmup.is_ready(p))
+	_ok("Gegner und Tiere liegen vorab im Speicher", missing.is_empty() and ModelWarmup.paths().size() >= 15, "%d Dateien, fehlen: %s" % [ModelWarmup.paths().size(), missing])
+	_ok("Weltbau-Merker für Modelldateien wieder geleert", VehicleModel._scenes.is_empty() and not VehicleModel._hold)
+	# Maße abfragen darf keine Datei laden (29.12.: 106 Aufrufe = mehrere GB)
+	VehicleModel.size("firewood")
+	var t1 := Time.get_ticks_usec()
+	for i in 200:
+		VehicleModel.size("firewood")
+	var took := (Time.get_ticks_usec() - t1) / 1000.0
+	_ok("Modellmaße kommen aus dem Merker, nicht von der Platte", took < 50.0, "%.1f ms für 200" % took)

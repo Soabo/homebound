@@ -255,6 +255,50 @@ static func firewood(parent: Node3D, pos: Vector3, length: float, radius: float,
 	return holder
 
 
+## Lage eines Scheits wie in `firewood`, aber als reiner Transform für `firewood_stack`.
+static func firewood_xf(pos: Vector3, length: float, radius: float, roll_deg: float = 0.0, yaw_deg: float = 0.0) -> Transform3D:
+	var sz := VehicleModel.size("firewood")
+	var spin := Basis(Vector3.BACK, deg_to_rad(roll_deg)) * Basis.from_scale(Vector3(radius * 2.0 / sz.x, radius * 2.0 / sz.y, length / sz.z))
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg + 90.0)), pos) * Transform3D(spin, Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(0, -sz.y * 0.5, 0))
+
+
+## Viele feste Scheite als ein einziges Teil (29.12.: der Stapel am Hochsitz kostete 105 Zeichenaufrufe, je Schattenlage noch einmal).
+static func firewood_stack(parent: Node3D, spots: Array[Transform3D]) -> MultiMeshInstance3D:
+	var mm := VehicleModel.model_mesh("firewood")
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mm[0]
+	multi.instance_count = spots.size()
+	for i in spots.size():
+		multi.set_instance_transform(i, spots[i] * (mm[1] as Transform3D))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "FirewoodStack"
+	mi.multimesh = multi
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	# Schatten werfen schlichte Rundhölzer, etwas dünner als die Scheite (28 statt 2000 Dreiecke je Scheit, je Schattenlage)
+	var sz := VehicleModel.size("firewood")
+	var rod := CylinderMesh.new()
+	rod.top_radius = 0.46
+	rod.bottom_radius = 0.46
+	rod.height = 0.97
+	rod.radial_segments = 7
+	rod.rings = 0
+	var sm := MultiMesh.new()
+	sm.transform_format = MultiMesh.TRANSFORM_3D
+	sm.mesh = rod
+	sm.instance_count = spots.size()
+	var fit := Transform3D(Basis.from_scale(sz) * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, sz.y * 0.5, 0))
+	for i in spots.size():
+		sm.set_instance_transform(i, spots[i] * fit)
+	var smi := MultiMeshInstance3D.new()
+	smi.name = "FirewoodShadow"
+	smi.multimesh = sm
+	smi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	parent.add_child(smi)
+	return mi
+
+
 ## Whiteboard (Christians Modell 11.12., vehicles.json whiteboard) an einer Wand: `center` = Mitte der Tafel, `yaw_deg` = Blickrichtung
 ## der Vorderseite (0 = +z), `width` in m, `clean` = saubere Rückseite nach vorn (zum Beschriften), `tint` < 1 = dunkler/schmutziger.
 static func whiteboard(parent: Node3D, center: Vector3, yaw_deg: float, width: float, clean: bool = false, tint: float = 1.0) -> Node3D:

@@ -56,6 +56,7 @@ func _ready() -> void:
 	add_child(WeatherFx.new())
 	add_child(AirFx.new())
 	add_child(SnowTracks.new())
+	add_child(ModelWarmup.new())   # Gegner und Tiere im Hintergrund laden, damit ihr Auftauchen nicht ruckelt (29.12.)
 	add_child(LiveWorld.new())   # Schwaden, Schneewehen, Vögel, Gegenlicht, leichte Kopfbewegung (Christian 18.12.)
 	# Endspurt: Kammer des Wurzelknotens unter dem Brunnen, Christians Pickup auf dem Hof
 	add_child(RootChamber.new())
