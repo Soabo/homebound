@@ -122,6 +122,8 @@ func next() -> void:
 	var lab := UiStyle.label(_box, "thought", 40 if who != "" else 34, Color(1.0, 0.96, 0.86) if who != "" else Color(0.96, 0.87, 0.72),
 			("%s:  „%s“" % [who, text]) if who != "" else text)
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.custom_minimum_size.x = maxf(_box.size.x, 400.0)   # Breite zuerst, sonst rechnet der Umbruch mit einem schmalen Streifen
+	lab.size.x = lab.custom_minimum_size.x
 	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var tw := create_tween()
 	lab.modulate.a = 0.0
