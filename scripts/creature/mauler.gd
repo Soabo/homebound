@@ -8,7 +8,7 @@ extends Node3D
 ## Feuer, Scheinwerfer, Lichtköder. Ins Haus kommt er nicht; wer drinnen oder versteckt ist, den verliert er.
 ## Werte: data/creatures/mauler.tres (MaulerConfig). Wann er kommt: ThreatConfig mauler_* (ab Story-Phase 2).
 
-enum State { STALK, WARN, CHARGE, STRIKE, RETREAT, CIRCLE, FLEE, PROWL, LEAVE }
+enum State { STALK, WARN, CHARGE, STRIKE, RETREAT, CIRCLE, FLEE, PROWL, LEAVE, LURK }
 
 var _last_rustle_pos := Vector3.ZERO
 var _growl: AudioStreamPlayer3D
@@ -71,6 +71,23 @@ var awareness := Awareness.new()
 ## Meute in der Belagerungsnacht (Christian 09.12.): kein Licht, kein Gebüsch, kein Zelt hält sie auf, sie geben nicht auf.
 ## Nur in Hütte oder Schuppen ist man sicher. Bis zum Morgengrauen.
 var relentless := false
+## Tritt laut auf wie früher (Aufrichten, Schrei, Halbkreis): Angriff am Tag, der genauso anfängt wie der Scheinangriff
+var loud := false
+
+# --- Tarnung (Christian 29.12.: „plump … dass er getarnt ist und man ihn erst auf ein paar Metern sieht“) ---
+var camo: float = 0.0              ## 1 = im Wald aufgegangen, 0 = ganz zu sehen
+var pulls_needle := true           ## zieht die Kompassnadel an (NeedlePull); nicht bei jedem
+var _skin: ShaderMaterial
+var _camo_mat: ShaderMaterial
+var _meshes: Array = []
+var _shadow: Array = []            ## wirft auch getarnt einen Schatten
+var _camo_move: float = 0.0
+var _in_beam := false
+var _stare: float = 0.0
+var _spotted: float = 0.0
+var _patience: float = 0.0
+var _breath_t: float = 2.0
+var _seen_flag := false
 
 
 ## Erscheint außer Sicht im Wald rund um den Spieler (nur einer gleichzeitig).
@@ -124,7 +141,7 @@ func _ready() -> void:
 	# Knurren, solange er lauert (Soundpack 20.12.); Heulen aus der Ferne, wenn er weit weg auftaucht
 	_growl = SoundBank.attach_loop(self, "mauler_growl_idle", -6.0, 26.0, 0.0)
 	_howl_far.call_deferred()
-	Tasks.flag("mauler_seen")
+	pulls_needle = _rng.randf() < cfg.needle_chance
 
 
 func place_near(p: Vector3) -> void:
@@ -161,6 +178,14 @@ func _build_model() -> void:
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = skin
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		_meshes.append(mi)
+	_skin = skin
+	_camo_mat = ShaderMaterial.new()
+	_camo_mat.shader = load("res://shaders/mauler_camo.gdshader")
+	_camo_mat.render_priority = 2   # nach Nadeln und Laub, die sonst in ihm fehlen
+	for k: String in ["skin_color", "skin_normal", "tile"]:
+		_camo_mat.set_shader_parameter(k, skin.get_shader_parameter(k))
+	_camo_mat.set_shader_parameter("to_m", s)
 	_add_eyes()
 	_setup_jaw()
 	var aps := _model.find_children("*", "AnimationPlayer", true, false)
@@ -262,6 +287,104 @@ func _play(clip: String, blend: float = 0.25, speed: float = 1.0) -> void:
 
 # --- Verhalten -----------------------------------------------------------------
 
+## Tarnung setzen (0 … 1). Nur solange sie wirkt, läuft der teurere Shader.
+func set_camo(v: float, moving: float = 0.0) -> void:
+	var was := camo > 0.01
+	camo = clampf(v, 0.0, 1.0)
+	var on := camo > 0.01
+	if on != was:
+		if on and _shadow.is_empty():
+			for mi: MeshInstance3D in _meshes:
+				var sh := mi.duplicate() as MeshInstance3D
+				sh.name = "ShadowOnly"
+				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				mi.get_parent().add_child(sh)
+				_shadow.append(sh)
+		for mi: MeshInstance3D in _meshes:
+			mi.material_override = _camo_mat if on else _skin
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for sh: MeshInstance3D in _shadow:
+			sh.visible = on
+	if on:
+		_camo_mat.set_shader_parameter("camo", camo)
+		_camo_mat.set_shader_parameter("move", moving)
+
+
+func _update_camo(delta: float, dist: float) -> void:
+	var want := 0.0
+	var rate := 2.4
+	if not relentless:
+		match state:
+			State.STALK, State.LURK, State.PROWL, State.CIRCLE:
+				want = smoothstep(cfg.reveal_range.x, cfg.reveal_range.y, dist)
+			State.RETREAT:
+				want = 1.0 if _t > 0.5 else 0.0
+			State.FLEE, State.LEAVE:
+				want = 1.0 if _t > 1.6 else 0.0
+		if loud and state != State.LEAVE and state != State.FLEE:
+			want = 0.0
+		if _in_beam:   # so schnell kommt die Haut dem Lichtkegel nicht nach
+			want = 0.0
+			rate = 7.0
+		elif want > 0.0:
+			# Nebel, Regen und Schneetreiben zeichnen seinen Umriss
+			want = minf(want, 0.86 if WorldState.weather in ["fog", "rain", "snow", "storm"] else 1.0)
+	_camo_move = move_toward(_camo_move, clampf(_speed_now / 3.0, 0.0, 1.0), delta * 2.0)
+	set_camo(move_toward(camo, want, delta * (cfg.camo_speed if want > camo else rate)), _camo_move)
+	if not _seen_flag and camo < 0.55 and dist < 30.0 and _looked_at(dist):
+		_seen_flag = true
+		Tasks.flag("mauler_seen")
+
+
+## Schaut der Spieler gerade zu ihm hin (freie Sicht, etwa Bildmitte)?
+func _looked_at(dist: float) -> bool:
+	if dist > 45.0:
+		return false
+	var cam := _player.camera.global_transform
+	var to := (global_position + Vector3(0, 1.1, 0)) - cam.origin
+	return rad_to_deg((-cam.basis.z).angle_to(to.normalized())) < cfg.look_cone and _clear_line()
+
+
+## Heranschleichen: nur, solange man nicht hinsieht; am liebsten von hinten.
+func _sneak(delta: float, dist: float) -> void:
+	var looked := _looked_at(dist)
+	_stare = _stare + delta if looked else maxf(_stare - delta * 2.0, 0.0)
+	if _in_beam or (looked and _stare < cfg.freeze_seconds):
+		_speed_now = 0.0
+		if dist < 12.0:
+			_face(_player.global_position, delta, 1.5)
+	else:
+		var goal := _player.global_position
+		if dist > 15.0:
+			var fw := _flat(-_player.camera.global_transform.basis.z).normalized()
+			goal = _ground(goal - fw * 9.0)
+		_move_toward(_route(goal), cfg.close_speed if dist > 18.0 and not looked else cfg.stalk_speed, delta)
+	if dist <= cfg.lurk_distance and _clear_line():
+		_enter(State.LURK)
+
+
+## Steht da. Ein paar Meter weg, halb zu erkennen. Entdeckt oder ungeduldig → richtet er sich auf.
+func _lurk(delta: float, dist: float) -> void:
+	_speed_now = 0.0
+	_face(_player.global_position, delta, 2.0)
+	if dist > cfg.lurk_distance + 3.5:
+		_enter(State.STALK)
+		return
+	var looked := _looked_at(dist)
+	_breath_t -= delta
+	if _breath_t <= 0.0 and not looked:
+		_breath_t = _rng.randf_range(2.6, 5.5)
+		_voice("mauler_snarl", "breath", 1.4, -11.0, 0.72, 12.0)
+	_patience -= delta
+	if looked:
+		_spotted += delta
+	if _spotted >= cfg.spot_seconds or dist < 2.2 or (_patience <= 0.0 and awareness.alert()):
+		_enter(State.WARN)
+		EventBus.fear_spike.emit(0.9)
+	elif _patience <= 0.0:
+		_enter(State.LEAVE)   # hat einen nicht bemerkt: geht, wie er gekommen ist
+
+
 func _process(delta: float) -> void:
 	# Wer sich durchs Gebüsch bewegt, bringt es zum Rascheln (Wind-Knoten: Pflanzen wackeln, „ist das nur der Wind?“)
 	var _moved := global_position.distance_to(_last_rustle_pos)
@@ -271,9 +394,9 @@ func _process(delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		queue_free()
 		return
-	SoundBank.loop_level(_steps, _speed_now / maxf(cfg.charge_speed, 0.1) * 1.3, delta)
+	SoundBank.loop_level(_steps, _speed_now / maxf(cfg.charge_speed, 0.1) * (1.3 if relentless or loud or not state in [State.STALK, State.PROWL] else 0.25), delta)
 	if _growl:
-		SoundBank.loop_level(_growl, 1.0 if state in [State.STALK, State.PROWL, State.WARN] and _speed_now < 2.5 else 0.0, delta, 1.5)
+		SoundBank.loop_level(_growl, 1.0 if (relentless or loud) and state in [State.STALK, State.PROWL, State.WARN] and _speed_now < 2.5 else 0.0, delta, 1.5)
 	_life += delta
 	_t += delta
 	var to_p := _player.global_position - global_position
@@ -287,10 +410,11 @@ func _process(delta: float) -> void:
 	elif state != State.LEAVE and state != State.FLEE and (_life > cfg.hunt_time or (not TimeManager.is_night() and not _day_hunt_ok())):
 		_enter(State.LEAVE)
 	# Licht vertreibt ihn – immer (außer die Meute in der Belagerungsnacht)
-	if not relentless and state in [State.STALK, State.WARN, State.CHARGE, State.RETREAT, State.CIRCLE, State.PROWL]:
-		if _led_on_me(dist):
+	if not relentless and state in [State.STALK, State.LURK, State.WARN, State.CHARGE, State.RETREAT, State.CIRCLE, State.PROWL]:
+		_in_beam = _led_on_me(dist)
+		if _in_beam:
 			_lit += delta
-			if _lit >= cfg.led_time:
+			if _lit >= (cfg.led_time if state in [State.WARN, State.CHARGE] or loud else cfg.led_time_hidden):   # getarnt: erst sieht man ihn
 				_flee("led")
 				return
 		else:
@@ -306,6 +430,9 @@ func _process(delta: float) -> void:
 		State.STALK:
 			if not reachable:
 				_enter(State.PROWL)
+			elif not relentless and not loud:
+				_cues(delta, dist)
+				_sneak(delta, dist)
 			else:
 				_cues(delta, dist)
 				_move_toward(_route(_player.global_position), cfg.stalk_speed, delta)
@@ -313,13 +440,21 @@ func _process(delta: float) -> void:
 				if dist < cfg.charge_distance and (relentless or _clear_line()) and awareness.alert():
 					_enter(State.WARN)
 					EventBus.fear_spike.emit(0.9)
+		State.LURK:
+			if not reachable:
+				_enter(State.PROWL)
+			else:
+				_lurk(delta, dist)
 		State.WARN:
 			# sich aufrichten, Maul auf, kreischen – dann losrennen
 			_face(_player.global_position, delta, 6.0)
 			_speed_now = 0.0
 			if _t < delta * 1.5:
-				_voice("mauler_roar", "shriek", 1.6, 2.0, 0.78, 70.0)
-			if _t >= cfg.charge_warning:
+				if relentless or loud:
+					_voice("mauler_roar", "shriek", 1.6, 2.0, 0.78, 70.0)
+				else:   # kein Schrei mehr: er richtet sich nur auf, ganz nah
+					_voice("mauler_snarl", "breath", 1.6, -3.0, 0.6, 30.0)
+			if _t >= (cfg.charge_warning if relentless or loud else cfg.rise_seconds):
 				_enter(State.CHARGE)
 		State.CHARGE:
 			if _t > 14.0 and not _in_tent():   # kommt einfach nicht heran (Hochsitz, verstellte Tür): schleicht lauernd herum
@@ -357,9 +492,13 @@ func _process(delta: float) -> void:
 			if _t >= 0.6:
 				_start_retreat()
 		State.RETREAT:
-			_move_toward(_route(_goal), cfg.retreat_speed, delta)
+			var quiet := not relentless and not loud
+			_move_toward(_route(_goal), cfg.flee_speed if quiet else cfg.retreat_speed, delta)
 			if _flat(_goal - global_position).length() < 1.0 or _t > 5.0:
-				_start_circle()
+				if quiet:
+					_enter(State.STALK)   # wieder verschwunden
+				else:
+					_start_circle()
 		State.CIRCLE:
 			# Halbkreis um dich herum, dann erneuter Angriff
 			_circle_center = _player.global_position
@@ -413,11 +552,12 @@ func _process(delta: float) -> void:
 				queue_free()
 				return
 	_keep_clear(delta)
+	_update_camo(delta, dist)
 	_animate(delta)
 
 
 func _howl_far() -> void:
-	if _player and is_inside_tree() and global_position.distance_to(_player.global_position) > 30.0 and _rng.randf() < 0.55:
+	if _player and is_inside_tree() and global_position.distance_to(_player.global_position) > 30.0 and _rng.randf() < (0.55 if relentless else cfg.howl_chance):
 		SoundBank.play_rec(get_parent(), "mauler_howl_far", global_position + Vector3(0, 1.4, 0), 2.0, 160.0)
 
 
@@ -432,6 +572,11 @@ func _enter(s: State) -> void:
 	_clip = ""   # Clip neu starten (z. B. jeder Hieb von vorn)
 	state = s
 	_t = 0.0
+	if s == State.LURK:
+		_spotted = 0.0
+		var pr := cfg.patience_after_hit if hits > 0 else cfg.patience
+		_patience = _rng.randf_range(pr.x, pr.y)
+		_breath_t = _rng.randf_range(1.5, 3.5)
 	if s == State.LEAVE:
 		_goal = _ground(global_position + _flat(global_position - _player.global_position).normalized() * 60.0)
 
@@ -441,7 +586,7 @@ func _start_retreat() -> void:
 	var away := _flat(global_position - _player.global_position).normalized()
 	if away == Vector3.ZERO:
 		away = Vector3.FORWARD
-	_goal = _ground(_player.global_position + away.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6)) * _rng.randf_range(cfg.retreat_distance.x, cfg.retreat_distance.y))
+	_goal = _ground(_player.global_position + away.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6)) * _rng.randf_range(cfg.retreat_distance.x, cfg.retreat_distance.y) * (1.0 if relentless or loud else 1.6))
 	_enter(State.RETREAT)
 
 
@@ -577,12 +722,12 @@ func _perceive(delta: float, dist: float, reachable: bool) -> void:
 		if br > 0.0 and dist < br:
 			awareness.hear_breath(delta, _player.global_position)
 	var ch := awareness.tick(delta)
-	if ch >= Awareness.Stage.SUSPECT and ch > awareness.prev_stage and state == State.STALK:
+	if ch >= Awareness.Stage.SUSPECT and ch > awareness.prev_stage and state == State.STALK and (relentless or loud):
 		_voice("mauler_snarl", "click", 1.5, -6.0, 0.7, 30.0)
 
 
 func _on_noise(pos: Vector3, radius: float) -> void:
-	if state in [State.STALK, State.PROWL, State.CIRCLE]:
+	if state in [State.STALK, State.LURK, State.PROWL, State.CIRCLE]:
 		awareness.hear(pos, radius, pos.distance_to(global_position), cfg.hearing, clampf(radius / 8.0, 0.5, 1.6))
 
 
@@ -790,6 +935,12 @@ func _cues(delta: float, dist: float) -> void:
 	if _cue_t > 0.0:
 		return
 	_cue_t = _rng.randf_range(cfg.cue_interval.x, cfg.cue_interval.y) * (0.6 if dist < 30.0 else 1.0)
+	if not relentless and not loud:
+		# fast lautlos: nur selten knackt ein Ast, wie überall im Wald
+		_cue_t *= 3.0
+		if _speed_now > 0.5 and _rng.randf() < 0.5:
+			SoundBank.play_at(get_parent(), "twig", global_position + Vector3(0, 0.3, 0), -5.0, _rng.randf_range(0.8, 1.0))
+		return
 	match _rng.randi() % 3:
 		0: SoundBank.play_at(get_parent(), "twig", global_position + Vector3(0, 0.3, 0), 0.0, _rng.randf_range(0.7, 0.9))
 		1: _voice("mauler_snarl", "breath", 1.4, -6.0, 0.72, 40.0)
@@ -846,14 +997,17 @@ func _animate(_delta: float) -> void:
 	var v := _speed_now
 	match state:
 		State.WARN:
-			_play("Idle Shield", 0.2)        # aufgerichtet, Arme breit – dazu der Schrei
+			_play("Idle Shield", 0.2 if relentless or loud else 0.6)        # aufgerichtet, Arme breit – dazu der Schrei
 		State.STRIKE:
 			_play("Overhand Throw", 0.08, 2.4)   # weit ausholender Hieb (Treffer bei 0,28 s)
 		State.RETREAT:
-			_play("Walk Backward", 0.2, clampf(v / CLIP_SPEED["Walk Backward"], 0.6, 2.0))
+			if relentless or loud:
+				_play("Walk Backward", 0.2, clampf(v / CLIP_SPEED["Walk Backward"], 0.6, 2.0))
+			else:   # reißt sich los und ist weg
+				_play("Sprint", 0.15, clampf(v / CLIP_SPEED["Sprint"], 0.7, 1.6))
 		_:
 			if v < 0.25:
-				_play("Crouch Idle" if state in [State.STALK, State.PROWL] else "Idle", 0.35)
+				_play("Crouch Idle" if state in [State.STALK, State.LURK, State.PROWL] else "Idle", 0.35)
 			elif state in [State.STALK, State.PROWL, State.CIRCLE] and v < 3.0:
 				_play("Crouch Forward", 0.3, clampf(v / CLIP_SPEED["Crouch Forward"], 0.6, 2.0))
 			elif v < 4.0:

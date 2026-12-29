@@ -89,6 +89,23 @@ func _ready() -> void:
 			add_child(wa)
 			var fw := Vector3(0, 0, -1).rotated(Vector3.UP, cam.rotation.y)
 			var at := foot + fw * (7.0 if act in ["camp", "tree", "log"] else 4.0)
+			if act.begins_with("mauler"):   # mauler/Tarnung/Abstand/Bewegung[/Clip], z. B. mauler/0.5/5.5/0
+				var mq := act.split("/")
+				var ma := Mauler.new()
+				add_child(ma)
+				ma.set_process(false)
+				ma.global_position = wa._ground(foot + fw * float(mq[2]) + fw.cross(Vector3.UP) * 0.6)
+				ma.rotation.y = cam.rotation.y + 0.25
+				ma._play(mq[4] if mq.size() > 4 else "Crouch Idle", 0.0)
+				ma.set_camo(float(mq[1]), float(mq[3]))
+			if act == "glassman":
+				var gs := GlassStalker.new()
+				add_child(gs)
+				gs.set_process(false)
+				gs.global_position = wa._ground(foot + fw * 5.0 + fw.cross(Vector3.UP) * 0.6)
+				gs.rotation.y = cam.rotation.y + 0.25
+				gs._play("stand")
+				gs._mat.set_shader_parameter("move", 0.4)
 			match act:
 				"camp": wa._build_camp(at, foot - at, false)
 				"pack": wa._real_pack(at, foot - at)

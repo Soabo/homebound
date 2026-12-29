@@ -431,3 +431,16 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
 - `Mauler._route`: unter 15 m und ohne freie Linie sucht er einen Weg um Wände (Raster 0,42 m, `_advance_search` höchstens 1,5 ms je Bild) – also durch die Tür.
   Kein Weg → 20 s herumschleichen (`_no_way`). `_keep_clear` hält Schultern/Kopf aus Wänden, `_boards_between` gilt jetzt überall (Zeltplane ausgenommen).
 - Fremde Hütten sind damit KEIN sicherer Ort: durch die offene Tür kommt er herein. Sicher bleiben Hütte, Schuppen, Karren mit Tür zu.
+
+## Zerfleischer 2.0: getarnt (Christian 29.12.: „immer noch unzufrieden … plump“, „erst auf ein paar Metern sehen“, „Kompassnadel zeigt in seine Richtung“)
+- Haut wie beim Tintenfisch (`shaders/mauler_camo.gdshader`, `Mauler.set_camo/_update_camo`): ab 7,5 m unsichtbar, bis 3,5 m kippt sie Zelle für Zelle
+  (`reveal_range`). Schatten und Spuren im Schnee bleiben (Schatten = Zwilling `ShadowOnly`), Augen blitzen im Lampenlicht. Nebel/Schnee/Regen: Umriss schwach da.
+- Ablauf: STALK (`_sneak`: nur ungesehen, von hinten; angesehen erstarrt er bis 7 s) → **LURK** (5,5 m, wartet 8–18 s, atmet leise hinter einem) →
+  WARN (steht auf, kein Schrei) → CHARGE → STRIKE → RETREAT (reißt sich los, wieder getarnt) → STALK. Nicht bemerkt: geht wieder (LEAVE).
+- Licht vertreibt weiter zuverlässig; solange er schleicht/lauert erst nach 0,8 s (`led_time_hidden`), damit man sieht, was da stand.
+- `loud` = alter lauter Auftritt (Angriff am Tag, muss wie der Scheinangriff anfangen), `relentless` = Meute der Belagerung: beide nicht getarnt.
+  Tagsüber (`DayFigure`) geht seine Gestalt vor den Augen im Wald auf, sobald man hinsieht.
+- `NeedlePull` (scripts/player): Nadel der Uhr zieht es zu ihm (38–58 m). Absichtlich unzuverlässig: 15 % ziehen nicht, alle 3–9 Spielstunden Fehlalarm.
+- Werte `mauler.tres`/`MaulerConfig` („Tarnung und Lauern“, „Kompassnadel“). Prüfung `_t_mauler_camo_2912`, Ablauf `--night-test=mauler`,
+  Vorschau scenic_preview, 10. Feld `mauler/Tarnung/Abstand/Bewegung[/Clip]` bzw. `glassman` (nur wenige Aufnahmen je Lauf, 1–2 Min. je Bild).
+- Dabei gefunden: Nadeln, Laub und Gras fehlen im `hint_screen_texture` – der Gläserne hatte davor schwarze Flecken (behoben, siehe CLAUDE.md „Fallen“).

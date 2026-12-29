@@ -261,6 +261,11 @@ func _process(delta: float) -> void:
 	if TimeManager.is_night() or GameState.dead or dist > 170.0 or (_t > _timeout and not seen):
 		_end("timeout")
 		return
+	if _mauler:
+		# Zerfleischer (29.12.): sieht man hin, geht er vor den Augen im Wald auf; erst wenn er losrennt, ist er wieder da
+		var hide := state == "act" and seen_time > 0.9 and not pounce
+		var was := _mauler.camo
+		_mauler.set_camo(move_toward(was, 0.94 if hide else 0.0, delta * (0.45 if hide else 2.4)), 0.0 if _pause > 0.0 else 0.6)
 	match state:
 		"act": _act(delta, pp, to_p, dist, seen)
 		"warn": _warn(delta, to_p)

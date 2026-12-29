@@ -63,6 +63,34 @@ static func get_default() -> MaulerConfig:
 ## Verliert er dich so lange aus den Augen (versteckt, im Haus), gibt er auf
 @export var lose_time: float = 45.0
 
+@export_group("Tarnung und Lauern")
+## Bis x m ganz zu sehen, ab y m ganz getarnt (dazwischen kippt Hautzelle für Hautzelle)
+@export var reveal_range: Vector2 = Vector2(3.5, 7.5)
+## So schnell geht er wieder in der Umgebung auf (Anteil pro Sekunde)
+@export var camo_speed: float = 0.5
+## Näher kommen ungesehen: weit weg schnell, dann stalk_speed; angesehen erstarrt er höchstens so lange
+@export var close_speed: float = 4.4
+@export var look_cone: float = 30.0
+@export var freeze_seconds: float = 7.0
+## So nah bleibt er stehen und wartet (Sekunden); nach einem Treffer kürzer
+@export var lurk_distance: float = 5.5
+@export var patience: Vector2 = Vector2(8.0, 18.0)
+@export var patience_after_hit: Vector2 = Vector2(4.0, 8.0)
+## So lange muss man ihn dort ansehen, bis er sich aufrichtet; so lange dauert das Aufrichten (Zeit fürs Licht)
+@export var spot_seconds: float = 0.6
+@export var rise_seconds: float = 1.0
+## Heult beim Erscheinen in der Ferne (selten, sonst verrät es ihn)
+@export var howl_chance: float = 0.12
+
+@export_group("Kompassnadel")
+## Bis x m zeigt die Nadel ganz auf ihn, ab y m wieder nach Norden
+@export var needle_range: Vector2 = Vector2(38.0, 58.0)
+## Nicht jeder zieht die Nadel an
+@export var needle_chance: float = 0.85
+## Fehlalarm: alle x–y Spielstunden zeigt sie auf etwas, das nicht da ist, für x–y Spielminuten
+@export var needle_false_hours: Vector2 = Vector2(3.0, 9.0)
+@export var needle_false_minutes: Vector2 = Vector2(12.0, 35.0)
+
 @export_group("Licht")
 ## LED-Lampe der Uhr: so weit reicht der Schreck (m) …
 @export var led_range: float = 17.0
@@ -70,6 +98,8 @@ static func get_default() -> MaulerConfig:
 @export var led_cone: float = 24.0
 ## So lange muss ihn der Lichtkegel treffen (Sekunden)
 @export var led_time: float = 0.35
+## Solange er schleicht oder lauert: länger, damit man im Lichtkegel sieht, was da stand
+@export var led_time_hidden: float = 0.8
 ## Danach flieht er so lange (Sekunden) und kommt (vielleicht) zurück
 @export var flee_time: Vector2 = Vector2(45.0, 90.0)
 ## Chance, dass er nach der Flucht in derselben Nacht noch einmal kommt

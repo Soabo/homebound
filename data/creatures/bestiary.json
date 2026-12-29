@@ -101,18 +101,18 @@
     "Unterwegs": "nachts, selten tagsüber tief im Wald",
     "Tödlich": "ja – drei Treffer"
    },
-   "intro": "Ein Jäger. Schleicht heran, richtet sich auf, kreischt – und rennt los. Klauen wie Sicheln, Hauer am Maul, ein Schwanz voller Stacheln.",
+   "intro": "Ein Jäger. Seine Haut nimmt die Farbe von allem an, was hinter ihm liegt. Man sieht ihn erst, wenn er dasteht. Klauen wie Sicheln, Hauer am Maul, ein Schwanz voller Stacheln.",
    "facts": [
     {
      "kind": "info",
-     "text": "Er warnt, bevor er angreift: Er richtet sich auf und kreischt. Das ist der Moment fürs Licht.",
+     "text": "Er kommt nur näher, solange man nicht hinsieht. Ein paar Meter hinter einem bleibt er stehen und wartet. Richtet er sich auf, ist das der Moment fürs Licht.",
      "when": [
       "flag:mauler_seen"
      ]
     },
     {
      "kind": "help",
-     "text": "Der LED-Kegel der Uhr vertreibt ihn zuverlässig. Das weiße Display reicht nicht.",
+     "text": "Im LED-Kegel der Uhr kommt seine Haut nicht nach: Erst sieht man ihn, dann flieht er. Das weiße Display reicht nicht.",
      "when": [
       "flag:mauler_repelled"
      ]
@@ -133,7 +133,14 @@
     },
     {
      "kind": "info",
-     "text": "Nach jedem Treffer weicht er zurück und läuft einen Halbkreis, bevor er wieder kommt.",
+     "text": "Nach jedem Treffer reißt er sich los und ist nach ein paar Schritten nicht mehr zu sehen. Er ist aber noch da.",
+     "when": [
+      "flag:mauler_hit"
+     ]
+    },
+    {
+     "kind": "info",
+     "text": "Die Kompassnadel der Uhr zeigt manchmal auf ihn statt nach Norden. Manchmal zeigt sie auch auf nichts. Und manchmal bleibt sie auf Norden, obwohl er da ist.",
      "when": [
       "flag:mauler_hit"
      ]

@@ -495,6 +495,7 @@ func _on_attack(at: Transform3D, who: String = "mauler") -> void:
 	m.cfg.lose_time = float(d.get("lose_seconds", 12.0))
 	m.cfg.return_chance = 0.0
 	m.set_meta("day_hunt", true)
+	m.loud = true   # fängt genauso an wie der Scheinangriff
 	m.global_transform = Transform3D(Basis(Vector3.UP, at.basis.get_euler().y), at.origin)
 	m.awareness.value = 1.0
 	m._enter(Mauler.State.WARN)

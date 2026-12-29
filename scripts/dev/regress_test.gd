@@ -12188,6 +12188,7 @@ func _t_list_2812() -> void:
 	pl.set_physics_process(true)
 	await _t_list_2812b()
 	await _t_memories_2912()
+	await _t_mauler_camo_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -12393,3 +12394,134 @@ func _t_memories_2912() -> void:
 	ks.history = []
 	pl.global_position = keep_pos
 	pl.set_physics_process(true)
+
+
+## Christian 29.12.: Zerfleischer getarnt, kommt nur ungesehen näher, lauert ein paar Meter weg; die Kompassnadel zeigt (manchmal) auf ihn
+func _t_mauler_camo_2912() -> void:
+	var pl := _player()
+	var keep_pos := pl.global_position
+	var keep_hp := pl.health
+	var keep_day := TimeManager.day
+	var keep_hour := TimeManager.hour
+	var keep_phase := Story.phase
+	for g: String in ["mauler", "changeling", "creature"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.queue_free()
+	TimeManager.set_time(TimeManager.day, 23.0)
+	pl.set_physics_process(false)
+	pl.set_flashlight(false)
+	# freie Stelle: Wiese vor dem Haus
+	var spot := Vector3(-6, 0, 34)
+	spot.y = Terrain.height_at(spot.x, spot.z) + 0.1
+	pl.global_position = spot
+	await _frames(3)
+	var m := Mauler.new()
+	_scene().add_child(m)
+	m.set_process(false)
+	m.awareness.value = 1.0
+	m.global_position = Mauler._ground(spot + Vector3(0, 0, -16))
+	_look(pl, m.global_position + Vector3(0, 1.1, 0))
+	await _frames(2)
+	_ok("Zerfleischer: freie Sicht für die Prüfung", m._clear_line() and m._looked_at(16.0))
+	# Tarnung nach Abstand
+	m._enter(Mauler.State.STALK)
+	for i in 80:
+		m._update_camo(0.05, 16.0)
+	_ok("Zerfleischer: auf 16 m ganz getarnt, wirft aber Schatten", m.camo > 0.84 and m._meshes[0].material_override == m._camo_mat and m._shadow.size() > 0 and m._shadow[0].visible, "%.2f" % m.camo)
+	for i in 80:
+		m._update_camo(0.05, 5.5)
+	_ok("Zerfleischer: auf 5,5 m halb zu sehen", m.camo > 0.3 and m.camo < 0.7, "%.2f" % m.camo)
+	for i in 80:
+		m._update_camo(0.05, 2.5)
+	_ok("Zerfleischer: ganz nah normale Haut", m.camo < 0.01 and m._meshes[0].material_override == m._skin and not m._shadow[0].visible)
+	# angesehen erstarrt er, sonst kommt er näher
+	m._stare = 0.0
+	var p0 := m.global_position
+	for i in 20:
+		m._sneak(0.05, 16.0)
+	_ok("Zerfleischer: erstarrt, solange man hinsieht", m.global_position.distance_to(p0) < 0.05)
+	pl.rotation.y += PI
+	await _frames(2)
+	for i in 400:
+		if m.state != Mauler.State.STALK:
+			break
+		m._sneak(0.05, Mauler._flat(pl.global_position - m.global_position).length())
+		if i % 40 == 0:
+			await _frames(1)
+	var d := Mauler._flat(pl.global_position - m.global_position).length()
+	_ok("Zerfleischer: ungesehen bis auf ein paar Meter heran, dann lauert er", m.state == Mauler.State.LURK and d > 3.0 and d <= m.cfg.lurk_distance + 0.1, "%s %.1f" % [Mauler.State.keys()[m.state], d])
+	# umdrehen → richtet sich auf
+	_look(pl, m.global_position + Vector3(0, 1.1, 0))
+	await _frames(2)
+	for i in 30:
+		if m.state != Mauler.State.LURK:
+			break
+		m._lurk(0.05, d)
+	_ok("Zerfleischer: entdeckt richtet er sich auf", m.state == Mauler.State.WARN, Mauler.State.keys()[m.state])
+	# hat er einen nicht bemerkt, geht er wieder
+	pl.rotation.y += PI
+	await _frames(2)
+	m._enter(Mauler.State.LURK)
+	m.awareness.value = 0.0
+	m._patience = 0.1
+	for i in 5:
+		m._lurk(0.05, d)
+	_ok("Zerfleischer: unbemerkt zieht er wieder ab", m.state == Mauler.State.LEAVE, Mauler.State.keys()[m.state])
+	# ganzer Ablauf mit echtem Lauf: Lampe an → erst zu sehen, dann Flucht
+	m.awareness.value = 1.0
+	m.global_position = Mauler._ground(spot + Vector3(0, 0, -7))
+	m._enter(Mauler.State.STALK)
+	m.set_camo(1.0)
+	_look(pl, m.global_position + Vector3(0, 1.3, 0))
+	pl.set_flashlight(true)
+	pl.hands.screen_mode = false
+	pl.hands._set_glow(true)
+	await _frames(2)
+	m.set_process(true)
+	var least := 1.0
+	for i in 200:
+		await get_tree().process_frame
+		if not is_instance_valid(m) or m.state == Mauler.State.FLEE:
+			break
+		least = minf(least, m.camo)
+	_ok("Zerfleischer: im Lichtkegel erst zu sehen, dann flieht er", is_instance_valid(m) and m.state == Mauler.State.FLEE and least < 0.3 and pl.health >= keep_hp, "%.2f" % least)
+	pl.set_flashlight(false)
+	# Kompassnadel
+	m.set_process(false)
+	m._enter(Mauler.State.STALK)
+	m.pulls_needle = true
+	m.global_position = Mauler._ground(spot + Vector3(25, 0, 0))
+	NeedlePull.reset()
+	for i in 100:
+		NeedlePull.update(pl, 0.05)
+	_ok("Kompass: Nadel zeigt auf ihn", NeedlePull.weight > 0.95 and NeedlePull.dir.dot(Vector3(1, 0, 0)) > 0.98, "%.2f %s" % [NeedlePull.weight, NeedlePull.dir])
+	m.pulls_needle = false
+	for i in 100:
+		NeedlePull.update(pl, 0.05)
+	_ok("Kompass: ohne ihn wieder Norden", NeedlePull.weight < 0.01)
+	NeedlePull.next_phantom = TimeManager.get_total_hours() - 0.1
+	for i in 60:
+		NeedlePull.update(pl, 0.05)
+	_ok("Kompass: zeigt manchmal auf nichts", NeedlePull.weight > 0.5 and NeedlePull.phantom != Vector3.INF)
+	NeedlePull.phantom_until = TimeManager.get_total_hours() - 0.1
+	for i in 100:
+		NeedlePull.update(pl, 0.05)
+	_ok("Kompass: Fehlalarm endet", NeedlePull.weight < 0.01 and NeedlePull.phantom == Vector3.INF and NeedlePull.next_phantom > TimeManager.get_total_hours() + 2.0)
+	NeedlePull.reset()
+	m.queue_free()
+	# Meute der Belagerungsnacht bleibt laut und sichtbar
+	var r := Mauler.new()
+	_scene().add_child(r)
+	r.set_process(false)
+	r.relentless = true
+	for i in 40:
+		r._update_camo(0.05, 20.0)
+	_ok("Meute: nicht getarnt", r.camo < 0.01)
+	r.queue_free()
+	pl.health = keep_hp
+	pl.fear.spike = 0.0
+	Story.phase = keep_phase
+	TimeManager.set_time(keep_day, keep_hour)
+	pl.global_position = keep_pos
+	pl.set_physics_process(true)
+	await _frames(2)

@@ -1589,6 +1589,11 @@ func _update_compass(delta: float) -> void:
 	var face := _compass.get_parent() as Node3D
 	var n := face.global_transform.basis.orthonormalized().inverse() * Vector3(0, 0, -1)
 	var target := atan2(-n.x, -n.z)
+	# Zerfleischer in der Nähe (oder auch nicht): die Nadel verlässt Norden
+	NeedlePull.update(player, maxf(delta, 0.0))
+	if NeedlePull.weight > 0.01:
+		var q := face.global_transform.basis.orthonormalized().inverse() * NeedlePull.dir
+		target = lerp_angle(target, atan2(-q.x, -q.z) + sin(_time * 13.0) * 0.05, smoothstep(0.0, 1.0, NeedlePull.weight))
 	if _compass_jam > 0.0:
 		target += sin(_time * 9.0) * 2.4 + _time * 6.0
 	if delta <= 0.0:

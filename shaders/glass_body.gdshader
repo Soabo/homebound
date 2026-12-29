@@ -43,13 +43,17 @@ void fragment() {
 	vec2 off = (NORMAL.xy * (0.25 + 0.75 * (1.0 - ndv)) + wob * 0.7) * mix(0.05, 0.42, seen) / (dist * 0.55 + 1.0);
 	off.x *= VIEWPORT_SIZE.y / VIEWPORT_SIZE.x;
 	vec3 behind = textureLod(screen_tex, clamp(SCREEN_UV - vec2(off.x, -off.y), vec2(0.002), vec2(0.998)), haze * 1.5 + milk * 3.0).rgb;
+	// Nadeln, Laub und Gras fehlen im Bildschirmbild (werden danach gezeichnet, 29.12. entdeckt): dort echt durchscheinen lassen statt schwarz
+	vec3 raw = textureLod(screen_tex, clamp(SCREEN_UV - vec2(off.x, -off.y), vec2(0.002), vec2(0.998)), 0.0).rgb;
+	float have = step(0.0004, raw.r + raw.g + raw.b);
 	// Knochen: der dunkle Kern in der Mitte jedes Glieds, im Brustkorb als Rippen
 	float core = smoothstep(0.80, 0.985, ndv);
 	float chest = smoothstep(1.12, 1.2, rest.y) * (1.0 - smoothstep(1.62, 1.7, rest.y));
 	float ribs = smoothstep(0.35, 0.8, abs(sin(rest.y * 52.0 + abs(rest.x) * 16.0)));
 	float pit = clamp((1.0 - COLOR.r) * 1.5, 0.0, 1.0);
 	float bone = mix(core, max(core * 0.25, ribs * smoothstep(0.35, 0.8, ndv)), chest * ribs_on) * (0.10 + 0.32 * seen);
-	vec3 glass = behind * (1.0 - bone) * (1.0 - rim * (0.05 + 0.32 * seen)) * (1.0 - pit * (0.06 + 0.6 * seen));
+	float through = (1.0 - bone) * (1.0 - rim * (0.05 + 0.32 * seen)) * (1.0 - pit * (0.06 + 0.6 * seen));
+	vec3 glass = behind * through * have;
 	// Blut: dünne Adern, die langsam nach unten laufen
 	float v = abs(vn(vec3(rest.x * 16.0, rest.y * 5.0 + TIME * 0.35, rest.z * 16.0)) * 2.0 - 1.0);
 	float vein = (1.0 - smoothstep(0.04, 0.2, v)) * smoothstep(0.35, 0.8, ndv) * blood;
@@ -65,5 +69,5 @@ void fragment() {
 	EMISSION = glass * (1.0 - cloudy) * (1.0 - vein * 0.85) * (1.0 - crack * 0.5);
 	ROUGHNESS = mix(0.07, 0.38, cloudy);
 	SPECULAR = mix(0.12 + 0.5 * seen, 0.6, milk);
-	ALPHA = fade;
+	ALPHA = fade * mix(max(1.0 - through, max(cloudy, max(vein * 0.9, crack * 0.6))), 1.0, have);
 }
