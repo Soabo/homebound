@@ -226,3 +226,5 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
   zerrissenen, eiskalten Zelt heim, spielt nach einem Tod in der Nacht keinen zweiten Tag („Tag 6 → 8“), wartet das Aufstehen ab.
 - Geprüft und kein Fehler: Klause „Falle“ = Wasser vor dem Tor; Schacht B (nur mit Karte); schwebende Lampen/Schilder/Steine der Struktur; Leuchtschrift am Polizeianhänger.
 - 29.12.2026: neuer Lauf `--night-test=freq` (Häufigkeit aller Ereignisse über 40 Tage, `naechte.md`).
+- 29.12.2026: Der Orts-Prüfer meldet den Container der Messstelle als „nicht erreichbar“ (Raster 0,2 m, Tür schräg zum Raster) – mit dem echten Spieler kommt man hinein
+  (`_t_mess_entry_2912` geht wirklich hinein).

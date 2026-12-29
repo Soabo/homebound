@@ -325,6 +325,7 @@ func _make(who: String, kind: String, outcome: String, dir: Vector3, anchor: Vec
 	f.attack_now.connect(_on_attack.bind(who))
 	f.done.connect(_on_done)
 	last_who = who
+	ThreatDirector.note_debut(who)
 	return f
 
 
@@ -336,7 +337,7 @@ func _what(_outcome: String) -> String:
 	var pool := {}
 	for k: String in all:
 		var d: Dictionary = all[k]
-		if Story.phase < int(d.get("phase", 0)) or TimeManager.day < int(d.get("from_day", 1)):
+		if Story.phase < int(d.get("phase", 0)) or TimeManager.day < int(d.get("from_day", 1)) or not ThreatDirector.debut_ok(k):
 			continue
 		pool[k] = float(d.get("weight", 1.0)) * (0.2 if k == last_who else 1.0)
 	var total := 0.0

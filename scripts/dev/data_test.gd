@@ -104,6 +104,15 @@ static func run(tree: SceneTree) -> int:
 
 	# --- Instand gesetzte Orte (PlaceWork)
 	var works: Dictionary = DataDB.load_json(PlaceWork.DATA_PATH)
+	for o: Dictionary in works["grenze"]["trades"]:   # Tauschschale und Versorgungskiste
+		for g: Dictionary in [{o["give"]: 1}] + (o["gets"] as Array):
+			for n: String in g:
+				if not items.has(n):
+					errs.append("Tauschschale: Gegenstand %s gibt es nicht" % n)
+	for g: Dictionary in works["kontrollpunkt"]["contents"]:
+		for n: String in g:
+			if not items.has(n):
+				errs.append("Versorgungskiste: Gegenstand %s gibt es nicht" % n)
 	for id: String in works:
 		if id.begins_with("_") or not works[id].has("steps"):
 			continue

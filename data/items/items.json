@@ -679,6 +679,8 @@
     "stack": 6,
     "category": "Ressource"
   },
+  "fish_raw": {"name": "Saibling (roh)", "weight": 0.5, "stack": 6, "category": "Nahrung", "use": {"hunger": 8, "sick": 0.5}, "hand": "food", "hand_model": "fish_raw"},
+  "fish_cooked": {"name": "Gebratener Saibling", "weight": 0.4, "stack": 6, "category": "Nahrung", "use": {"hunger": 38}, "hand": "food", "hand_model": "fish_cooked"},
   "bee_hive": {"name": "Bienenkasten (lebt)", "weight": 11.0, "stack": 1, "category": "Werkzeug"},
   "shaft_winch": {
     "important": true,

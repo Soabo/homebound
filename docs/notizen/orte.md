@@ -304,3 +304,12 @@ Vorschlag aus dem Gespräch („Du kommst nach Tagen zurück, und etwas ist ande
   `xvfb-run -a godot --path . --rendering-method gl_compatibility --rendering-driver opengl3 res://scenes/dev/place_spots.tscn -- [--places=a,b]` (~2 Min.).
   Findet Tische/Stühle, die über `PlaceDetail.table/chair` gebaut sind.
 - Vorschau: `place_preview --place=grenze --change=tally,gift,…`. Prüfung `_t_places_2712`. Protokoll `[Alte Orte] …`.
+
+## Vier Orte zum Wiederkommen (Christian 29.12.2026 abends: „Mach 3“)
+Werte und Texte in `place_works.json`. Die am 23.12. abgesprochenen Orte OHNE Nutzen (Friedhof, Spiegel, Moor, Totholzhang, Altenreuth, Kreuzbuche, Wal, Struktur) bleiben so.
+Ebenfalls ohne: Außenstelle, Tunnel (Geschichte), Vereinsheim.
+- **Messstelle 4-Nord – Bodenschreiber** (`GroundPen`, PlaceWork `messstelle`): Streifen nennt die echten Stunden der letzten Nacht und zu 80 % richtig, wie nah die Belagerung ist.
+- **Rachelsee – Reuse** (`FishTrap`, `see`): bis 3 Saiblinge (`fish_raw` → Herd → `fish_cooked`), friert zu; selten etwas anderes darin (jedes einmal).
+- **Kontrollpunkt – Versorgungskiste** (`SupplyBox`, nur Daten `kontrollpunkt`): Karte `keycard_m4` aus der Messstelle, alle 4–6 Tage neu; Lieferscheine erzählen weiter.
+- **Bučina – Tauschschale** (`BarterTray`, nur Daten `grenze`): etwas hineinlegen, nach 14 Std. und 60 m Abstand liegt anderes da; Zettel nach dem 2., 4., 6. Tausch.
+- Dabei behoben: Wechselstube hatte keinen Boden, der Kram schwebte unter dem Regalbrett. `place_preview --node=Name:dx,dy,dz` richtet die Kamera auf einen Knoten.

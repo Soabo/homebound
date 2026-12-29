@@ -1,0 +1,24 @@
+{
+ "_info": "Besondere Tage (Christian 29.12.2026, DayOccasions). day = ab diesem Tag, late = so viele Tage darf es sich verspäten, from_hour/to_hour = Tageszeit, gives = was man bekommt. Zum Zettel sagt die Spielfigur nichts.",
+ "parcel": {
+  "day": 4, "late": 2, "from_hour": 7.5, "to_hour": 15.5,
+  "prompt": "[E] Päckchen öffnen",
+  "gives": {"honey": 1, "candles": 2, "aa_batteries": 4, "matches": 1, "food": 2, "bandage": 1},
+  "text": "Von Katrin. Honig, Kerzen, Batterien, Konserven. Obenauf eine Karte: »Der Paketbote wollte erst gar nicht zu dir rauf. Stell dich nicht so an, iss was. Mama hat die Socken gestrickt. Alle vier Paar, sie konnte nicht anders. – K.«",
+  "seconds": 12.0
+ },
+ "notice": {
+  "day": 8, "late": 2, "from_hour": 6.5, "to_hour": 12.0,
+  "prompt": "[E] Zettel lesen",
+  "paper": "Wir haben Sie leider\nnicht angetroffen.\n\nAblesung:        03:17 Uhr\nPersonen im Haus:   4\nSchlafend:             4\n\nNächster Termin:\nwird nicht angekündigt",
+  "text": "»Wir haben Sie leider nicht angetroffen. Ablesung 03:17 Uhr. Personen im Haus: 4. Schlafend: 4. Nächster Termin: wird nicht angekündigt. ReZort Industries dankt für Ihr Verständnis.«",
+  "seconds": 11.0
+ },
+ "airdrop": {
+  "day": 10, "late": 2, "from_hour": 9.0, "to_hour": 14.5,
+  "prompt": "[E] Kiste öffnen",
+  "gives": {"ration": 4, "medkit": 1, "battery": 2, "aa_batteries": 4, "bandage": 2},
+  "text": "Feldrationen, Verbandszeug, Batterien. Auf dem Lieferschein: »Messpunkt 4, Verpflegung für 1 Person. Empfänger ist nicht anzusprechen. Empfänger soll glauben, er habe Glück gehabt.«",
+  "seconds": 12.0
+ }
+}

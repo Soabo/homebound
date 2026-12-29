@@ -4351,6 +4351,8 @@ func _t_siege_postpone_0912() -> void:
 	var keep_arc: int = td._arc_day
 	var night := 40
 	td.last_siege_day = night - td.config.siege_every
+	var keep_wait: int = td.siege_wait
+	td.siege_wait = td.config.siege_every
 	td._arc_day = -1
 	p.global_position = Vector3(260.0, Terrain.height_at(260.0, 40.0) + 1.0, 40.0)
 	td.plan_night(night)
@@ -4365,6 +4367,7 @@ func _t_siege_postpone_0912() -> void:
 	td.night_kind = keep_kind
 	td.last_siege_day = keep_last
 	td.siege_count = keep_count
+	td.siege_wait = keep_wait
 	td._arc_day = keep_arc
 	td.events.clear()
 	td._planned_for_day = -1
@@ -4864,6 +4867,7 @@ func _t_seeker_glb_0912() -> void:
 		hi = maxf(hi, y)
 	_ok("Sucher: Füße am Boden, Kopf hoch oben", lo > -0.15 and lo < 0.35 and hi > 1.9 and hi < 2.8, "%.2f … %.2f" % [lo, hi])
 	sk._path = [sk.global_position + Vector3(0, 0, 20)]
+	sk._hold = 0.0   # im langen Lauf hielt er manchmal gerade inne
 	sk.state = Seeker.State.SEARCH
 	sk._animate(0.1)
 	_ok("Sucher: geht mit dem Clip „Walk“", sk._clip == "Walk", sk._clip)
@@ -12228,6 +12232,8 @@ func _t_list_2812() -> void:
 	_t_first_sight_2912()
 	await _t_list_2912()
 	await _t_eerie_2912()
+	await _t_first_days_2912()
+	await _t_mess_entry_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -12925,3 +12931,225 @@ func _t_eerie_2912() -> void:
 	p.rotation = keep_rot
 	p.set_physics_process(true)
 	await _frames(2)
+
+
+## Christian 29.12. abends („Mach 2 und 3“): die ersten zehn Tage straffen, Orte mit einem Grund zum Wiederkommen.
+func _t_first_days_2912() -> void:
+	var p := _player()
+	var td := ThreatDirector
+	var st := td.get_state()
+	var keep_ev: Array = td.events.duplicate(true)
+	var keep_pos := p.global_position
+	var keep_d := TimeManager.day
+	var keep_h := TimeManager.hour
+	var keep_phase := Story.phase
+	Story.phase = 2
+	p.global_position = Vector3(0.0, Cabin.FLOOR_Y + 0.1, 1.0)
+	# --- höchstens ein neues Wesen je Nacht, Belagerung unregelmäßig, wirklich stille Nächte
+	var worst := 0
+	var gaps := {}
+	var firsts := {}
+	var silent := 0
+	var quiet := 0
+	for r in 30:
+		td.set_state({})
+		var last := -1
+		for night in range(1, 25):
+			TimeManager.set_time(night, 18.0)
+			td.plan_night(night)
+			var fresh := {}
+			for e in td.events:
+				var f := td.family(String(e["type"]))
+				if f != "" and not td.debut.has(f):
+					fresh[f] = true
+			if night < td.config.debut_until and td.night_kind != "siege":
+				worst = maxi(worst, fresh.size())
+			for f: String in fresh:
+				td.note_debut(f)
+			if td.night_kind == "siege":
+				if last > 0:
+					gaps[night - last] = true
+				else:
+					firsts[night] = true
+				last = night
+			elif td.night_kind == "quiet" and night > 2:
+				quiet += 1
+				silent += 1 if td.events.is_empty() else 0
+	_ok("Erste Tage: höchstens ein neues Wesen je Nacht", worst == 1, str(worst))
+	_ok("Belagerung: nicht mehr auf den Tag ausrechenbar", gaps.size() >= 3 and gaps.keys().min() >= 3 and gaps.keys().max() <= 6 and firsts.keys().min() == 5 and firsts.keys().max() <= 6, "%s %s" % [gaps.keys(), firsts.keys()])
+	_ok("Ruhige Nächte: etwa jede zweite ist wirklich still", silent > quiet * 0.3 and silent < quiet * 0.75, "%d von %d" % [silent, quiet])
+	td.set_state({})
+	td.debut = {"creature": 6}
+	TimeManager.set_time(6, 12.0)
+	_ok("Am selben Tag kein zweites neues Wesen", not td.debut_ok("seeker") and td.debut_ok("creature") and td.debut_ok("seeker", 7) and td.debut_ok("mauler", 20))
+	# --- besondere Tage
+	var oc := DayOccasions.current
+	var keep_oc := oc.get_state()
+	var keep_flags: Dictionary = Tasks.flags.duplicate()
+	var keep_inv: Dictionary = Inventory.items.duplicate()
+	oc.set_state({})
+	TimeManager.set_time(30, 10.0)
+	oc.tick()
+	_ok("Besondere Tage: alte Spielstände holen nichts nach", oc.made.is_empty())
+	TimeManager.set_time(4, 10.0)
+	oc.tick()
+	var parcel := oc.get_node_or_null("Occasion_parcel") as OccasionThing
+	_ok("Tag 4: Päckchen steht am Tor", parcel != null and oc.made.size() == 1)
+	if parcel:
+		var h0 := Inventory.count("honey")
+		parcel.interact(p)
+		_ok("Tag 4: Päckchen ausgepackt", Inventory.count("honey") == h0 + 1 and Tasks.flags.has("occasion_parcel"))
+	TimeManager.set_time(8, 8.0)
+	oc.tick()
+	_ok("Tag 8: Zettel hängt neben der Haustür", oc.get_node_or_null("Occasion_notice") != null)
+	var bad := 0
+	for i in 12:
+		var q := oc.drop_spot()
+		bad += 1 if q == Vector3.INF or Animal._blocked(q) or absf(q.y - Terrain.height_at(q.x, q.z)) > 0.01 else 0
+	_ok("Tag 10: Abwurfplatz ist frei und eben", bad == 0, str(bad))
+	TimeManager.set_time(10, 11.0)
+	oc.tick()
+	var fl := oc.get_node_or_null("AirdropFlight") as AirdropFlight
+	_ok("Tag 10: Hubschrauber kommt", fl != null and Tasks.flags.has("airdrop"))
+	if fl:
+		fl.set_process(false)
+		for i in 2000:
+			if is_instance_valid(fl) and not fl.is_queued_for_deletion():
+				fl._process(0.05)
+		await _frames(3)
+		var crate := oc.get_node_or_null("Occasion_airdrop") as OccasionThing
+		_ok("Tag 10: Kiste liegt am Boden, Hubschrauber ist fort", crate != null and not is_instance_valid(fl))
+		var s := oc.get_state()
+		oc.set_state(s)
+		await _frames(2)
+		var again := oc.get_children().filter(func(n: Node) -> bool: return n is OccasionThing and (n as OccasionThing).id == "airdrop")
+		_ok("Tag 10: Kiste liegt nach dem Laden noch da", again.size() == 1)
+		if again.size() == 1:
+			var r0 := Inventory.count("ration")
+			(again[0] as OccasionThing).interact(p)
+			(again[0] as OccasionThing).interact(p)
+			_ok("Tag 10: Inhalt gibt es genau einmal", Inventory.count("ration") == r0 + 4)
+	oc.set_state(keep_oc)
+	# --- Messstelle: Bodenschreiber
+	var pen := _scene().find_child("GroundPen", true, false) as GroundPen
+	var pw := PlaceWork.all.get("messstelle") as PlaceWork
+	_ok("Messstelle: Schreiber steht da, vor der Reparatur stumm", pen != null and pw != null and (pw.is_done() or pen.get_prompt(p) == ""))
+	if pen and pw:
+		var pks := pw.get_state()
+		var pk := pen.get_state()
+		pw.set_state({"step": 2})
+		td.events.assign([{"at": 200.0 + 26.0, "type": "mauler", "done": true}])
+		pen.log_hours = [2.0, 23.2]
+		var texts := {}
+		for d in 30:
+			TimeManager.set_time(40 + d, 9.0)
+			texts[pen.read_strip()] = true
+		_ok("Messstelle: Streifen nennt die Stunden der Reihe nach", pen.get_prompt(p) != "" and texts.keys().any(func(x: String) -> bool: return x.contains("23 und 2 Uhr")), str(texts.keys()[0]))
+		pw.set_state(pks)
+		pen.set_state(pk)
+	# --- See: Reuse
+	var trap := _scene().find_child("FishTrap", true, false) as FishTrap
+	var tw := PlaceWork.all.get("see") as PlaceWork
+	_ok("Rachelsee: Reuse ist da", trap != null and tw != null)
+	if trap and tw:
+		var tks := tw.get_state()
+		var tk := trap.get_state()
+		tw.set_state({"step": 2})
+		trap.set_state({})
+		for i in 5:
+			trap.catch(0.0, 1.0)
+		var f0 := Inventory.count("fish_raw")
+		trap.interact(p)
+		_ok("Rachelsee: höchstens drei Fische, mitgenommen", Inventory.count("fish_raw") == f0 + 3 and trap.stock == 0, str(trap.stock))
+		trap.catch(0.0, 0.0)
+		_ok("Rachelsee: manchmal kein Fisch", trap.odd == 0 and trap.get_prompt(p) == "[E] Reuse leeren")
+		trap.interact(p)
+		trap.catch(1.0, 0.0)
+		_ok("Rachelsee: jeder seltsame Fund nur einmal", trap.odd == 1)
+		tw.set_state(tks)
+		trap.set_state(tk)
+	# --- Kontrollpunkt: Kiste
+	var box := _scene().find_child("SupplyBox", true, false) as SupplyBox
+	_ok("Kontrollpunkt: Kiste ist da", box != null)
+	if box:
+		var bk := box.get_state()
+		box.set_state({})
+		TimeManager.set_time(20, 12.0)
+		var had := Inventory.count("keycard_m4")
+		if had > 0:
+			Inventory.remove("keycard_m4", had)
+		box.interact(p)
+		_ok("Kontrollpunkt: ohne Karte bleibt sie zu", box.opened == 0)
+		Inventory.add("keycard_m4", 1)
+		box.interact(p)
+		var left := not box.full()
+		TimeManager.set_time(27, 12.0)
+		_ok("Kontrollpunkt: mit Karte offen, nach ein paar Tagen wieder voll", box.opened == 1 and left and box.full() and Inventory.count("keycard_m4") == 1)
+		box.set_state(bk)
+	# --- Bučina: Tausch
+	var tray := _scene().find_child("BarterTray", true, false) as BarterTray
+	_ok("Bučina: Tauschschale ist da", tray != null)
+	if tray:
+		var bt := tray.get_state()
+		tray.set_state({})
+		var hon := Inventory.count("honey")
+		if hon == 0:
+			Inventory.add("honey", 1)
+			hon = 1
+		while String(tray._offer().get("give", "")) != "honey":
+			tray.secondary_interact(p)
+		tray.interact(p)
+		var soon := tray.swap_if_due()
+		TimeManager.set_time(29, 12.0)
+		var later := tray.swap_if_due()
+		_ok("Bučina: Honig hinein, nach einer Nacht liegt etwas anderes da", not soon and later and Inventory.count("honey") == hon - 1 and not tray.back.is_empty())
+		var got: String = tray.back.keys()[0]
+		var g0 := Inventory.count(got)
+		tray.interact(p)
+		_ok("Bučina: mitgenommen", Inventory.count(got) > g0 and tray.back.is_empty() and tray.given == "")
+		tray.set_state(bt)
+	Inventory.items = keep_inv
+	Tasks.flags = keep_flags
+	Story.phase = keep_phase
+	td.set_state(st)
+	td.events.assign(keep_ev)
+	TimeManager.set_time(keep_d, keep_h)
+	p.global_position = keep_pos
+	await _frames(2)
+
+
+## 29.12.: Kommt man in den Container der Messstelle? (Orts-Prüfer: „Wartungsprotokoll nicht erreichbar“ – gehört zur Hauptgeschichte)
+func _t_mess_entry_2912() -> void:
+	var c := _scene().find_child("Note_messstelle_log", true, false).get_parent() as Node3D
+	var p := _player()
+	var keep := p.global_position
+	p.global_position = c.global_position + Vector3(0, 30, 0)
+	p.set_physics_process(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.75
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collision_mask = p.collision_mask
+	q.exclude = [p.get_rid()]
+	var blocked: Array = []
+	for w: Vector3 in [Vector3(1.7, -0.1, 1.95), Vector3(1.7, 0.0, 1.55), Vector3(1.7, 0.0, 1.2), Vector3(1.7, 0.0, 0.8), Vector3(1.7, 0.0, 0.4), Vector3(1.7, 0.0, 0.1), Vector3(0.45, 0.0, 0.5), Vector3(-0.3, 0.0, 0.2), Vector3(-1.4, 0.0, 0.3)]:
+		q.transform = Transform3D(Basis(), c.to_global(w + Vector3(0, 0.875 + 0.06, 0)))
+		for h: Dictionary in c.get_world_3d().direct_space_state.intersect_shape(q, 4):
+			blocked.append("%s: %s @%s" % [w, (h["collider"] as Node).name, c.to_local((h["collider"] as Node3D).global_position)])
+	_ok("Messstelle: Weg durch die Tür zum Protokoll und zum Bodenschreiber ist frei", blocked.is_empty(), "; ".join(blocked))
+	# und wirklich hineingehen, über die Gitterstufen
+	p.global_position = c.to_global(Vector3(1.7, 0.1, 3.4))
+	p.set_physics_process(true)
+	await _wait(0.6)
+	p.rotation.y = c.global_rotation.y
+	Input.action_press("move_forward")
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 4000 and c.to_local(p.global_position).z > 0.5:
+		await get_tree().physics_frame
+	Input.action_release("move_forward")
+	var lp := c.to_local(p.global_position)
+	_ok("Messstelle: zu Fuß über die Stufen hinein", lp.z <= 0.5 and absf(lp.y) < 0.3, str(lp))
+	p.global_position = keep

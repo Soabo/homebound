@@ -73,6 +73,11 @@ func _ready() -> void:
 			cv.night = -1 if vk < 4 else 0
 			cv.fourth = vk == 4
 			cv.refresh()
+		if a.begins_with("--occasion="):   # besondere Tage: parcel | notice
+			var oc := DayOccasions.new()
+			oc.auto = false
+			add_child(oc)
+			oc._show(a.get_slice("=", 1))
 		if a.begins_with("--hang="):   # Kreatur hängt kopfüber vor einem Fenster: --hang=WindowKids[,drop]
 			var hc := Creature.new()
 			hc.set_physics_process(false)

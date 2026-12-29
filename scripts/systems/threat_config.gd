@@ -484,3 +484,15 @@ extends Resource
 @export var knock_reply_range: float = 14.0
 @export var knock_reply_max: int = 6
 @export var knock_reply_pause: float = 90.0
+
+@export_group("Die ersten zwei Wochen (Christian 29.12.: straffen)")
+## Bis zu diesem Tag taucht höchstens eine NEUE Art Wesen am Tag auf (sonst kamen zwischen Tag 5 und 8 fast alle auf einmal)
+@export var debut_until: int = 14
+## Abstand zwischen zwei Belagerungen (Nächte, von … bis) – vorher starr alle vier, also ausrechenbar
+@export var siege_gap: Vector2i = Vector2i(3, 6)
+## Chance, dass die erste erst eine Nacht später kommt
+@export var siege_first_late: float = 0.5
+## In so vielen „ruhigen“ Nächten geschieht wirklich gar nichts
+@export var quiet_silent_chance: float = 0.5
+## Nacht nach einer Belagerung: so wahrscheinlich ist sie ruhig
+@export var after_siege_quiet: float = 0.8

@@ -9,6 +9,7 @@
  "no_repeat": 5,
  "danger_share": 0.3,
  "danger_from_day": 3,
+ "after_siege_mood": 1.5, "after_siege_no_danger": 0.65,
  "danger_per_day": [1, 2],
  "danger_stage_bonus": 1,
  "danger_gap_m": 280,

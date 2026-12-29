@@ -285,6 +285,7 @@ static func _exchange(root: Node3D) -> void:
 	BuildKit.wall(k, Vector2(2.0, -1.5), Vector2(-2.0, -1.5), 0.0, 2.6, 0.2, plaster, [], "Back")
 	BuildKit.wall(k, Vector2(-2.0, -1.5), Vector2(-2.0, 1.5), 0.0, 2.6, 0.2, plaster, [], "Left")
 	BuildKit.wall(k, Vector2(2.0, 1.5), Vector2(2.0, -1.5), 0.0, 2.6, 0.2, plaster, [], "Right")
+	BuildKit.box(k, Vector3(3.9, 0.3, 2.9), Vector3(0, -0.13, 0), PlaceKit.mat("concrete"), true)   # Boden fehlte (29.12.)
 	BuildKit.box(k, Vector3(4.4, 0.18, 3.4), Vector3(0, 2.69, 0), PlaceKit.mat("concrete"), true)
 	# Fenster: eingeschlagen, Scherben innen
 	BuildKit.box(front, Vector3(1.6, 0.06, 0.3), Vector3(2.8, 0.88, 0.1), PlaceKit.mat("concrete"), false)
@@ -296,8 +297,13 @@ static func _exchange(root: Node3D) -> void:
 	var _u := band
 	PlaceDetail.sign(k, "KURS 21.12.2007\n1 € = 26,40 Kč\nTABAK · SPIRITUOSEN", Vector3(-1.2, 1.4, 1.62), Vector2(0.9, 0.7), 0.0, Color(0.1, 0.1, 0.1), Color(0.95, 0.9, 0.6), 36)
 	BuildKit.box(k, Vector3(3.2, 1.0, 0.5), Vector3(0.2, 0.5, 0.6), PlaceKit.mat("table"), true)
+	var tray := BarterTray.new()   # Tauschschale (Christian 29.12.)
+	tray.name = "BarterTray"
+	tray.position = Vector3(0.75, 1.0, 0.6)
+	k.add_child(tray)
+	PlacesDay.label(k, "DÁM – DOSTANU", Vector3(0.75, 0.75, 0.857), 40, Color(0.85, 0.85, 0.82))
 	PlaceDetail.shelf(k, Vector3(0, 0.0, -1.2), 0.0, Vector3(3.0, 1.9, 0.35), 4, "furn")
-	PlaceDetail.clutter(k, Vector3(0, 0.45, -1.2), Vector2(2.8, 0.3), 2007, 14, ["bottles", "boxes"])
+	PlaceDetail.clutter(k, Vector3(0, 0.68, -1.02), Vector2(2.8, 0.3), 2007, 14, ["bottles", "boxes"])
 
 
 ## Altes Auto mit platten Reifen am Straßenrand, Schnee auf dem Dach.

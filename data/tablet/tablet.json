@@ -99,6 +99,15 @@
       "body": "Hey,\n\nkeine Antwort ist auch eine Antwort, ich weiß. Ich schreibe trotzdem, dann hast du was zu lesen, wenn du willst.\n\nMama hat am Sonntag Geburtstag. Sie wünscht sich nichts. Sie sagt, sie hat alles, was sie braucht, und dann schaut sie auf das Foto von euch vieren auf dem Klavier. Wenn du ihr eine Karte schickst, würde sie die bis Ostern mit sich herumtragen.\n\nIch hoffe, du hast genug Holz. Im Wetterbericht reden sie vom ersten Schnee bei euch oben.\n\nK."
     },
     {
+      "id": "mail_sister_paket",
+      "type": "mail",
+      "day": 4,
+      "hour": 7,
+      "from": "Katrin",
+      "subject": "Päckchen",
+      "body": "Guten Morgen,\n\nheute kommt was für dich. Der Bote fährt nur bis zum Gartentor, weiter traut er sich nicht. Er sagt, bei euch oben sei es ihm zu still. Ich hab gesagt, das ist der Sinn der Sache.\n\nHol es rein, bevor es nass wird.\n\nK."
+    },
+    {
       "id": "mail_garbled_1",
       "type": "mail",
       "day": 5,

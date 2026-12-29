@@ -124,6 +124,17 @@
       "minutes": 25
     },
     {
+      "id": "fish_cooked",
+      "station": "stove",
+      "needs": {
+        "fish_raw": 1
+      },
+      "gives": {
+        "fish_cooked": 1
+      },
+      "minutes": 20
+    },
+    {
       "id": "meat_cooked",
       "station": "stove",
       "needs": {

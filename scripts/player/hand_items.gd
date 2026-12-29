@@ -42,6 +42,8 @@ static func build(parent: Node, model: String) -> Node3D:
 		"potato": _potato(n)
 		"meat_raw": _meat(n, false)
 		"meat_cooked": _meat(n, true)
+		"fish_raw": _fish(n, false)
+		"fish_cooked": _fish(n, true)
 		"alien_fruit": _alien_fruit(n)
 		"dictaphone": _dictaphone(n)
 		"digicam", "camera": _digicam(n)
@@ -642,6 +644,23 @@ static func _potato(n: Node3D) -> void:
 	n.set_meta("tight", 0.95)
 	n.set_meta("up", 0.036)
 	n.set_meta("base", Vector3(0, -0.04, 0))
+
+
+## Saibling, steht auf der Schwanzflosse in der Faust: schlanker Leib, Flossen, heller Bauch
+static func _fish(n: Node3D, cooked: bool) -> void:
+	var back := BuildKit.color_mat(Color(0.42, 0.25, 0.11) if cooked else Color(0.2, 0.26, 0.24), 0.45)
+	var belly := BuildKit.color_mat(Color(0.62, 0.4, 0.2) if cooked else Color(0.82, 0.52, 0.34), 0.4)
+	var fin := BuildKit.color_mat(Color(0.3, 0.17, 0.08) if cooked else Color(0.5, 0.3, 0.2), 0.6)
+	BuildKit.sphere(n, 0.03, Vector3(0, 0.1, 0), back, Vector3(0.6, 3.3, 1.0), 22)
+	BuildKit.sphere(n, 0.028, Vector3(0, 0.097, 0.0048), belly, Vector3(0.42, 3.05, 0.95), 22)
+	HandKit.extrude(n, PackedVector2Array([Vector2(0, 0.012), Vector2(-0.028, -0.03), Vector2(0, -0.018), Vector2(0.028, -0.03)]), 0.004, fin).rotation_degrees.y = 90.0
+	HandKit.extrude(n, PackedVector2Array([Vector2(-0.026, 0.09), Vector2(-0.048, 0.1), Vector2(-0.027, 0.13)]), 0.003, fin).rotation_degrees.y = -90.0
+	for sx: float in [-1.0, 1.0]:
+		BuildKit.sphere(n, 0.0035, Vector3(sx * 0.0092, 0.176, -0.003), BuildKit.color_mat(Color(0.03, 0.03, 0.03), 0.2), Vector3.ONE, 6)
+	n.set_meta("grip", 0.011)
+	n.set_meta("up", 0.012)
+	n.set_meta("tilt", Vector3(-14, 0, 0))
+	n.set_meta("base", Vector3(0, -0.035, 0))
 
 
 static func _meat(n: Node3D, cooked: bool) -> void:

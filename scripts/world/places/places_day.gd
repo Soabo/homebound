@@ -268,6 +268,16 @@ static func _mess_inside(c: Node3D) -> void:
 			lm2.emission_energy_multiplier = 0.0 if lm2.emission_energy_multiplier > 0.5 else 2.5)
 	for k in 4:
 		PlaceDetail.cable(c, Vector3(-2.35, 1.8 - k * 0.3, -0.52), Vector3(-1.95 + k * 0.05, 2.5, -1.1), 0.25, 0.01, [Color(0.05, 0.05, 0.05), Color(0.1, 0.2, 0.6), Color(0.6, 0.5, 0.1), Color(0.5, 0.1, 0.1)][k] as Color)
+	# Bodenschreiber auf eigenem Tischchen (Christian 29.12.: ein Grund, wiederzukommen). Nicht weiter nach rechts: sonst ist der Weg
+	# zum Wartungsprotokoll (Hauptgeschichte!) versperrt
+	PlaceDetail.table(c, Vector3(-0.55, y, 0.9), Vector3(0.7, 0.76, 0.42), "table")
+	var pen := GroundPen.new()
+	pen.position = Vector3(-0.55, y + 0.76, 0.9)
+	pen.rotation_degrees.y = 180.0
+	c.add_child(pen)
+	var pw := PlaceWork.add(c, "PenWork", "messstelle", Vector3(-0.55, y + 0.76, 0.9), Vector3(0.66, 0.55, 0.5))
+	pw.changed.connect(pen.show_work.bind(pw))
+	pen.show_work(pw)
 	# Regal mit Ordnern und Kartons, Funde unten
 	PlaceDetail.shelf(c, Vector3(-1.35, y, -1.18), 0.0, Vector3(1.1, 1.9, 0.4), 4, "steel_dark")
 	PlaceDetail.clutter(c, Vector3(-1.35, y + 1.286, -0.98), Vector2(1.0, 0.36), 51, 4, ["binders"])
@@ -348,10 +358,10 @@ static func _mess_inside(c: Node3D) -> void:
 	for k in 4:
 		BuildKit.sphere(c, 0.04, Vector3(2.2 + sin(k * 2.0) * 0.05, y + 0.3 + (k % 2) * 0.03, -0.4 + cos(k * 2.0) * 0.05), PlaceKit.mat("paper"), Vector3(1, 0.8, 1), 5)
 	BuildKit.sphere(c, 0.04, Vector3(1.9, y + 0.03, -0.1), PlaceKit.mat("paper"), Vector3(1, 0.8, 1), 5)
-	BuildKit.box(c, Vector3(0.3, 0.4, 0.18), Vector3(-0.3, y + 0.2, 0.95), PlaceDetail.col(Color(0.82, 0.82, 0.8), 0.5), false, Vector3(0, 15, 0))
+	BuildKit.box(c, Vector3(0.3, 0.4, 0.18), Vector3(0.35, y + 0.2, 0.95), PlaceDetail.col(Color(0.82, 0.82, 0.8), 0.5), false, Vector3(0, 15, 0))
 	for k in 5:
-		BuildKit.box(c, Vector3(0.22, 0.015, 0.005), Vector3(-0.3, y + 0.1 + k * 0.05, 0.85), PlaceDetail.col(Color(0.2, 0.2, 0.2)), false, Vector3(0, 15, 0))
-	PlaceDetail.cable(c, Vector3(-0.3, y + 0.15, 0.86), Vector3(0.3, 0.3, -1.15), 0.05, 0.006)
+		BuildKit.box(c, Vector3(0.22, 0.015, 0.005), Vector3(0.35, y + 0.1 + k * 0.05, 0.85), PlaceDetail.col(Color(0.2, 0.2, 0.2)), false, Vector3(0, 15, 0))
+	PlaceDetail.cable(c, Vector3(0.35, y + 0.15, 0.86), Vector3(0.3, 0.3, -1.15), 0.05, 0.006)
 	var stool := Node3D.new()
 	stool.position = Vector3(-2.1, y, 0.6)
 	c.add_child(stool)
@@ -569,6 +579,25 @@ static func _see(root: Node3D) -> void:
 	car.add_child(scrap)
 	PlaceKit.note(car, "see_ausweis", Vector3(0.95, 0.95, 0.3), true)
 	_see_details(root, house, car, level, dz)
+	# Reuse am Steg (Christian 29.12.)
+	var trap := FishTrap.new()
+	trap.name = "FishTrap"
+	trap.position = Vector3(1.05, level + 0.51, 20.4 + dz)
+	root.add_child(trap)
+	var old := Node3D.new()
+	old.name = "BrokenTrap"
+	old.position = trap.position
+	old.rotation_degrees = Vector3(0, 38, 0)
+	root.add_child(old)
+	var wire := PlaceDetail.col(Color(0.3, 0.22, 0.15), 0.8, 0.4)
+	for k in 3:
+		HandKit.tube(old, HandKit.arc(Vector3(0, 0.2, -0.3 + k * 0.28), 0.2, 0, 300 - k * 40, 14, Vector3.RIGHT, Vector3.UP), 0.009, wire, 5)
+	var tw := PlaceWork.add(root, "TrapWork", "see", trap.position, Vector3(0.75, 0.6, 1.0))
+	var show_trap := func() -> void:
+		old.visible = not tw.is_done()
+		trap.refresh()
+	tw.changed.connect(show_trap)
+	show_trap.call()
 
 
 ## Granitbruch: tiefe Grube, Bagger, Bürocontainer am Rand, verschlossenes Sprengstofflager in der Wand.

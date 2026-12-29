@@ -213,9 +213,14 @@ func _process(delta: float) -> void:
 func roll_day() -> void:
 	_today.clear()
 	mood = _range(data().get("mood", [0.6, 1.9]))
+	var after_siege := int(td.get("last_siege_day")) == TimeManager.day - 1
+	if after_siege:
+		mood *= _f("after_siege_mood", 1.5)   # der Tag nach einer Belagerung ist zum Durchatmen da
 	next_m = _range(data().get("first_m", [50, 140])) * mood
 	var r: Array = data().get("danger_per_day", [1, 2])
 	danger_left = 0 if TimeManager.day < int(_f("danger_from_day", 3)) else _rng.randi_range(int(r[0]), int(r[1])) + (int(_f("danger_stage_bonus", 1.0)) if WorldState.stage() >= 2 else 0)
+	if after_siege and _rng.randf() < _f("after_siege_no_danger", 0.65):
+		danger_left = 0
 
 
 ## Jetzt geschieht etwas. Gibt zurück, was (leer = gerade nichts möglich).
@@ -304,7 +309,7 @@ func danger_pool() -> Dictionary:
 	var c := td.get("config") as ThreatConfig
 	for k: String in all:
 		var d: Dictionary = all[k]
-		if k in recent or TimeManager.day < int(d.get("from_day", 1)) or Story.phase < int(d.get("phase", 0)):
+		if k in recent or TimeManager.day < int(d.get("from_day", 1)) or Story.phase < int(d.get("phase", 0)) or not td.call("debut_ok", k):
 			continue
 		match k:
 			"collector":

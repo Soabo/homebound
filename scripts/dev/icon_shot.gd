@@ -38,6 +38,11 @@ func _ready() -> void:
 			# zwei Gurte um den Kasten
 			for x: float in [-0.13, 0.13]:
 				BuildKit.box(n, Vector3(0.05, 0.96, 0.505), Vector3(x, 0.96, 0), BuildKit.color_mat(Color(0.35, 0.22, 0.12), 0.9), false)
+		"fish_raw", "fish_cooked":
+			HandItems._fish(n, kind == "fish_cooked")
+			n.scale = Vector3.ONE * 8.0
+			n.rotation_degrees = Vector3(12, 60, 52)
+			n.position = Vector3(0.62, 0.35, 0)
 	var cam := Camera3D.new()
 	cam.fov = 24.0
 	vp.add_child(cam)

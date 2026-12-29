@@ -149,6 +149,15 @@ func _ready() -> void:
 			for q in a.get_slice("=", 1).split(";"):
 				var eye := _v(q.get_slice(":", 0))
 				list.append([root.to_local(eye), root.to_local(eye + _v(q.get_slice(":", 1)) * 5.0)])
+	# --node=FishTrap:1.2,1.0,1.4;…: Blick auf einen Knoten, Kamera um diesen Abstand (Ort-Achsen) versetzt
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--node="):
+			list.clear()
+			for q in a.get_slice("=", 1).split(";"):
+				var nd := root.find_child(q.get_slice(":", 0), true, false) as Node3D
+				if nd:
+					var np := root.to_local(nd.global_position) + Vector3(0, 0.25, 0)
+					list.append([np + _v(q.get_slice(":", 1)), np])
 	# --change=laid,tally: was PlaceMemory hier verändern würde (Kamera sucht sich selbst eine Seite)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--change="):

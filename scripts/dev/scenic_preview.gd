@@ -104,6 +104,23 @@ func _ready() -> void:
 				add_child(ln)
 				for wp: Vector2 in [Vector2(4, -26), Vector2(9, -31), Vector2(17, -29), Vector2(22, -24), Vector2(25, -17)]:
 					ln.add_watcher(Vector3(wp.x, Terrain.height_at(wp.x, wp.y), wp.y))
+			if act.begins_with("airdrop"):   # Abwurf: airdrop = gelandet mit Rauch, airdrop/fly = Hubschrauber und Schirm
+				var oc := DayOccasions.new()
+				oc.auto = false
+				add_child(oc)
+				oc.crate_at = wa._ground(foot + fw * (9.0 if act == "airdrop" else 80.0))
+				if act == "airdrop":
+					oc.made["airdrop"] = TimeManager.day
+					oc._show("airdrop")
+				else:
+					var af := AirdropFlight.new()
+					af.goal = oc.crate_at
+					oc.add_child(af)
+					af._heli.position = foot + fw * 24.0 + Vector3(-7, 11, 0)
+					af._heli.rotation.y = 0.7
+					af._drop()
+					af._chute.position = foot + fw * 20.0 + Vector3(6, 5, 0)
+					af.set_process(false)
 			if act == "rows":   # Was der Sucher geordnet hat (SeekerRows)
 				SeekerRows.lay(self, foot + fw * 3.2, foot + fw * 20.0, 99, 7)
 			if act.begins_with("seeker_dark"):   # Sucher mit Strahl; seeker_dark/0.5 = Augen halb erloschen

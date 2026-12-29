@@ -32,6 +32,12 @@ static func build(root: Node3D) -> void:
 	_vehicles(root)
 	_sandbags(root)
 	_traces(root)
+	# Versorgungskiste neben dem Bürocontainer (Christian 29.12.)
+	var sb := SupplyBox.new()
+	sb.name = "SupplyBox"
+	sb.position = Vector3(9.6, _floor(root, 9.6, -6.2), -6.2)
+	sb.rotation_degrees.y = -70.0
+	root.add_child(sb)
 
 
 # --- Straße und Fläche ---------------------------------------------------------------------------

@@ -3,9 +3,14 @@ extends RefCounted
 ## Zählt aus, wie oft jedes Wesen und jedes Ereignis in 40 Spieltagen wirklich beim Spieler ankommt (Christian 29.12.2026: „noch nie
 ## den Sammler oder den Schein gesehen“). Aufruf: --night-test=freq [--runs=60]. Plant mit dem echten ThreatDirector und WalkAdventure,
 ## der Spieler ist ein Modell: abends wach daheim bis 20–24 Uhr, schläft, wird geweckt (höchstens night_wake_max), bleibt dann eine Stunde wach;
+## Danach je Tag 1–14 (Christian 29.12. abends: „die ersten zehn Tage straffen“): wie viel tags/nachts ankommt, wie oft gar nichts, was davon zum ersten Mal.
 ## an drei von vier Tagen 300–1200 m unterwegs. Ausgabe: Treffer je 40 Tage, Anteil der Durchläufe, die es bis Tag 21 bzw. 40 NIE sehen.
 
 const DAYS := 40
+static var _run := 0
+static var by_day := {}      ## "Tag|3" → {Durchlauf: Anzahl}
+static var fresh := {}       ## Tag → {Art: wie oft an diesem Tag zum ersten Mal}
+static var night_kinds := {} ## Tag → {Nachtart: Anzahl}
 
 
 static func phase_of(day: int) -> int:
@@ -25,7 +30,11 @@ static func run(tree: SceneTree) -> void:
 	var total := {}
 	var first := {}      # Art → [erster Tag je Durchlauf]
 	var kinds := {}
+	by_day.clear()
+	fresh.clear()
+	night_kinds.clear()
 	for r in runs:
+		_run = r
 		var got := {}
 		td.set_state({})
 		td.shine.set_state({})
@@ -68,6 +77,9 @@ static func run(tree: SceneTree) -> void:
 			pl.global_position = Vector3(0, 0.6, 2)
 			td.plan_night(day)
 			kinds[td.night_kind] = int(kinds.get(td.night_kind, 0)) + 1
+			if not night_kinds.has(day):
+				night_kinds[day] = {}
+			night_kinds[day][td.night_kind] = int(night_kinds[day].get(td.night_kind, 0)) + 1
 			var base := float(day - 1) * 24.0
 			if td.night_kind == "siege":
 				for id: String in td.siege_picks():
@@ -102,6 +114,7 @@ static func run(tree: SceneTree) -> void:
 				first[k] = []
 			(first[k] as Array).append(int(got[k][1]))
 	print("HAEUFIG Nachtarten: ", kinds)
+	_print_days(runs)
 	var names := total.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return float(total[a]) < float(total[b]))
 	for k: String in names:
@@ -111,7 +124,33 @@ static func run(tree: SceneTree) -> void:
 			100 - 100 * by21 / runs, 100 - 100 * f.size() / runs])
 
 
+static func _print_days(runs: int) -> void:
+	for day in range(1, 15):
+		var line := "TAG %2d" % day
+		for part in ["Tag", "Nacht", "Belagerung"]:
+			var d: Dictionary = by_day.get("%s|%d" % [part, day], {})
+			var sum := 0
+			for v: int in d.values():
+				sum += v
+			line += " | %s %.1f (gar nichts %d %%)" % [part, float(sum) / runs, 100 - 100 * d.size() / runs]
+		print(line, " | ", night_kinds.get(day, {}))
+		var f: Dictionary = fresh.get(day, {})
+		var ks := f.keys()
+		ks.sort_custom(func(a: String, b: String) -> bool: return int(f[a]) > int(f[b]))
+		print("       neu: ", ", ".join(ks.slice(0, 9).map(func(k: String) -> String: return "%s %d%%" % [k, 100 * int(f[k]) / runs])))
+
+
 static func _hit(got: Dictionary, k: String, day: int) -> void:
+	if not k.begins_with("Belagerung"):
+		ThreatDirector.note_debut(k.get_slice(" ", 1).trim_prefix("!"))
+	var key := "%s|%d" % [k.get_slice(" ", 0), day]
+	if not by_day.has(key):
+		by_day[key] = {}
+	by_day[key][_run] = int(by_day[key].get(_run, 0)) + 1
+	if not got.has(k):
+		if not fresh.has(day):
+			fresh[day] = {}
+		fresh[day][k] = int(fresh[day].get(k, 0)) + 1
 	if got.has(k):
 		got[k][0] += 1
 	else:

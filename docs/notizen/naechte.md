@@ -231,3 +231,14 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Gefunden: Viele Nachtereignisse lagen in Stunden, in denen man schläft (in 25–55 % der Durchgänge bis Tag 21 nie gesehen), und beim Aufwachen kam alles
   Verschlafene auf einmal. Jetzt: Leises meist in den ersten 5 Abendstunden (`evening_share`), Bekanntes seltener (`known_penalty`), Verschlafenes verfällt
   (`sleep_through`), höchstens eines davon kommt später nach (`missed_per_night`).
+
+## Die ersten zwei Wochen (Christian 29.12.2026 abends: „Mach 2“ = die ersten zehn Tage straffen)
+- Gemessen mit `--night-test=freq` (druckt jetzt je Tag 1–14, was kommt und was neu ist). Vorher: ab Nacht 3 keine einzige ruhige Nacht, Belagerung starr an 5/9/13,
+  zwischen Tag 5 und 8 fast alle Wesen zum ersten Mal.
+- **Ein neues Wesen nach dem anderen:** `ThreatDirector.debut` (Art → Tag), `debut_ok`, `note_debut`, `_one_debut`; gilt bis `debut_until` (14), nachts, unterwegs
+  (`WalkAdventure.danger_pool`) und für Tagesgestalten. Neue Wesen in `FAMILY` eintragen.
+- **Belagerung** alle 3–6 Nächte (`siege_gap`, `siege_wait`), erste in Nacht 5 oder 6; `days_to_siege()`. Danach meist eine ruhige Nacht (`after_siege_quiet`) und ein
+  ruhigerer Tag (`walks.json` after_siege_*). Jede zweite „ruhige“ Nacht ist wirklich leer (`quiet_silent_chance`). Die ersten zwei Nächte bleiben ganz ruhig (14.11.).
+- **Besondere Tage** `DayOccasions` + `OccasionThing`, `AirdropFlight` (`data/tasks/occasions.json`): Tag 4 Päckchen von Katrin am Tor (Mail `mail_sister_paket`), Tag 8 Zettel
+  neben der Haustür, Tag 10 Hubschrauber wirft Kiste ab (roter Rauch). Alte Spielstände holen nichts nach. Klang `heli_loop` errechnet (`tools/audio/heli_gen.py`).
+- Prüfung `_t_first_days_2912`. Vorschau `cabin_preview --occasion=parcel|notice`, scenic_preview-Feld `airdrop[/fly]`.

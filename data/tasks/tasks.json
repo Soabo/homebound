@@ -203,6 +203,20 @@
       ]
     },
     {
+      "id": "parcel",
+      "title": "Ein Päckchen am Tor",
+      "text": "Katrin hat etwas geschickt. Der Bote stellt es ans Gartentor.",
+      "unlock": ["flag:parcel_here"],
+      "done": ["flag:occasion_parcel"]
+    },
+    {
+      "id": "airdrop",
+      "title": "Was da abgeworfen wurde",
+      "text": "Ein Hubschrauber hat etwas am Fallschirm abgeworfen, irgendwo rund um die Lichtung. Roter Rauch zeigt die Stelle, bis es dunkel wird.",
+      "unlock": ["flag:airdrop"],
+      "done": ["flag:occasion_airdrop"]
+    },
+    {
       "id": "binoculars",
       "title": "Ein Fernglas",
       "text": "Mit einem Fernglas (Taste Q halten) sieht man weit über das Tal. Jäger lassen so etwas an ihren Hochsitzen liegen – und am Hochstand-Friedhof östlich der Hütte stehen mehr alte Hochsitze als irgendwo sonst.",

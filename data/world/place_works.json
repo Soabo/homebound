@@ -526,5 +526,257 @@
    ]
   },
   "spoil_factor": 2.0
+ },
+ "messstelle": {
+  "title": "Bodenschreiber in Messstelle 4-Nord",
+  "look": "Ein alter Bodenschreiber. Drei Nadeln, eine Trommel, kein Papier mehr. Auf dem Gehäuse steht: »Zeichnet auf, was geht. Nicht, was es ist.«",
+  "steps": [
+   {
+    "prompt": "Papierrolle aus Ordnern schneiden",
+    "work": 3,
+    "sound": "rustle",
+    "noise": 4,
+    "done": "Passt auf die Trommel. Fehlt noch Strom."
+   },
+   {
+    "prompt": "Batterie anschließen",
+    "work": 1,
+    "needs": {
+     "battery": 1,
+     "electronics": 1
+    },
+    "sound": "switch",
+    "noise": 4,
+    "done": "Die Trommel dreht sich. Drei Nadeln setzen auf und ziehen drei gerade Linien. Fast gerade."
+   }
+  ],
+  "stopped_prompt": "Verklemmte Nadeln lösen",
+  "fix": {
+   "work": 2,
+   "sound": "collect_metal",
+   "noise": 5
+  },
+  "fail": {
+   "chance": 0.06,
+   "ice_bonus": 0.03,
+   "free_days": 4,
+   "kinds": [
+    {
+     "id": "nadel",
+     "w": 1
+    }
+   ]
+  },
+  "true_chance": 0.8,
+  "heart_from_stage": 2,
+  "heart_chance": 0.15,
+  "heart": "Zweiundsiebzig Ausschläge in der Minute, seit Mitternacht, ganz gleichmäßig. Als ich die Hand vom Tisch nehme, hören sie auf.",
+  "quiet": [
+   "Drei gerade Linien, die ganze Nacht.",
+   "Nichts. Nur ein kleiner Zacken gegen Morgen, wie von einem Ast."
+  ],
+  "busy": "Ausschläge gegen %s Uhr. Regelmäßig wie Schritte, aber viel zu weit auseinander.",
+  "base": [
+   "Und seit heute früh zittern alle drei Nadeln ohne Pause.",
+   "Die Grundlinie zittert. Alle paar Minuten ein Stoß, von allen Seiten zugleich.",
+   "Darunter ein leises Zittern, kaum zu sehen.",
+   "Dazwischen ist der Boden ruhig.",
+   "Dazwischen ist der Boden ruhig."
+  ]
+ },
+ "see": {
+  "title": "Reuse am Rachelsee",
+  "look": "Eine alte Drahtreuse am Steg, das Netz zerrissen. Im See stehen Saiblinge, man sieht sie bis hinunter ins Dunkle. Tiefer sieht man nichts.",
+  "steps": [
+   {
+    "prompt": "Reuse flicken",
+    "work": 4,
+    "needs": {
+     "cloth_dirty": 1,
+     "scrap": 1
+    },
+    "sound": "rustle",
+    "noise": 5,
+    "done": "Dicht. Ein paar Konservenreste als Köder, dann ins Wasser damit."
+   },
+   {
+    "prompt": "Reuse auslegen",
+    "work": 1,
+    "needs": {
+     "food": 1
+    },
+    "sound": "place",
+    "noise": 5,
+    "done": "Sie sinkt. Die Leine bleibt gespannt. In einem Tag sehe ich nach."
+   }
+  ],
+  "stopped_prompt": "Eis um die Reuse aufhacken",
+  "fix": {
+   "work": 4,
+   "tool": "axe",
+   "sound": "ice_break",
+   "noise": 20
+  },
+  "fail": {
+   "chance": 0.0,
+   "ice_bonus": 0.22,
+   "free_days": 2,
+   "kinds": [
+    {
+     "id": "ice",
+     "w": 1,
+     "ice": 0.4
+    }
+   ]
+  },
+  "fish_chance": 0.8,
+  "fish_max": 3,
+  "odd_from_phase": 2,
+  "odd_chance": 0.07,
+  "odd": [
+   "Kein Fisch. Ein Kinderhandschuh, links, rot. Er ist trocken.",
+   "Kein Fisch. Nur Steine, der Größe nach geordnet. Der Knoten an der Reuse ist nicht von mir.",
+   "Kein Fisch. Eine Armbanduhr, sie läuft. Sie geht auf die Minute genau wie meine."
+  ]
+ },
+ "kontrollpunkt": {
+  "title": "Versorgungskiste am Kontrollpunkt",
+  "look": "Eine versiegelte Kiste von ReZort, mit Kartenleser. Kein Schnee auf dem Deckel. In der Messstelle im Norden hat bestimmt jemand seine Karte liegen lassen.",
+  "days": [
+   4,
+   6
+  ],
+  "contents": [
+   {
+    "ration": 2,
+    "aa_batteries": 4,
+    "fuel_can": 1
+   },
+   {
+    "ration": 3,
+    "bandage": 2,
+    "nails": 15
+   },
+   {
+    "fuel_can": 1,
+    "battery": 1,
+    "electronics": 2
+   },
+   {
+    "ration": 2,
+    "medkit": 1,
+    "planks": 4
+   }
+  ],
+  "slips": [
+   "Lieferschein: »Kontrollpunkt Mauth, 6 Mann. Zugestellt: heute, 04:10. Empfang quittiert.« Sechs Unterschriften, alle in derselben Handschrift.",
+   "Lieferschein: »Kontrollpunkt Mauth, 6 Mann. Bitte leere Kisten zurückstellen. Danke für das Holz.«",
+   "Lieferschein: »Kontrollpunkt Mauth, 5 Mann. Empfang quittiert.« Eine Unterschrift fehlt.",
+   "Lieferschein: »Kontrollpunkt Mauth, 1 Mann.« Die Unterschrift sieht aus wie meine.",
+   "Lieferschein: »Kontrollpunkt Mauth, 1 Mann. Bestellung wie besprochen.«"
+  ]
+ },
+ "grenze": {
+  "title": "Tauschschale in der Wechselstube von Bučina",
+  "look": "Die Geldschale der Wechselstube, blank gewischt. Alles andere hier ist verstaubt. Daneben mit Kreide: »DÁM – DOSTANU«. Ich gebe, ich bekomme.",
+  "hours": 14,
+  "away_m": 60,
+  "trades": [
+   {
+    "give": "honey",
+    "n": 1,
+    "gets": [
+     {
+      "medkit": 1
+     },
+     {
+      "battery": 2,
+      "aa_batteries": 4
+     }
+    ]
+   },
+   {
+    "give": "candles",
+    "n": 1,
+    "gets": [
+     {
+      "bandage": 2
+     },
+     {
+      "matches": 2
+     }
+    ]
+   },
+   {
+    "give": "fish_cooked",
+    "n": 1,
+    "gets": [
+     {
+      "ration": 2
+     },
+     {
+      "motor_oil": 1
+     }
+    ]
+   },
+   {
+    "give": "meat_cooked",
+    "n": 1,
+    "gets": [
+     {
+      "ration": 2
+     },
+     {
+      "spark_plug": 1
+     }
+    ]
+   },
+   {
+    "give": "wood",
+    "n": 6,
+    "gets": [
+     {
+      "fuel_can": 1
+     },
+     {
+      "electronics": 2
+     }
+    ]
+   },
+   {
+    "give": "wool",
+    "n": 2,
+    "gets": [
+     {
+      "medkit": 1
+     },
+     {
+      "car_parts": 1
+     }
+    ]
+   },
+   {
+    "give": "stew",
+    "n": 1,
+    "gets": [
+     {
+      "medkit": 1
+     },
+     {
+      "electronics": 3
+     }
+    ]
+   }
+  ],
+  "slip_after": [
+   2,
+   4,
+   6
+  ],
+  "slips": [
+   "Ein Zettel, auf Tschechisch, darunter in ungelenkem Deutsch: »Danke. Hier lange niemand.«",
+   "Ein Zettel: »Du nimmst immer, wenn ich nicht schaue. Bist du von drüben?«",
+   "Ein Zettel: »Meine Frau sagt, ich soll dir nichts mehr geben. Sie sagt, auf eurer Seite lebt seit Jahren keiner.«"
+  ]
  }
 }
