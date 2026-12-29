@@ -58,6 +58,31 @@ func _ready() -> void:
 			if a.get_slice("=", 1) == "theft":
 				(cabin.get_node("StorageChest") as StorageChest).items = {"food": 6}
 			hi.apply(a.get_slice("=", 1))
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--memories"):   # Erinnerungsstücke: --memories (alle am Platz) | --memories=lying (Fundstellen) | =warm|watch|door|circle
+			var ks := Keepsakes.new()
+			ks.auto = false
+			add_child(ks)
+			var mk := a.get_slice("=", 1) if a.contains("=") else ""
+			if mk != "lying":
+				for kid: String in Keepsakes.items():
+					ks.found[kid] = 1
+					ks.where[kid] = "home"
+				if mk != "":
+					ks.do_morning(mk)
+				ks.refresh()
+		if a.begins_with("--moment="):   # --moment=boat[,x]: Augenblick zeigen (x = falsches Ende), alle Zeilen
+			var it: Dictionary = Keepsakes.items()[a.get_slice("=", 1).get_slice(",", 0)]
+			var ml: Array = (it["moment"] as Array).duplicate()
+			if a.ends_with(",x"):
+				ml[-1] = it["wrong_end"]
+			await get_tree().process_frame
+			var mm := MemoryMoment.play(get_tree(), "test", ml, "", a.ends_with(",x"))
+			(func() -> void:
+				for i in 40:
+					await get_tree().process_frame
+					if is_instance_valid(mm) and mm._index < ml.size() - 1:
+						mm.next()).call()
 	if "--xmas" in OS.get_cmdline_user_args():   # Weihnachten: alles aufgebaut, Heiligabend (Christian 20.12.)
 		TimeManager.day = 39
 		var xm := Xmas.new()

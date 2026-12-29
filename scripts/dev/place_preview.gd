@@ -108,6 +108,18 @@ func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("frost", WorldState.frost)
 	SnowCover.update(WorldState.snow, WorldState.frost)
 	StaticBatcher.preview(self, root)
+	for kid: String in Keepsakes.items():   # Erinnerungsstück dieses Ortes an seiner Fundstelle
+		if String(Keepsakes.items()[kid]["where"]) == id:
+			for i in 3:
+				await get_tree().physics_frame
+			var kn := Node3D.new()
+			add_child(kn)
+			var from := Keepsakes.on_place(root, Keepsakes.items()[kid])
+			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 3.5, 0)))
+			kn.position = (hit["position"] if not hit.is_empty() else from) + Vector3(0, float(Keepsakes.items()[kid].get("lift", 0.0)), 0)
+			kn.rotation_degrees.y = float(absi(kid.hash()) % 360)
+			KeepsakeModels.build(kn, kid)
+			print("ERINNERUNG ", kid, " von ", from, " auf ", kn.position, " lokal ", root.to_local(kn.position), " Blick --shots=%.2f,%.2f,%.2f:%.2f,%.2f,%.2f " % [root.to_local(kn.position).x + 0.9, root.to_local(kn.position).y + 0.9, root.to_local(kn.position).z + 0.9, root.to_local(kn.position).x, root.to_local(kn.position).y, root.to_local(kn.position).z], " ", hit.get("collider"))
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--probe="):
 			for i in 3:

@@ -143,3 +143,15 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   Browser und Linux heißen ohnehin so). Es wird nichts kopiert, alte und neue Version sehen dieselben Stände.
 - Datei jetzt `Heimgesucht_Windows.zip` / `Heimgesucht.exe`; build.yml entfernt die alte Zip. Repo-Name und Links bleiben `homebound`.
 - Prüfung `_t_title_2512`, Ablauf `intro_check.gd`.
+
+## Erinnerungsstücke an Stefanie, Lena und Ben (Christian 29.12.2026: „sollen warm anfangen“, „Ja bau es so“)
+- Zehn Stücke: Heft, Schal, Taschenlampe (Kinderzimmer, Dachboden, Keller) und eines an sieben Orten des Familiensommers (See, Ferienlager,
+  Rasthaus, Kapelle, Imkerei, Glashütte, Lusenschutzhaus). Stefanies Urlaubsliste (`urlaubsliste`) hängt am neuen Regalbrett im Kinderzimmer.
+- `Keepsakes` (scripts/world/keepsakes.gd, Texte/Stellen/Chancen `data/story/memories.json`), Modelle `KeepsakeModels` (Eintrag `mem_<id>` in
+  vehicles.json ersetzt sie), Augenblick `MemoryMoment` (Spiel hält an, [E] weiter; gesprochen, falls `memory_<id>_<n>` da ist, falsches Ende `_x`).
+- Ablauf: aufheben → Augenblick, Angst sinkt (bei Gefahr in der Nähe erst beim Hinstellen) → daheim [E] hinstellen (Regal / Ofengesims),
+  danach [E] ansehen, [R] erinnern. „pos“ ist der Punkt, von dem aus nach unten auf die Fläche gesetzt wird; „on“ = Teil des Ortes (Bank), „lift“ = Tischdecke.
+- Bis Phase 3 nur Liebes: morgens liegt manchmal eines an einem lieben Platz. **Ab Phase 4** (`twist.from_phase`): falsche Sätze, falsches Ende,
+  nachts Lied/Kinderstimme aus dem leeren Zimmer, Schritte, zweites Stück, Stück im Hof mit Kinderspuren; morgens zum Bett gedreht, vor der Tür,
+  alle im Kreis. Meist ist nichts dabei (`danger` 0,35: Wechselbalg im Haus, draußen Huscher/Zerfleischer). Nie kommentieren, nie vor den Augen.
+- Prüfung `_t_memories_2912`; Vorschau `cabin_preview --memories[=lying|warm|watch|door|circle]`, `--moment=boat[,x]`; place_preview zeigt das Stück des Ortes mit.

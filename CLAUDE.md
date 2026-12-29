@@ -140,7 +140,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 ## Wo steht was (`docs/notizen/`)
 | Datei | Inhalt |
 |---|---|
-| `story.md` | Story-Beschlüsse, W-17, roter Faden/Spuren (`story.json`), Endspurt und 7 Enden, Packliste, Funksprüche, Intro + geführter erster Tag, Durchgang „weiß der Spieler, was zu tun ist“ |
+| `story.md` | Story-Beschlüsse, W-17, roter Faden/Spuren (`story.json`), Endspurt und 7 Enden, Packliste, Funksprüche, **Erinnerungsstücke** (`Keepsakes`), Intro + geführter erster Tag, Durchgang „weiß der Spieler, was zu tun ist“ |
 | `forschung.md` | Analysegerät, Forschung 2.0 (Projekte, Verknüpfungen, Labor, Ausbrüche, Signatur, Werkzeuge), Baupläne |
 | `gegner.md` | Kreatur 2.0/2.1 + Modell, Zerfleischer, Sucher (auch am Haus), **Huscher** (`Scurrier`), **Sammler** (`Collector*`, Tag, unterwegs), **Schein** (`Shine*`: Lichtsäule, Licht im Haus, fehlende Zeit), **Gläserner** (`Glass*`: fast unsichtbar, draußen, tödlich), Wechselbalg, Schellenbalg (mit Vorgeschichte, Stimmen-Liste), Manipulator, Augenreflex, FleshKit, **Begegnungen am Tag** (`DayEncounters`/`DayFigure`), **Unterwegs im Wald** (`WalkAdventure`) |
 | `naechte.md` | Nächtliche Vorkommnisse, Belagerung (auch „wer wegläuft“), Zeltnacht 1 + 2.0, Kälte, Angst/Gesundheit/Verstecke lernen/Druck, Treiber-Absturz Zeltnacht, **Zweifel** (`Unease` + `UneaseMore`: ~60 stille Abweichungen und Töne, Gestalt in der Ferne, Bild-Effekte, Angstindikator), **Schneemann + Wolpertinger** (`OddGuests`), **geschmückte Bäume** (`WildXmas`) |

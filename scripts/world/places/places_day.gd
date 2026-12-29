@@ -1264,6 +1264,7 @@ static func _see_details(root: Node3D, house: Node3D, car: Node3D, level: float,
 	PlaceDetail.cable(root, Vector3(2.25, level + 0.75, 20.0 + dz), Vector3(3.2, level + 0.35, 18.8 + dz), 0.15, 0.015, Color(0.65, 0.55, 0.35))
 	# Bank am Ufer, Schild, Schilf
 	var bench := Node3D.new()
+	bench.name = "LakeBench"
 	bench.position = PlaceKit.on_ground(root, -3.5, 7.0)
 	bench.rotation_degrees.y = 180.0
 	root.add_child(bench)

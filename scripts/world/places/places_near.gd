@@ -1024,6 +1024,7 @@ static func _imkerei_details(root: Node3D, h: Node3D) -> void:
 		BuildKit.beam_between(wb, Vector3(sx * 0.05, 0.16, 0.76), Vector3(sx * 0.28, 0.58, -0.95), 0.03, PlaceKit.mat("wood_old"))
 		BuildKit.box(wb, Vector3(0.03, 0.3, 0.03), Vector3(sx * 0.22, 0.15, -0.35), metal, false)
 	var bench := Node3D.new()
+	bench.name = "HoneyBench"
 	bench.position = PlaceKit.on_ground(root, -1.75, -3.5)
 	bench.rotation_degrees.y = 180.0   # Lehne zur Hauswand (man saß mit dem Gesicht zur Wand)
 	root.add_child(bench)

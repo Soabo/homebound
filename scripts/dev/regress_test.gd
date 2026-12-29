@@ -12187,6 +12187,7 @@ func _t_list_2812() -> void:
 	pl.global_position = keep_pos
 	pl.set_physics_process(true)
 	await _t_list_2812b()
+	await _t_memories_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -12240,3 +12241,155 @@ func _t_list_2812b() -> void:
 	# Hinweis am fremden Gerät, solange kein eigenes gebaut ist
 	var dev := _scene().find_child("AlienAnalyzer", true, false) as ItemPickup
 	_ok("Fremdes Gerät: sagt, was man zuerst bauen muss", dev != null and dev.locked_text_early.contains("Werkbank"))
+
+
+## Christian 29.12.: Erinnerungsstücke an Stefanie, Lena und Ben – warm bis Story-Phase 3, ab 4 benutzen die Wesen sie
+func _t_memories_2912() -> void:
+	var ks := Keepsakes.current
+	_ok("Erinnerungen: da, zehn Stück", ks != null and Keepsakes.items().size() == 10 and ks.pieces.size() == 10)
+	if ks == null:
+		return
+	var keep := ks.get_state()
+	var keep_phase := Story.phase
+	var pl := _player()
+	var keep_pos := pl.global_position
+	pl.set_physics_process(false)
+	ks.set_state({})
+	ks._settle()
+	await _frames(3)
+	# Fundstellen: liegen auf etwas, nicht in der Luft und nicht im Boden
+	var space := ks.get_world_3d().direct_space_state
+	for id: String in ks.pieces:
+		var p := ks.pieces[id] as Keepsakes.Piece
+		var q := p.global_position
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3(0, 0.06, 0), q - Vector3(0, 0.12, 0)))
+		_ok("Erinnerungen: %s liegt auf (%s)" % [id, Keepsakes.items()[id]["where"]], p.visible and not hit.is_empty() and absf((hit["position"] as Vector3).y - q.y) < 0.03 and p.get_prompt(null).contains("mitnehmen"), "%s %s" % [q, p.get_prompt(null)])
+	# Aufheben → Augenblick, Spiel hält an, danach ist die Angst kleiner
+	Story.phase = 2
+	pl.global_position = Vector3(-6.8, Cabin.FLOOR_Y + 0.05, -1.2)
+	pl.fear.level = 0.5
+	ks.pieces["boat"].interact(pl)
+	_ok("Erinnerungen: Augenblick beginnt, Spiel steht", MemoryMoment.current != null and get_tree().paused and ks.where["boat"] == "carried")
+	for i in 12:
+		if MemoryMoment.current:
+			MemoryMoment.current.next()
+			MemoryMoment.current.next() if MemoryMoment.current else null
+		await get_tree().process_frame
+	if MemoryMoment.current:
+		MemoryMoment.current.close()
+	for i in 200:
+		if MemoryMoment.current == null:
+			break
+		await get_tree().process_frame
+	_ok("Erinnerungen: danach weiter und ruhiger", not get_tree().paused and pl.fear.level < 0.3, "%s %.2f" % [get_tree().paused, pl.fear.level])
+	# Hinstellen
+	var shelf := ks.get_node("Shelf") as Keepsakes.Spot
+	_ok("Erinnerungen: Regal bietet Hinstellen an", shelf.get_prompt(null).contains("Rindenboot"), shelf.get_prompt(null))
+	shelf.interact(pl)
+	_ok("Erinnerungen: steht am Platz", ks.where["boat"] == "home" and ks.pieces["boat"].position.distance_to(Vector3(-7.26, Cabin.FLOOR_Y + 1.42, 0.4)) < 0.02 and shelf.get_prompt(null) == "")
+	# alle da
+	for id: String in ks.pieces:
+		ks.found[id] = 1
+		ks.where[id] = "home"
+	ks.all_seen = true
+	ks.refresh()
+	# Phase 3: nichts Falsches, keine Nachtereignisse
+	Story.phase = 3
+	var wrong := 0
+	for i in 60:
+		for id: String in ks.pieces:
+			wrong += 1 if ks.look_text(id) == String(Keepsakes.items()[id]["wrong_look"]) else 0
+	ks._rolled_day = -1
+	ks.plan = {}
+	for i in 20:
+		ks._rolled_day = -1
+		ks.roll_night()
+	_ok("Erinnerungen: bis Phase 3 bleibt alles warm", wrong == 0 and ks.plan.is_empty() and not Keepsakes.turned(), str(wrong))
+	Story.phase = 4
+	wrong = 0
+	for i in 60:
+		for id: String in ks.pieces:
+			wrong += 1 if ks.look_text(id) == String(Keepsakes.items()[id]["wrong_look"]) else 0
+	var planned := 0
+	for i in 40:
+		ks._rolled_day = -1
+		ks.plan = {}
+		ks.roll_night()
+		planned += 0 if ks.plan.is_empty() else 1
+	_ok("Erinnerungen: ab Phase 4 kippen sie manchmal", wrong > 90 and wrong < 280 and planned > 14 and planned < 38, "%d %d" % [wrong, planned])
+	ks.plan = {}
+	# jedes Ereignis: beginnt, endet, kein Rest
+	pl.global_position = Vector3(3.6, Cabin.FLOOR_Y + 0.05, 2.0)
+	_look(pl, Vector3(6.0, 1.6, 4.0))
+	await _frames(4)
+	for kind: String in (Keepsakes.tw()["kinds"] as Dictionary):
+		var went := false
+		for i in 30:
+			if ks.start(kind, 0):
+				went = true
+				break
+			await _frames(1)
+		_ok("Erinnerungen: Nacht %s beginnt" % kind, went and String(ks.twist.get("kind", "")) == kind)
+		if kind == "outside":
+			var id := String(ks.twist.get("id", ""))
+			var at := (ks.pieces[id] as Node3D).global_position if id != "" else Vector3.ZERO
+			_ok("Erinnerungen: Stück steht draußen im Hof", ks.where.get(id, "") == "yard" and not Cabin.is_inside(at) and absf(at.y - Terrain.height_at(at.x, at.z)) < 0.05, str(at))
+			ks.pieces[id].interact(pl)
+			_ok("Erinnerungen: aus dem Hof geholt, ohne zweiten Augenblick", ks.where[id] == "carried" and MemoryMoment.current == null and ks.twist.is_empty())
+			ks.put_home(Keepsakes.on_oven(id))
+			continue
+		if kind == "double":
+			var d := ks.twist["node"] as Keepsakes.Piece
+			_ok("Erinnerungen: zweites Stück steht da", d.visible and d.get_prompt(null).contains("zurückstellen"))
+			d.interact(pl)
+		for i in 900:
+			if ks.twist.is_empty():
+				break
+			ks._run(0.2, pl)
+			if i % 50 == 0:
+				await _frames(1)
+		_ok("Erinnerungen: Nacht %s endet sauber" % kind, ks.twist.is_empty() and get_tree().get_nodes_in_group("changeling").is_empty())
+	await _frames(3)
+	_ok("Erinnerungen: kein Klang und kein Doppel übrig", ks.get_node_or_null("GhostSong") == null and ks.get_node_or_null("KeepTwin") == null)
+	# morgens
+	for kind: String in ["warm", "watch", "door", "circle"]:
+		for id: String in ks.pieces:
+			ks.where[id] = "home"
+		ks.moved = {}
+		ks.refresh()
+		pl.global_position = Vector3(5.0, Cabin.FLOOR_Y + 0.05, 2.0)
+		_look(pl, Vector3(5.9, 1.6, 4.4))
+		await _frames(3)
+		var ok := ks.do_morning(kind)
+		var away := ks.where.values().count("moved")
+		_ok("Erinnerungen: Morgen %s" % kind, ok and away == (10 if kind == "circle" else 1), "%s %d" % [ok, away])
+	var some := String(ks.where.keys()[0])
+	ks.pieces[some].interact(pl)
+	_ok("Erinnerungen: zurückstellen", ks.where[some] == "home")
+	# nichts bewegt sich vor den Augen
+	for id: String in ks.pieces:
+		ks.where[id] = "home"
+	ks.moved = {}
+	ks.refresh()
+	pl.global_position = Vector3(-7.1, Cabin.FLOOR_Y + 0.05, -1.4)
+	_look(pl, Vector3(-7.1, Cabin.FLOOR_Y + 1.45, 0.4))
+	await _frames(4)
+	var moved_seen := false
+	for i in 12:
+		if ks.do_morning("watch"):
+			for id: String in ks.moved:
+				moved_seen = moved_seen or not Keepsakes.on_oven(id)
+			for id: String in ks.pieces:
+				ks.where[id] = "home"
+			ks.moved = {}
+			ks.refresh()
+	_ok("Erinnerungen: vom Regal verschwindet nichts, während man hinsieht", not moved_seen)
+	var st := ks.get_state()
+	ks.set_state({})
+	ks.set_state(st)
+	_ok("Erinnerungen: Spielstand", ks.at_home().size() == 10 and ks.found.size() == 10)
+	Story.phase = keep_phase
+	ks.set_state(keep)
+	ks.history = []
+	pl.global_position = keep_pos
+	pl.set_physics_process(true)

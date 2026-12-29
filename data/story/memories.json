@@ -1,0 +1,178 @@
+{
+ "_info": "Erinnerungsstücke der Familie (Christian 29.12.2026: warm anfangen, ab Story-Phase 4 benutzen die Wesen sie). items: where = house (pos = Weltkoordinaten an der Hütte) oder ein Ort aus map.json (pos = Ortskoordinaten); pos wird auf die Fläche darunter gesetzt. home = Platz daheim [x, y über Dielen, z, Drehung]. look = Satz beim Ansehen daheim. moment = Zeilen des Augenblicks (who leer = Erzählung), sound = Klang darunter. wrong_look / wrong_end = was ab Phase 4 manchmal stattdessen dasteht (ohne Kommentar!). Gesprochen: assets/audio/voice/memory_<id>_<Zeile ab 1>.ogg, falls vorhanden.",
+ "twist": {
+  "_info": "from_phase: ab hier kippt es. night_chance: Wurf je Nacht, hours: von/bis Spielstunde (24+ = nach Mitternacht), danger: Anteil, bei dem wirklich etwas da ist, wrong_*: Chance je Ansehen/Erinnern, no_repeat: so viele letzte Arten kommen nicht wieder. warm_*: vorher rückt morgens nur ab und zu ein Stück an einen lieben Platz.",
+  "from_phase": 4,
+  "night_chance": 0.65,
+  "hours": [21.5, 27.5],
+  "danger": 0.35,
+  "wrong_look": 0.3,
+  "wrong_end": 0.35,
+  "no_repeat": 2,
+  "warm_chance": 0.3,
+  "morning_chance": 0.4,
+  "kinds": {"song": 1.4, "child": 0.8, "double": 1.2, "outside": 1.2, "steps": 1.0},
+  "morning_kinds": {"circle": 1.0, "watch": 1.2, "door": 1.0}
+ },
+ "spots": {
+  "_info": "Stellen im Haus [x, Höhe über Dielen, z, Drehung]. warm = liebe Plätze, watch = schaut zum Bett, door = vor der Haustür, double = wo ein zweites Stück steht",
+  "warm": [[-0.42, 0.77, 2.05, 90], [-4.0, 0.45, 1.45, 60], [-2.55, 0.46, 2.35, 90], [1.42, 0.77, 3.2, 0]],
+  "watch": [[-3.3, 0.01, -2.0, 0], [-2.7, 0.01, -3.1, 90]],
+  "door": [[-3.0, 0.01, 3.7, 180]],
+  "double": [[-0.02, 0.77, 1.95, 0], [-4.0, 0.45, 2.0, 0], [0.5, 0.01, -2.0, 0], [4.1, 0.01, 1.2, 0], [-1.0, 0.01, -0.4, 0], [-7.0, 0.02, -1.6, 0]],
+  "circle": [-1.7, 0.012, 0.75, 0.55]
+ },
+ "all_moment": {
+  "sound": "music_box",
+  "moment": [
+   {"text": "Alle zehn. Ich setze mich auf den Boden im Kinderzimmer, zwischen die beiden Betten."},
+   {"who": "Lena", "text": "Papa, erzähl noch mal, wie wir uns verlaufen haben."},
+   {"who": "Ben", "text": "Wir haben uns nicht verlaufen! Papa hat eine Abkürzung gemacht."},
+   {"who": "Stefanie", "text": "Vier Stunden Abkürzung."},
+   {"text": "Und dann haben wir alle gelacht, bis Ben Schluckauf bekam."},
+   {"text": "Ich habe euch nicht vergessen. Keinen Tag."}
+  ]
+ },
+ "items": {
+  "book": {
+   "name": "Lenas Schulheft", "short": "das Schulheft", "who": "Lena", "where": "house", "pos": [-7.45, 0.6, -2.95], "home": [-7.72, 1.42, 0.4, 180],
+   "look": "Lenas Heft. »Mein schönster Tag«, zwei Seiten, eine Drei minus. Sie fand das ungerecht. Ich auch.",
+   "sound": "birds",
+   "moment": [
+    {"text": "Klasse 3b. Ein Aufsatz: »Mein schönster Tag«."},
+    {"who": "Lena", "text": "Du musst es vorlesen, Papa. Aber mit Betonung."},
+    {"text": "»Wir waren im Wald. Mama hat ein Haus gefunden, wo keiner wohnt. Papa hat gesagt, das kaufen wir nie. Dann hat er mit Mama geredet und sie haben es doch gekauft.«"},
+    {"who": "Lena", "text": "Die Frau Wimmer hat drunter geschrieben, das wäre kein Tag, das wären zwei."},
+    {"text": "Sie saß auf meinen Füßen, damit ich nicht aufstehen konnte, bevor es zu Ende war."}
+   ],
+   "wrong_look": "Lenas Heft. »Mein schönster Tag«, drei Seiten. Die letzte ist noch feucht.",
+   "wrong_end": {"who": "Lena", "text": "Ich schreibe es gerade weiter, Papa. Du kommst jetzt auch vor."}
+  },
+  "scarf": {
+   "name": "Stefanies Schal", "short": "den Schal", "who": "Stefanie", "where": "house", "pos": [1.2, 4.2, -1.0], "home": [-5.06, 1.62, 1.47, 90],
+   "look": "Der rote Schal. Er riecht nur noch nach Karton. Ich halte ihn trotzdem kurz fest.",
+   "sound": "fire",
+   "moment": [
+    {"text": "November, Christkindlmarkt. Es hat geregnet statt geschneit."},
+    {"who": "Stefanie", "text": "Du hast schon wieder keinen Schal dabei."},
+    {"text": "Sie hat ihren abgenommen und mir zweimal um den Hals gewickelt, bis ich nichts mehr gesehen habe."},
+    {"who": "Stefanie", "text": "So. Jetzt bist du warm und still. Beides gut."},
+    {"text": "Ich habe ihn ihr nie zurückgegeben. Sie hat nie gefragt."}
+   ],
+   "wrong_look": "Der rote Schal. Er riecht nach ihr. Er ist warm.",
+   "wrong_end": {"who": "Stefanie", "text": "Er ist noch warm, oder? Ich habe ihn gerade erst abgelegt."}
+  },
+  "torch": {
+   "name": "Bens Taschenlampe", "short": "die Taschenlampe", "who": "Ben", "where": "house", "pos": [-0.2, -1.85, -5.2], "home": [-7.5, 1.42, 0.4, 90],
+   "look": "Bens Taschenlampe. Sie geht nicht mehr. Er hat sie jeden Abend unter der Decke leergeleuchtet.",
+   "sound": "crickets",
+   "moment": [
+    {"text": "Halb elf. Unter Bens Bettdecke leuchtet ein Zelt."},
+    {"who": "Ben", "text": "Ich schlafe schon."},
+    {"text": "Ich habe mich dazugelegt. Zu zweit war kein Platz, und die Füße waren draußen."},
+    {"who": "Ben", "text": "Papa? Wenn man reinleuchtet, dann ist da nichts. Oder?"},
+    {"text": "Dann ist da nichts, habe ich gesagt. Und wir haben in alle Ecken geleuchtet."}
+   ],
+   "wrong_look": "Bens Taschenlampe. Das Glas ist warm, als wäre sie eben noch an gewesen.",
+   "wrong_end": {"who": "Ben", "text": "Papa? Du hast nicht in alle Ecken geleuchtet."}
+  },
+  "boat": {
+   "name": "Bens Rindenboot", "short": "das Rindenboot", "who": "Ben", "where": "see", "pos": [0.45, 0.9, 0.0], "on": "LakeBench", "home": [-7.26, 1.42, 0.4, 0],
+   "look": "Das Boot aus Rinde. Der Mast ist ein Eisstiel. Ben hat gesagt, es fährt bis zum Meer.",
+   "sound": "brook",
+   "moment": [
+    {"text": "Der Sommer am Rachelsee. Ben hat drei Stunden an einem Stück Rinde geschnitzt."},
+    {"who": "Ben", "text": "Das fährt jetzt bis zum Meer. Und dann wieder heim."},
+    {"who": "Lena", "text": "Aus einem See kommt man nicht ins Meer."},
+    {"who": "Ben", "text": "Doch. Wenn man lange genug wartet."},
+    {"text": "Wir haben gewartet, bis es dunkel wurde. Es ist drei Meter weit gekommen. Er war so stolz."}
+   ],
+   "wrong_look": "Das Boot aus Rinde. Es ist nass. Auf dem Brett darunter steht eine kleine Pfütze.",
+   "wrong_end": {"who": "Ben", "text": "Es ist wieder heimgekommen, Papa. Wir auch."}
+  },
+  "bracelet": {
+   "name": "Lenas Freundschaftsband", "short": "das Freundschaftsband", "who": "Lena", "where": "ferienlager", "pos": [0.05, 1.2, -13.7], "lift": 0.016, "home": [-7.06, 1.42, 0.4, 0],
+   "look": "Lenas Freundschaftsband. Vier Farben, für jeden von uns eine. Meine ist Grün.",
+   "sound": "birds",
+   "moment": [
+    {"text": "Eine Woche Ferienlager. Lena wollte unbedingt. Am zweiten Abend hat sie angerufen."},
+    {"who": "Lena", "text": "Ich hab überhaupt kein Heimweh. Ich wollte nur fragen, ob ihr welches habt."},
+    {"text": "Wir hatten furchtbares Heimweh, habe ich gesagt. Alle drei."},
+    {"who": "Lena", "text": "Dann knüpf ich euch was. Bis das fertig ist, müsst ihr durchhalten."},
+    {"text": "Als wir sie abholten, hat sie es gesucht, bis wir fahren mussten. Es lag die ganze Zeit hier."}
+   ],
+   "wrong_look": "Lenas Freundschaftsband. Fünf Farben. Eine für jeden von uns.",
+   "wrong_end": {"who": "Lena", "text": "Habt ihr noch Heimweh? Ihr müsst nicht mehr lange durchhalten."}
+  },
+  "tractor": {
+   "name": "Bens roter Traktor", "short": "den Traktor", "who": "Ben", "where": "raststation", "pos": [-15.0, 1.4, -11.0], "home": [-6.86, 1.42, 0.4, 160],
+   "look": "Der rote Traktor. Ein Rad eiert. Ben sagte, das gehört so, der fährt auf einem Acker.",
+   "sound": "fire",
+   "moment": [
+    {"text": "Rasthaus Waldblick, auf der Heimfahrt. Pommes für zwei, Schnitzel für zwei."},
+    {"who": "Ben", "text": "Der Traktor hat auch Hunger."},
+    {"text": "Stefanie hat ihm eine Pommes auf die Ladefläche gelegt. Ganz ernst. Mit Serviette."},
+    {"who": "Stefanie", "text": "Einmal Pommes für den Herrn Traktor."},
+    {"text": "Zwanzig Kilometer später hat Ben gemerkt, dass er ihn vergessen hat. Ich hätte umdrehen sollen."}
+   ],
+   "wrong_look": "Der rote Traktor. Auf der Ladefläche liegt etwas Dunkles, Vertrocknetes.",
+   "wrong_end": {"who": "Ben", "text": "Du bist umgedreht. Ich hab gewusst, dass du umdrehst."}
+  },
+  "stone": {
+   "name": "Lenas bemalter Stein", "short": "den Stein", "who": "Lena", "where": "kapelle", "pos": [-0.4, 0.9, 0.0], "on": "OutsideBench", "home": [-6.68, 1.42, 0.4, 180],
+   "look": "Lenas Stein. »PAPA« steht drauf. Er sollte mein Briefbeschwerer sein, für die Arbeit.",
+   "sound": "birds",
+   "moment": [
+    {"text": "Die Kapelle im Wald. Lena hat gefragt, warum da Steine auf der Mauer liegen."},
+    {"who": "Stefanie", "text": "Die legt man hin, wenn man jemandem etwas wünscht."},
+    {"text": "Sie hat sich weggedreht zum Malen, damit keiner zuschaut."},
+    {"who": "Lena", "text": "Da steht Papa drauf. Der braucht das am meisten, der arbeitet immer."},
+    {"text": "Er lag noch da. Den Wunsch hat sie mir nie verraten."}
+   ],
+   "wrong_look": "Lenas Stein. »PAPA« steht drauf. Und auf der Unterseite, frisch: »BALD«.",
+   "wrong_end": {"who": "Lena", "text": "Soll ich dir sagen, was ich mir gewünscht habe? Dass du nachkommst."}
+  },
+  "harmonica": {
+   "name": "Stefanies Mundharmonika", "short": "die Mundharmonika", "who": "Stefanie", "where": "imkerei", "pos": [0.5, 0.9, 0.0], "on": "HoneyBench", "home": [-5.05, 1.62, 1.63, 80],
+   "look": "Stefanies Mundharmonika. Sie konnte genau ein Lied. Das aus der Spieluhr.",
+   "sound": "music_box",
+   "moment": [
+    {"text": "Bei der Imkerei haben wir Honig gekauft und dann in der Wiese gelegen, bis die Schatten lang waren."},
+    {"who": "Lena", "text": "Mama, spiel das von der Spieluhr."},
+    {"who": "Stefanie", "text": "Ich kann doch nur das."},
+    {"text": "Ben ist auf meinem Arm eingeschlafen. Der Arm auch."},
+    {"text": "Niemand wollte als Erster aufstehen."}
+   ],
+   "wrong_look": "Stefanies Mundharmonika. Das Mundstück ist beschlagen.",
+   "wrong_end": {"who": "Stefanie", "text": "Bleib liegen. Du musst nicht mehr aufstehen."}
+  },
+  "marble": {
+   "name": "Lenas Glasmurmel", "short": "die Murmel", "who": "Lena", "where": "glashuette", "pos": [-3.06, 1.1, 1.12], "home": [-6.55, 1.42, 0.4, 0],
+   "look": "Lenas Murmel. Hält man sie gegen das Licht, steht das ganze Zimmer auf dem Kopf.",
+   "sound": "birds",
+   "moment": [
+    {"text": "Die alte Glashütte war zu. Lena hat sich an der Scheibe die Nase plattgedrückt."},
+    {"who": "Lena", "text": "Da drin arbeitet noch wer. Ganz leise."},
+    {"text": "Da ist niemand, habe ich gesagt. Seit hundert Jahren nicht."},
+    {"who": "Lena", "text": "Dann schenk ich ihm meine Murmel. Damit er was zum Anschauen hat."},
+    {"text": "Sie hat sie durch die kaputte Scheibe geschoben. Es hat lange gerollt, bis es still war."}
+   ],
+   "wrong_look": "Lenas Murmel. Hält man sie gegen das Licht, steht das ganze Zimmer auf dem Kopf. Und jemand an der Tür.",
+   "wrong_end": {"who": "Lena", "text": "Er hat sie sich angeschaut. Jetzt schaut er dich an."}
+  },
+  "photo": {
+   "name": "Das Foto zu viert", "short": "das Foto", "who": "Alle", "where": "ilse", "pos": [2.1, 1.3, 5.3], "home": [-5.06, 1.62, 2.08, 90],
+   "look": "Wir vier vor dem Lusenschutzhaus. Ich habe die Augen zu. Stefanie fand es trotzdem das schönste.",
+   "sound": "wind",
+   "moment": [
+    {"text": "Lusen, fünf Stunden Aufstieg mit zwei Kindern. Oben ein Wanderer mit einer Sofortbildkamera."},
+    {"who": "Stefanie", "text": "Alle herschauen. Ben, nicht auf die Schuhe."},
+    {"who": "Ben", "text": "Da ist ein Käfer."},
+    {"text": "Eins für uns, eins für die Wand im Schutzhaus. Unseres war in Stefanies Tasche, an dem Abend."},
+    {"text": "Das hier hing noch da. All die Zeit."}
+   ],
+   "wrong_look": "Wir vier vor dem Lusenschutzhaus. Alle schauen in die Kamera. Ich nicht. Ich schaue hinter uns.",
+   "wrong_end": {"who": "Stefanie", "text": "Alle herschauen. Christian, du auch. Hier drüben."}
+  }
+ }
+}

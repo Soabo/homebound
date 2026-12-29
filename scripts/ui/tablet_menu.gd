@@ -383,6 +383,15 @@ func _fill_story(box: VBoxContainer) -> void:
 			box.add_child(h)
 	if Inventory.count("work_map") + Inventory.count("hiking_map") > 0 and not Story.map_targets().is_empty():
 		box.add_child(_label("        Die Orte sind auf der Karte eingekreist [M].", 15, Color(0.6, 0.66, 0.75)))
+	# Erinnerungsstücke der Familie (29.12.): erst sichtbar, wenn man das erste gefunden hat
+	if Keepsakes.current and not Keepsakes.current.found.is_empty():
+		var names_k: PackedStringArray = []
+		for kid: String in Keepsakes.current.found:
+			names_k.append(String(Keepsakes.items()[kid]["name"]) + (" (im Rucksack)" if Keepsakes.current.where.get(kid, "") == "carried" else ""))
+		box.add_child(_label("   Erinnerungen   (%d / %d)" % [names_k.size(), Keepsakes.items().size()], 16, Color(0.95, 0.78, 0.5)))
+		var kl := _label("        " + ", ".join(names_k), 15, Color(0.75, 0.68, 0.58))
+		kl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(kl)
 	var done := Story.done_step_defs()
 	if not done.is_empty():
 		box.add_child(_label("   Bisheriger Weg:", 15, Color(0.6, 0.66, 0.75)))
