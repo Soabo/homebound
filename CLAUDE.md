@@ -157,7 +157,7 @@ Wer etwas nicht findet: `grep -rln "Klassenname\|Stichwort" docs/notizen/` – d
 
 ## Offen (Stand 25.12.2026, ausführlich: `docs/notizen/offen-2026-12.md`)
 - **Nicht von selbst bauen / nicht wieder vorschlagen:** zurückstrahlendes Licht (Merkliste, erst ab 40 FPS in der Hütte), Aufhocker (verworfen), „Der Eindringling“
-  (geparkt), Gläserner loswerden/einschmelzen (abgelehnt). Sichtbarer Atem bleibt nur Optik.
+  (geparkt), verschlossene Räume + Wendts Verstecke mit Rätseln (geparkt 29.12.), Gläserner loswerden/einschmelzen (abgelehnt). Sichtbarer Atem bleibt nur Optik.
 - **Christian liefert:** Klänge `scurrier_*`, `collector_*`, `day_call_01…`, Ilses Aufnahmen,
   Zerwühlte Bettdecke (27.12.), Wegpfosten, Modell Gläserner, Metallschrott, Schafe, Pylone sind da (25.12.).
 - **Eindruck abwarten:** Gläserner + Glashütte, Schein, Sammler, Huscher ums Haus, dreckige Hände, instand gesetzte Orte, Kälte nachts, weicher Schnee, Vierecke auf NVIDIA weg?
