@@ -15,6 +15,8 @@ extends Node3D
 var cfg: Dictionary = {}
 var armed: bool = false
 var away_since: float = 0.0
+var unlocked: bool = false        ## Tür war zu, aber nicht abgeschlossen (29.12.): seltener, und nur manches
+var _rolled: bool = false         ## für diesen Ausflug schon gewürfelt
 var active: String = ""
 var told: bool = false
 var last: String = ""
@@ -54,8 +56,16 @@ func _process(delta: float) -> void:
 		return
 	var flat := Vector2(pl.global_position.x - global_position.x, pl.global_position.z - global_position.z).length()
 	# Losgegangen mit offener Tür?
-	if not armed and active == "" and _cabin.front_door.is_open and flat > _cfgf("far_distance", 150.0):
+	if flat < _cfgf("apply_distance", 70.0):
+		_rolled = false
+	var far := flat > _cfgf("far_distance", 150.0)
+	var slack := false
+	if far and not armed and not _rolled and active == "" and not _cabin.front_door.is_open:
+		_rolled = true
+		slack = not _cabin.front_door.is_locked and TimeManager.day >= int(_cfgf("unlocked_from_day", 4)) and GameState.slot >= 0 and _rng.randf() < _cfgf("unlocked_chance", 0.2)
+	if not armed and active == "" and far and (_cabin.front_door.is_open or slack):
 		armed = true
+		unlocked = slack
 		away_since = TimeManager.get_total_hours()
 		print("[Haustür] offen gelassen, Spieler weit weg (Tag %d)" % TimeManager.day)
 	# Zurück: Überraschung anlegen, bevor die Hütte in Sicht ist
@@ -63,6 +73,8 @@ func _process(delta: float) -> void:
 		armed = false
 		if TimeManager.get_total_hours() - away_since >= _cfgf("min_hours", 1.5):
 			apply(pick())
+			if unlocked:
+				_cabin.front_door.set_open(true, true)   # nur angelehnt, als er heimkommt
 	# Beim Betreten: der Gedanke
 	if active != "" and not told and Cabin.is_inside(to_local(pl.global_position)):
 		told = true
@@ -97,6 +109,8 @@ func pick() -> String:
 
 
 func possible(kind: String) -> bool:
+	if unlocked and not kind in ["ransack", "theft", "sleeper", "gift"]:
+		return false
 	match kind:
 		"growth":
 			return WorldState.source_alive
@@ -135,6 +149,8 @@ func _on_entered() -> void:
 			text = String(kc.get("text_wood", text))
 		else:
 			text = text % ("%d× %s" % [int(stolen.get("amount", 1)), Inventory.display_name(String(stolen.get("item", "")))])
+	if unlocked:
+		text = text.replace("Ich hab die Tür offen gelassen.", "Die Tür war zu. Aber nicht abgeschlossen.")
 	EventBus.notify(text, 6.0)
 	EventBus.fear_spike.emit(_cfgf("fear", 0.35))
 	Tasks.flag("home_intruded")
@@ -526,11 +542,12 @@ func persist_key() -> String:
 
 
 func get_state() -> Dictionary:
-	return {"armed": armed, "away_since": away_since, "active": active, "told": told, "last": last, "seed": vis_seed, "stolen": stolen.duplicate(true)}
+	return {"armed": armed, "away_since": away_since, "active": active, "unlocked": unlocked, "told": told, "last": last, "seed": vis_seed, "stolen": stolen.duplicate(true)}
 
 
 func set_state(s: Dictionary) -> void:
 	armed = bool(s.get("armed", false))
+	unlocked = bool(s.get("unlocked", false))
 	away_since = float(s.get("away_since", 0.0))
 	active = String(s.get("active", ""))
 	told = bool(s.get("told", false))

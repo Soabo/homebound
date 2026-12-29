@@ -89,12 +89,36 @@ func _below(p: Node3D) -> bool:
 	return p.global_position.y < Cabin.FLOOR_Y - 0.5
 
 
+## Belagerungsnacht: etwas drückt von unten gegen die Luke
+func _siege() -> bool:
+	return SiegeNight.current != null and SiegeNight.current.active("hatch")
+
+
+## Stoß von unten: Deckel (und Teppich) hüpfen, Staub
+func bump() -> void:
+	if not open:
+		var tw := create_tween()
+		tw.tween_property(_lid, "rotation_degrees:x", -8.0, 0.07)
+		tw.tween_property(_lid, "rotation_degrees:x", 0.0, 0.18)
+	SoundBank.play_at(get_parent(), "thud", global_position, 0.0, 0.6)
+	Fx.burst(get_parent(), global_position + Vector3(0, 0.05, 0.3), "dust", Vector3.UP, 0.5)
+
+
+func fling_open() -> void:
+	open = true
+	_apply(true)
+	SoundBank.play_at(get_parent(), "wood_crack", global_position, 4.0, 0.7)
+	Fx.burst(get_parent(), global_position + Vector3(0, 0.2, 0), "dust", Vector3.UP, 1.0)
+
+
 func get_prompt(player: Node) -> String:
 	var p := player as Node3D
 	if p == null:
 		return ""
 	if _below(p):
 		return "[E] Hinaufsteigen"
+	if _siege():
+		return "Etwas drückt von unten (%d %%)  [E] %s" % [int(SiegeNight.current.pressure("hatch") * 100.0), "Luke zuschlagen" if open else "zuhalten"]
 	if not rug_moved:
 		return "Teppich  [E] zur Seite ziehen" if Tasks.flags.has(HINT_FLAG) else ""
 	if not open:
@@ -103,7 +127,7 @@ func get_prompt(player: Node) -> String:
 
 
 func get_secondary_prompt(player: Node) -> String:
-	if open and player and not _below(player as Node3D):
+	if open and not _siege() and player and not _below(player as Node3D):
 		return "[R] Luke schließen"
 	return ""
 
@@ -139,6 +163,12 @@ func interact(player: Node) -> void:
 	var top_stand: Vector3 = pts[4]
 	if _below(p):
 		LadderClimb.climb(self, p, [bottom, low, mid, hole, top_stand], Vector3(c.x, 0, c.z - 3.0), 0.25)
+		return
+	if _siege():
+		if open:
+			open = false
+			_apply(true)
+		SiegeNight.current.hatch_hold()
 		return
 	if not rug_moved:
 		if not Tasks.flags.has(HINT_FLAG):

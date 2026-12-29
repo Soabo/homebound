@@ -217,3 +217,17 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - `WildXmas` (`xmas.json` „wild_trees“): 4 junge Fichten am Wegrand (Lage aus `WorldState.sky_seed`), ab Tag 12, bunt und harmlos; an ~20 % der Tage (ab Tag 18) hängen an einem
   nur schwarze Kugeln, manchmal eine einzige rote dazwischen. Wechsel nur, wenn man über 125 m weg war. Keine Meldung, keine Folgen.
 - Zweifel `fir_balls` (`UneaseMore`, ab Tag 12): so ein Bäumchen steht plötzlich, wo keins war, knapp die Hälfte schwarz. `unease.json` kennt jetzt `from_day` je Art.
+
+## Belagerung: jede Nacht andere Aufgaben (Christian 29.12.2026: „Spieluhr in jeder Belagerung, dauernd aufziehen, die Luke nie“)
+- `SiegeNight.task_pool/pick_tasks`, Auswahl gemerkt in `ThreatDirector.siege_picks()` (gespeichert). Fenster immer; Spieluhr nie in der ersten und nie zweimal
+  hintereinander (`siege_music_rarer`); Keller und Luke nie zusammen; höchstens `siege_tasks_max`. Tests: `preset` setzen, sonst fehlt die Aufgabe manchmal.
+- **Spieluhr** vertreibt Eindringlinge im Kinderzimmer: `KidsRoomGuest` (Huscher-Körper) steigt durchs Fenster und kriecht zur Tür; einmal aufziehen = ein Lied (20 s),
+  er kauert sich zusammen und weicht. Dann Ruhe (`siege_music_pause`). Beim ersten Mal sagt es eine Meldung (Merker `siege_music_known`).
+- **Luke** (`hatch`): Kellerluke in Stefanies Arbeitszimmer wird von unten hochgedrückt, [E] halten. Nur wenn der Teppich schon weg ist. Der Keller ist dann kein Versteck.
+- Keine Belagerung in der letzten Nacht (versperrte den Weg zum Brunnen). Prüfung `_t_siege`, Vorschau `cabin_preview --guest=0..1[,f]`.
+
+## Was kommt wie oft? (29.12.2026, Christian: „Prüfen, was er noch nie gesehen hat“)
+- `--night-test=freq [--runs=60]` (`FrequencyTest`): spielt nur den Plan des Threat Directors über 40 Tage und zählt.
+- Gefunden: Viele Nachtereignisse lagen in Stunden, in denen man schläft (in 25–55 % der Durchgänge bis Tag 21 nie gesehen), und beim Aufwachen kam alles
+  Verschlafene auf einmal. Jetzt: Leises meist in den ersten 5 Abendstunden (`evening_share`), Bekanntes seltener (`known_penalty`), Verschlafenes verfällt
+  (`sleep_through`), höchstens eines davon kommt später nach (`missed_per_night`).

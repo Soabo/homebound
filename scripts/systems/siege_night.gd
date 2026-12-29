@@ -2,7 +2,9 @@ class_name SiegeNight
 extends Node
 ## Belagerungsnacht à la FNAF (Christian, 13.11.2026): ab Tag 5 etwa jede 4. Nacht, kein Schlaf, von
 ## siege_start_hour bis siege_end_hour durchhalten. Jeder Raum hat seine Aufgabe, jede Aufgabe einen Druck 0..1:
-##   music  – Kinderzimmer: Bens Spieluhr läuft ab → aufziehen, sonst Kinderstimmen, Verzerrung, man geht zur Tür
+## Je Nacht nur eine Auswahl, immer andere (ThreatDirector.siege_picks); Fenster ist immer dabei, die Spieluhr nie zweimal hintereinander.
+##   music  – Kinderzimmer: etwas kriecht durchs Fenster herein (KidsRoomGuest) → Bens Spieluhr aufziehen, das Lied vertreibt es
+##   hatch  – Büro: es drückt von unten gegen die Kellerluke → zuhalten
 ##   attic  – Dachboden: Schritte übers Dach zur Luke → zuhalten oder zunageln, Leiter oben lassen
 ##   cellar – Keller: Wurzeln drücken die zugemauerte Stelle auf → mit einem Brett abstützen
 ##   window – Fenster: die Kreatur bearbeitet ein Fenster → hingehen und mit der Uhr-LED hineinleuchten
@@ -13,7 +15,7 @@ extends Node
 static var current: SiegeNight
 
 ## fake = Wechselbalg: eins der Dinge im Haus ist nicht echt (ab Story-Phase 2)
-const TASK_ORDER := ["window", "music", "attic", "cellar", "fake"]
+const TASK_ORDER := ["window", "music", "attic", "cellar", "hatch", "fake"]
 
 var cfg: ThreatConfig
 var index: int = 1                 # wievielte Belagerung (bestimmt, wie viele Aufgaben laufen)
@@ -21,13 +23,18 @@ var end_total: float = 0.0
 var tasks := {}                    # id -> {"p": Druck, "on": aktiv, ...}
 var strikes: int = 0
 var nailed := false                # Dachbodenluke für diese Nacht zugenagelt
-var wind: float = 1.0              # Spieluhr
+var wind: float = 0.0              # Spieluhr: so viel Lied ist noch übrig (0 = still)
+var guest_in := false              # etwas ist im Kinderzimmer
+var _guest: KidsRoomGuest
+var _music_wait := 30.0
+var preset: Array = []             # Tests: feste Auswahl
+var _hatch_burst := 0.0            # >0: gerade drückt etwas von unten gegen die Kellerluke
+var _hatch_wait := 25.0
 var _player: Player
 var _rng := RandomNumberGenerator.new()
 var _t := 0.0
 var _intrusion := -1.0             # läuft: Sekunden seit „Es ist im Haus“
 var _intruder: Node3D
-var _music_zero := 0.0
 var _whisper_t := 4.0
 var _crack_t := 3.0
 var _attic_burst := 0.0            # >0: gerade drückt etwas gegen die Luke
@@ -56,11 +63,12 @@ func _ready() -> void:
 	current = self
 	_rng.randomize()
 	_player = get_tree().get_first_node_in_group("player") as Player
-	var order := task_order(get_tree())
-	var n := task_count(index, cfg, order)
-	for i in order.size():
-		tasks[order[i]] = {"p": 0.0, "on": i < n}
-	wind = 1.0
+	var picks := preset if not preset.is_empty() else ThreatDirector.siege_picks()
+	for id: String in TASK_ORDER:
+		tasks[id] = {"p": 0.0, "on": id in picks}
+	_music_wait = _rng.randf_range(12.0, 35.0)
+	_hatch_wait = _rng.randf_range(12.0, 35.0)
+	_attic_wait = _rng.randf_range(12.0, 35.0)
 	EventBus.notify("Sie kommen. Halte die Hütte bis zum Morgengrauen. Das Babyfon habe ich in der Hand – es zeigt mir, wo es brennt.", 6.0)
 	SoundBank.play_ui(self, "sting_creature", -4.0)
 	get_tree().call_group("music_box", "start_siege")
@@ -75,24 +83,34 @@ func _ready() -> void:
 
 
 ## Welche Aufgaben es geben kann (Keller nur, wenn man ihn kennt; Wechselbalg erst ab seiner Story-Phase).
-static func task_order(tree: SceneTree) -> Array:
-	var order: Array = TASK_ORDER.duplicate()
+static func task_pool(tree: SceneTree) -> Array:
+	var pool: Array = TASK_ORDER.duplicate()
 	var ch := tree.get_first_node_in_group("cellar_hatch") as CellarHatch
 	if ch == null or not ch.rug_moved:
-		order.erase("cellar")
+		pool.erase("cellar")
+		pool.erase("hatch")
 	if Story.phase < ThreatDirector.config.changeling_from_phase:
-		order.erase("fake")
-	return order
+		pool.erase("fake")
+	return pool
 
 
-static func task_count(idx: int, c: ThreatConfig, order: Array) -> int:
-	return clampi(c.siege_tasks_first + idx - 1, 1, mini(TASK_ORDER.size(), order.size()))
-
-
-## Die Aufgaben der kommenden Belagerung (für die Erklärung am Nachmittag).
-static func planned_tasks(tree: SceneTree) -> Array:
-	var order := task_order(tree)
-	return order.slice(0, task_count(maxi(ThreatDirector.siege_count, 1), ThreatDirector.config, order))
+## Auswahl für die idx-te Belagerung. last = id → in welcher Belagerung zuletzt dran. Was lange nicht dran war, kommt zuerst;
+## die Spieluhr ist seltener, nie zweimal hintereinander und nie in der ersten. Keller-Mauer und Kellerluke nie zusammen.
+static func pick_tasks(idx: int, pool: Array, last: Dictionary, c: ThreatConfig, rng: RandomNumberGenerator) -> Array:
+	var n := clampi(c.siege_tasks_first + idx - 1, 1, c.siege_tasks_max)
+	var score := {}
+	for id: String in pool:
+		if id == "window":
+			continue
+		var since := minf(float(idx - int(last.get(id, -99))), 6.0)
+		if id == "music" and (since <= 1.0 or idx <= 1):
+			continue
+		score[id] = since - (c.siege_music_rarer if id == "music" else 0.0) + rng.randf() * 1.2
+	if score.has("cellar") and score.has("hatch"):
+		score.erase("cellar" if float(score["hatch"]) >= float(score["cellar"]) or not last.has("hatch") else "hatch")
+	var ids := score.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return float(score[a]) > float(score[b]))
+	return ["window"] + ids.slice(0, n - 1)
 
 
 func _exit_tree() -> void:
@@ -136,12 +154,14 @@ func _process(delta: float) -> void:
 		_update_attic(delta)
 	if active("cellar"):
 		_update_cellar(delta)
+	if active("hatch"):
+		_update_hatch(delta)
 	if active("window"):
 		_update_window(delta)
 	if active("fake"):
 		_update_fake(delta)
 	# Draußen ist man Freiwild
-	if not Cabin.is_inside(_player.global_position):
+	if not Cabin.is_inside(_player.global_position) and not RootChamber.is_inside(_player.global_position):
 		_outside_t += delta
 		if _outside_t > cfg.siege_outside_seconds:
 			_outside_t = 0.0
@@ -152,33 +172,71 @@ func _process(delta: float) -> void:
 
 # --- Kinderzimmer: Spieluhr ----------------------------------------------------
 
+## In Schüben: lange nichts, dann kriecht etwas durchs Fenster herein und auf die Tür zu. Solange Bens Spieluhr spielt, weicht es
+## zurück und kommt auch nicht herein (Christian 29.12.: vorher musste man sie jede Nacht pausenlos aufziehen, ohne zu wissen, wozu).
 func _update_music(delta: float) -> void:
-	wind = maxf(wind - delta / cfg.siege_music_seconds, 0.0)
-	_set_p("music", 1.0 - wind)
+	var playing := wind > 0.0
+	wind = maxf(wind - delta / cfg.siege_music_play, 0.0)
 	get_tree().call_group("music_box", "set_wind", wind)
-	var low := clampf((0.3 - wind) / 0.3, 0.0, 1.0)
-	_player.mind_extra = low * 0.55 + clampf(_music_zero / cfg.siege_music_grace, 0.0, 1.0) * 0.4
-	if wind <= 0.3:
+	if guest_in:
+		_set_p("music", pressure("music") + (-delta * 0.4 if playing else delta / cfg.siege_music_seconds))
+		if is_instance_valid(_guest):
+			_guest.progress = pressure("music")
+			_guest.flee = playing
+		if playing and pressure("music") <= 0.0:
+			_guest_gone()
+			if not Tasks.flags.has("siege_music_known"):
+				Tasks.flag("siege_music_known")
+				EventBus.notify("Bens Lied – es erträgt das Lied nicht. Es ist zum Fenster hinaus.", 5.0)
+			return
+		var p := pressure("music")
+		_player.mind_extra = 0.0 if playing else clampf((p - 0.6) / 0.4, 0.0, 1.0) * 0.8
 		_whisper_t -= delta
-		if _whisper_t <= 0.0:
-			_whisper_t = _rng.randf_range(5.0, 9.0) * (1.0 - low * 0.5)
-			var kids := Vector3(-7.5, 1.3, -2.0)
-			CreatureSounds.play(get_parent(), "child", kids, -4.0)
-			CreatureSounds.play(get_parent(), "breath", kids, -12.0, 1.3)
-			var lines := ["„Papa …?“", "„Papa, komm mal …“", "„Papa, mir ist kalt …“", "„Machst du die Tür auf?“"]
-			EventBus.notify(lines[_rng.randi() % lines.size()], 2.5)
-	if wind <= 0.0:
-		_music_zero += delta
-		if _music_zero >= cfg.siege_music_grace:
-			_music_zero = 0.0
+		if _whisper_t <= 0.0 and not playing:
+			_whisper_t = _rng.randf_range(6.0, 10.0) * (1.2 - p * 0.6)
+			var at := _guest.global_position + Vector3(0, 0.6, 0) if is_instance_valid(_guest) else Vector3(-7.5, 1.3, -2.0)
+			CreatureSounds.play(get_parent(), "child", at, -4.0)
+			CreatureSounds.play(get_parent(), "breath", at, -12.0, 1.3)
+			if p > 0.25:
+				var lines := ["„Papa …?“", "„Papa, komm mal …“", "„Papa, mir ist kalt …“", "„Machst du die Tür auf?“"]
+				EventBus.notify(lines[_rng.randi() % lines.size()], 2.5)
+		if p >= 1.0:
+			_guest_gone()
 			_lure_to_door()
 	else:
-		_music_zero = 0.0
+		_music_wait -= delta
+		if _music_wait <= 0.0:
+			if playing or (Unease.current and Unease.current.sees(KidsRoomGuest.point(0.0) + Vector3(0, 0.5, 0), 20.0)):
+				_music_wait = 2.0
+			else:
+				_guest_comes()
+
+
+func _guest_comes() -> void:
+	guest_in = true
+	_whisper_t = 2.5
+	_set_p("music", 0.04)
+	_guest = KidsRoomGuest.new()
+	get_tree().current_scene.add_child(_guest)
+	var at := KidsRoomGuest.point(0.0) + Vector3(0, 0.8, 0)
+	SoundBank.play_at(get_parent(), "window_rattle" if SoundBank.has_recording("window_rattle") else "knock", at, -2.0, 0.8)
+	SoundBank.play_at(get_parent(), "thud", at, -4.0, 0.9)
+	print("[Siege] Kinderzimmer: etwas ist drin")
+
+
+func _guest_gone() -> void:
+	guest_in = false
+	_set_p("music", 0.0)
+	_player.mind_extra = 0.0
+	_music_wait = _rng.randf_range(cfg.siege_music_pause.x, cfg.siege_music_pause.y)
+	if is_instance_valid(_guest):
+		CreatureSounds.play(get_parent(), "recoil", _guest.global_position + Vector3(0, 0.5, 0), -4.0, 1.25)
+		_guest.queue_free()
+	_guest = null
 
 
 func wind_music_box() -> void:
-	wind = minf(wind + cfg.siege_music_wind, 1.0)
-	_music_zero = 0.0
+	wind = 1.0
 	_player.mind_extra = 0.0
 
 
@@ -186,7 +244,6 @@ func wind_music_box() -> void:
 func _lure_to_door() -> void:
 	# Wer versteckt ist (Schrank, Keller, Dachboden), wird nicht herausgezogen – es zählt nur als Fehlschlag
 	if is_safe(_player) or _player.is_hidden():
-		wind = 0.6
 		_strike("door", _player.global_position + Vector3(0, 1.2, 0))
 		return
 	var door: Door = null
@@ -204,7 +261,6 @@ func _lure_to_door() -> void:
 			door.set_open(true)
 		_player.set_physics_process(true)
 		_player.input_locked = false
-		wind = 0.6
 		_strike("door", target + Vector3(0, 1.2, 1.2)))
 
 
@@ -278,6 +334,43 @@ func cellar_brace() -> bool:
 	_set_p("cellar", 0.0)
 	SoundBank.hammer_series(get_parent(), Vector3(1.4, Cabin.CELLAR_FLOOR + 1.0, -3.35), 3)
 	return true
+
+
+# --- Büro: Kellerluke ------------------------------------------------------------
+
+## Schübe von unten gegen die Bodenluke unter Stefanies Teppich. Offene Luke = es kommt dreimal so schnell. Zunageln geht nicht.
+func _update_hatch(delta: float) -> void:
+	var ch := get_tree().get_first_node_in_group("cellar_hatch") as CellarHatch
+	if ch == null:
+		return
+	if _hatch_burst <= 0.0:
+		_hatch_wait -= delta
+		_set_p("hatch", pressure("hatch") - delta * 0.02)
+		if _hatch_wait <= 0.0:
+			_hatch_burst = _rng.randf_range(cfg.siege_attic_burst.x, cfg.siege_attic_burst.y)
+			_hatch_wait = _rng.randf_range(cfg.siege_attic_pause.x, cfg.siege_attic_pause.y)
+			# es kommt die Kellerleiter herauf
+			for k in 4:
+				get_tree().create_timer(k * 0.7).timeout.connect(func() -> void:
+					if is_instance_valid(self):
+						SoundBank.play_at(get_parent(), "floor_creak", ch.global_position + Vector3(0, -2.0 + k * 0.45, 0.2), 0.0, 0.75))
+		return
+	_hatch_burst -= delta
+	_set_p("hatch", pressure("hatch") + delta / cfg.siege_attic_seconds * (3.0 if ch.open else 1.0))
+	if fmod(_t, 1.3) < delta:
+		ch.bump()
+	if pressure("hatch") >= 1.0:
+		_set_p("hatch", 0.0)
+		_hatch_burst = 0.0
+		ch.fling_open()
+		_strike("hatch", ch.global_position + Vector3(0, 0.8, 0))
+
+
+func hatch_hold() -> void:
+	_set_p("hatch", pressure("hatch") - 0.4)
+	var ch := get_tree().get_first_node_in_group("cellar_hatch") as Node3D
+	if ch:
+		SoundBank.play_at(get_parent(), "thud", ch.global_position, -2.0, 0.8)
 
 
 # --- Fenster: die Kreatur ------------------------------------------------------
@@ -398,7 +491,7 @@ func _strike(why: String, from: Vector3) -> void:
 		_player.take_damage(cfg.siege_hit_damage, from, "siege_fail")
 		EventBus.screen_shake.emit(0.7)
 		CreatureSounds.play(get_parent(), "shriek", from, 2.0)
-		var msg := {"window": "Das Fenster ist durch – etwas hat dich gepackt!", "attic": "Die Luke bricht auf – es kommt herunter!",
+		var msg := {"window": "Das Fenster ist durch – etwas hat dich gepackt!", "attic": "Die Luke bricht auf – es kommt herunter!", "hatch": "Die Bodenluke fliegt auf – es greift aus dem Keller nach dir!",
 			"cellar": "Die Kellermauer gibt nach, Wurzeln brechen durch!", "door": "Die Tür ist offen. Etwas hat nur darauf gewartet.",
 			"outside": "Draußen bist du Beute!", "fake": "Das falsche Ding steht direkt hinter dir – es reißt dich zu Boden!"}
 		EventBus.notify(String(msg.get(why, "Es hat dich erwischt!")) + "  Beim nächsten Mal kommt es herein.", 4.0)
@@ -467,6 +560,8 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 	var add := cfg.siege_noise_pressure * radius / 9.0
 	if active("attic"):
 		_set_p("attic", pressure("attic") + add)
+	if active("hatch"):
+		_set_p("hatch", pressure("hatch") + add * 0.5)
 	if active("window"):
 		_set_p("window", pressure("window") + add * 0.5)
 	if radius >= 6.0 and _t - _noise_note_t > 40.0 and (active("attic") or active("window")):
@@ -479,7 +574,7 @@ func is_safe(p: Player) -> bool:
 	if p.is_hidden():
 		return true
 	var ch := get_tree().get_first_node_in_group("cellar_hatch") as CellarHatch
-	if Cabin.in_cellar(p.global_position) and ch and not ch.open:
+	if Cabin.in_cellar(p.global_position) and ch and not ch.open and not active("hatch"):   # kommt es von dort, ist unten kein Versteck
 		return true
 	if p.global_position.y > Cabin.WALL_TOP and not AtticHatch.down_now:
 		return true
@@ -547,7 +642,6 @@ func _end_intrusion() -> void:
 	strikes = 1
 	for id: String in tasks:
 		_set_p(id, minf(pressure(id), 0.3))
-	wind = maxf(wind, 0.7)
 	_calm_until = _t + cfg.siege_calm_after
 	EventBus.notify("Es ist weg. Noch nicht vorbei – halte durch.", 3.5)
 
@@ -618,6 +712,8 @@ func finish(survived: bool) -> void:
 		_intruder.queue_free()
 	if is_instance_valid(fake):
 		fake.queue_free()
+	if is_instance_valid(_guest):
+		_guest.queue_free()
 	if _player:
 		_player.mind_extra = 0.0
 	get_tree().call_group("music_box", "end_siege")
@@ -636,7 +732,7 @@ func finish(survived: bool) -> void:
 const WINDOW_ROOMS := {"WindowLiving": "Stube", "WindowBedroom": "Schlafz.", "WindowKids": "Kinderz.",
 		"WindowKidsNorth": "Kinderz.", "WindowOffice": "Büro", "WindowOfficeWest": "Büro", "WindowTechnical": "Bad",
 		"WindowWorkshopEast": "Werkst.", "WindowWorkshopFront": "Werkst."}
-const ROW_LABELS := {"music": "Spieluhr · Kinderz.", "attic": "Dachboden · Luke", "cellar": "Keller · Mauer", "fake": "Falsches Ding · LED"}
+const ROW_LABELS := {"music": "Kinderz. · Spieluhr", "hatch": "Büro · Bodenluke", "attic": "Dachboden · Luke", "cellar": "Keller · Mauer", "fake": "Falsches Ding · LED"}
 
 
 func monitor_rows() -> Array:
@@ -658,6 +754,6 @@ func monitor_rows() -> Array:
 
 func monitor_levels() -> Array:
 	var out := []
-	for id: String in ["music", "attic", "cellar"]:
+	for id: String in ["music", "attic", "hatch" if active("hatch") else "cellar"]:
 		out.append(pressure(id) if active(id) else -1.0)
 	return out

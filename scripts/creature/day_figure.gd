@@ -130,6 +130,11 @@ func _build() -> void:
 		_rig = parts.get("rig") as CreatureRig
 		if _rig:
 			_rig.clip_weight = 1.0
+	# Alle Modelle schauen nach +z, hier wird aber überall mit -z als vorn gerechnet: Körper umdrehen. (29.12. entdeckt: Seit dem 18.12.
+	# liefen alle Gestalten am Tag rückwärts und zeigten einem beim Anstarren den Rücken.)
+	for c in get_children():
+		if c is Node3D:
+			(c as Node3D).transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * (c as Node3D).transform
 	for c in find_children("*", "CollisionObject3D", true, false):
 		c.queue_free()
 

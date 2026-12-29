@@ -9,9 +9,10 @@
   "tasks_head": "Heute Nacht musst du:",
   "tasks": {
     "window": "Fenster: Steht es vor einem Fenster und kratzt, leuchte es mit der Uhr-LED [F] an. Bretter vor dem Fenster halten es länger auf.",
-    "music": "Spieluhr: Bens Spieluhr im Kinderzimmer läuft ab – [E] aufziehen, bevor sie verstummt.",
+    "music": "Kinderzimmer: Hörst du dort Kinderstimmen, ist etwas durchs Fenster gekrochen. Zieh Bens Spieluhr auf der Spielzeugkiste auf – [E]. Ihr Lied vertreibt es.",
     "attic": "Dachboden: Es drückt gegen die Luke – [E] zuhalten oder [R] zunageln (2 Bretter). Lass die Leiter oben.",
     "cellar": "Keller: Wurzeln drücken gegen die zugemauerte Stelle – [E] mit einem Brett abstützen.",
+    "hatch": "Bodenluke im Büro: Es kommt die Kellerleiter herauf und drückt von unten – [E] zuhalten. Der Keller ist dann kein Versteck.",
     "fake": "Falsches Ding: Etwas im Haus gehört nicht dorthin und rückt näher, wenn du wegschaust. Leuchte es mit der LED an."
   },
   "rules_head": "Wichtig:",

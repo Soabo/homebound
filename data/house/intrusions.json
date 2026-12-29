@@ -1,5 +1,7 @@
 {
   "_info": "Haustür offen gelassen (Christian 14.12.2026): Wer mehr als far_distance Meter von der Hütte weg ist und die Haustür offen stehen hat, findet bei der Rückkehr eine Überraschung – aber nur, wenn er mindestens min_hours Spielstunden weg war. Angelegt wird sie, sobald man näher als apply_distance kommt (die Hütte ist dann noch nicht einsehbar). Der Gedanke erscheint beim Betreten der Hütte. kinds: weight = Häufigkeit, text = Gedanke beim Hineingehen, prompt = Aufräumen-Text. Dieselbe Überraschung kommt nie zweimal hintereinander.",
+  "unlocked_from_day": 4,
+  "unlocked_chance": 0.2,
   "far_distance": 150.0,
   "min_hours": 1.5,
   "apply_distance": 70.0,

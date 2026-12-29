@@ -350,6 +350,7 @@ static func _tap_run(scene: Node) -> void:
 class TapGhost extends Interactable:
 	var _player: AudioStreamPlayer3D
 	var _stream: MeshInstance3D
+	var _basin: SinkBasin
 	var _t := 0.0
 
 	func _ready() -> void:
@@ -381,6 +382,15 @@ class TapGhost extends Interactable:
 		add_child(_player)
 		_player.finished.connect(func() -> void: _player.play())
 		_player.play()
+		for n in get_tree().get_nodes_in_group("sink_basin"):
+			if n.name == "KitchenSink":   # man sieht es im Becken laufen
+				_basin = n as SinkBasin
+				_basin.hold(true)
+				_stream.visible = false
+
+	func _exit_tree() -> void:
+		if is_instance_valid(_basin):
+			_basin.hold(false)
 
 	func _process(delta: float) -> void:
 		_t += delta

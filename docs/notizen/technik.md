@@ -225,3 +225,4 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - **Durchlauf-Bot** (`PlaythroughTest`) war veraltet, nicht das Spiel: wehrt sich jetzt bei der Belagerung (`_siege_work`; vorher verlor er jede), geht aus einem
   zerrissenen, eiskalten Zelt heim, spielt nach einem Tod in der Nacht keinen zweiten Tag („Tag 6 → 8“), wartet das Aufstehen ab.
 - Geprüft und kein Fehler: Klause „Falle“ = Wasser vor dem Tor; Schacht B (nur mit Karte); schwebende Lampen/Schilder/Steine der Struktur; Leuchtschrift am Polizeianhänger.
+- 29.12.2026: neuer Lauf `--night-test=freq` (Häufigkeit aller Ereignisse über 40 Tage, `naechte.md`).

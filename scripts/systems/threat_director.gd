@@ -44,6 +44,9 @@ var _rng := RandomNumberGenerator.new()
 ## Belagerungsnächte (SiegeNight): wann die letzte war, wie viele es schon gab, welche Nacht schon überstanden ist
 var last_siege_day: int = -100
 var siege_count: int = 0
+var siege_last: Dictionary = {}       ## Aufgabe → in welcher Belagerung zuletzt dran
+var siege_chosen: Array = []          ## Aufgaben der Belagerung siege_chosen_for
+var siege_chosen_for: int = -1
 var siege_done_day: int = -1
 ## Wechselbalg: in wie vielen Nächten er schon da war (bestimmt die Stufe), Tag, an dem man ihn tagsüber geschlagen hat
 var changeling_count: int = 0
@@ -116,7 +119,7 @@ func get_state() -> Dictionary:
 	return {"night_kind": night_kind, "nights_since": nights_since_appearance, "quiet_left": quiet_left,
 		"arc_day": _arc_day, "last_inside_day": _last_inside_day, "forest_day": _forest_day_done,
 		"scared_until": scared_until, "blocked": blocked_memory.duplicate(), "mauler_until": mauler_until,
-		"last_siege": last_siege_day, "siege_count": siege_count, "siege_done": siege_done_day,
+		"last_siege": last_siege_day, "shown": shown.duplicate(), "missed": missed.duplicate(), "siege_count": siege_count, "siege_last": siege_last.duplicate(), "siege_chosen": siege_chosen.duplicate(), "siege_chosen_for": siege_chosen_for, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
 		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
 		"collector": collector.get_state() if collector else {}, "shine": shine.get_state() if shine else {}, "glass": glass.get_state() if glass else {},
@@ -133,7 +136,12 @@ func set_state(s: Dictionary) -> void:
 	scared_until = float(s.get("scared_until", -1.0))
 	mauler_until = float(s.get("mauler_until", -1.0))
 	last_siege_day = int(s.get("last_siege", -100))
+	shown = (s.get("shown", {}) as Dictionary).duplicate()
+	missed = (s.get("missed", []) as Array).duplicate()
 	siege_count = int(s.get("siege_count", 0))
+	siege_last = (s.get("siege_last", {"music": siege_count} if siege_count > 0 else {}) as Dictionary).duplicate()   # alte Stände: Spieluhr war immer dran
+	siege_chosen = (s.get("siege_chosen", []) as Array).duplicate()
+	siege_chosen_for = int(s.get("siege_chosen_for", -1))
 	siege_done_day = int(s.get("siege_done", -1))
 	changeling_count = int(s.get("changeling_count", 0))
 	changeling_offended_day = int(s.get("changeling_offended", -100))
@@ -250,6 +258,8 @@ func plan_night(night_day: int) -> void:
 		var away_morning := far_from_home()
 		if away_morning and night_day >= config.siege_from_night and night_day - last_siege_day >= every:
 			print("[ThreatDirector] Nacht %d: Belagerung verschoben – Spieler ist weit weg" % night_day)
+		elif endgame and night_day >= Story.shaft_open_day + Story.endgame_nights():
+			pass   # in der letzten Nacht nie belagert: da muss man hinaus zum Brunnen können (29.12.)
 		elif night_day >= config.siege_from_night and night_day - last_siege_day >= every:
 			night_kind = "siege"
 			last_siege_day = night_day
@@ -269,7 +279,12 @@ func plan_night(night_day: int) -> void:
 	var n := 0 if night_kind == "siege" or calm else 1 if night_kind == "quiet" else _rng.randi_range(config.ambient_events_per_night.x, config.ambient_events_per_night.y) + mini(night_intensity, 2)
 	var pool := _event_pool(night_intensity)
 	for i in n:
-		_add(start + _rng.randf_range(0.6, night_len - 1.0), pool[_rng.randi() % pool.size()])
+		var small := _pick_new(pool)
+		_add(_small_time(start, 0.6, night_len - 1.0, small), small)
+	# Verschlafenes vom letzten Mal: kommt heute Abend, solange man noch wach ist (Christian 29.12.)
+	if night_kind != "siege" and not calm:
+		for i in mini(missed.size(), config.missed_per_night):
+			_add(start + _rng.randf_range(0.5, config.evening_hours), String(missed.pop_front()))
 	# Nächtliche Vorkommnisse (NightOmens): Hände, wandernde Dinge, Lichter und Sichtungen im Wald …
 	var oc := config.omen_count_quiet if night_kind in ["quiet", "siege"] else config.omen_count_busy
 	var omen_n := 0 if night_kind == "siege" or calm else _rng.randi_range(oc.x, oc.y)
@@ -278,7 +293,7 @@ func plan_night(night_day: int) -> void:
 	for i in omen_n:
 		var kind := _pick_omen(night_day)
 		if kind != "":
-			_add(start + _rng.randf_range(0.3, night_len - 0.8), "omen:" + kind)
+			_add(_small_time(start, 0.3, night_len - 0.8, "omen:" + kind), "omen:" + kind)
 	match night_kind:
 		"siege":
 			# die ganze Nacht über: Belagerung (SiegeNight), keine anderen Auftritte
@@ -326,6 +341,57 @@ func plan_night(night_day: int) -> void:
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
 	night_planned.emit(night_intensity)
 	print("[ThreatDirector] Nacht %d: %s, Bedrohung %.1f, %d Ereignisse" % [night_day, night_kind, threat_level, events.size()])
+
+
+## Kleines, das niemanden weckt, liegt meist am Abend – mitten in der Nacht verschliefe man es fast immer.
+func _small_time(start: float, from: float, to: float, type: String) -> float:
+	if not wakes_sleeper(type) and _rng.randf() < config.evening_share:
+		to = minf(to, config.evening_hours)
+	return start + _rng.randf_range(from, to)
+
+
+## So oft schon erlebt (wach) – was man kennt, kommt seltener
+var shown: Dictionary = {}
+var missed: Array = []
+
+
+func _newness(type: String) -> float:
+	return 1.0 / (1.0 + config.known_penalty * float(shown.get(type, 0)))
+
+
+func _pick_new(pool: Array[String]) -> String:
+	var w := PackedFloat32Array()
+	for k in pool:
+		w.append(_newness(k))
+	return pool[_rng.rand_weighted(w)]
+
+
+## Man schläft von … bis …: Was dazwischen läge, ist vorbei. (Vorher kam alles auf einen Schlag beim Aufwachen, die Wesen sogar am hellen
+## Morgen.) Bleibendes geschieht im Schlaf, Wesen zählen für Spuren und Funde, Leises wird für den nächsten Abend gemerkt.
+func sleep_through(from_total: float, to_total: float) -> void:
+	for e in events:
+		var type := String(e["type"])
+		if e["done"] or type == "siege" or type.begins_with("camp") or float(e["at"]) < from_total or float(e["at"]) >= to_total:
+			continue
+		e["done"] = true
+		if type in LASTING:
+			_fire(type)
+			continue
+		if type in ACTIVITY_EVENTS or type in ["seeker", "mauler", "scurrier", "changeling"]:
+			_activity_tonight = true
+		if type in ["creature", "drone", "manipulator", "seeker", "mauler", "scurrier"] and not _kinds_tonight.has(type):
+			_kinds_tonight.append(type)
+		_remember_missed(type)
+
+
+## Bleibt sichtbar, auch wenn man es verschläft
+const LASTING := ["handprint", "photo", "outage", "omen:deco_move", "omen:drawing", "omen:wardrobe_open"]
+
+
+func _remember_missed(type: String) -> void:
+	if (type.begins_with("omen:") or type.begins_with("shine:") or type in ["music_box", "signal"]) and not wakes_sleeper(type) \
+			and missed.size() < 4 and not missed.has(type):
+		missed.append(type)
 
 
 ## Spannungsbogen: Wann zeigt sie sich, und wie?
@@ -402,7 +468,7 @@ func _pick_omen(night_day: int) -> String:
 				var ic := get_tree().get_first_node_in_group("inside_changes")
 				if night_day < config.omen_drawing_from_night or _drawing_planned or (ic and ic.drawing_shown): continue
 		opts.append(k)
-		weights.append(config.omen_hunt_weight if k == "wild_hunt" else (config.omen_forest_weight if k in NightOmens.FOREST_KINDS else 1.0))
+		weights.append(_newness("omen:" + k) * (config.omen_hunt_weight if k == "wild_hunt" else (config.omen_forest_weight if k in NightOmens.FOREST_KINDS else 1.0)))
 	if opts.is_empty():
 		return ""
 	var total := 0.0
@@ -596,6 +662,16 @@ func _check_siege_leaving() -> void:
 
 
 ## Zeile auf der Uhr-Aufgabenliste (J), solange heute Nacht eine Belagerung ansteht.
+## Die Aufgaben der heutigen (oder kommenden) Belagerung – einmal gewürfelt, damit Erklärung und Nacht zusammenpassen.
+func siege_picks() -> Array:
+	if siege_chosen_for != siege_count or siege_chosen.is_empty():
+		siege_chosen_for = siege_count
+		siege_chosen = SiegeNight.pick_tasks(maxi(siege_count, 1), SiegeNight.task_pool(get_tree()), siege_last, config, _rng)
+		for id: String in siege_chosen:
+			siege_last[id] = siege_count
+	return siege_chosen
+
+
 func siege_watch_line() -> String:
 	if siege_planned() and not TimeManager.is_night():
 		return String(siege_briefing().get("watch_line", ""))
@@ -611,7 +687,7 @@ func brief_siege(force: bool = false) -> bool:
 	Tasks.flag("siege_briefed")
 	var b := siege_briefing()
 	var txt := String(b.get("intro", "")) + "\n\n" + String(b.get("tasks_head", ""))
-	for id in SiegeNight.planned_tasks(get_tree()):
+	for id in siege_picks():
 		txt += "\n•  " + String((b.get("tasks", {}) as Dictionary).get(id, id))
 	txt += "\n\n" + String(b.get("rules_head", ""))
 	for r in b.get("rules", []):
@@ -930,6 +1006,8 @@ func _fire(type: String) -> void:
 	if scene == null:
 		return
 	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if not EventBus.sleeping:
+		shown[type] = int(shown.get(type, 0)) + 1
 	if type == "siege":
 		_kinds_tonight.append_array(["creature", "manipulator"])
 		_activity_tonight = true

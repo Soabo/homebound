@@ -1,13 +1,13 @@
 class_name MusicBox
 extends Interactable
 ## Bens Spieluhr im Kinderzimmer (auf der Spielzeugkiste). Sonst: aufziehen = spielt einmal ihr Lied.
-## In der Belagerungsnacht (SiegeNight, Aufgabe "music"): läuft langsam ab, wird immer langsamer und tiefer –
-## immer wieder aufziehen, sonst lockt der Manipulator mit Kinderstimmen.
+## In der Belagerungsnacht (SiegeNight, Aufgabe "music"): Ihr Lied vertreibt, was ins Kinderzimmer gekrochen ist. Einmal aufziehen
+## reicht für ein Lied; danach ist sie still, bis wieder etwas kommt (Christian 29.12.).
 
 var _player: AudioStreamPlayer3D
 var _crank: Node3D
 var _siege := false
-var _wind := 1.0
+var _wind := 0.0
 
 
 func _ready() -> void:
@@ -41,7 +41,9 @@ func _ready() -> void:
 
 func get_prompt(_p: Node) -> String:
 	if _siege:
-		return "Bens Spieluhr (%d %%)  [E] aufziehen" % int(_wind * 100.0)
+		if SiegeNight.current and SiegeNight.current.guest_in and _wind <= 0.0:
+			return "Bens Spieluhr  [E] aufziehen – das Lied vertreibt es" if Tasks.flags.has("siege_music_known") else "Bens Spieluhr  [E] schnell aufziehen!"
+		return "Bens Spieluhr spielt" if _wind > 0.0 else "Bens Spieluhr  [E] aufziehen"
 	if _player.playing:
 		return "Bens Spieluhr spielt  [E] anhalten"
 	return "Bens Spieluhr  [E] aufziehen"
@@ -77,8 +79,8 @@ func is_playing() -> bool:
 
 func start_siege() -> void:
 	_siege = true
-	_wind = 1.0
-	_player.play()
+	_wind = 0.0
+	_player.stop()
 
 
 func end_siege() -> void:
@@ -89,10 +91,11 @@ func end_siege() -> void:
 func set_wind(w: float) -> void:
 	_wind = w
 	# läuft langsam ab: tiefer, leiser, langsamer
-	_player.pitch_scale = lerpf(0.55, 1.0, clampf(w, 0.0, 1.0))
-	_player.volume_db = lerpf(-14.0, -4.0, clampf(w, 0.0, 1.0))
+	_player.pitch_scale = lerpf(0.7, 1.0, clampf(w * 3.0, 0.0, 1.0))
+	_player.volume_db = lerpf(-14.0, -2.0, clampf(w * 3.0, 0.0, 1.0))
 	if w <= 0.0 and _player.playing:
 		_player.stop()
 	elif w > 0.0 and not _player.playing and _siege:
 		_player.play()
-	_crank.rotation.x += 0.02 * w
+	if w > 0.0:
+		_crank.rotation.x += 0.02

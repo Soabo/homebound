@@ -449,3 +449,7 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
 - Beide hängen nicht an der Phase (nur der Schein im Haus), waren aber zu selten: ein Tageswurf und danach viel Zeit/Weg draußen am selben Tag. Der Schein zählte
   die Zeit draußen erst ab 14 Uhr; fand der Sammler keinen Platz, war der Tag vertan. Beides behoben.
 - Bis zur ersten Sichtung (`met`/`seen` 0) jetzt jeden Tag geplant (`collector_first_walk_m`, `shine_first_seconds`), danach wie bisher. Prüfung `_t_first_sight_2912`.
+
+## Gestalten am Tag liefen rückwärts (gefunden 29.12.2026)
+- Seit 18.12. liefen alle Tagesgestalten (`DayFigure`) und die Fenstergänger der Belagerung rückwärts und zeigten beim Anstarren den Rücken: Modelle schauen nach +z,
+  `DayFigure` geht nach -z. Der Körper ist jetzt in `_build` um PI gedreht, die Übergabe an echten Zerfleischer/Sucher auch. Prüfung in `_t_list_2912`.

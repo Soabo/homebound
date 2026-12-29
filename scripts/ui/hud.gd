@@ -364,7 +364,9 @@ func _on_sleep_requested(wake_hour: float) -> void:
 	var target_total := to_total if disturb < 0.0 else disturb + 0.02
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 1.4)
-	tw.tween_callback(func() -> void: TimeManager.skip_to_total(target_total))
+	tw.tween_callback(func() -> void:
+		ThreatDirector.sleep_through(from_total, target_total - 0.03)
+		TimeManager.skip_to_total(target_total))
 	tw.tween_interval(1.6 if disturb < 0.0 else 0.5)
 	tw.tween_callback(func() -> void:
 		if disturb >= 0.0:

@@ -98,6 +98,12 @@ func _ready() -> void:
 				ma.rotation.y = cam.rotation.y + 0.25
 				ma._play(mq[4] if mq.size() > 4 else "Crouch Idle", 0.0)
 				ma.set_camo(float(mq[1]), float(mq[3]))
+			if act.begins_with("watchers"):   # Endspurt: Wesen um den Brunnen
+				var ln := LastNights.new()
+				ln.auto = false
+				add_child(ln)
+				for wp: Vector2 in [Vector2(4, -26), Vector2(9, -31), Vector2(17, -29), Vector2(22, -24), Vector2(25, -17)]:
+					ln.add_watcher(Vector3(wp.x, Terrain.height_at(wp.x, wp.y), wp.y))
 			if act == "glassman":
 				var gs := GlassStalker.new()
 				add_child(gs)

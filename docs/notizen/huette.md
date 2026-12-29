@@ -156,3 +156,9 @@ Thomasnacht 36, Heiligabend 39.
 - **Zweifel**: `pane_hand` = Kinderhand im Beschlag (nur ungesehen, nur bei beschlagener Scheibe); `wet_prints` zeigt jetzt nackte Kinderfüße
   (`barefoot`, `child_hand` aus `tools/tracks_gen.py`).
 - Vorschau `cabin_preview --dim --prints`, `--dim --steam=0.9 --hand`, `--xmas`. Prüfung `_t_house_use_2312`.
+
+## Spüle und Waschbecken (Christian 29.12.2026: „richtiges Becken, sichtbar Wasser mit Partikeleffekten“)
+- `SinkBasin` (Emaille-Becken, Hahn, `run()`/`hold()`): Strahl `tap_water.gdshader`, Lache `sink_pool.gdshader`, Spritzer, Sprühnebel, Nachtropfen. Küche (Arbeitsplatte
+  mit Ausschnitt) und Bad; `WaterSource.effect`, `NightOmens.TapGhost` nutzt denselben Hahn. Vorschau `cabin_preview --water[=dirty]`.
+## Tür zu, aber nicht abgesperrt (29.12.2026)
+- `HomeIntrusion`, `intrusions.json`: ab Tag 4 20 % Chance auf Besuch (`unlocked_chance`, nur durchwühlt/gestohlen/Schläfer/Geschenk).

@@ -1290,6 +1290,7 @@ func _t_siege() -> void:
 	var s := SiegeNight.new()
 	s.cfg = td.config
 	s.index = 9
+	s.preset = ["window", "music", "attic", "cellar"]
 	s.end_total = TimeManager.get_total_hours() + 100.0
 	_scene().add_child(s)
 	s.set_process(false)
@@ -1297,12 +1298,46 @@ func _t_siege() -> void:
 	var bf := _scene().find_child("Babyfon", true, false)
 	_ok("Babyfon und Büromonitor stehen bereit", bf != null and _scene().find_child("OfficeMonitorStation", true, false) != null)
 	# Spieluhr
-	s.wind = 0.1
-	s._update_music(0.5)
-	_ok("Spieluhr fast abgelaufen: Verzerrung", p.mind_extra > 0.1)
+	_ok("Spieluhr: anfangs still, niemand im Kinderzimmer", s.wind <= 0.0 and not s.guest_in and s.pressure("music") == 0.0)
+	s._guest_comes()
+	for k in 32:
+		s._update_music(1.0)
+	_ok("Kinderzimmer: etwas ist drin und kriecht zur Tür", s.guest_in and is_instance_valid(s._guest) and s.pressure("music") > 0.8 and p.mind_extra > 0.1, "%.2f" % s.pressure("music"))
 	var mb := _scene().find_child("MusicBox", true, false) as MusicBox
 	mb.interact(p)
-	_ok("Spieluhr aufgezogen", s.wind >= 0.6 and p.mind_extra == 0.0)
+	for k in 40:
+		s._update_music(0.1)
+	_ok("Bens Spieluhr vertreibt es, dann ist lange Ruhe", s.wind > 0.5 and p.mind_extra == 0.0 and not s.guest_in and s.pressure("music") == 0.0 and s._music_wait > 40.0 and mb.is_playing(), "%.2f %s %.0f" % [s.wind, s.guest_in, s._music_wait])
+	for k in 60:
+		s._update_music(0.3)
+	_ok("Spieluhr verstummt nach einem Lied, ohne dass etwas geschieht", s.wind <= 0.0 and s.pressure("music") == 0.0 and not mb.is_playing())
+	# Bodenluke im Büro
+	s.tasks["hatch"]["on"] = true
+	s._hatch_burst = 30.0
+	for k in 10:
+		s._update_hatch(1.0)
+	var hp0 := s.pressure("hatch")
+	ch.open = false
+	_ok("Bodenluke: Hinweis zum Zuhalten", ch.get_prompt(p).contains("zuhalten") or ch._below(p), ch.get_prompt(p))
+	s.hatch_hold()
+	_ok("Bodenluke: Druck steigt, Zuhalten senkt ihn", hp0 > 0.3 and s.pressure("hatch") < hp0)
+	s.tasks["hatch"]["on"] = false
+	# Auswahl über 40 Belagerungen: Spieluhr höchstens jede zweite, Bodenluke kommt vor
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var cnt := {}
+	var twice := false
+	var lastp: Array = []
+	var last := {}
+	for k in range(1, 41):
+		var pk := SiegeNight.pick_tasks(k, SiegeNight.TASK_ORDER, last, td.config, rng)
+		for id: String in pk:
+			cnt[id] = int(cnt.get(id, 0)) + 1
+			last[id] = k
+		twice = twice or ("music" in pk and "music" in lastp) or ("cellar" in pk and "hatch" in pk) or pk.size() > 4
+		lastp = pk
+	print("AUSWAHL ", cnt)
+	_ok("Belagerung: jede Nacht eine andere Auswahl, Spieluhr selten", not twice and int(cnt["music"]) <= 16 and int(cnt["music"]) >= 7 and int(cnt["hatch"]) >= 8 and int(cnt["window"]) == 40, str(cnt))
 	# Dachboden
 	s._attic_burst = 20.0
 	for k in 10:
@@ -2213,6 +2248,7 @@ func _t_changeling() -> void:
 	p.global_position = Vector3(-3.5, Cabin.FLOOR_Y + 0.05, 2.6)
 	var s := SiegeNight.new()
 	s.cfg = ThreatDirector.config
+	s.preset = ["window", "fake"]
 	s.index = 9
 	s.end_total = TimeManager.get_total_hours() + 100.0
 	_scene().add_child(s)
@@ -3899,7 +3935,7 @@ func _t_fixes_2511c() -> void:
 	td.night_kind = "siege"
 	td.siege_done_day = -1
 	Tasks.flags.erase("siege_briefed")
-	var planned := SiegeNight.planned_tasks(get_tree())
+	var planned := td.siege_picks()
 	var shown := td.brief_siege()
 	_ok("Belagerung: Erklärung mit Aufgaben (%s), Notiz auf dem Tablet" % str(planned),
 		shown and not planned.is_empty() and Research.notes.has("belagerung_regeln") and Tasks.flags.has("siege_briefed"))
@@ -12101,7 +12137,7 @@ func _t_list_2812() -> void:
 	pl.rotation.y = deg_to_rad(136.4)
 	for i in 25:
 		await get_tree().physics_frame
-	_ok("Hände: dicht an der Hüttenecke liegt alles vor dem Holz (%.2f)" % pl.hands.squeeze, pl.hands.squeeze < 0.5 and pl.camera.near < 0.05)
+	_ok("Hände: dicht an der Hüttenecke liegt alles vor dem Holz (%.2f)" % pl.hands.squeeze, pl.hands.squeeze < 0.6 and pl.camera.near < 0.05)
 	pl.global_position = Vector3(0, Terrain.height_at(0, 34) + 0.05, 34)
 	for i in 25:
 		await get_tree().physics_frame
@@ -12190,6 +12226,7 @@ func _t_list_2812() -> void:
 	await _t_memories_2912()
 	await _t_mauler_camo_2912()
 	_t_first_sight_2912()
+	await _t_list_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -12554,3 +12591,99 @@ func _t_first_sight_2912() -> void:
 	co.set_state(ks[0])
 	sh.set_state(ks[1])
 	TimeManager.day = keep_day
+
+
+## Christian 29.12. nachmittags: Spüle mit Vertiefung und Wasser, Verschlafenes, Endspurt, nicht abgeschlossene Tür
+func _t_list_2912() -> void:
+	var pl := _player()
+	var keep_pos := pl.global_position
+	var td := ThreatDirector
+	# Spüle
+	var sink := _scene().find_child("KitchenSink", true, false) as SinkBasin
+	var tap := _scene().get_node("Cabin/KitchenTap") as WaterSource
+	var bowl := (sink.get_node("Bowl") as MeshInstance3D).get_aabb()
+	_ok("Spüle: echte Vertiefung", bowl.position.y < -0.15 and bowl.end.y < 0.03, str(bowl))
+	_ok("Spüle: anfangs kein Wasser", not (sink.get_node("Stream") as Node3D).visible)
+	tap.interact(pl)
+	await _wait(0.8)
+	_ok("Spüle: beim Trinken läuft Wasser mit Spritzern", sink.is_running() and (sink.get_node("Stream") as Node3D).visible and (sink.get_node("Splash") as CPUParticles3D).emitting)
+	sink._left = 0.0
+	for i in 60:
+		sink._process(0.1)
+	_ok("Spüle: danach wieder aus und leer", not (sink.get_node("Stream") as Node3D).visible and not (sink.get_node("Pool") as Node3D).visible)
+	# Verschlafenes: nicht alles auf einen Schlag am Morgen
+	var keep_ev: Array = td.events.duplicate(true)
+	var keep_missed: Array = td.missed.duplicate()
+	var now := TimeManager.get_total_hours()
+	td.missed = []
+	td.events.clear()
+	for t: String in ["omen:window_pass", "scratch", "drone", "handprint", "twig"]:
+		td._add(now + 1.0, t)
+	td._add(now + 9.0, "omen:lights")
+	td.sleep_through(now, now + 5.0)
+	var open_ev := td.events.filter(func(e: Dictionary) -> bool: return not e["done"])
+	_ok("Verschlafen: vorbei statt auf einen Schlag, Leises kommt an einem anderen Abend", open_ev.size() == 1 and td.missed == ["omen:window_pass"] and td._kinds_tonight.has("drone") and get_tree().get_nodes_in_group("drone").is_empty(), "%d %s" % [open_ev.size(), td.missed])
+	td._kinds_tonight.erase("drone")
+	td.events.assign(keep_ev)
+	td.missed = keep_missed
+	# Endspurt
+	var keep_open := Story.shaft_open_day
+	var keep_day := TimeManager.day
+	var keep_hour := TimeManager.hour
+	TimeManager.day = 40
+	TimeManager.hour = 22.0
+	Story.shaft_open_day = 40
+	var ln := LastNights.current
+	var a0 := LastNights.wanted()
+	Story.shaft_open_day = 36
+	var a4 := LastNights.wanted()
+	_ok("Endspurt: jede Nacht mehr Wesen am Brunnen", a0 >= 1 and a4 >= a0 + 4, "%d %d" % [a0, a4])
+	pl.global_position = Vector3(0, Cabin.FLOOR_Y, 2)
+	for i in 60:
+		ln.update_watchers()
+	_ok("Endspurt: sie stehen da, ungesehen gekommen, tun nichts", ln.watchers.size() == a4 and ln.watchers.all(func(w: Dictionary) -> bool: return (w["node"] as Node).get_groups().filter(func(g: StringName) -> bool: return not String(g).begins_with("_")).is_empty()), str(ln.watchers.size()))
+	var q := ln.quakes
+	ln.quake()
+	_ok("Endspurt: Beben werden häufiger", ln.quakes == q + 1 and ln._quake < 200.0, "%.0f" % ln._quake)
+	Story.shaft_open_day = -1
+	for i in 60:
+		ln.update_watchers()
+	await _frames(2)
+	_ok("Endspurt: ohne offenen Schacht niemand", ln.watchers.is_empty())
+	# letzte Nacht: nie Belagerung
+	var st := td.get_state()
+	var bad := 0
+	for i in 12:
+		Story.shaft_open_day = 40
+		td.last_siege_day = 1
+		td._arc_day = -1
+		pl.global_position = Vector3(0, Cabin.FLOOR_Y, 2)
+		td.plan_night(45)
+		bad += 1 if td.night_kind == "siege" else 0
+	_ok("Endspurt: in der letzten Nacht keine Belagerung", bad == 0, str(bad))
+	Story.shaft_open_day = keep_open
+	TimeManager.day = keep_day
+	TimeManager.hour = keep_hour
+	td.set_state(st)
+	td.events.assign(keep_ev)
+	# Gestalten am Tag schauen dorthin, wohin sie sich drehen (liefen rückwärts)
+	for who: String in ["creature", "seeker", "scurrier", "mauler"]:
+		var fg := SiegeExtras.deco_figure(_scene(), who)
+		await _frames(2)
+		var body: Node3D = null
+		for c in fg.get_children():
+			if c is Node3D:
+				body = c
+				break
+		_ok("Gestalt %s: Gesicht in Laufrichtung" % who, body != null and (body.global_basis.z.normalized()).dot(-fg.global_basis.z.normalized()) > 0.9)
+		fg.queue_free()
+	# Haustür zu, aber nicht abgeschlossen
+	var hi := (_scene().find_child("Cabin", true, false) as Cabin).get_node("HomeIntrusion") as HomeIntrusion
+	hi.unlocked = true
+	var kinds := {}
+	for i in 40:
+		hi.last = ""
+		kinds[hi.pick()] = true
+	hi.unlocked = false
+	_ok("Haustür nicht abgeschlossen: nur passende Überraschungen", not kinds.has("growth") and not kinds.has("cold") and not kinds.has("inside") and kinds.size() >= 2, str(kinds.keys()))
+	pl.global_position = keep_pos

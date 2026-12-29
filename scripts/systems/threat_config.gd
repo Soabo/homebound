@@ -55,15 +55,22 @@ extends Resource
 @export var camp_rest_radius: float = 14.0
 @export var camp_rest_factor: float = 0.5
 @export var endgame_visit_chance: float = 0.6
+## So viele Wesen stehen nachts reglos um den Brunnen (Nacht des Öffnens, danach je Nacht); Pause zwischen Beben (s) am Anfang und am Ende
+@export var endgame_watchers: PackedInt32Array = PackedInt32Array([1, 2, 3, 5, 7, 7])
+@export var endgame_quake_first: Vector2 = Vector2(240.0, 420.0)
+@export var endgame_quake_last: Vector2 = Vector2(35.0, 80.0)
 ## Von … bis … Uhr durchhalten (Spielzeit)
 @export var siege_start_hour: float = 21.0
 @export var siege_end_hour: float = 5.0
-## Wie viele Aufgaben in der ersten Belagerung laufen (jede weitere eine mehr, höchstens alle vier)
+## Wie viele Aufgaben in der ersten Belagerung laufen (jede weitere eine mehr, höchstens siege_tasks_max; jede Nacht eine andere Auswahl)
 @export var siege_tasks_first: int = 2
-## Spieluhr: so viele Sekunden, bis sie abgelaufen ist; Aufziehen bringt so viel; Gnadenfrist danach (Sekunden)
-@export var siege_music_seconds: float = 45.0
-@export var siege_music_wind: float = 0.6
-@export var siege_music_grace: float = 10.0
+@export var siege_tasks_max: int = 4
+## Kinderzimmer: Pause, bis wieder etwas hereinkriecht; Sekunden, bis es an der Tür ist; so lange spielt die Spieluhr nach dem Aufziehen;
+## so viel seltener als die anderen Aufgaben (in Belagerungen)
+@export var siege_music_pause: Vector2 = Vector2(50.0, 90.0)
+@export var siege_music_seconds: float = 36.0
+@export var siege_music_play: float = 20.0
+@export var siege_music_rarer: float = 1.7
 ## Dachboden: Sekunden Druck bis zum Durchbruch (Leiter unten = dreimal so schnell), Dauer der Schübe, Pausen dazwischen
 @export var siege_attic_seconds: float = 22.0
 @export var siege_attic_burst: Vector2 = Vector2(10.0, 18.0)
@@ -106,6 +113,12 @@ extends Resource
 @export var siege_breath_grace: float = 2.0
 
 @export_group("Nächtliche Vorkommnisse (NightOmens)")
+## Christian 29.12. („noch nie gesehen“): Leises liegt mit diesem Anteil in den ersten … Stunden der Nacht (wenn man noch wach ist),
+## Verschlafenes kommt an einem der nächsten Abende (höchstens … je Nacht), schon Erlebtes wird mit jedem Mal seltener
+@export var evening_share: float = 0.75
+@export var evening_hours: float = 5.0
+@export var missed_per_night: int = 1
+@export var known_penalty: float = 0.8
 ## Wie viele pro Nacht: ruhige Nacht / alle anderen
 @export var omen_count_quiet: Vector2i = Vector2i(1, 2)
 @export var omen_count_busy: Vector2i = Vector2i(2, 4)
@@ -216,7 +229,7 @@ extends Resource
 ## Im Haus: ab dieser Story-Phase das harmlose Licht am falschen Fenster, ab dieser das echte
 @export var shine_house_harmless_phase: int = 2
 @export var shine_house_phase: int = 3
-@export var shine_house_chance: float = 0.24
+@export var shine_house_chance: float = 0.34
 @export var shine_house_harmless_share: float = 0.35
 ## So viele Nächte liegen mindestens dazwischen
 @export var shine_house_gap: int = 4

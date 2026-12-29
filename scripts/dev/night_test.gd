@@ -46,6 +46,12 @@ func _run() -> void:
 			await get_tree().physics_frame
 		get_tree().quit(await PlaceAudit.run(self))
 		return
+	if mode == "freq":
+		for i in 10:
+			await get_tree().physics_frame
+		FrequencyTest.run(get_tree())
+		get_tree().quit()
+		return
 	if mode == "data":
 		for i in 10:
 			await get_tree().physics_frame

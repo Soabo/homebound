@@ -15,6 +15,9 @@ extends Interactable
 @export var sound: String = "step_grass"
 
 
+## Becken, in dem man das Wasser laufen sieht
+var effect: SinkBasin
+
 ## false = man kann hindurchlaufen (z. B. Trinkstellen im Bach), anvisieren geht trotzdem
 @export var solid: bool = true
 
@@ -118,6 +121,8 @@ func interact(player: Node) -> void:
 
 
 func _splash() -> void:
+	if effect:
+		effect.run(3.2, _dirty())
 	HandGrime.wash()
 	if IceWorld.current:
 		IceWorld.current.fetch_at(to_global(anchor))   # am Bach: erst das Randeis durchstoßen

@@ -59,6 +59,18 @@ func _ready() -> void:
 				(cabin.get_node("StorageChest") as StorageChest).items = {"food": 6}
 			hi.apply(a.get_slice("=", 1))
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--water"):   # Wasser läuft in beiden Becken (--water=dirty: verunreinigt)
+			for sb in get_tree().get_nodes_in_group("sink_basin"):
+				(sb as SinkBasin).hold(true)
+				(sb as SinkBasin)._level = 0.8
+				if a.ends_with("dirty"):
+					(sb as SinkBasin)._tint(true)
+		if a.begins_with("--guest="):   # Belagerung, Kinderzimmer: --guest=0..1[,f] (f = Spieluhr spielt)
+			var kg := KidsRoomGuest.new()
+			kg.progress = float(a.get_slice("=", 1))
+			kg._shown = kg.progress
+			kg.flee = a.ends_with("f")
+			add_child(kg)
 		if a.begins_with("--memories"):   # Erinnerungsstücke: --memories (alle am Platz) | --memories=lying (Fundstellen) | =warm|watch|door|circle
 			var ks := Keepsakes.new()
 			ks.auto = false

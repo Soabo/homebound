@@ -923,14 +923,41 @@ func _build_kitchen() -> void:
 	var y := FLOOR_Y
 	var z0 := -1.0 + INT_T * 0.5
 	var counter := BuildKit.tex_mat("planks_v", 0.7, Color(0.45, 0.42, 0.4))
-	BuildKit.box_mm(self, Vector3(-1.95, y, z0), Vector3(-0.1, y + 0.86, z0 + 0.6), counter, true, "Counter")
-	BuildKit.box_mm(self, Vector3(-1.98, y + 0.86, z0), Vector3(-0.07, y + 0.92, z0 + 0.63), m_wood, false)
+	# Unterschrank und Arbeitsplatte mit Ausschnitt für das Becken (x sx0..sx1, z sz0..sz1)
+	var sx0 := -1.735
+	var sx1 := -1.165
+	var sz0 := z0 + 0.115
+	var sz1 := z0 + 0.525
+	BuildKit.collider_box(self, Vector3(1.85, 0.92, 0.61), Vector3(-1.025, y + 0.46, z0 + 0.305))
+	BuildKit.box_mm(self, Vector3(-1.95, y, z0 + 0.55), Vector3(-0.1, y + 0.86, z0 + 0.6), counter, false, "Counter")
+	BuildKit.box_mm(self, Vector3(-1.95, y, z0), Vector3(sx0, y + 0.86, z0 + 0.55), counter, false)
+	BuildKit.box_mm(self, Vector3(sx1, y, z0), Vector3(-0.1, y + 0.86, z0 + 0.55), counter, false)
+	for b: Array in [[-1.98, sx0, z0, z0 + 0.63], [sx1, -0.07, z0, z0 + 0.63], [sx0, sx1, z0, sz0], [sx0, sx1, sz1, z0 + 0.63]]:
+		BuildKit.box_mm(self, Vector3(b[0], y + 0.86, b[2]), Vector3(b[1], y + 0.92, b[3]), m_wood, false)
 	for x: float in [-1.5, -1.0, -0.55]:
 		BuildKit.box(self, Vector3(0.012, 0.6, 0.01), Vector3(x, y + 0.45, z0 + 0.605), BuildKit.color_mat(Color(0.12, 0.1, 0.08)), false)
-	# Spüle aus Stein
-	BuildKit.box_mm(self, Vector3(-1.75, y + 0.78, z0 + 0.08), Vector3(-1.15, y + 0.93, z0 + 0.52), BuildKit.tex_mat("stone", 0.5, Color(1.2, 1.2, 1.2)), false)
-	BuildKit.box_mm(self, Vector3(-1.7, y + 0.86, z0 + 0.12), Vector3(-1.2, y + 0.935, z0 + 0.48), BuildKit.color_mat(Color(0.12, 0.12, 0.12)), false)
-	BuildKit.cylinder(self, 0.015, 0.25, Vector3(-1.45, y + 1.05, z0 + 0.06), m_iron, false, Vector3.ZERO, -1.0, 6)
+	# eine durchgehende Deckfläche, sonst sieht man die Fugen der vier Stücke
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ty := y + 0.9206
+	var fz := z0 + 0.6306
+	for q: Array in [[-1.976, sx0, z0, fz], [sx1, -0.074, z0, fz], [sx0, sx1, z0, sz0], [sx0, sx1, sz1, fz]]:
+		st.set_normal(Vector3.UP)
+		for p: Vector3 in [Vector3(q[0], ty, q[2]), Vector3(q[1], ty, q[2]), Vector3(q[1], ty, q[3]), Vector3(q[0], ty, q[2]), Vector3(q[1], ty, q[3]), Vector3(q[0], ty, q[3])]:
+			st.add_vertex(p)
+	st.set_normal(Vector3.BACK)
+	for p: Vector3 in [Vector3(-1.976, ty, fz), Vector3(-0.074, ty, fz), Vector3(-0.074, y + 0.861, fz), Vector3(-1.976, ty, fz), Vector3(-0.074, y + 0.861, fz), Vector3(-1.976, y + 0.861, fz)]:
+		st.add_vertex(p)
+	var cover := MeshInstance3D.new()
+	cover.name = "WorktopCover"
+	cover.mesh = st.commit()
+	cover.material_override = m_wood
+	add_child(cover)
+	# Emaillebecken mit Messinghahn (Christian 29.12.)
+	var basin := SinkBasin.new()
+	basin.name = "KitchenSink"
+	basin.position = Vector3(-1.45, y + 0.92, z0 + 0.32)
+	add_child(basin)
 	var tap := WaterSource.new()
 	tap.name = "KitchenTap"
 	tap.label = "Wasserhahn"
@@ -948,10 +975,10 @@ func _build_kitchen() -> void:
 		drip.max_distance = 8.0
 		drip.autoplay = true
 		add_child(drip)
+	tap.effect = basin
 	tap.anchor = Vector3(-1.45, y + 0.8, z0 + 0.3)
 	tap.collider_size = Vector3(0.6, 0.4, 0.45)
 	add_child(tap)
-	BuildKit.box(self, Vector3(0.02, 0.02, 0.15), Vector3(-1.45, y + 1.17, z0 + 0.12), m_iron, false)
 	# Holzofen mit Rohr
 	var iron_dark := BuildKit.tex_mat("metal", 0.4, Color(0.4, 0.38, 0.36), 0.5)
 	BuildKit.box_mm(self, Vector3(1.0, y, z0 + 0.05), Vector3(1.75, y + 0.8, z0 + 0.6), iron_dark, true, "Stove")
@@ -1260,12 +1287,20 @@ func _build_bathroom() -> void:
 	BuildKit.cylinder(self, 0.055, 0.1, Vector3(x0 + 0.09, y + 0.65, -1.65), BuildKit.color_mat(Color(0.97, 0.97, 0.95)), false, Vector3(0, 0, 90), -1.0, 10)
 	# Waschbecken an der Ostwand mit Spiegelschrank
 	var sz := -2.3
-	BuildKit.box_mm(self, Vector3(x1 - 0.5, y + 0.78, sz - 0.3), Vector3(x1, y + 0.86, sz + 0.3), porcelain, true, "Sink")
-	BuildKit.box_mm(self, Vector3(x1 - 0.45, y + 0.8, sz - 0.22), Vector3(x1 - 0.08, y + 0.861, sz + 0.22), BuildKit.color_mat(Color(0.8, 0.81, 0.8), 0.1), false)
-	BuildKit.box_mm(self, Vector3(x1 - 0.5, y, sz - 0.3), Vector3(x1, y + 0.78, sz + 0.3), dark_wood, false, "SinkCabinet")
+	BuildKit.collider_box(self, Vector3(0.54, 0.86, 0.6), Vector3(x1 - 0.27, y + 0.43, sz))
+	var wash := SinkBasin.new()
+	wash.name = "BathSink"
+	wash.size = Vector2(0.6, 0.5)
+	wash.depth = 0.12
+	wash.skirt = 0.17
+	wash.spout = Vector3(0, 0.12, -0.08)
+	wash.chrome = true
+	wash.position = Vector3(x1 - 0.29, y + 0.85, sz)   # vor der Holzverkleidung
+	wash.rotation_degrees.y = -90.0
+	add_child(wash)
+	BuildKit.box_mm(self, Vector3(x1 - 0.52, y, sz - 0.28), Vector3(x1, y + 0.7, sz + 0.28), dark_wood, false, "SinkCabinet")
 	for dz: float in [-0.14, 0.14]:
-		BuildKit.box(self, Vector3(0.02, 0.05, 0.03), Vector3(x1 - 0.51, y + 0.62, sz + dz), iron, false)
-	BuildKit.cylinder(self, 0.015, 0.15, Vector3(x1 - 0.08, y + 0.95, sz), chrome, false, Vector3(0, 0, 70), -1.0, 6)
+		BuildKit.box(self, Vector3(0.02, 0.05, 0.03), Vector3(x1 - 0.53, y + 0.62, sz + dz), iron, false)
 	# auch hier kann man trinken (gleiche Leitung wie in der Küche)
 	var bath_tap := WaterSource.new()
 	bath_tap.name = "BathTap"
@@ -1273,15 +1308,17 @@ func _build_bathroom() -> void:
 	bath_tap.clean = true
 	bath_tap.contaminable = true
 	bath_tap.sound = "faucet"
+	bath_tap.effect = wash
 	bath_tap.anchor = Vector3(x1 - 0.25, y + 0.85, sz)
 	bath_tap.collider_size = Vector3(0.45, 0.35, 0.55)
 	add_child(bath_tap)
 	var mirror := BuildKit.color_mat(Color(0.55, 0.6, 0.62), 0.04, 1.0)
 	BuildKit.cylinder(self, 0.3, 0.04, Vector3(x1 - 0.02, y + 1.5, sz), dark_wood, false, Vector3(0, 0, 90), -1.0, 20)
 	BuildKit.cylinder(self, 0.25, 0.01, Vector3(x1 - 0.045, y + 1.5, sz), mirror, false, Vector3(0, 0, 90), -1.0, 20)
-	# Zahnputzbecher, Seife
-	BuildKit.cylinder(self, 0.03, 0.09, Vector3(x1 - 0.42, y + 0.905, sz + 0.2), BuildKit.color_mat(Color(0.4, 0.6, 0.75), 0.3), false, Vector3.ZERO, -1.0, 8)
-	BuildKit.box(self, Vector3(0.08, 0.03, 0.05), Vector3(x1 - 0.42, y + 0.875, sz - 0.18), BuildKit.color_mat(Color(0.9, 0.75, 0.55), 0.5), false)
+	# Zahnputzbecher, Seife auf einem Brettchen neben dem Spiegel
+	BuildKit.box_mm(self, Vector3(x1 - 0.13, y + 1.14, sz - 0.52), Vector3(x1, y + 1.165, sz - 0.3), dark_wood, false)
+	BuildKit.cylinder(self, 0.03, 0.09, Vector3(x1 - 0.07, y + 1.21, sz - 0.35), BuildKit.color_mat(Color(0.4, 0.6, 0.75), 0.3), false, Vector3.ZERO, -1.0, 8)
+	BuildKit.box(self, Vector3(0.08, 0.03, 0.05), Vector3(x1 - 0.07, y + 1.18, sz - 0.45), BuildKit.color_mat(Color(0.9, 0.75, 0.55), 0.5), false)
 	# Handtuchhalter mit Handtuch an der Flurwand (die Ostwand gehört später dem Labor), Badematte
 	BuildKit.cylinder(self, 0.012, 0.6, Vector3(3.0, y + 1.1, z1 - 0.06), chrome, false, Vector3(0, 0, 90), -1.0, 6)
 	BuildKit.box(self, Vector3(0.45, 0.55, 0.03), Vector3(3.0, y + 0.85, z1 - 0.075), BuildKit.tex_mat("fabric", 0.3, Color(1.5, 1.2, 1.0)), false)

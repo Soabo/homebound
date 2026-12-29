@@ -155,3 +155,9 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
   nachts Lied/Kinderstimme aus dem leeren Zimmer, Schritte, zweites Stück, Stück im Hof mit Kinderspuren; morgens zum Bett gedreht, vor der Tür,
   alle im Kreis. Meist ist nichts dabei (`danger` 0,35: Wechselbalg im Haus, draußen Huscher/Zerfleischer). Nie kommentieren, nie vor den Augen.
 - Prüfung `_t_memories_2912`; Vorschau `cabin_preview --memories[=lying|warm|watch|door|circle]`, `--moment=boat[,x]`; place_preview zeigt das Stück des Ortes mit.
+
+## Die letzten Nächte (Christian 29.12.2026: „Phase 4 und 5 prüfen und ausbauen“ – gebauter Teil)
+- `LastNights` (main.gd): Sobald der Schacht offen ist, stehen nachts reglose Wesen um den Brunnen und schauen hin (1, 2, 3, 5, 7, 7: `endgame_watchers`), Beben immer
+  öfter (`endgame_quake_first/last`). Kommen/gehen ungesehen, keine Meldung. Vorschau scenic_preview, 10. Feld `watchers`. Prüfung `_t_list_2912`.
+- Lücken (Vorschläge liegen bei Christian, noch NICHT bauen): nach der Wahrheit in Phase 4 passiert nichts; zwischen Beginn Phase 5 und Schacht steigert sich nichts;
+  Nebenspuren n4_*/n5_* ohne zweiten Hinweis.
