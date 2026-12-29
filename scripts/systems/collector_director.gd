@@ -80,6 +80,10 @@ static func active(tree: SceneTree) -> bool:
 func roll_day() -> void:
 	var c := cfg()
 	_plan = ""
+	if met == 0 and TimeManager.day >= c.collector_from_day:
+		_plan = "pass"
+		_need = _rng.randf_range(c.collector_first_walk_m.x, c.collector_first_walk_m.y)
+		return
 	if TimeManager.day < c.collector_from_day or _rng.randf() >= c.collector_day_chance:
 		return
 	_plan = roll_kind()
@@ -140,8 +144,8 @@ func _process(delta: float) -> void:
 	_check = 4.0
 	if _blocked(pl) or not _far_enough(p) or WorldMap.tree_density(p.x, p.z, p.y) < cfg().collector_density:
 		return
-	start(_plan)
-	_plan = ""
+	if start(_plan):   # kein Platz gefunden: gleich noch einmal, nicht erst an einem anderen Tag
+		_plan = ""
 
 
 # --- Anfang (immer gleich) ------------------------------------------------------------------------------

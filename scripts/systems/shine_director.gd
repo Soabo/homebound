@@ -83,6 +83,10 @@ static func active(tree: SceneTree) -> bool:
 func roll_day() -> void:
 	var c := cfg()
 	_plan = ""
+	if seen == 0 and TimeManager.day >= c.shine_from_day:
+		_plan = "far"
+		_need = _rng.randf_range(c.shine_first_seconds.x, c.shine_first_seconds.y)
+		return
 	if TimeManager.day < c.shine_from_day or _rng.randf() >= c.shine_day_chance:
 		return
 	_plan = roll_kind()
@@ -136,17 +140,20 @@ func _process(delta: float) -> void:
 	if _plan == "":
 		return
 	var p := pl.global_position
-	if Cabin.is_inside(p) or Shed.is_inside(p) or not _dark_enough():
+	if Cabin.is_inside(p) or Shed.is_inside(p):
 		return
-	_need -= delta
+	_need -= delta   # zählt den ganzen Tag; vorher erst ab 14 Uhr, dann reichte die Zeit bis zum Abend fast nie
 	_check -= delta
-	if _need > 0.0 or _check > 0.0:
+	if _need > 0.0 or _check > 0.0 or not _dark_enough():
 		return
 	_check = 3.0
 	if _blocked(pl) or (_plan == "near" and Vector2(p.x, p.z).length() < cfg().shine_home_m):
 		return
 	if start(_plan):
-		_plan = ""
+		if seen == 0:
+			_need = 90.0   # übersehen? dann am selben Tag noch einmal
+		else:
+			_plan = ""
 
 
 # --- Erscheinen ---------------------------------------------------------------------------------------------------------

@@ -174,6 +174,8 @@ extends Resource
 ## So viele Meter geht man an so einem Tag erst draußen (weiter als collector_home_m von der Hütte)
 @export var collector_walk_m: Vector2 = Vector2(180.0, 750.0)
 @export var collector_home_m: float = 170.0
+## Solange man ihn noch nie gesehen hat: jeden Tag, nach so vielen Metern, und er zieht wirklich vorbei (Christian 29.12.: Tag 21, noch nie gesehen)
+@export var collector_first_walk_m: Vector2 = Vector2(90.0, 260.0)
 ## Nur wo Wald steht (WorldMap.tree_density)
 @export var collector_density: float = 0.4
 ## Was daraus wird: nur Stille und Zeichen | er zieht vorbei | Rest = er sucht einen. Vor dem ersten Vorbeiziehen nie eine Jagd.
@@ -202,6 +204,8 @@ extends Resource
 @export var shine_from_hour: float = 14.0
 ## So viele Sekunden ist man an so einem Tag vorher draußen
 @export var shine_outside_seconds: Vector2 = Vector2(60.0, 420.0)
+## Solange man ihn noch nie gesehen hat: jeden Tag, nach so vielen Sekunden draußen
+@export var shine_first_seconds: Vector2 = Vector2(20.0, 90.0)
 @export var shine_far_m: Vector2 = Vector2(65.0, 115.0)
 ## Ab hier kommt er auch näher (nur wenn man ihn schon einmal gesehen hat), so oft statt der fernen Säule, so viele Tage Abstand
 @export var shine_near_from_day: int = 8

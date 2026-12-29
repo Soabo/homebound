@@ -444,3 +444,8 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
 - Werte `mauler.tres`/`MaulerConfig` („Tarnung und Lauern“, „Kompassnadel“). Prüfung `_t_mauler_camo_2912`, Ablauf `--night-test=mauler`,
   Vorschau scenic_preview, 10. Feld `mauler/Tarnung/Abstand/Bewegung[/Clip]` bzw. `glassman` (nur wenige Aufnahmen je Lauf, 1–2 Min. je Bild).
 - Dabei gefunden: Nadeln, Laub und Gras fehlen im `hint_screen_texture` – der Gläserne hatte davor schwarze Flecken (behoben, siehe CLAUDE.md „Fallen“).
+
+## Sammler und Schein: erste Sichtung (Christian 29.12.: „Tag 21, Phase 2, noch nie gesehen, kann das sein?“)
+- Beide hängen nicht an der Phase (nur der Schein im Haus), waren aber zu selten: ein Tageswurf und danach viel Zeit/Weg draußen am selben Tag. Der Schein zählte
+  die Zeit draußen erst ab 14 Uhr; fand der Sammler keinen Platz, war der Tag vertan. Beides behoben.
+- Bis zur ersten Sichtung (`met`/`seen` 0) jetzt jeden Tag geplant (`collector_first_walk_m`, `shine_first_seconds`), danach wie bisher. Prüfung `_t_first_sight_2912`.

@@ -12189,6 +12189,7 @@ func _t_list_2812() -> void:
 	await _t_list_2812b()
 	await _t_memories_2912()
 	await _t_mauler_camo_2912()
+	_t_first_sight_2912()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -12525,3 +12526,31 @@ func _t_mauler_camo_2912() -> void:
 	pl.global_position = keep_pos
 	pl.set_physics_process(true)
 	await _frames(2)
+
+
+## Christian 29.12.: „Tag 21, noch nie den Sammler oder den Schein gesehen“ – bis zur ersten Sichtung jeden Tag geplant
+func _t_first_sight_2912() -> void:
+	var keep_day := TimeManager.day
+	var co := CollectorDirector.current
+	var sh := ShineDirector.current
+	var ks := [co.get_state(), sh.get_state()]
+	TimeManager.day = 21
+	co.met = 0
+	sh.seen = 0
+	var ok := true
+	for i in 30:
+		co.roll_day()
+		sh.roll_day()
+		ok = ok and co._plan == "pass" and co._need <= co.cfg().collector_first_walk_m.y and sh._plan == "far" and sh._need <= sh.cfg().shine_first_seconds.y
+	_ok("Erste Sichtung: Sammler und Schein jeden Tag geplant, bis man sie gesehen hat", ok)
+	co.met = 1
+	sh.seen = 1
+	var n := Vector2i.ZERO
+	for i in 200:
+		co.roll_day()
+		sh.roll_day()
+		n += Vector2i(int(co._plan != ""), int(sh._plan != ""))
+	_ok("Erste Sichtung: danach wieder Zufall", n.x > 60 and n.x < 140 and n.y > 45 and n.y < 125, str(n))
+	co.set_state(ks[0])
+	sh.set_state(ks[1])
+	TimeManager.day = keep_day
