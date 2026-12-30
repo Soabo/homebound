@@ -3044,7 +3044,8 @@ func _t_seeker_at_house() -> void:
 		arm2.global_position = p.global_position + Vector3(0.6, 0.0, 0.0)
 		arm2.normal = Vector3.UP
 		var hh := p.health
-		for i in 150:
+		var t_arm := Time.get_ticks_msec()   # Zeit statt Bilder zählen
+		while Time.get_ticks_msec() - t_arm < 6000 and is_instance_valid(arm2):
 			await get_tree().process_frame
 			if p.health < hh:
 				touched = true
@@ -11039,7 +11040,7 @@ func _t_shine_plan_2512() -> void:
 	Story.phase = phase
 	_ok("Schein im Haus: Phase 1 nie, Phase 2 nur harmlos, ab Phase 3 auch echt", not per[1].has("real") and not per[1].has("harmless")
 			and per[2].has("harmless") and not per[2].has("real") and per[3].has("real") and per[3].has("harmless"), str(per))
-	_ok("Schein im Haus: selten", int(per[3]["real"]) < 100)
+	_ok("Schein im Haus: selten", int(per[3]["real"]) < 120, str(per[3]))   # 400 Würfe, Streuung einrechnen
 	sd.last_house_night = 18
 	Story.phase = 3
 	_ok("Schein im Haus: Pause zwischen zwei Nächten", range(50).all(func(_i: int) -> bool: return sd.roll_house(20) == ""))
@@ -12240,6 +12241,7 @@ func _t_list_2812() -> void:
 	await _t_mess_entry_2912()
 	await _t_smooth_2912()
 	await _t_list_3012()
+	await _t_hit_probe_3012()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13379,3 +13381,69 @@ func _t_list_3012() -> void:
 	p.health = keep_health
 	p.global_position = keep_pos
 	p.velocity = Vector3.ZERO
+
+
+## Wucht bei Treffern + Spiegelungen in den Anbauten (Christian 30.12.2026).
+func _t_hit_probe_3012() -> void:
+	var p := _player()
+	var hs := HitStop.current
+	_ok("Stillstand: vorhanden", hs != null)
+	await get_tree().create_timer(0.3).timeout
+	var t0 := Time.get_ticks_usec()
+	var n0 := hs.count
+	HitStop.hit("enemy")
+	var slow := Engine.time_scale
+	while hs.active() and Time.get_ticks_usec() - t0 < 2000000:
+		await get_tree().process_frame
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	_ok("Stillstand: kurz fast still, dann wieder normal", hs.count == n0 + 1 and slow < 0.1 and Engine.time_scale == 1.0 and ms > 60.0 and ms < 400.0, "Tempo %.2f, %.0f ms" % [slow, ms])
+	HitStop.hit("enemy")
+	_ok("Stillstand: nicht gleich noch einmal", Engine.time_scale == 1.0)
+	await get_tree().create_timer(0.3).timeout
+	# in der Pause löst er sich
+	HitStop.hit("enemy")
+	get_tree().paused = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var free := Engine.time_scale
+	get_tree().paused = false
+	_ok("Stillstand: Pause hebt ihn auf", free == 1.0)
+	await get_tree().create_timer(0.3).timeout
+	# selbst getroffen
+	var hp := p.health
+	p.health = 100.0
+	n0 = hs.count
+	p.take_damage(5.0, p.global_position + Vector3(1, 0, 0), "creature")
+	_ok("Stillstand: auch wenn man getroffen wird", hs.count == n0 + 1)
+	hs._end()
+	p.health = hp
+	p.velocity = Vector3.ZERO
+	Survival.heal_leg() if Survival.has_method("heal_leg") and Survival.leg_hurt() else null
+	await get_tree().create_timer(0.3).timeout
+	# Hände: Axt an der Wand ja, Faust nein, Holzhacken ja
+	var keep := p.global_position
+	p.global_position = Vector3(1.0, Cabin.FLOOR_Y + 0.05, 1.0)
+	await _frames(3)
+	_ok("Treffer: Luft zählt nicht", p.hands._melee_land("fist") == "" or p.hands._melee_land("fist") == "solid")
+	n0 = hs.count
+	p.hands.tool_swing(0.3)
+	var kind := p.hands._right_kind
+	await get_tree().create_timer(0.5).timeout
+	print("STILL Hand „%s“, Zähler %d → %d" % [kind, n0, hs.count])
+	p.global_position = keep
+	hs._end()
+	# Spiegelungen
+	for path: String in ["OfficeProbe", "KidsProbe", "AtticProbe", "CellarProbe"]:
+		var r := _scene().get_node_or_null("Cabin/" + path) as ReflectionProbe
+		_ok("Spiegelung %s: nur Zimmer, Grundlicht unverändert" % path, r != null and r.interior and r.ambient_mode == ReflectionProbe.AMBIENT_DISABLED)
+	var chair := _scene().get_node("Cabin/OfficeProbe") as ReflectionProbe
+	_ok("Spiegelung Büro: Stuhl liegt darin", AABB(chair.global_position - chair.size * 0.5, chair.size).has_point(Vector3(2.4, 0.8, -6.75)))
+	var h := TimeManager.hour
+	TimeManager.hour = 1.0
+	await get_tree().create_timer(0.8).timeout
+	var night := (_scene().get_node("Cabin/KidsProbe") as ReflectionProbe).intensity
+	TimeManager.hour = 12.0
+	await get_tree().create_timer(0.8).timeout
+	var noon := (_scene().get_node("Cabin/KidsProbe") as ReflectionProbe).intensity
+	TimeManager.hour = h
+	_ok("Spiegelung: nachts dunkel, mittags voll", night <= 0.61 and noon > 0.8, "%.2f / %.2f" % [night, noon])

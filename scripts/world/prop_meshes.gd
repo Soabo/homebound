@@ -365,6 +365,8 @@ static func _no_sky_mirror(m: Node3D, file: String) -> void:
 			mat.metallic = 0.0
 			mat.metallic_texture = null
 			mat.metallic_specular = 0.08
+			if file.ends_with("_base"):
+				mat.albedo_color = Color(0.42, 0.43, 0.45)   # Metallfarbe ist fast weiß – matt braucht sie ein ruhiges Grau
 			_cache["matt_" + file] = mat
 		mi.material_override = _cache["matt_" + file]
 

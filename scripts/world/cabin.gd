@@ -1551,18 +1551,36 @@ func _build_workshop() -> void:
 
 
 func _build_reflection_probe() -> void:
-	var probe := ReflectionProbe.new()
-	probe.name = "InteriorProbe"
-	probe.size = Vector3(HALF_X * 2.0, WALL_H, HALF_Z * 2.0)
-	probe.position = Vector3(0, FLOOR_Y + WALL_H * 0.5, 0)
-	probe.interior = true
-	probe.box_projection = true
+	var probe := _probe("InteriorProbe", AABB(Vector3(-HALF_X, FLOOR_Y, -HALF_Z), Vector3(HALF_X * 2.0, WALL_H, HALF_Z * 2.0)))
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	probe.ambient_color = Color(0.32, 0.25, 0.18)
 	probe.ambient_color_energy = 1.0
-	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.add_to_group("interior_probe")
+	# Anbauten, Dachboden, Keller (Christian 30.12.2026: Dort spiegelte Metall und Glas den Himmel statt des Zimmers, das Stuhlkreuz im Büro
+	# leuchtete grün). Nur Spiegelung – das Grundlicht dieser Räume bleibt, wie es war.
+	var rooms := {
+		"OfficeProbe": AABB(Vector3(OFFICE.position.x, FLOOR_Y, OFFICE.position.y), Vector3(OFFICE.size.x, WALL_H, OFFICE.size.y)),
+		"KidsProbe": AABB(Vector3(KIDS.position.x, FLOOR_Y, KIDS.position.y), Vector3(KIDS.size.x, WALL_H, KIDS.size.y)),
+		"AtticProbe": AABB(Vector3(-HALF_X, WALL_TOP + 0.05, -HALF_Z), Vector3(HALF_X * 2.0, ROOF_RISE, HALF_Z * 2.0)),
+		"CellarProbe": AABB(Vector3(CELLAR.position.x, CELLAR_FLOOR, CELLAR.position.y), Vector3(CELLAR.size.x, FLOOR_Y - 0.1 - CELLAR_FLOOR, CELLAR.size.y)),
+	}
+	for n: String in rooms:
+		var r := _probe(n, rooms[n])
+		r.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		r.blend_distance = 0.15
+		r.add_to_group("room_probe")
+
+
+func _probe(n: String, room: AABB) -> ReflectionProbe:
+	var probe := ReflectionProbe.new()
+	probe.name = n
+	probe.size = room.size
+	probe.position = room.get_center()
+	probe.interior = true
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	add_child(probe)
+	return probe
 
 
 # --- Möbel-Helfer -------------------------------------------------------

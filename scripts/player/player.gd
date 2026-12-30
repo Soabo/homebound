@@ -741,6 +741,8 @@ func take_damage(amount: float, from: Vector3, cause: String = "", floor_health:
 	var push := global_position - from
 	push.y = 0.0
 	velocity += push.normalized() * 4.0 + Vector3(0, 2.0, 0)
+	if health > 0.0:
+		HitStop.hurt(amount)
 	if health <= 0.0:
 		input_locked = true
 		set_flashlight(false)

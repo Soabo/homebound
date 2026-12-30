@@ -247,3 +247,11 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - Verkleinert: `antler` 8000, `security_camera_base` 3000, `security_camera_head` 6000. Whiteboard, Röhrenmonitor, Funkgerät, Analysegerät bleiben groß –
   verkleinert fransten die Kanten sichtbar aus.
 - Prüfung `_t_smooth_2912`.
+
+## Wucht bei Treffern + Spiegelungen in den Anbauten (30.12.2026, Christian: „Mach 2 und 3“ aus seiner Schöner-Liste)
+- `HitStop` (scripts/player, Werte `data/player/hit_feel.json`): Welt für 0,03–0,12 s fast still, wenn man ein Wesen trifft, die Axt in Holz/Stein beißt oder man
+  selbst getroffen wird. Echte Zeit, Pause hebt ihn auf, nie bei anderem `Engine.time_scale` (Testläufe). `PlayerHands._melee_land` sagt „enemy“/„solid“/„“.
+- `Cabin._build_reflection_probe`: eigene Spiegelsonden für Büro, Kinderzimmer, Dachboden, Keller (Gruppe `room_probe`, Grundlicht aus = Helligkeit unverändert).
+  Bild wird einmal beim Start aufgenommen, `DayNightEnvironment` regelt die Stärke (nachts ohne Lampe 0,04). Prüfung `_t_hit_probe_3012`.
+- Aus der Liste noch offen: zurückstrahlendes Licht als Schalter (30.12. auf dem Laptop 66–120 FPS im Haus, Bedingung wäre erfüllt – Christian hat es noch nicht bestellt),
+  Wasser (Grund am Ufer, Lichtmuster). Abgelehnt/unpassend: Randlicht um Figuren, Stauchen/Strecken, Coyote Time, Meereswellen.

@@ -27,6 +27,7 @@ var _indoor: float = 0.0
 var _weather_mix: Dictionary = {"clear": 1.0}   ## weich überblendete Wetter-Anteile
 var _flash: float = 0.0
 var _flash_dir := Vector3(1, 0.3, 0)
+var _probe_t := 0.0
 const PROBE_COLOR := Color(0.32, 0.25, 0.18)   ## Grundlicht der Hütte (Cabin._build_reflection_probe)
 ## Nur Licht so nah hält die Augen vom Gewöhnen ab (glimmender Ofen im Nebenzimmer nicht)
 const DARK_LIGHT_RANGE := 3.2
@@ -314,6 +315,16 @@ func _apply(h: float, delta: float) -> void:
 	for probe in get_tree().get_nodes_in_group("interior_probe"):
 		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03 * fc.night_level, 1.7, day) * (1.0 - clouds * 0.3) + level * eased * fc.dark_adapt_light_indoor
 		(probe as ReflectionProbe).ambient_color = PROBE_COLOR.lerp(Color(0.24, 0.27, 0.34), eased * (1.0 - day))
+	# Das Spiegelbild der Räume ist einmal beim Start aufgenommen: Im Dunkeln darf es nicht weiterleuchten
+	_probe_t -= delta
+	if _probe_t <= 0.0:
+		_probe_t = 0.3
+		for probe in get_tree().get_nodes_in_group("room_probe"):
+			var lit := Stealth.near_light(get_tree(), (probe as Node3D).global_position, 3.4)
+			if String(probe.name) == "AtticProbe":   # sonst zählt die Lampe in der Stube darunter
+				var sw: Node = (probe.get_parent() as Cabin).switches.get("attic")
+				lit = sw != null and bool(sw.get("is_on")) and PowerManager.has_power()
+			(probe as ReflectionProbe).intensity = maxf(day * (0.1 if String(probe.name) == "CellarProbe" else 1.0), 0.6 if lit else 0.04)
 	env.ambient_light_color = Color(0.05, 0.06, 0.09).lerp(Color(0.55, 0.52, 0.46), day)
 	# gewöhnte Augen: das Grundlicht kommt dann aus einem fahlen Blaugrau statt aus dem (schwarzen) Nachthimmel
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.42, 0.47, 0.6), eased * (1.0 - day))

@@ -829,6 +829,13 @@ func _start_action(a: String, length: float) -> void:
 
 ## Treffer: Kreatur vor dem Spieler wird verscheucht; sonst ein dumpfer Schlag gegen Wände.
 func _melee_hit(kind: String) -> void:
+	var what := _melee_land(kind)
+	if what == "enemy" or (what == "solid" and kind != "fist"):
+		HitStop.hit(what)
+
+
+## Was wurde getroffen? „enemy“, „solid“ (Wand, Baum, Metall …) oder „“ (Luft).
+func _melee_land(kind: String) -> String:
 	var cfg: Dictionary = MELEE[kind]
 	var cam := player.camera.global_transform
 	var fwd := -cam.basis.z
@@ -836,7 +843,7 @@ func _melee_hit(kind: String) -> void:
 	if Changeling.grabbing != null and is_instance_valid(Changeling.grabbing):
 		Changeling.grabbing.struggle_hit(kind)
 		EventBus.screen_shake.emit(0.2)
-		return
+		return "enemy"
 	# Der Gläserne: man trifft ihn, auch wenn man ihn nicht sieht
 	for n in get_tree().get_nodes_in_group("glassman"):
 		var gl := n as GlassStalker
@@ -845,7 +852,7 @@ func _melee_hit(kind: String) -> void:
 		if tg.length() < float(cfg["reach"]) + 0.7 and Vector3(fwd.x, 0.0, fwd.z).normalized().dot(tg.normalized()) > 0.4:
 			gl.on_melee_hit(kind)
 			EventBus.screen_shake.emit(0.2)
-			return
+			return "enemy"
 	# Kreatur am Tag im Anlauf (DayFigure): ein Treffer vertreibt sie
 	for n in get_tree().get_nodes_in_group("day_striker"):
 		var df := n as DayFigure
@@ -855,7 +862,7 @@ func _melee_hit(kind: String) -> void:
 			df.on_melee_hit(kind)
 			SoundBank.play_at(get_tree().current_scene, "thud", df.global_position + Vector3(0, 1.0, 0), -2.0, 1.0)
 			EventBus.screen_shake.emit(0.2)
-			return
+			return "enemy"
 	# Huscher: ein Treffer, und er lässt ab
 	for n in get_tree().get_nodes_in_group("scurrier"):
 		var sc := n as Scurrier
@@ -865,7 +872,7 @@ func _melee_hit(kind: String) -> void:
 			sc.on_melee_hit(kind)
 			SoundBank.play_at(get_tree().current_scene, "thud", sc.global_position + Vector3(0, 0.5, 0), -2.0, 1.1)
 			EventBus.screen_shake.emit(0.2)
-			return
+			return "enemy"
 	# Schellenbalg (selten nah genug): Schrei, er weicht zurück
 	for n in get_tree().get_nodes_in_group("schellenbalg"):
 		var sb := n as Schellenbalg
@@ -875,7 +882,7 @@ func _melee_hit(kind: String) -> void:
 			sb.on_melee_hit(kind)
 			SoundBank.play_at(get_tree().current_scene, "thud", sb.global_position + Vector3(0, 1.2, 0), -2.0, 0.9)
 			EventBus.screen_shake.emit(0.2)
-			return
+			return "enemy"
 	# Schlag auf eine Tarnung des Wechselbalgs: enttarnt ihn
 	for n in get_tree().get_nodes_in_group("changeling"):
 		var ch := n as Changeling
@@ -885,7 +892,7 @@ func _melee_hit(kind: String) -> void:
 		if tc.length() < float(cfg["reach"]) + 0.5 and fh.dot(tc.normalized()) > 0.55:
 			ch.on_melee_hit(kind)
 			SoundBank.play_at(get_tree().current_scene, "wood_crack" if kind == "axe" else "thud", ch.global_position + Vector3(0, 0.6, 0), -2.0, 1.2)
-			return
+			return "enemy"
 	# Arm des Suchers, der ins Haus greift: Schlag = er zuckt zurück
 	for n in get_tree().get_nodes_in_group("seeker_arm"):
 		var arm := n as SeekerArm
@@ -894,7 +901,7 @@ func _melee_hit(kind: String) -> void:
 			arm.on_melee_hit(kind)
 			SoundBank.play_at(get_tree().current_scene, "thud", arm.hand_position(), -2.0, 1.1)
 			EventBus.screen_shake.emit(0.15)
-			return
+			return "enemy"
 	var c: Creature = (ThreatDirector.creature as Creature) if is_instance_valid(ThreatDirector.creature) else null
 	if c:
 		# waagerecht prüfen: Abstand und ob sie vor dem Spieler steht (ganz nah genügt "grob vorne")
@@ -907,7 +914,7 @@ func _melee_hit(kind: String) -> void:
 			c.on_melee_hit(float(cfg["strength"]), player.global_position, String(cfg["damage"]))
 			SoundBank.play_at(get_tree().current_scene, "wood_crack" if kind == "axe" else ("scratch" if kind == "tin_snips" else "thud"), c.global_position + Vector3(0, 1.3, 0), -2.0, 1.3)
 			EventBus.screen_shake.emit(0.15)
-			return
+			return "enemy"
 	var q := PhysicsRayQueryParameters3D.create(cam.origin, cam.origin + fwd * float(cfg["reach"]))
 	q.exclude = [player.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -917,6 +924,8 @@ func _melee_hit(kind: String) -> void:
 			KnockReply.current.struck(hit["position"], player.global_position)
 		# Schlag gegen ein echtes Ding: dumpf und laut – nachts hören das auch andere (Stealth melee_noise)
 		player.make_noise(Stealth.cfg().melee_noise * (1.0 - Stealth.mask_at(hit["position"])))
+		return "solid"
+	return ""
 
 
 ## Genau ein Klang beim Treffer – je nach Material wie ein Schritt auf Holz, Kies, Stein …; Metall klingt metallisch.
@@ -1283,6 +1292,9 @@ func _pose_right(delta: float) -> void:
 				if _action == "swing" and p >= 0.47 and not _action_hit_done:
 					_action_hit_done = true
 					_melee_hit("axe")
+				elif _action == "chop" and p >= 0.5 and not _action_hit_done:
+					_action_hit_done = true
+					HitStop.hit("solid")   # Holzhacken: die Axt beißt
 			"stab":
 				# kurzer Stich nach vorne, Spitze voraus, Schere geschlossen
 				var f := smoothstep(0.0, 0.4, p) * (1.0 - smoothstep(0.5, 1.0, p))
