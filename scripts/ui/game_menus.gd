@@ -439,9 +439,6 @@ func _fill_crafting() -> void:
 				parts.append("%d× %s" % [int(gives[id]), Inventory.display_name(id)])
 			label = ", ".join(parts)
 		var needs: Dictionary = r.get("needs", {})
-		var need_parts: PackedStringArray = []
-		for id in needs:
-			need_parts.append("%s %d/%d" % [Inventory.display_name(id), Inventory.count(id), int(needs[id])])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		# Christian 17.12.: Bildchen davor, Knopf gleich daneben statt ganz rechts
@@ -451,7 +448,7 @@ func _fill_crafting() -> void:
 		col.custom_minimum_size.x = 560
 		col.add_child(_text(label, 22))
 		var ok := Inventory.has_all(needs)
-		col.add_child(_text("braucht: " + ", ".join(need_parts), 16, Color(0.55, 0.85, 0.5) if ok else Color(0.85, 0.5, 0.4)))
+		col.add_child(_needs_line(needs))
 		row.add_child(col)
 		if r.has("minutes"):
 			col.add_child(_text("dauert %d Min." % int(r["minutes"]), 15, Color(0.6, 0.65, 0.7)))
@@ -528,6 +525,22 @@ func _on_craft(r: Dictionary) -> void:
 	else:
 		EventBus.notify(msg, 2.5)
 	_refresh()
+
+
+## Zutaten einzeln gefärbt: grün = reicht, rot = fehlt noch (Christian 30.12.2026).
+func _needs_line(needs: Dictionary) -> Control:
+	var line := HFlowContainer.new()
+	line.name = "Needs"
+	line.add_theme_constant_override("h_separation", 6)
+	line.add_theme_constant_override("v_separation", 0)
+	line.add_child(_text("braucht:", 16, Color(0.62, 0.61, 0.58)))
+	var left := needs.size()
+	for id: String in needs:
+		left -= 1
+		var enough := Inventory.count(id) >= int(needs[id])
+		line.add_child(_text("%s %d/%d%s" % [Inventory.display_name(id), Inventory.count(id), int(needs[id]), "," if left > 0 else ""], 16,
+				Color(0.55, 0.85, 0.5) if enough else Color(0.95, 0.5, 0.4)))
+	return line
 
 
 func _text(t: String, size: int = 20, color: Color = Color(0.9, 0.88, 0.82)) -> Label:

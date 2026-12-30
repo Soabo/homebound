@@ -174,4 +174,4 @@ func _face(at: Vector3) -> void:
 	var d := at - global_position
 	d.y = 0.0
 	if d.length() > 0.05:
-		look_at(global_position + d.normalized(), Vector3.UP)
+		look_at(global_position - d.normalized(), Vector3.UP)   # Modell schaut nach +z (Christian 30.12.: sie kam rückwärts herein)

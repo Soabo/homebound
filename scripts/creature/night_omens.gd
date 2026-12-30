@@ -331,7 +331,7 @@ static func _window_pass(scene: Node, player: Player, rng: RandomNumberGenerator
 	scene.add_child(fig)
 	CreatureModel.build(fig)
 	fig.global_position = base - side * 2.5
-	fig.look_at(fig.global_position + side, Vector3.UP)
+	fig.look_at(fig.global_position - side, Vector3.UP)   # Modell schaut nach +z
 	var tw := fig.create_tween()
 	tw.tween_property(fig, "global_position", base + side * 2.5, 1.1)
 	tw.tween_callback(fig.queue_free)
@@ -555,7 +555,7 @@ class Glimpse extends Node3D:
 		if body.has_method("_on_noise") and EventBus.noise_made.is_connected(Callable(body, "_on_noise")):
 			EventBus.noise_made.disconnect(Callable(body, "_on_noise"))
 		body.position = Vector3.ZERO
-		body.rotation = Vector3.ZERO
+		body.rotation = Vector3(0, PI, 0)   # Modelle schauen nach +z, die Sichtung nach -z
 		# schwaches, kaltes Gegenlicht: man erkennt den Umriss in der Dunkelheit
 		var rim := OmniLight3D.new()
 		rim.light_color = Color(0.55, 0.65, 0.8)

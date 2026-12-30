@@ -177,6 +177,7 @@ func open(couch: Couch) -> void:
 
 
 func close() -> void:
+	BestiaryView.forget_new()
 	if not _root.visible:
 		return
 	_root.visible = false

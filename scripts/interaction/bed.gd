@@ -74,14 +74,12 @@ func interact(_player: Node) -> void:
 
 var _lying := false
 var _back_pos := Vector3.ZERO
-var _back_yaw := 0.0
 
 
 ## Hinlegen: zur Bettkante, Kopf aufs Kissen, Blick zur Decke – erst dann wird es dunkel.
 func _lie_down(p: Player) -> void:
 	_lying = true
 	_back_pos = p.global_position
-	_back_yaw = p.rotation.y
 	if p.flashlight.visible:
 		p.set_flashlight(false)   # Uhr aus, bevor man einschläft
 	var feet := to_global(Vector3(0.38, 0.42, 0.5))
@@ -89,6 +87,7 @@ func _lie_down(p: Player) -> void:
 	var tw := Seat.sit_down(self, p, feet, foot_dir, 0.62, false)
 	tw.tween_property(p.head, "position:y", 0.16, 1.1).set_delay(0.5)
 	tw.tween_property(p.head, "rotation:x", 1.25, 1.1).set_delay(0.5)
+	p.clear_target()   # sonst steht „Schlafen“ bis nach dem Aufwachen da (Christian 30.12.)
 	if p.hands:
 		p.hands.visible = false
 	SoundBank.play_at(get_parent(), "bed_creak" if SoundBank.has_recording("bed_creak") else "floor_creak", feet, -10.0, 0.8)
@@ -118,7 +117,10 @@ func _on_woke() -> void:
 	tw.tween_property(p.head, "rotation:x", 0.35, 1.0 * k)
 	tw.parallel().tween_property(p.head, "position:y", 0.55, 1.0 * k)
 	tw.tween_interval(0.25 * k)
-	tw.tween_property(p, "rotation:y", p.rotation.y + wrapf(_back_yaw + PI - p.rotation.y, -PI, PI), 0.6 * k)
+	# Blick vom Bett weg, egal wie man vorher davorstand – so ist es nach dem Aufstehen nicht gleich wieder angepeilt
+	var off := _back_pos - to_global(Vector3(WIDTH * 0.5, 0, LENGTH * 0.5))
+	var yaw := atan2(-off.x, -off.z)
+	tw.tween_property(p, "rotation:y", p.rotation.y + wrapf(yaw - p.rotation.y, -PI, PI), 0.6 * k)
 	tw.parallel().tween_property(p.head, "rotation:x", -0.05, 0.6 * k)
 	tw.tween_callback(func() -> void:
 		if p.hands:

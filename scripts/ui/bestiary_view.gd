@@ -8,6 +8,29 @@ const COL_DIM := Color(0.5, 0.55, 0.62)
 const COL_HELP := Color(0.55, 0.85, 0.6)
 const COL_BAD := Color(0.95, 0.5, 0.42)
 const COL_INFO := Color(0.75, 0.8, 0.9)
+const COL_NEW := Color(1.0, 0.85, 0.5)
+
+## Was beim Aufschlagen noch ungelesen war (Nummern der Erkenntnisse, „photo“) – bleibt markiert, bis man einen anderen Steckbrief
+## wählt oder das Tablet weglegt (`forget_new`). Christian 30.12.2026: „auch im Steckbrief selbst die neuen Zeilen markieren“.
+static var _new_id := ""
+static var _new: Array = []
+
+
+static func forget_new() -> void:
+	_new_id = ""
+	_new = []
+
+
+static func _collect_new(e: Dictionary) -> void:
+	var id := String(e["id"])
+	if _new_id != id:
+		_new_id = id
+		_new = []
+	for i: int in Bestiary.known_facts(e):
+		if not Tasks.flags.has("bk_%s_%d" % [id, i]) and not _new.has(i):
+			_new.append(i)
+	if Bestiary.has_photo(e) and not Tasks.flags.has("bk_%s_photo" % id) and not _new.has("photo"):
+		_new.append("photo")
 
 
 static func _label(t: String, size: int, col: Color, wrap: bool = false) -> Label:
@@ -70,6 +93,7 @@ static func fill(box: VBoxContainer, selected: String, pick: Callable) -> String
 		b.pressed.connect(pick.bind(String(e["id"])))
 		row.add_child(b)
 	box.add_child(HSeparator.new())
+	_collect_new(Bestiary.entry(selected))
 	_detail(box, Bestiary.entry(selected))
 	Bestiary.mark_read.call_deferred(Bestiary.entry(selected))
 	return selected
@@ -130,18 +154,18 @@ static func _detail(box: VBoxContainer, e: Dictionary) -> void:
 			if f.get("kind", "info") != group[0]:
 				continue
 			if known.has(i):
-				lines.append(f["text"])
+				lines.append([f["text"], _new.has(i)])
 			else:
 				hidden += 1
 		if lines.is_empty() and hidden == 0:
 			continue
 		v.add_child(_label(group[1], 15, group[2]))
-		for t: String in lines:
-			v.add_child(_label(group[3] + t, 17, COL_TEXT, true))
+		for t: Array in lines:
+			v.add_child(_label(group[3] + String(t[0]) + ("  ●" if t[1] else ""), 17, COL_NEW if t[1] else COL_TEXT, true))
 		if hidden > 0:
 			v.add_child(_label("?  %d noch unbekannt" % hidden, 15, COL_DIM))
 	if Bestiary.has_photo(e):
-		v.add_child(_label("EIGENES FOTO", 15, Color(0.95, 0.8, 0.45)))
+		v.add_child(_label("EIGENES FOTO" + ("  ●" if _new.has("photo") else ""), 15, Color(0.95, 0.8, 0.45)))
 		var file := PhotoCamera.photo_of(String(e["id"]))
 		var img := PhotoCamera.load_photo(file)
 		if img:

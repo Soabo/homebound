@@ -12239,6 +12239,7 @@ func _t_list_2812() -> void:
 	await _t_first_days_2912()
 	await _t_mess_entry_2912()
 	await _t_smooth_2912()
+	await _t_list_3012()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13223,3 +13224,158 @@ func _t_smooth_2912() -> void:
 		VehicleModel.size("firewood")
 	var took := (Time.get_ticks_usec() - t1) / 1000.0
 	_ok("Modellmaße kommen aus dem Merker, nicht von der Platte", took < 50.0, "%.1f ms für 200" % took)
+
+
+## Wohin zeigt das Gesicht einer Figur (Modell +z)? 1 = genau zu `at`.
+func _faces(n: Node3D, at: Vector3) -> float:
+	var d := (at - n.global_position) * Vector3(1, 0, 1)
+	return (n.global_basis.z * Vector3(1, 0, 1)).normalized().dot(d.normalized())
+
+
+## Christians Liste vom 30.12.2026.
+func _t_list_3012() -> void:
+	var p := _player()
+	var keep_pos := p.global_position
+	var keep_hour := TimeManager.hour
+	var keep_health := p.health
+	# Werkbank: jede Zutat für sich grün oder rot
+	var had: Dictionary = Inventory.items.duplicate(true)
+	Inventory.items.clear()
+	Inventory.add("scrap", 8)
+	var menus := GameMenus.new()
+	var line := menus._needs_line({"scrap": 8, "nails": 10})
+	var a := (line.get_child(1) as Label).get_theme_color("font_color")
+	var b := (line.get_child(2) as Label).get_theme_color("font_color")
+	_ok("Werkbank: vorhandene Zutat grün, fehlende rot", line.get_child_count() == 3 and a.g > a.r and b.r > b.g, "%s | %s" % [(line.get_child(1) as Label).text, (line.get_child(2) as Label).text])
+	line.free()
+	menus.free()
+	Inventory.items.clear()
+	Inventory.items.merge(had)
+	Inventory.changed.emit()
+	# Steckbrief: neue Zeilen markiert, auch wenn neu gezeichnet wird; nach dem Weglegen nicht mehr
+	var flags: Dictionary = Tasks.flags.duplicate()
+	Tasks.flags["creature_seen"] = 1
+	var e := Bestiary.entry("creature")
+	for k: String in Tasks.flags.keys():
+		if k.begins_with("bk_creature"):
+			Tasks.flags.erase(k)
+	BestiaryView.forget_new()
+	var known := Bestiary.known_facts(e)
+	var counts: Array = []
+	for round in 3:
+		if round == 2:
+			BestiaryView.forget_new()
+		var box := VBoxContainer.new()
+		_scene().add_child(box)
+		BestiaryView.fill(box, "creature", func(_id: String) -> void: pass)
+		await _frames(2)
+		var n := 0
+		for l: Label in box.find_children("*", "Label", true, false):
+			if l.text.ends_with("  ●") and l.text.length() > 25:
+				n += 1
+		counts.append(n)
+		box.free()
+	_ok("Steckbrief: neue Zeilen markiert, danach gelesen", known.size() > 0 and counts == [known.size(), known.size(), 0], "%s bei %d bekannten" % [counts, known.size()])
+	Tasks.flags.clear()
+	Tasks.flags.merge(flags)
+	# Bürostuhl spiegelt den Himmel nicht
+	var ch := PlaceDetail.office_chair(_scene(), Vector3(0, -40, 0), 0.0)
+	var mt := (ch.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override as StandardMaterial3D
+	_ok("Bürostuhl: kein spiegelndes Metall", mt != null and mt.metallic == 0.0 and mt.metallic_specular < 0.2)
+	ch.free()
+	# Erinnerungsstücke liegen auch nach dem Neuanordnen auf
+	var ks := Keepsakes.current
+	var bad: Array = []
+	var before := {}
+	for id: String in ks.pieces:
+		before[id] = (ks.pieces[id] as Node3D).global_position
+	ks.refresh()
+	for id: String in ks.pieces:
+		if not ks.where.has(id) and (before[id] as Vector3).distance_to((ks.pieces[id] as Node3D).global_position) > 0.01:
+			bad.append(id)
+	var sc := ks.pieces["scarf"] as Node3D
+	var under := sc.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(sc.global_position + Vector3(0, 0.05, 0), sc.global_position - Vector3(0, 3, 0)))
+	_ok("Erinnerungsstücke springen nicht in die Luft zurück", bad.is_empty(), str(bad))
+	_ok("Stefanies Schal liegt auf", ks.where.has("scarf") or (not under.is_empty() and sc.global_position.y - (under["position"] as Vector3).y < 0.02))
+	# Bett: Hinweis weg, solange man liegt, und danach nicht angepeilt
+	var bed := _scene().get_node("Cabin/Bed") as Bed
+	var side := Vector3(-1, 0, -1)
+	for off: Vector3 in [Vector3(Bed.WIDTH + 0.5, 0, 1.0), Vector3(-0.5, 0, 1.0), Vector3(0.7, 0, Bed.LENGTH + 0.5)]:
+		var q := bed.to_global(off)
+		q.y = Cabin.FLOOR_Y + 0.05
+		if _capsule_free(q, p):
+			side = q
+			break
+	p.global_position = side
+	p.velocity = Vector3.ZERO
+	_aim(p, bed.to_global(Vector3(Bed.WIDTH * 0.5, 0.5, 1.0)))
+	await get_tree().create_timer(0.2).timeout
+	var aimed := p.current_interactable is Bed
+	bed._lie_down(p)
+	_ok("Bett: Hinweis verschwindet beim Hinlegen", aimed and p.current_interactable == null and p._last_prompt == "", "angepeilt %s" % aimed)
+	await get_tree().create_timer(1.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	bed._on_woke()
+	await get_tree().create_timer(4.0).timeout
+	_ok("Bett: nach dem Aufstehen nicht mehr angepeilt", not (p.current_interactable is Bed) and not p.input_locked and p.is_physics_processing(), str(p.current_interactable))
+	# Blickrichtung: vorwärts herein
+	var hide := _scene().get_node("Cabin/HideKidsCorner") as HideSpot
+	var h := HideHunt.start(_scene(), hide, 0, ThreatDirector.config)
+	if h:
+		await _frames(6)
+		_ok("Kreatur kommt vorwärts ins Zimmer", _faces(h, hide.global_position) > 0.7, "%.2f" % _faces(h, hide.global_position))
+		h.free()
+	else:
+		_ok("Kreatur kommt vorwärts ins Zimmer", false, "kein Lauf")
+	# Huscher im Haus: läuft um die Couch herum, pendelt nicht, geht wieder
+	for g: String in ["scurrier", "creature", "mauler", "seeker"]:
+		for n in get_tree().get_nodes_in_group(g):
+			n.free()
+	TimeManager.hour = 1.0
+	p.health = 100.0
+	var t_scan := Time.get_ticks_usec()
+	var paths := HousePaths.scan(p.get_world_3d(), [p.get_rid()])
+	var scan_ms := (Time.get_ticks_usec() - t_scan) / 1000.0
+	_ok("Wege im Haus abtasten ruckelt nicht", scan_ms < 40.0, "%.1f ms" % scan_ms)
+	print("SCAN %.1f ms" % scan_ms)
+	var way := paths.route(Vector3(-3.45, 0, 1.75), Vector3(1.0, 0, 1.0))
+	var length := 0.0
+	for i in range(1, way.size()):
+		length += way[i].distance_to(way[i - 1])
+	_ok("Weg um die Couch herum gefunden", way.size() > 2 and length > 4.6 and length < 12.0, "%d Punkte, %.1f m" % [way.size(), length])
+	p.global_position = Vector3(1.0, Cabin.FLOOR_Y + 0.05, 1.0)
+	p.velocity = Vector3.ZERO
+	await _frames(3)
+	var s := Scurrier.spawn(_scene(), Vector3(20, 0, 12))
+	s.global_position = Vector3(-3.45, Cabin.FLOOR_Y, 1.75)
+	s.entered_by = "door"
+	s._enter(Scurrier.State.INSIDE)
+	var t := 0.0
+	while t < 8.0 and is_instance_valid(s) and s.hits == 0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_ok("Huscher kommt um die Couch herum zum Spieler", is_instance_valid(s) and s.hits == 1, "nach %.1f s" % t)
+	if is_instance_valid(s):
+		s.free()
+	# niemand zu sehen: jede Stelle höchstens einmal, dann hinaus
+	p.global_position = Vector3(40, Terrain.height_at(40, 40) + 0.1, 40)
+	await _frames(3)
+	s = Scurrier.spawn(_scene(), Vector3(20, 0, 12))
+	s.global_position = Vector3(-3.45, Cabin.FLOOR_Y, 1.75)
+	s.entered_by = "door"
+	s._enter(Scurrier.State.INSIDE)
+	t = 0.0
+	while t < 14.0 and is_instance_valid(s) and s.state == Scurrier.State.INSIDE:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_ok("Huscher sucht jede Stelle nur einmal ab und geht", is_instance_valid(s) and s.state != Scurrier.State.INSIDE and s._searched.size() >= 2, "nach %.1f s, %d Stellen" % [t, s._searched.size() if is_instance_valid(s) else -1])
+	if is_instance_valid(s):
+		s.free()
+	for n in get_tree().get_nodes_in_group("entry_point"):
+		if n is Door and Cabin.is_inside((n as Door).inside_point()):
+			(n as Door).set_open(false, true)
+	TimeManager.hour = keep_hour
+	p.health = keep_health
+	p.global_position = keep_pos
+	p.velocity = Vector3.ZERO

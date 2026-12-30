@@ -127,7 +127,7 @@ Export-Vorlagen: `~/.local/share/godot/export_templates/4.7.2.stable/`.
 - Kamera-Wackeln nie als Zufallswert je Bild (zittert bei 100 FPS wie irre) – weiche Schwingung über die Zeit.
 - Durchsichtiges nah vor der Lampe (Atem, Nebel): `BreathFog.mist_mat`, sonst blendende Lichtbälle.
 - Nach dem Bau von Orten `float_check` laufen lassen (`technik.md`): findet Schwebendes und Schrift hinter Schildern; dann `place_spots` (`orte.md`).
-- Alle Wesen-Modelle schauen nach +z, `DayFigure` läuft nach -z → Körper um PI drehen (liefen elf Tage lang rückwärts).
+- Alle Wesen-Modelle schauen nach +z: `look_at(ziel)` zeigt den Rücken → `look_at(pos - richtung)` oder danach `rotate_y(PI)` (29.12. und 30.12. liefen mehrere rückwärts).
 - Spielname nur über `config/name` (`UiStyle.game_title()`). `custom_user_dir_name` in project.godot NIE ändern – dort liegen Christians Spielstände
   (alter Ordner `Godot/app_userdata/Homebound`).
 - Haustür: Öffnung x −3,5 … −2,5 (`Cabin.front_door_x()`), nicht um −3,5 herum.

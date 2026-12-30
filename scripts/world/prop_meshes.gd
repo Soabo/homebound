@@ -349,7 +349,24 @@ static func part(parent: Node3D, file: String, scl: float, pos := Vector3.ZERO, 
 	var m := sc.instantiate() as Node3D
 	m.scale = Vector3.ONE * scl
 	n.add_child(m)
+	if file.begins_with("office_chair"):
+		_no_sky_mirror(m, file)
 	return n
+
+
+## Metall spiegelt den Himmel, auch unter dem Schreibtisch: Das Stuhlkreuz leuchtete nachts grün (Christian 30.12.) → matt lackiert.
+static func _no_sky_mirror(m: Node3D, file: String) -> void:
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		if not _cache.has("matt_" + file):
+			var base := mi.mesh.surface_get_material(0) as StandardMaterial3D
+			if base == null:
+				return
+			var mat := base.duplicate() as StandardMaterial3D
+			mat.metallic = 0.0
+			mat.metallic_texture = null
+			mat.metallic_specular = 0.08
+			_cache["matt_" + file] = mat
+		mi.material_override = _cache["matt_" + file]
 
 
 ## Christians Steinchen (22.12.): Netz mit eigenem Aussehen, Mitte im Ursprung, halbe Länge 1, halbe Höhe 0,66.

@@ -25,6 +25,7 @@ var pieces: Dictionary = {}     ## id → Piece
 var twist: Dictionary = {}      ## laufendes Ereignis {kind, …}
 var plan: Dictionary = {}       ## {kind, at, until}
 var _rolled_day := -1
+var _rest: Dictionary = {}      ## id → gefundene Auflage am Fundort (sonst schweben sie nach dem nächsten `refresh`, Christian 30.12.)
 var _morning: Array = []        ## [Art, bis Spielstunde] – wartet, bis niemand hinsieht
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -179,7 +180,8 @@ func _settle() -> void:
 			continue
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 3.5, 0)))
 		if not hit.is_empty():
-			(pieces[id] as Piece).global_position = (hit["position"] as Vector3) + Vector3(0, float(items()[id].get("lift", 0.0)), 0)   # lift: Tischdecke
+			_rest[id] = (hit["position"] as Vector3) + Vector3(0, float(items()[id].get("lift", 0.0)), 0)   # lift: Tischdecke
+			(pieces[id] as Piece).global_position = _rest[id]
 
 
 func refresh() -> void:
@@ -190,7 +192,7 @@ func refresh() -> void:
 		p.process_mode = Node.PROCESS_MODE_INHERIT
 		match w:
 			"":
-				var at := find_spot(id)
+				var at: Vector3 = _rest.get(id, find_spot(id))
 				p.visible = at != Vector3.INF
 				if at != Vector3.INF:
 					p.position = at

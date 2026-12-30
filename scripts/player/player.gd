@@ -770,6 +770,14 @@ func _update_interaction() -> void:
 	_update_prompt(false)
 
 
+## Ziel und Hinweis sofort löschen (Hinlegen: danach läuft `_physics_process` nicht mehr und der alte Hinweis bliebe stehen).
+func clear_target() -> void:
+	current_interactable = null
+	current_target_body = null
+	_last_prompt = ""
+	EventBus.interaction_prompt_changed.emit("")
+
+
 ## Wohin schaut der Spieler gerade? {"position", "normal"} oder leer.
 func aim_point() -> Dictionary:
 	if _ray and _ray.is_colliding():

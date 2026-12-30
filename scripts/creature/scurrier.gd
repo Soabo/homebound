@@ -47,6 +47,10 @@ var _pounce_t: float = 0.0
 var _pounce_hit: bool = true
 var _inside_t: float = 0.0
 var _goal_inside := Vector3.INF
+var _paths: HousePaths               ## Wege im Haus, beim Hereinkommen abgetastet
+var _last_seen := Vector3.INF        ## dorthin läuft er weiter, wenn er den Spieler aus den Augen verliert
+var _chase_t: float = 0.0
+var _searched: Array[Vector3] = []   ## hier war er schon – kein Hin und Her
 var _strike_cd: float = 0.0
 var _after_exit: float = -1.0
 var _chimney_done: bool = false
@@ -526,6 +530,11 @@ func _inside(delta: float) -> void:
 	_inside_t += delta
 	if _inside_t < 0.0:
 		return
+	if _paths == null:
+		_paths = HousePaths.scan(get_world_3d(), [_player.get_rid()])
+		_path.clear()
+		_last_seen = Vector3.INF
+		_searched.clear()
 	if not visible:
 		visible = true
 		SoundBank.play_at(get_parent(), "thud", global_position, 0.0, 1.3, 8.0)
@@ -550,33 +559,51 @@ func _inside(delta: float) -> void:
 		to.y = 0.0
 		if to.length() <= cfg.strike_distance:
 			_face(pp, delta, 14.0)
+			_path.clear()
 			if _strike_cd <= 0.0:
 				_strike()
 			return
-		_move(to.normalized(), cfg.inside_speed, delta)
+		_last_seen = pp
+		_goal_inside = Vector3.INF
+		_chase_t -= delta
+		if _path.is_empty() or _chase_t <= 0.0:
+			_chase_t = 0.25
+			_go(_paths.route(global_position, pp, true), cfg.inside_speed)
+		_follow(delta)
 		return
-	# sucht: von Stelle zu Stelle, nur dorthin, wohin freie Bahn ist
-	if _goal_inside == Vector3.INF or Vector2(_goal_inside.x - global_position.x, _goal_inside.z - global_position.z).length() < 0.4:
+	# eben noch gesehen: erst dorthin, um die Möbel herum (vorher pendelte er hinter der Couch, Christian 30.12.)
+	if _last_seen != Vector3.INF:
+		_goal_inside = _last_seen
+		_last_seen = Vector3.INF
+		_go(_paths.route(global_position, _goal_inside, true), cfg.inside_speed)
+	# sucht: von Stelle zu Stelle, jede nur einmal; ist er überall gewesen, geht er
+	if _goal_inside == Vector3.INF or _path.is_empty():
 		_goal_inside = Vector3.INF
 		var spots: Array = Apparition.INSIDE_SPOTS.duplicate()
 		spots.shuffle()
 		for s: Vector3 in spots:
 			var g := Vector3(s.x, Cabin.FLOOR_Y, s.z)
-			if g.distance_to(global_position) > 1.0 and Stealth.line_clear(get_world_3d(), _chest(), g + Vector3(0, 0.5, 0), [_player.get_rid()]):
-				_goal_inside = g
-				break
+			if _searched.has(s) or g.distance_to(global_position) < 1.0:
+				continue
+			var way := _paths.route(global_position, g)
+			if way.is_empty():
+				continue
+			_searched.append(s)
+			_goal_inside = g
+			_go(way, cfg.inside_speed)
+			break
 		if _goal_inside == Vector3.INF:
+			_start_exit()
 			return
 		if _rng.randf() < 0.4:
 			if not _own("scurrier_rummage", global_position, 0.0):
 				SoundBank.play_at(get_parent(), "clatter", global_position, -2.0, _rng.randf_range(0.9, 1.2), 8.0)
-	var d := _goal_inside - global_position
-	d.y = 0.0
-	_move(d.normalized(), cfg.inside_speed, delta)
+	_follow(delta)
 
 
 ## Angriff: erst duckt er sich und springt, der Treffer fällt mitten im Sprung.
 func _strike() -> void:
+	_last_seen = Vector3.INF
 	_strike_cd = 1.4
 	_pounce_t = cfg.pounce_seconds
 	_pounce_hit = false
@@ -608,10 +635,14 @@ func _start_exit() -> void:
 			(door as Door).is_locked = false
 			(door as Door).set_open(true)
 	if door:
+		# innen um die Möbel herum zum Ausgang
+		if _paths and Cabin.is_inside(global_position):
+			pts.append_array(_paths.route(global_position, door.call("inside_point"), true))
 		pts.append(_ground_in(door.call("inside_point")))
 		pts.append(_ground_in(door.call("outside_point")))
 	pts.append(_ground(Vector3(-3.0, 0, 8.4)))
 	pts.append(_loop[9])
+	_paths = null
 	_go(pts, cfg.dart_speed)
 	_enter(State.EXIT)
 
@@ -710,15 +741,6 @@ func on_camera_flash(_from: Vector3) -> void:
 
 
 # --- Bewegung, Körper, Töne -------------------------------------------------------------------------
-
-func _move(dir: Vector3, speed: float, delta: float) -> void:
-	if dir.length() < 0.01:
-		return
-	var p := global_position + dir * speed * delta
-	global_position = _ground_in(p)
-	_face_dir(dir, delta, 16.0)
-	_moving = true
-
 
 func _follow(delta: float) -> bool:
 	if _path.is_empty():

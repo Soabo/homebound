@@ -457,11 +457,12 @@ func _show_stalker() -> void:
 	_stalker.global_position.y = maxf(_stalker.global_position.y, _window.global_position.y + 0.3 - CreatureModel.eye_height())
 	var look := _window.global_position
 	_stalker.look_at(Vector3(look.x, _stalker.global_position.y, look.z), Vector3.UP)
+	_stalker.rotate_y(PI)   # Modell schaut nach +z: Gesicht zum Fenster
 	var rim := OmniLight3D.new()
 	rim.light_color = Color(0.55, 0.6, 0.7)
 	rim.light_energy = 0.5
 	rim.omni_range = 3.0
-	rim.position = Vector3(0, 2.0, 1.2)
+	rim.position = Vector3(0, 2.0, -1.2)   # hinter ihr (Gegenlicht)
 	_stalker.add_child(rim)
 
 
@@ -542,7 +543,7 @@ func _appear(at: Vector3, look_to: Vector3) -> void:
 	var to := look_to - at
 	to.y = 0.0
 	if to.length() > 0.05:
-		_intruder.look_at(at + to.normalized(), Vector3.UP)
+		_intruder.look_at(at - to.normalized(), Vector3.UP)   # Modell schaut nach +z
 	Apparition.flash(get_tree().current_scene, at + Vector3(0, 1.3, 0))
 
 
