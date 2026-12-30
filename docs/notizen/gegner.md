@@ -463,3 +463,9 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
   Berührung = Schlag. Geräusche lassen ihn nur hinleuchten. Dunkles Haus: nach ein paar Fenstern zieht er weiter. Strahl auch draußen (ohne Schatten/Nebel).
   Hinterlässt geordnete Reihen (`SeekerRows`). Verschwindet, indem die Augen nacheinander erlöschen (Shader `eyes_out`, State FADE); Blitz nur noch am Tag.
 - Prüfung `_t_eerie_2912`. Vorschau `cabin_preview --hang=WindowKids[,drop]`, scenic_preview-Feld `rows`, `seeker_dark[/0.5]`.
+
+## Sammler: Christians Modell mit Skelett (30.12.2026)
+- `assets/models/collector/collector.glb` (2 m in der Datei, Mixamo-Knochen, keine Bewegungen). `CollectorRig.apply()` legt die Haltung aus `CollectorModel`
+  (bend, look, tilt, ground, feet, arm_swing, reach) auf die Knochen: Drehung gegenüber der Ruhe, Beine/Arme Zwei-Glieder-Rechnung, Knie nach hinten.
+  Größe `CollectorConfig.height`. Fehlt die Datei, kommt das alte Netz aus Code. Farbe abgedunkelt (Tarnung), kein Metall.
+- Steckbrief-Bild neu: `collector_preview --shot=card`, dann `tools/bestiary_card.py … --hole=6`. Vorschau `--shot=stand|bend|head|reach`. Prüfung `_t_models_3012`.

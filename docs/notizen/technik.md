@@ -255,3 +255,4 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
   Bild wird einmal beim Start aufgenommen, `DayNightEnvironment` regelt die Stärke (nachts ohne Lampe 0,04). Prüfung `_t_hit_probe_3012`.
 - Aus der Liste noch offen: zurückstrahlendes Licht als Schalter (30.12. auf dem Laptop 66–120 FPS im Haus, Bedingung wäre erfüllt – Christian hat es noch nicht bestellt),
   Wasser (Grund am Ufer, Lichtmuster). Abgelehnt/unpassend: Randlicht um Figuren, Stauchen/Strecken, Coyote Time, Meereswellen.
+- `HitStop` nur ab `hurt_min` 5: Der Sucher-Strahl trifft alle 0,3 s mit 2 Punkten, das hätte im Spiel geruckelt (gefunden, weil der Spieler im Test wegrutschte).

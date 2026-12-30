@@ -1,8 +1,9 @@
 {
- "_info": "Wucht bei Treffern (Christian 30.12.2026, HitStop): Die Welt steht für einen Wimpernschlag fast still. Echte Sekunden; 0 = aus. enemy = man trifft ein Wesen, solid = Axt/Schere trifft Holz, Stein, Metall, hurt = man wird selbst getroffen (von … bis, bis zu hurt_full Schaden). speed = Tempo währenddessen, gap = Mindestabstand.",
+ "_info": "Wucht bei Treffern (Christian 30.12.2026, HitStop): Die Welt steht für einen Wimpernschlag fast still. Echte Sekunden; 0 = aus. enemy = man trifft ein Wesen, solid = Axt/Schere trifft Holz, Stein, Metall, hurt = man wird selbst getroffen (von … bis, bis zu hurt_full Schaden; unter hurt_min gar nicht – der brennende Strahl des Suchers trifft dreimal je Sekunde und würde ruckeln). speed = Tempo währenddessen, gap = Mindestabstand.",
  "enemy": 0.075,
  "solid": 0.03,
  "hurt": [0.055, 0.12],
+ "hurt_min": 5.0,
  "hurt_full": 40.0,
  "speed": 0.04,
  "gap": 0.18

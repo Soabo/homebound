@@ -218,3 +218,8 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 entfernt). Nur bei der Haustür-Überraschung „sleeper“ (`HomeIntrusion._sleeper`); die glatte Decke `Bed/Blanket` ist so lange unsichtbar
 (`_flat_blanket`). Körperabdruck und Schlammspuren jetzt mit weichem Umriss (`_smear`, Formen `BODY`/`FOOT` aus Ellipsen) statt Rechtecken.
 Vorschau: `cabin_preview --intrusion=sleeper --cam=-3.3,2.1,-1.6 --look=-5.1,0.9,-3.3`. Prüfung in `_t_wishes_1412e`.
+
+## Erinnerungsstücke (Christian 30.12.2026)
+- Schal, Mundharmonika, Schulheft, Taschenlampe, Rindenboot, Traktor: `assets/models/memories/`, vehicles.json `mem_<id>` (length = Tiefe z), gebaut über
+  `KeepsakeModels`. `tools/prep_memories_3012.py`: Platte in der Mundharmonika weg, Heft hingelegt, Traktor nach +z. Name aufs leere Heft-Etikett per Label3D.
+- Noch aus Code: Freundschaftsband, bemalter Stein, Glasmurmel, Foto zu viert.

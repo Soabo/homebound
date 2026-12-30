@@ -566,7 +566,7 @@ func _play_mimic() -> void:
 # --- Gestalt -------------------------------------------------------------------------------------------
 
 func _foot_home(i: int, lead: float) -> Vector3:
-	var x := CollectorModel.HIP_X * (1.0 if i == 0 else -1.0) * 1.25
+	var x := model.hip_x * (1.0 if i == 0 else -1.0)
 	var side := Vector3(_heading.z, 0, -_heading.x)
 	var p := global_position + side * x + _heading * lead
 	p.y = Terrain.height_at(p.x, p.z)

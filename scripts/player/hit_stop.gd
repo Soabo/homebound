@@ -26,7 +26,7 @@ static func hit(kind: String) -> void:
 
 ## Man wird getroffen: je härter, desto länger.
 static func hurt(amount: float) -> void:
-	if is_instance_valid(current) and amount > 0.0:
+	if is_instance_valid(current) and amount >= float(cfg().get("hurt_min", 0.0)):
 		var span: Array = cfg().get("hurt", [0.0, 0.0])
 		current.stop(lerpf(float(span[0]), float(span[1]), clampf(amount / float(cfg().get("hurt_full", 40.0)), 0.0, 1.0)))
 

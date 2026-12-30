@@ -15,7 +15,7 @@ var _busy: String = ""
 
 static func paths() -> Array[String]:
 	var out: Array[String] = [CreatureModel.MODEL_PATH, Seeker.MODEL_PATH, Mauler.MODEL_PATH, ScurrierModel.PATH, Schellenbalg.MODEL,
-		Manipulator.MODEL_PATH, ChangelingModel.TRUE_MODEL, GlassStalker.MODEL_PATH, CollectorRow.STRANGER]
+		Manipulator.MODEL_PATH, ChangelingModel.TRUE_MODEL, GlassStalker.MODEL_PATH, CollectorRow.STRANGER, CollectorRig.PATH]
 	for id: String in ["deer", "fox", "wolf", "lynx", "hare", "hedgehog"]:
 		out.append(String(AnimalRig.cfg(id).get("file", "")))
 	for skin: String in ["creature_skin", "mauler_skin", "seeker_skin"]:

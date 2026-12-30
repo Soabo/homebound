@@ -9,8 +9,10 @@ import cv2
 src, out = sys.argv[1], sys.argv[2]
 tint = (48, 52, 54)
 fill = 0.88
+hole = 400   # kleinste weiße Insel (Pixel), die noch als Hintergrund gilt; --hole=12, wenn die Figur selbst nichts Weißes hat
 for a in sys.argv[3:]:
     if a.startswith("--tint="): tint = tuple(int(x) for x in a[7:].split(","))
+    if a.startswith("--hole="): hole = int(a[7:])
     if a.startswith("--fill="): fill = float(a[7:])
 W, H = 768, 1024
 
@@ -25,7 +27,7 @@ bg = np.isin(lab, list(border))
 # kleine eingeschlossene weiße Inseln (zwischen Fingern, unterm Bauch) gehören auch zum Hintergrund
 stats = cv2.connectedComponentsWithStats(near_white, connectivity=4)
 for i in range(1, stats[0]):
-    if i not in border and stats[2][i, cv2.CC_STAT_AREA] > 400:
+    if i not in border and stats[2][i, cv2.CC_STAT_AREA] > hole:
         comp = stats[1] == i
         if img[comp].min() > 244:
             bg |= comp

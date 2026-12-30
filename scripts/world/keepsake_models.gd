@@ -6,6 +6,8 @@ extends RefCounted
 static func build(n: Node3D, id: String) -> void:
 	if not VehicleModel.cfg("mem_" + id).is_empty():
 		VehicleModel.build(n, "mem_" + id, false)
+		if id == "book":   # Christians Modell hat ein leeres Etikett
+			_text(n, "Lena\nDeutsch 3b", Vector3(0.0008, 0.0157, -0.044), 0.00023, Color(0.12, 0.15, 0.4))
 		return
 	match id:
 		"book": _book(n)

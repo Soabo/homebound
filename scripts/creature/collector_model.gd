@@ -4,7 +4,7 @@ extends Node3D
 ## sehen. Kein Gesicht: an seiner Stelle ein tiefer, gefalteter Trichter – der ganze Kopf ist ein Ohr. Knie nach hinten, Hände bis unter die Knie.
 ## Ein durchgehendes Netz auf einem Skelett ohne Elternknochen: `pose()` rechnet jedes Bild die Lage aller Knochen im Modellraum aus
 ## (Füße stehen fest auf dem Boden, Beine und Arme über Zwei-Glieder-Rechnung). Blick nach +z, Füße auf y = 0.
-## Liefert Christian ein eigenes Modell, ersetzt es nur diese Klasse.
+## Seit 30.12.2026 trägt Christians Modell die Haltung (`CollectorRig`); das Netz aus Code ist nur noch Ersatz, falls die Datei fehlt.
 
 const THIGH := 1.22
 const SHIN := 1.3
@@ -25,6 +25,8 @@ const BONES := ["hips", "lumbar", "chest", "neck1", "neck2", "head", "thigh_l", 
 
 var skel: Skeleton3D
 var mesh: MeshInstance3D
+var rig: CollectorRig
+var hip_x := HIP_X * 1.25      ## halber Abstand der Füße im Stehen
 var _rest: Dictionary = {}
 var _id: Dictionary = {}
 
@@ -42,7 +44,13 @@ var head_pos := Vector3(0, 4.4, 0)     ## nach pose(): Kopfmitte im Modellraum
 
 
 func _ready() -> void:
-	_build()
+	if CollectorRig.available():
+		rig = CollectorRig.new()
+		add_child(rig)
+		rig.setup(CollectorConfig.get_default().height)
+		hip_x = rig.hip_x * 1.15
+	else:
+		_build()
 	pose()
 
 
@@ -355,6 +363,9 @@ static func _limb_basis(a: Vector3, b: Vector3, front: Vector3) -> Basis:
 
 
 func pose() -> void:
+	if rig:
+		rig.apply(self)
+		return
 	if skel == null:
 		return
 	var b := smoothstep(0.0, 1.0, bend)

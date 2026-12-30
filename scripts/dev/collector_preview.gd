@@ -66,9 +66,14 @@ func _ready() -> void:
 			m.position = Vector3((i - (poses.size() - 1) * 0.5) * 2.7, 0, 0)
 			m.rotation_degrees.y = poses[i][1]
 			m.bend = poses[i][0]
-			m.feet = [Vector3(0.16, 0, 0.55), Vector3(-0.16, 0.0, -0.5)]
+			m.feet = [Vector3(m.hip_x, 0, 0.55), Vector3(-m.hip_x, 0.0, -0.5)]
 			m.arm_swing = 0.6
 			m.tilt = 0.5 if shot == "bend" else 0.1
+			if shot == "reach":
+				m.bend = [0.75, 1.0, 0.75][i]
+				m.ground = 0.0
+				m.reach_weight = 1.0
+				m.reach = Vector3(-0.2, 1.1, 1.9)
 			m.pose()
 		if shot == "head":
 			cam.position = Vector3(0, 4.4, 2.2)

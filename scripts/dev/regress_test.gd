@@ -3043,6 +3043,7 @@ func _t_seeker_at_house() -> void:
 	if arm2:
 		arm2.global_position = p.global_position + Vector3(0.6, 0.0, 0.0)
 		arm2.normal = Vector3.UP
+		arm2.basis = Basis()   # aus dem Boden – die gewürfelte Stelle war vielleicht eine Decke (30.12.)
 		var hh := p.health
 		var t_arm := Time.get_ticks_msec()   # Zeit statt Bilder zählen
 		while Time.get_ticks_msec() - t_arm < 6000 and is_instance_valid(arm2):
@@ -10285,7 +10286,7 @@ func _t_collector_2412() -> void:
 	_scene().add_child(c)
 	c.set_physics_process(false)
 	await _frames(2)
-	_ok("Sammler: ohne festen Körper, über viereinhalb Meter", c.find_children("*", "CollisionObject3D", true, false).is_empty() and c.model.head_pos.y > 4.0 and CollectorModel.STAND > 4.5, "Kopf %.2f" % c.model.head_pos.y)
+	_ok("Sammler: ohne festen Körper, über viereinhalb Meter", c.find_children("*", "CollisionObject3D", true, false).is_empty() and c.model.head_pos.y > 3.8 and c.cfg.height > 4.5, "Kopf %.2f" % c.model.head_pos.y)
 	_ok("Sammler: Reihe mit Fremden und Tieren", c.row != null and c.row.members.size() >= 3 and c.row.members.any(func(f): return f["kind"] == "stranger") and c.row.members.any(func(f): return f["kind"] == "animal")
 		and c.row.find_children("*", "CollisionObject3D", true, false).is_empty(), str(c.row.members.map(func(f): return f["kind"])))
 	c._seq = first
@@ -12242,6 +12243,7 @@ func _t_list_2812() -> void:
 	await _t_smooth_2912()
 	await _t_list_3012()
 	await _t_hit_probe_3012()
+	await _t_models_3012()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13413,7 +13415,9 @@ func _t_hit_probe_3012() -> void:
 	var hp := p.health
 	p.health = 100.0
 	n0 = hs.count
-	p.take_damage(5.0, p.global_position + Vector3(1, 0, 0), "creature")
+	p.take_damage(1.5, p.global_position + Vector3(1, 0, 0), "seeker_beam")
+	_ok("Stillstand: nicht bei brennendem Licht (viele kleine Treffer ruckelten)", hs.count == n0)
+	p.take_damage(12.0, p.global_position + Vector3(1, 0, 0), "creature")
 	_ok("Stillstand: auch wenn man getroffen wird", hs.count == n0 + 1)
 	hs._end()
 	p.health = hp
@@ -13447,3 +13451,53 @@ func _t_hit_probe_3012() -> void:
 	var noon := (_scene().get_node("Cabin/KidsProbe") as ReflectionProbe).intensity
 	TimeManager.hour = h
 	_ok("Spiegelung: nachts dunkel, mittags voll", night <= 0.61 and noon > 0.8, "%.2f / %.2f" % [night, noon])
+
+
+## Christians Modelle vom 30.12.2026: Erinnerungsstücke und Sammler mit Skelett.
+func _t_models_3012() -> void:
+	for id: String in ["scarf", "harmonica", "book", "torch", "boat", "tractor"]:
+		var sz := VehicleModel.size("mem_" + id)
+		var n := Node3D.new()
+		_scene().add_child(n)
+		KeepsakeModels.build(n, id)
+		var low := INF
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			low = minf(low, (mi.global_transform * mi.get_aabb()).position.y)
+		_ok("Erinnerungsstück %s: Christians Modell, handgroß, liegt auf" % id, maxf(sz.x, maxf(sz.y, sz.z)) > 0.05 and maxf(sz.x, maxf(sz.y, sz.z)) < 0.24 and absf(low) < 0.004, "%s, unten %.4f" % [sz.snappedf(0.001), low])
+		n.free()
+	var m := CollectorModel.new()
+	_scene().add_child(m)
+	var rig := m.rig
+	_ok("Sammler: Christians Modell", rig != null)
+	var bone := func(b: String) -> Vector3:
+		return m.global_transform.affine_inverse() * rig.skel.global_transform * rig.skel.get_bone_global_pose(rig.skel.find_bone("mixamorig" + b)).origin
+	var worst := 0.0
+	var knee_back := true
+	var low_hand := INF
+	var heads: Array = []
+	for bend: float in [0.0, 0.5, 1.0]:
+		for st: float in [0.0, 0.9]:
+			m.bend = bend
+			m.feet = [Vector3(m.hip_x, 0, st * 0.5), Vector3(-m.hip_x, 0.25 * st, -st * 0.5)]
+			m.pose()
+			for k in 2:
+				var side: String = ["Left", "Right"][k]
+				worst = maxf(worst, (bone.call(side + "Foot") as Vector3).distance_to(m.feet[k] + Vector3(0, rig.ankle, 0)))
+				var hipp: Vector3 = bone.call(side + "UpLeg")
+				var foot: Vector3 = bone.call(side + "Foot")
+				knee_back = knee_back and (bone.call(side + "Leg") as Vector3).z < maxf(hipp.z, foot.z)
+				low_hand = minf(low_hand, (bone.call(side + "Hand") as Vector3).y)
+		heads.append(m.head_pos.y)
+	_ok("Sammler: Füße stehen genau dort, wo sie sollen", worst < 0.03, "%.3f m" % worst)
+	_ok("Sammler: Knie nach hinten, Hände nicht im Boden", knee_back and low_hand > 0.45, "Hand %.2f" % low_hand)
+	_ok("Sammler: bückt sich tief herunter", heads[0] > 3.8 and heads[1] < heads[0] - 0.5 and heads[2] < heads[1] - 0.5, str(heads))
+	m.bend = 0.75
+	m.reach = Vector3(-0.2, 1.3, 1.6)
+	m.reach_weight = 1.0
+	m.pose()
+	_ok("Sammler: Hand erreicht ihr Ziel", (bone.call("RightHand") as Vector3).distance_to(m.reach) < 0.35, "%.2f m" % (bone.call("RightHand") as Vector3).distance_to(m.reach))
+	var t0 := Time.get_ticks_usec()
+	for i in 100:
+		m.pose()
+	_ok("Sammler: Haltung rechnen kostet kaum etwas", (Time.get_ticks_usec() - t0) / 100000.0 < 1.5, "%.2f ms" % ((Time.get_ticks_usec() - t0) / 100000.0))
+	m.free()
