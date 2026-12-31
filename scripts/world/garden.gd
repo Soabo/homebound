@@ -27,6 +27,8 @@ func _ready() -> void:
 	_build_fence()
 	if Tasks.flags.has(GAP_FLAG):
 		open_gap()
+	add_to_group("persistent")
+	GameState.restore(self)
 	_build_props()
 
 
@@ -109,6 +111,162 @@ func show_gap_mark(on: bool) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for m in _gap_mats:
 		m.albedo_color.a = 0.2 + 0.12 * sin(Time.get_ticks_msec() * 0.003)
+
+
+# --- Der Zaun als Vorwarnung (Christian 31.12.2026) ---------------------------------------------------------------
+## Er hält nichts auf Dauer auf. Aber wer hinüber will, macht Lärm und verliert Zeit – und wo ein Loch ist, nimmt er das Loch, leise.
+
+const GATE := [Vector3(-3.0, 0, 18.0), 4.0]        ## Tor zur Zufahrt: Mitte, Breite (entlang x)
+const PASSAGE := [Vector3(4.5, 0, -16.0), 3.0]     ## Durchgang zum Wald
+var _holes: Dictionary = {}   ## Name des Zaunfelds → FenceHole
+
+
+## Ein Feld bricht heraus und bleibt offen, bis man es flickt.
+func break_segment(seg_name: String) -> void:
+	var seg := get_node_or_null(seg_name) as Node3D
+	if seg == null or _holes.has(seg_name) or not seg.is_in_group("fence_segment"):
+		return
+	_set_seg(seg, false)
+	var h := FenceHole.new()
+	h.name = "Hole_" + seg_name
+	h.garden = self
+	h.seg = seg
+	_holes[seg_name] = h
+	add_child(h)
+
+
+func mend(seg_name: String) -> void:
+	if not _holes.has(seg_name):
+		return
+	var h := _holes[seg_name] as Node
+	remove_child(h)   # gleich fort, damit der Name wieder frei ist
+	h.queue_free()
+	_holes.erase(seg_name)
+	_set_seg(get_node(seg_name) as Node3D, true)
+
+
+func holes() -> Array:
+	return _holes.keys()
+
+
+func _set_seg(seg: Node3D, on: bool) -> void:
+	seg.visible = on
+	for cs in seg.find_children("*", "CollisionShape3D", true, false):
+		(cs as CollisionShape3D).set_deferred("disabled", not on)
+
+
+func persist_key() -> String:
+	return "garden_fence"
+
+
+func get_state() -> Dictionary:
+	return {"holes": holes()}
+
+
+func set_state(s: Dictionary) -> void:
+	for n: String in holes():
+		mend(n)
+	for n in s.get("holes", []):
+		break_segment(String(n))
+
+
+static func in_yard(p: Vector3) -> bool:
+	return p.x > FENCE_MIN.x and p.x < FENCE_MAX.x and p.z > FENCE_MIN.y and p.z < FENCE_MAX.y
+
+
+## Wo man gerade durch den Zaun käme: [Stelle, …] – Tor, Durchgang und Löcher, soweit nichts Gebautes davor steht.
+func openings() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var spots: Array = [[GATE[0], GATE[1], true], [PASSAGE[0], PASSAGE[1], true]]
+	if gap_center != Vector3.INF:
+		spots.append([gap_center, 2.4, true])
+	for h: FenceHole in _holes.values():
+		spots.append([h.seg.get_meta("center"), 2.4, h.seg.get_meta("along_x", true)])
+	for s: Array in spots:
+		var p := _free_part(s[0], s[1], s[2])
+		if p != Vector3.INF:
+			out.append(p)
+	return out
+
+
+## Mitte des breitesten freien Stücks einer Lücke, INF = zugebaut.
+func _free_part(c: Vector3, width: float, along_x: bool) -> Vector3:
+	var dir := Vector3.RIGHT if along_x else Vector3.BACK
+	var need := float((HouseGuard.data().get("fence", {}) as Dictionary).get("free_width", 0.9))
+	var things := get_tree().get_nodes_in_group("obstacle")
+	var best := 0.0
+	var best_at := Vector3.INF
+	var from := -width * 0.5
+	var x := from
+	while x <= width * 0.5 + 0.01:
+		var p := c + dir * x
+		var blocked := false
+		for o in things:
+			if (o as Structure).blocks_point(p, 0.1):
+				blocked = true
+				break
+		if blocked:
+			from = x + 0.2
+		elif x - from > best:
+			best = x - from
+			best_at = c + dir * ((x + from) * 0.5)
+		x += 0.2
+	return Vector3(best_at.x, 0, best_at.z) if best >= need else Vector3.INF
+
+
+## Weg von draußen (a) in den Hof (b): wo es über die Zaunlinie geht. Leer, wenn der Weg sie nicht von außen kreuzt.
+## {"at": Stelle, "gap": geht durch eine Lücke, "out": nach außen, "seg": Zaunfeld}. detour = so weit (m) liegt eine Lücke noch „nah genug“.
+func crossing(a: Vector3, b: Vector3, detour: float) -> Dictionary:
+	if in_yard(a) or not in_yard(b):
+		return {}
+	var t := 0.0
+	var out := Vector3.ZERO
+	var d := b - a
+	for q: Array in [[a.x, d.x, FENCE_MIN.x, Vector3.LEFT], [-a.x, -d.x, -FENCE_MAX.x, Vector3.RIGHT], [a.z, d.z, FENCE_MIN.y, Vector3.FORWARD], [-a.z, -d.z, -FENCE_MAX.y, Vector3.BACK]]:
+		if float(q[0]) <= float(q[2]):
+			var k := (float(q[2]) - float(q[0])) / maxf(float(q[1]), 0.0001)
+			if k >= t:
+				t = k
+				out = q[3]
+	var at := a + d * clampf(t, 0.0, 1.0)
+	at.y = 0.0
+	var best := Vector3.INF
+	for o in openings():
+		if o.distance_to(at) <= detour and (best == Vector3.INF or o.distance_to(at) < best.distance_to(at)):
+			best = o
+	if best != Vector3.INF:
+		return {"at": best, "gap": true, "out": _outward(best), "seg": ""}
+	var seg_name := ""
+	var near := 2.2
+	for s in get_tree().get_nodes_in_group("fence_segment"):
+		var c: Vector3 = (s as Node3D).get_meta("center", Vector3.INF)
+		var dist := Vector2(c.x - at.x, c.z - at.z).length()
+		if is_ancestor_of(s) and dist < near:
+			near = dist
+			seg_name = String(s.name)
+	return {"at": at, "gap": false, "out": out, "seg": seg_name}
+
+
+static func _outward(p: Vector3) -> Vector3:
+	var best := Vector3.LEFT
+	var bd := absf(p.x - FENCE_MIN.x)
+	for q: Array in [[absf(p.x - FENCE_MAX.x), Vector3.RIGHT], [absf(p.z - FENCE_MIN.y), Vector3.FORWARD], [absf(p.z - FENCE_MAX.y), Vector3.BACK]]:
+		if float(q[0]) < bd:
+			bd = q[0]
+			best = q[1]
+	return best
+
+
+## Der Zaun meldet sich: Holz ächzt unter Gewicht, dann knackt es. Auch der Wind kann das (ThreatDirector „fence“).
+func groan(at: Vector3, step: int = 0) -> void:
+	var p := Vector3(at.x, Terrain.height_at(at.x, at.z) + 0.8, at.z)
+	SoundBank.play_at(self, "board_creak" if step == 0 else "wood_crack", p, 5.0 if step == 0 else 1.0, randf_range(0.8, 0.95), 11.0)
+
+
+## Zufällige Stelle am Zaun (für Knarren ohne Grund)
+func random_spot(rng: RandomNumberGenerator) -> Vector3:
+	var segs := get_tree().get_nodes_in_group("fence_segment").filter(func(s: Node) -> bool: return is_ancestor_of(s))
+	return (segs[rng.randi() % segs.size()] as Node3D).get_meta("center")
 
 
 func _build_fence() -> void:

@@ -55,11 +55,31 @@ static func get_default() -> CreatureConfig:
 @export var probe_interval: Vector2 = Vector2(3.0, 5.0)
 
 @export_group("Wie lange sie bleibt")
-## Auf der Jagd bleibt sie so viele Spielstunden (zufällig dazwischen) – nur manchmal die ganze Nacht.
-@export var hunt_hours: Vector2 = Vector2(1.0, 3.0)
+## Geduld statt Uhr (Christian 31.12.): Jeder Besuch bringt etwa gleich viel mit. Sie verrinnt langsam, jedes Hindernis kostet extra;
+## Licht, Lärm und wen sie sieht, füllen sie wieder auf (höchstens patience_refill_max je Besuch). Bei 0 zieht sie ab, spätestens im Morgengrauen.
+@export var patience: Vector2 = Vector2(74.0, 90.0)
+@export var patience_per_second: float = 0.65
+## Brennt hinter einem unverhängten Fenster Licht, verrinnt sie nur mit diesem Faktor
+@export var patience_light_factor: float = 0.55
+@export var patience_fence: float = 20.0        ## über den Zaun steigen
+@export var patience_structure_hit: float = 3.5  ## je Schlag gegen Gebautes
+@export var patience_entry_hit: float = 3.4    ## je Schlag gegen Fenster oder Tür
+@export var patience_scared: float = 8.0       ## vor etwas zurückgewichen
+@export var patience_pain: float = 22.0        ## Spieße, Bärenfalle
+@export var patience_seen: float = 4.0         ## je Sekunde, in der sie jemanden sieht
+@export var patience_noise: float = 0.35       ## je Meter Lautstärke eines gehörten Geräuschs
+@export var patience_refill_max: float = 45.0
+
+@export_group("Über den Zaun (Christian 31.12.)")
+## Liegt so nah (m) am Weg eine Lücke, nimmt sie meistens die Lücke – leise
+@export var gap_detour: float = 15.0
+@export var gap_chance: float = 0.85
+@export var climb_time: Vector2 = Vector2(2.6, 4.2)
+@export var fence_break_chance: float = 0.3
+
+@export_group("Abzug")
 ## Sekunden nach dem Abzug (Morgengrauen): ist sie dann noch da, verschwindet sie im Blitz.
 @export var leave_timeout: float = 45.0
-@export var whole_night_chance: float = 0.2
 
 @export_group("Klang")
 ## Wie oft ein Schritt zu hören ist (sonst lautlos) – beim Schleichen und auf der Jagd.

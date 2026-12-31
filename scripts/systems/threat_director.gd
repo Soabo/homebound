@@ -227,6 +227,8 @@ func _on_phase_changed(is_night: bool) -> void:
 		get_tree().call_group("night_changes", "morning", _rng.randi_range(config.night_change_count.x, config.night_change_count.y), config.night_change_days)
 		_kinds_tonight.append("change")
 	_activity_tonight = false
+	if scene and HouseGuard.current:
+		HouseGuard.current.morning()
 	# Forschung 2.0: was die Wesen heute Nacht hinterlassen haben
 	var drops := AlienDrops.get_for(get_tree())
 	if drops:
@@ -386,6 +388,10 @@ func plan_night(night_day: int) -> void:
 		var sk := shine.roll_house(night_day)
 		if sk != "":
 			_add(start + _rng.randf_range(1.0, maxf(night_len - 4.5, 1.5)), "shine:" + sk)
+	# Etwas geht ums Haus und probiert, wo es hereinkäme (HouseGuard, Christian 31.12.) – auch in sonst ruhigen Nächten
+	if night_kind != "siege" and not calm and night_day >= config.house_probe_from_night \
+			and _rng.randf() < config.house_probe_chance * (config.house_probe_quiet if night_kind == "quiet" else 1.0):
+		_add(_small_time(start, 1.0, night_len - 1.5, "house_probe"), "house_probe")
 	_one_debut(night_day)
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["at"] < b["at"])
 	night_planned.emit(night_intensity)
@@ -489,7 +495,7 @@ func sleep_through(from_total: float, to_total: float) -> void:
 
 
 ## Bleibt sichtbar, auch wenn man es verschläft
-const LASTING := ["handprint", "photo", "outage", "omen:deco_move", "omen:drawing", "omen:wardrobe_open"]
+const LASTING := ["handprint", "photo", "outage", "house_probe", "omen:deco_move", "omen:drawing", "omen:wardrobe_open"]
 
 
 func _remember_missed(type: String) -> void:
@@ -531,7 +537,7 @@ func _choose_night_kind(night_day: int) -> String:
 ## Welche kleinen Ereignisse in einer Nacht dieser Intensität vorkommen können.
 ## Mehrdeutig mit Absicht: Der Spieler weiß nie, ob wirklich etwas da ist (GDD 2.3, 9.6).
 func _event_pool(intensity: int) -> Array[String]:
-	var pool: Array[String] = ["twig", "steps", "silence", "camera_glitch"]
+	var pool: Array[String] = ["twig", "steps", "silence", "camera_glitch", "fence"]
 	if intensity >= 1:
 		pool.append_array(["breath_wall", "phantom", "scratch", "roof", "flicker", "radio", "signal"])
 	if intensity >= 2:
@@ -1144,6 +1150,19 @@ func _fire(type: String) -> void:
 			_activity_tonight = true
 		NightOmens.fire(kind, scene, player as Player, config, _rng)
 		return
+	if type == "house_probe":
+		var pl_in := player != null and Cabin.is_inside(player.global_position)
+		if HouseGuard.current == null:
+			return
+		if EventBus.sleeping or far_from_home():
+			HouseGuard.current.probe(false)
+		elif not pl_in or is_instance_valid(creature) or not get_tree().get_nodes_in_group("scurrier").is_empty():
+			# man steht im Hof oder es ist schon jemand da: später noch einmal, solange Nacht ist
+			if TimeManager.is_night() and fposmod(TimeManager.config.day_start_hour - TimeManager.hour, 24.0) > 1.5:
+				_add(TimeManager.get_total_hours() + 0.7, type)
+		else:
+			HouseGuard.current.probe(true)
+		return
 	# Weit weg von der Hütte (Ausflug, Zelt): Ereignisse am Haus werden zu Ereignissen im Wald um dich herum
 	if far_from_home():
 		type = _far_variant(type)
@@ -1173,6 +1192,15 @@ func _fire(type: String) -> void:
 				SoundBank.play_at(scene, "floor_creak", p, 0.0)
 			else:
 				_play_phantom_steps(scene)
+		"fence":
+			# Der Gartenzaun ächzt – klingt genauso, wie wenn wirklich etwas hinübersteigt (Creature._update_climb)
+			var g := scene.get_node_or_null("Garden") as Garden
+			if g:
+				var at := g.random_spot(_rng)
+				g.groan(at)
+				get_tree().create_timer(_rng.randf_range(1.0, 2.4)).timeout.connect(func() -> void:
+					if is_instance_valid(g) and g.is_inside_tree() and _rng.randf() < 0.6:
+						g.groan(at, 1))
 		"breath_wall":
 			var p := Vector3(_rng.randf_range(-6.5, 6.5), 1.4, -4.9 if _rng.randf() < 0.5 else 4.9)
 			CreatureSounds.play_phrase(scene, "breath", p, -5.0, _rng.randf_range(4.0, 6.0), 14.0)
@@ -1426,7 +1454,7 @@ func _far_variant(type: String) -> String:
 	match type:
 		"scratch", "roof", "knock_door", "rattle", "breath_wall", "attic":
 			return "steps" if _rng.randf() < 0.6 else "twig"
-		"handprint", "photo", "flicker", "radio", "outage":
+		"handprint", "photo", "flicker", "radio", "outage", "fence":
 			return ""
 		"creature", "sighting":
 			return "forest_sighting"

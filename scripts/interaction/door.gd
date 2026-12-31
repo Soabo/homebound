@@ -219,6 +219,17 @@ func strength() -> float:
 	return health if is_locked else health * 0.15
 
 
+## Nächtliches Prüfen (HouseGuard): Die Tür leidet, bricht davon aber nie ganz auf.
+func wear(damage: float, loud: bool) -> bool:
+	if is_open or is_broken():
+		return false
+	var before := health
+	health = maxf(health - damage, max_health * 0.08)
+	if loud:
+		SoundBank.play_at(self, "wood_crack", global_position + Vector3(width * 0.5, 1.2, 0), 0.0)
+	return health < before
+
+
 func receive_hit(damage: float) -> void:
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
 	if pl and pl.global_position.distance_to(global_position) < 7.0:

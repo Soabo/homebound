@@ -240,6 +240,12 @@ extends Resource
 ## So viele Nächte liegen mindestens dazwischen
 @export var shine_house_gap: int = 4
 
+@export_group("Nächtliches Prüfen am Haus (HouseGuard, Christian 31.12.)")
+## Ab welcher Nacht, wie oft, und Faktor in ruhigen Nächten. Was dabei passiert: data/threat/house_guard.json
+@export var house_probe_from_night: int = 3
+@export var house_probe_chance: float = 0.6
+@export var house_probe_quiet: float = 0.5
+
 @export_group("Veränderungen draußen nach unruhigen Nächten")
 ## Chance am Morgen nach einer Nacht mit Alien-Aktivität, dass sich draußen etwas verändert hat.
 @export var night_change_chance: float = 0.6

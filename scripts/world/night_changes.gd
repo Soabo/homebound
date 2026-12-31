@@ -9,7 +9,7 @@ extends Node3D
 ##  towels_gone     – Handtücher an der Wäscheleine fehlen
 ##  towel_extra     – ein fremdes, verdrecktes Handtuch hängt dazwischen
 ##  bench_moved     – die Bank von der Veranda steht mitten im Garten und schaut zum Wald (oder zum Fenster)
-##  fence_hole      – ein Zaunfeld ist herausgebrochen, die Stangen liegen im Gras
+##  fence_hole      – ein Zaunfeld ist herausgebrochen, die Stangen liegen im Gras (bleibt, bis man es flickt)
 ##  cairn           – eine Säule aus aufgeschichteten Flusssteinen steht in der Wiese
 ##  scarecrow       – die Vogelscheuche schaut zum Haus
 ##  shed_door       – die Schuppentür steht offen
@@ -154,23 +154,11 @@ func _apply(c: Dictionary) -> void:
 				p.y = h
 				bench.transform = Transform3D(basis, p) * Transform3D(Basis(), -BENCH_CENTER)
 		"fence_hole":
-			var seg := scene.get_node_or_null("Garden/" + String(c["seg"])) as Node3D
-			if seg:
-				_set_active(seg, false)
-				var v := _holder(kind)
-				var center: Vector3 = seg.get_meta("center", seg.global_position)
-				var along_x: bool = seg.get_meta("along_x", true)
-				var rail := BuildKit.tex_mat("logs", 0.6)
-				for k in 2:
-					var off := Vector3(0, 0, 0.8 + k * 0.5) if along_x else Vector3(0.8 + k * 0.5, 0, 0)
-					var p := center + off * (1.0 if _rng.randf() < 0.5 else -1.0)
-					p.y = Terrain.height_at(p.x, p.z) + 0.05
-					BuildKit.cylinder(v, 0.05, 1.3 + k * 0.4, p, rail, false, Vector3(90, _rng.randf() * 180.0, 0), -1.0, 6)
-				# Splitter am Rand
-				for k in 6:
-					var p := center + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-0.6, 0.6))
-					p.y = Terrain.height_at(p.x, p.z) + 0.02
-					BuildKit.box(v, Vector3(0.18, 0.02, 0.04), p, rail, false, Vector3(0, _rng.randf() * 180.0, 0))
+			# seit 31.12. ein richtiges Loch im Zaun: bleibt, bis man es flickt, und lässt nachts leise herein (Garden, FenceHole)
+			var g := scene.get_node_or_null("Garden") as Garden
+			if g and not c.has("cut"):
+				g.break_segment(String(c["seg"]))
+				c["cut"] = true
 		"cairn":
 			var v := _holder(kind)
 			var r := RandomNumberGenerator.new()
@@ -263,10 +251,6 @@ func _revert(c: Dictionary) -> void:
 			var bench := scene.get_node_or_null("Cabin/PorchBench") as Node3D
 			if bench:
 				bench.transform = Transform3D()
-		"fence_hole":
-			var seg := scene.get_node_or_null("Garden/" + String(c["seg"])) as Node3D
-			if seg:
-				_set_active(seg, true)
 		"scarecrow":
 			var sc := scene.get_node_or_null("CornField/Scarecrow") as Node3D
 			if sc and c.has("old_yaw"):

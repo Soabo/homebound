@@ -809,16 +809,6 @@ func _changes_test() -> void:
 	await get_tree().process_frame
 	print("TRUHE Menü offen: %s" % gm.is_open())
 	gm.close()
-	# Kreatur bleibt nicht immer die ganze Nacht
-	var leaves := 0
-	for i in 20:
-		var cr := Creature.new()
-		scene.add_child(cr)
-		cr.begin("attack")
-		if cr._leave_at > 0.0:
-			leaves += 1
-		cr.queue_free()
-	print("KREATUR geht vor dem Morgen: %d von 20 (erwartet etwa 16)" % leaves)
 
 
 ## Verstecke, Überladung, Bärenfalle, Blut an der Spießbarrikade, Blechschere, Tiere.

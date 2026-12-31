@@ -2,6 +2,17 @@
   "_info": "Aufgaben-Manager (Tasks). goals = Ziele, die sich nach und nach freischalten; daily = Tagesroutinen. unlock/done = Liste von Bedingungen (alle müssen gelten). Bedingungen: day>=N, flag:NAME (jemals), today:NAME (heute), got:ITEM (jemals besessen), item:ITEM>=N, built:TYP, cameras>=N, tier>=N, analyses>=N, link:ID, stage>=N, fuel<N, gencond<N, bottles_full>=N (volle Flaschen jeder Art), beds_planted, beds_watered, firewood, radio_heard, water_bad, not:BEDINGUNG, note:NOTIZ (gelesen), step:SPUR (Story erledigt), phase>=N. Die Story-Orte stehen als Spuren in data/story/story.json, nicht hier. day_start_hour: ab dieser Uhrzeit zählt für Aufgaben der neue Tag (neue Ziele/Routinen erst dann).",
   "goals": [
     {
+      "id": "patch_house",
+      "title": "Die Hütte flicken",
+      "text": "In der Werkstatt ist ein Fenster zerbrochen, und die Haustür hat auch schon etwas abbekommen. Bretter in die Hand nehmen, draufschauen, Linksklick. Bretter und Nägel macht man an der Werkbank.",
+      "unlock": [
+        "flag:house_worn"
+      ],
+      "done": [
+        "flag:house_patched"
+      ]
+    },
+    {
       "id": "power",
       "title": "Strom sichern",
       "text": "Der Generator steht im Schuppen. Starte ihn und behalte die Tankanzeige in der Werkstatt im Blick.",
@@ -172,7 +183,7 @@
     {
       "id": "secure",
       "title": "Das Haus sichern",
-      "text": "Verbarrikadiere Fenster und Türen: Bretter auf die Schnellleiste, anwählen und am Fenster oder an der Tür Linksklick (kostet Bretter und Nägel). Dazu und baue Hindernisse und Fallen rund ums Haus.",
+      "text": "Verbarrikadiere Fenster und Türen: Bretter auf die Schnellleiste, anwählen und am Fenster oder an der Tür Linksklick (kostet Bretter und Nägel). Was nachts gelitten hat, zeigt der Prozentwert. Auch der Zaun zählt: Durch ein Loch kommt man leise herein, über die Stangen nicht. In einer Lücke lohnen sich Dosenalarm, Spieße oder eine Falle.",
       "unlock": [
         "flag:unrest_night"
       ],

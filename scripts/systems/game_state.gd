@@ -278,6 +278,8 @@ func new_game(n: int, start_day: int = 1) -> void:
 	_to_game()
 	# gleich einmal sichern, damit „Fortsetzen“ den Platz kennt
 	await get_tree().create_timer(1.0).timeout
+	if HouseGuard.current:
+		HouseGuard.current.wear_start()
 	if start_day > 1:
 		test_start(start_day)
 	elif Settings.tutorial:

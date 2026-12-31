@@ -95,13 +95,120 @@ func begin(m: String) -> void:
 	# Ruf aus der Ferne, bevor sie kommt (Soundpack 20.12.) – nicht jedes Mal, damit er nichts ankündigt, worauf man sich verlassen kann
 	if _rng.randf() < 0.6:
 		SoundBank.play_rec.call_deferred(get_parent(), "creature_far_call", global_position + Vector3(0, 1.8, 0), 2.0, 140.0)
-	# Auf der Jagd bleibt sie nur eine Weile – manchmal die ganze Nacht
-	_leave_at = -1.0
-	if mode == "attack" and _rng.randf() >= cfg.whole_night_chance:
-		_leave_at = TimeManager.get_total_hours() + _rng.randf_range(cfg.hunt_hours.x, cfg.hunt_hours.y)
+	patience = _rng.randf_range(cfg.patience.x, cfg.patience.y)
+	_refilled = 0.0
 
 
-var _leave_at: float = -1.0
+# --- Geduld (Christian 31.12.2026) ----------------------------------------------------------------------
+var patience: float = 90.0
+var _refilled: float = 0.0
+var _light_check: float = 0.0
+var _house_lit := false
+
+
+func _spend(v: float) -> void:
+	patience -= v
+
+
+## Etwas macht sie neugierig: mehr Geduld, aber je Besuch nur begrenzt viel – irgendwann ist immer Schluss.
+func _refill(v: float) -> void:
+	var add := minf(v, cfg.patience_refill_max - _refilled)
+	if add > 0.0:
+		_refilled += add
+		patience = minf(patience + add, cfg.patience.y)
+
+
+func _update_patience(delta: float, sees: bool) -> void:
+	if mode == "observe" or state in [State.ARRIVE, State.OBSERVE, State.LEAVE]:
+		return
+	_light_check -= delta
+	if _light_check <= 0.0:
+		_light_check = 1.0
+		_house_lit = HouseGuard.current != null and HouseGuard.current.any_light()
+	if sees:
+		_refill(cfg.patience_seen * delta)
+	_spend(cfg.patience_per_second * (cfg.patience_light_factor if _house_lit else 1.0) * delta)
+	if patience <= 0.0 and state not in [State.CHASE, State.REACH, State.RECOIL]:
+		leave()
+
+
+# --- Über den Zaun ----------------------------------------------------------------------------------------
+## Der Zaun hält sie nicht auf, aber er verrät sie: Sie muss hinüber (Ächzen, Knacken) – oder findet eine Lücke und kommt leise.
+var _climb_at := Vector3.INF     ## hier geht es hinüber (Punkt draußen auf dem Weg)
+var _climb_from := Vector3.INF
+var _climb_to := Vector3.INF
+var _climb_seg := ""
+var _climb_t := -1.0             ## >= 0: steigt gerade
+var _climb_len := 3.0
+var _climb_cracked := false
+
+
+## Weg über die Zaunlinie: durch die Lücke oder mit Überklettern
+func _via_fence(points: Array) -> Array:
+	_climb_at = Vector3.INF
+	var g := Garden.current(get_tree())
+	if g == null or state in [State.LEAVE, State.RECOIL]:
+		return points
+	var out: Array = []
+	var prev := global_position
+	var done := false
+	for p: Vector3 in points:
+		if not done:
+			var c := g.crossing(prev, p, cfg.gap_detour if _rng.randf() < cfg.gap_chance else 0.0)
+			if not c.is_empty():
+				done = true
+				var at: Vector3 = c["at"]
+				var o: Vector3 = c["out"]
+				out.append(at + o * 0.55)
+				if not c["gap"] and String(c["seg"]) != "":
+					_climb_at = _ground(at + o * 0.55)
+					_climb_to = _ground(at - o * 0.6)
+					_climb_seg = c["seg"]
+				out.append(at - o * 0.6)
+		out.append(p)
+		prev = p
+	return out
+
+
+func _start_climb() -> void:
+	_climb_t = 0.0
+	_climb_from = _climb_at
+	_climb_at = Vector3.INF
+	_climb_len = _rng.randf_range(cfg.climb_time.x, cfg.climb_time.y)
+	_climb_cracked = false
+	_spend(cfg.patience_fence)
+	var g := Garden.current(get_tree())
+	if g:
+		g.groan(_climb_from)
+
+
+## true = sie ist noch auf dem Zaun
+func _update_climb(delta: float) -> bool:
+	if _climb_t < 0.0:
+		return false
+	_climb_t += delta
+	_crawl = true   # auf allen Vieren über die Stangen, nicht aufrecht in der Luft
+	_posture_timer = maxf(_posture_timer, 1.0)
+	var k := _climb_t / _climb_len
+	# erst fasst sie an und wiegt sich, dann schiebt sie sich hinüber
+	var m := smoothstep(0.35, 1.0, k)
+	var p := _climb_from.lerp(_climb_to, m)
+	p.y += sin(m * PI) * 0.95
+	global_position = p
+	_face(_climb_to)
+	if not _climb_cracked and k > 0.55:
+		_climb_cracked = true
+		var g := Garden.current(get_tree())
+		if g:
+			g.groan(_climb_from, 1)
+			if _rng.randf() < cfg.fence_break_chance:
+				SoundBank.play_at(g, "fence_break", _climb_from + Vector3(0, 0.6, 0), 2.0, 0.95, 9.0)
+				g.break_segment(_climb_seg)
+	if k < 1.0:
+		return true
+	_climb_t = -1.0
+	global_position = _climb_to
+	return false
 
 
 ## Kein Blitz mehr (29.12.): Sie ist fort, sobald man nicht hinsieht – spätestens nach ein paar Anläufen.
@@ -152,6 +259,9 @@ func _physics_process(delta: float) -> void:
 	_update_watched(delta)
 	if _update_hang(delta) or _update_frozen(delta):
 		return
+	if _update_climb(delta):
+		_animate(delta, true)
+		return
 	var moving := false if is_instance_valid(_breaking) else _follow_path(delta)
 	_animate(delta, moving)
 	_sounds(delta, moving)
@@ -161,9 +271,7 @@ func _physics_process(delta: float) -> void:
 	_saw_player = sees
 	_head_track -= delta
 	_check_vanish(delta)
-	if _leave_at > 0.0 and TimeManager.get_total_hours() >= _leave_at and state not in [State.CHASE, State.LEAVE, State.REACH]:
-		_leave_at = -1.0
-		leave()
+	_update_patience(delta, sees)
 	_mind_and_light(delta)
 	var eye := _parts.get("eye_mat") as StandardMaterial3D
 	if eye:
@@ -176,6 +284,7 @@ func _physics_process(delta: float) -> void:
 		if _break_timer <= 0.0:
 			_break_timer = _rng.randf_range(1.2, 1.7)
 			_strike()
+			_spend(cfg.patience_structure_hit)
 			_breaking.receive_hit(22.0)
 			if is_instance_valid(_breaking) and _breaking.hurts():
 				# Spieße: tut weh – die Kreatur weicht zurück
@@ -184,7 +293,7 @@ func _physics_process(delta: float) -> void:
 				_breaking.bloody()
 				_breaking.receive_hit(15.0)
 				_breaking = null
-				_recoil_from(spike_pos)
+				_recoil_from(spike_pos, cfg.patience_pain)
 		return
 	_breaking = null
 
@@ -259,6 +368,7 @@ func _physics_process(delta: float) -> void:
 				_hit_timer = _rng.randf_range(1.3, 2.0)
 				_strike()
 				var dmg := cfg.entry_hit
+				_spend(cfg.patience_entry_hit)
 				_target_entry.call("receive_hit", dmg)
 				if _dist() < 10.0:
 					EventBus.screen_shake.emit(0.35)
@@ -637,6 +747,8 @@ func _choose_entry(near: Vector3 = Vector3.INF) -> void:
 		var s: float = e.call("strength")
 		s += float(ThreatDirector.blocked_memory.get(e.call("entry_name"), 0)) * 60.0
 		s += _rng.randf_range(0.0, 40.0)
+		if HouseGuard.current and HouseGuard.current.lit(e):
+			s -= 35.0   # Licht zieht sie an
 		if near != Vector3.INF:
 			s += (e as Node3D).global_position.distance_to(near) * 25.0
 		if e == _target_entry and state == State.HIT_ENTRY:
@@ -834,6 +946,8 @@ func _check_vanish(delta: float) -> void:
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if state in [State.LEAVE, State.CHASE, State.HIT_ENTRY, State.REACH, State.RECOIL]:
 		return
+	if not is_instance_valid(_breaking) and global_position.distance_to(pos) < radius * 2.0:
+		_refill(radius * cfg.patience_noise)
 	awareness.hear(pos, radius, global_position.distance_to(pos), 1.5, clampf(radius / 8.0, 0.5, 1.6))
 
 
@@ -841,7 +955,7 @@ func _on_noise(pos: Vector3, radius: float) -> void:
 
 func _go(points: Array, speed: float) -> void:
 	_path.clear()
-	for p in points:
+	for p in _via_fence(points):
 		_path.append(_ground(_outside_house(p)))
 	_speed = speed
 
@@ -891,6 +1005,8 @@ func _follow_path(delta: float) -> bool:
 	if to.length() <= step + 0.05:
 		global_position = target
 		_path.remove_at(0)
+		if _climb_at != Vector3.INF and target.distance_to(_climb_at) < 0.05:
+			_start_climb()
 		return not _path.is_empty()
 	var dir := to.normalized()
 	var next := global_position + dir * step
@@ -974,11 +1090,13 @@ func on_trap(at: Vector3) -> void:
 	if mode == "observe":
 		leave()
 		return
-	_recoil_from(at)
+	_recoil_from(at, cfg.patience_pain)
 	_timer = _rng.randf_range(12.0, 20.0)
 
 
-func _recoil_from(source: Vector3) -> void:
+func _recoil_from(source: Vector3, cost: float = -1.0) -> void:
+	_spend(cost if cost >= 0.0 else cfg.patience_scared)
+	_climb_t = -1.0
 	state = State.RECOIL
 	_timer = _rng.randf_range(10.0, 18.0)
 	var away := global_position - source
@@ -1040,10 +1158,14 @@ func _ring_path_to(target_index: int) -> Array[Vector3]:
 func _pick_observe_spot() -> Vector3:
 	_haunted = false
 	if _player and _rng.randf() < cfg.haunt_chance:
-		var p := PlayerTrail.recent(_rng, 45.0, 9.0, cfg.haunt_hours, _player.global_position)
-		if p != Vector3.INF:
-			_haunted = true
-			return p
+		for i in 6:
+			var p := PlayerTrail.recent(_rng, 45.0, 9.0, cfg.haunt_hours, _player.global_position)
+			if p == Vector3.INF:
+				break
+			# Will sie ans Haus, steht sie nicht schon im Hof – sonst wäre der Zaun umsonst (31.12.)
+			if mode == "observe" or not Garden.in_yard(p):
+				_haunted = true
+				return p
 	return OBSERVE_SPOTS[_rng.randi() % OBSERVE_SPOTS.size()]
 
 

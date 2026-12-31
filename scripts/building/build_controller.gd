@@ -265,7 +265,7 @@ func _first_hint(id: String) -> void:
 		return
 	Tasks.flag(key)
 	if id == "planks":
-		EventBus.notify("Bretter in der Hand: auf ein Fenster oder die Haustür schauen, Linksklick = zunageln (braucht Nägel).", 5.0)
+		EventBus.notify("Bretter in der Hand: auf ein Fenster, die Haustür oder ein Loch im Zaun schauen, Linksklick = zunageln (braucht Nägel).", 5.0)
 	elif _is_camera():
 		EventBus.notify("Kamera in der Hand: auf eine Außenwand zielen, Linksklick = anbringen, R = schwenken.", 5.0)
 	else:
@@ -298,7 +298,7 @@ func _board_target(player: Player) -> Node:
 func _board_up(player: Player) -> void:
 	var t := _board_target(player)
 	if t == null:
-		EventBus.notify("Mit Brettern kannst du Fenster verbarrikadieren und die Haustür reparieren – dazu draufschauen.", 3.0)
+		EventBus.notify("Mit Brettern kannst du Fenster verbarrikadieren, die Haustür reparieren und Löcher im Gartenzaun flicken – dazu draufschauen.", 3.0)
 		return
 	if bool(t.call("board_up")):
 		_hammer_taps(3)
@@ -326,7 +326,7 @@ func _physics_process(_delta: float) -> void:
 		if t:
 			_prompt("Bretter  –  [Linksklick] " + String(t.call("board_prompt")), player)
 		else:
-			_prompt("Bretter  –  auf ein Fenster oder die Haustür schauen", player)
+			_prompt("Bretter  –  auf ein Fenster, die Haustür oder ein Loch im Zaun schauen", player)
 		return
 	if _is_camera():
 		_camera_update(player)

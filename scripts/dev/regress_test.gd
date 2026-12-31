@@ -12244,6 +12244,9 @@ func _t_list_2812() -> void:
 	await _t_list_3012()
 	await _t_hit_probe_3012()
 	await _t_models_3012()
+	await _t_house_guard_3112()
+	await _t_fence_3112()
+	await _t_patience_3112()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13501,3 +13504,259 @@ func _t_models_3012() -> void:
 		m.pose()
 	_ok("Sammler: Haltung rechnen kostet kaum etwas", (Time.get_ticks_usec() - t0) / 100000.0 < 1.5, "%.2f ms" % ((Time.get_ticks_usec() - t0) / 100000.0))
 	m.free()
+
+
+## Christian 31.12.: Das Haus ist beim Einzug beschädigt, nachts wird geprüft, wo man hereinkäme
+func _t_house_guard_3112() -> void:
+	var hg := HouseGuard.current
+	_ok("Haus: Wächter da", hg != null)
+	var all := hg.entries()
+	var keep: Array = []
+	for e: Node in all:
+		keep.append(e.call("get_state"))
+		if e is Door:
+			(e as Door).set_open(false, true)
+	var flags := Tasks.flags.duplicate()
+	var bps: Array = Research.blueprints.duplicate()
+	var inv: Dictionary = Inventory.items.duplicate()
+	Tasks.flags.erase("unrest_night")   # sonst schaltet der nächste Merker den Bauplan gleich wieder frei
+	Tasks.flags.erase("house_patched")
+	Research.blueprints.erase("bp_secure")
+	var living := _scene().get_node("Cabin/WindowLiving") as CabinWindow
+	living.health = living.max_health
+	living.barricade = 0.0
+	hg.wear_start()
+	var east := _scene().get_node("Cabin/WindowWorkshopEast") as CabinWindow
+	var door := _scene().get_node("Cabin/FrontDoor") as Door
+	_ok("Einzug: ein Fenster zerbrochen, Tür angeschlagen, noch nicht geflickt", east.is_breached() and door.health < door.max_health * 0.6 and not hg.patched())
+	Inventory.items["planks"] = 9
+	Inventory.items["nails"] = 20
+	_ok("Einzug: Zerbrochenes darf man sofort zunageln, Heiles noch nicht", east.board_prompt() != "" and living.board_prompt() == "")
+	_ok("Einzug: geflickt = Aufgabe erledigt", east.board_up() and door.board_up() and hg.patched())
+	# Der Rundgang endet an der schwächsten Stelle
+	for e: Node in all:
+		if e is CabinWindow:
+			(e as CabinWindow).health = (e as CabinWindow).max_health
+			(e as CabinWindow).barricade = (e as CabinWindow).max_barricade
+		else:
+			(e as Door).is_locked = true
+	var kids := _scene().get_node("Cabin/WindowKids") as CabinWindow
+	kids.barricade = 0.0
+	kids.health = 10.0
+	var hits := 0
+	for i in 60:
+		var way := hg.plan_round()
+		hits += 1 if way[-1] == kids else 0
+	_ok("Prüfen: endet meist an der schwächsten Stelle (%d von 60)" % hits, hits >= 45)
+	var none := 0
+	var most := 0
+	for i in 80:
+		for e: Node in all:
+			if e is CabinWindow:
+				(e as CabinWindow).health = (e as CabinWindow).max_health
+				(e as CabinWindow).barricade = 0.0
+			else:
+				(e as Door).health = (e as Door).max_health
+		hg.damaged.clear()
+		hg.probe(false)
+		none += 1 if hg.damaged.is_empty() else 0
+		most = maxi(most, hg.damaged.size())
+	_ok("Prüfen: höchstens zwei Schäden, oft gar keiner (%d von 80 ohne, höchstens %d)" % [none, most], most == 2 and none > 15 and none < 52)
+	_ok("Prüfen: ein Rundgang öffnet kein heiles Haus", all.all(func(e: Node) -> bool: return not bool(e.call("is_breached"))))
+	# hörbarer Rundgang läuft durch und hört auf, wenn man hinausgeht
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	TimeManager.hour = 23.0
+	p.set_physics_process(false)
+	p.global_position = Vector3(-2.0, Cabin.FLOOR_Y + 0.1, 1.0)
+	hg.probe(true)
+	await get_tree().create_timer(4.0).timeout
+	var ran := hg.busy
+	p.global_position = Vector3(-3.0, 0.1, 14.0)
+	await get_tree().create_timer(13.0).timeout
+	_ok("Prüfen: läuft hörbar, bricht ab, wenn man hinausgeht", ran and not hg.busy)
+	hg.damaged = [kids]
+	hg.morning()
+	_ok("Prüfen: morgens ist die Liste leer", hg.damaged.is_empty())
+	Traces.clear(_scene())
+	p.global_position = at
+	p.set_physics_process(true)
+	TimeManager.hour = hour
+	for i in all.size():
+		(all[i] as Node).call("set_state", keep[i])
+	Tasks.flags = flags
+	Research.blueprints = bps
+	Inventory.items = inv
+	Inventory.changed.emit()
+
+
+## Christian 31.12.: Zaun = Vorwarnung. Lücke → leise hindurch, sonst hinüber; Löcher bleiben, bis man sie flickt
+func _t_fence_3112() -> void:
+	var g := Garden.current(get_tree())
+	var keep := g.get_state()
+	var inv: Dictionary = Inventory.items.duplicate()
+	g.set_state({"holes": []})
+	var base := g.openings().size()
+	_ok("Zaun: Tor und Durchgang sind offen (%d)" % base, base >= 2)
+	var west := Vector3(-25, 0, 3)
+	var into := Vector3(-10.2, 0, 0.5)
+	var c := g.crossing(west, into, 15.0)
+	_ok("Zaun: im Westen geht es nur hinüber", not c.is_empty() and not c["gap"] and String(c["seg"]) != "" and absf((c["at"] as Vector3).x + 20.0) < 0.05, str(c))
+	_ok("Zaun: von innen nach außen und draußen vorbei zählt nicht", g.crossing(into, west, 15.0).is_empty() and g.crossing(west, Vector3(-30, 0, -30), 15.0).is_empty())
+	g.break_segment(String(c["seg"]))
+	await _frames(3)
+	var c2 := g.crossing(west, into, 15.0)
+	_ok("Zaun: durch das Loch geht es leise", c2["gap"] and (c2["at"] as Vector3).distance_to(c["at"]) < 3.0 and g.holes().size() == 1 and not (g.get_node(String(c["seg"])) as Node3D).visible)
+	var st := Structure.new()
+	st.type = "fence_panel"
+	_scene().add_child(st)
+	st.global_position = (g.get_node(String(c["seg"])) as Node3D).get_meta("center")
+	st.rotation.y = PI * 0.5
+	await _frames(2)
+	_ok("Zaun: Gebautes schließt das Loch", not bool(g.crossing(west, into, 15.0)["gap"]))
+	st.free()
+	var saved := g.get_state()
+	g.set_state({"holes": []})
+	_ok("Zaun: Spielstand", g.holes().is_empty() and (saved["holes"] as Array).size() == 1)
+	g.set_state(saved)
+	await _frames(2)
+	Inventory.items["planks"] = 3
+	Inventory.items["nails"] = 6
+	var hole := g.get_node("Hole_" + String(c["seg"])) as FenceHole
+	_ok("Zaun: flicken kostet 1 Brett und 2 Nägel", hole.board_prompt() != "" and hole.board_up() and g.holes().is_empty() and Inventory.count("planks") == 2 and Inventory.count("nails") == 4 and (g.get_node(String(c["seg"])) as Node3D).visible)
+	# Sie steigt wirklich hinüber
+	var p := _player()
+	var at := p.global_position
+	p.set_physics_process(false)
+	p.global_position = Vector3(3.0, Cabin.FLOOR_Y + 0.1, 0.0)
+	var hour := TimeManager.hour
+	TimeManager.hour = 23.0
+	var cr := Creature.new()
+	_scene().add_child(cr)
+	cr.set_physics_process(false)
+	cr.begin("attack")
+	cr.global_position = Creature._ground(west)
+	cr.state = Creature.State.PROWL
+	cr._go([into], 2.0)
+	cr._climb_len = 0.0
+	var had := cr.patience
+	var top := 0.0
+	var bad := false
+	for i in 400:
+		cr._physics_process(0.05)
+		if cr._climb_t >= 0.0:
+			top = maxf(top, cr.global_position.y - Terrain.height_at(cr.global_position.x, cr.global_position.z))
+		bad = bad or not cr.global_position.is_finite()
+		if cr.global_position.distance_to(Creature._ground(into)) < 0.3:
+			break
+	_ok("Zaun: Kreatur steigt hinüber und kommt an", top > 0.7 and not bad and Garden.in_yard(cr.global_position), "%.2f %s" % [top, cr.global_position])
+	_ok("Zaun: das kostet sie Geduld", cr.patience < had - 8.0, "%.0f → %.0f" % [had, cr.patience])
+	cr.global_position = Creature._ground(west)
+	cr.state = Creature.State.PROWL
+	cr._go([into], 2.0)
+	for i in 400:
+		cr._physics_process(0.05)
+		if cr._climb_t > 0.5:
+			break
+	cr.leave()   # Morgengrauen mitten auf dem Zaun
+	for i in 120:
+		cr._physics_process(0.05)
+		if not is_instance_valid(cr) or cr.is_queued_for_deletion():
+			break
+		bad = bad or not cr.global_position.is_finite()
+	_ok("Zaun: Abzug mitten beim Hinübersteigen", not bad)
+	if is_instance_valid(cr):
+		cr.queue_free()
+	g.set_state(keep)
+	p.global_position = at
+	p.set_physics_process(true)
+	TimeManager.hour = hour
+	Inventory.items = inv
+	Inventory.changed.emit()
+
+
+## Christian 31.12.: Geduld statt Uhr – dieselbe Geduld, aber das gesicherte Haus hält länger durch als das offene
+func _t_patience_3112() -> void:
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	var hg := HouseGuard.current
+	var g := Garden.current(get_tree())
+	var keep: Array = []
+	for e: Node in hg.entries():
+		keep.append([e, e.call("get_state")])
+		if e is Door:
+			(e as Door).set_open(false, true)
+	var gk := g.get_state()
+	var mem := ThreatDirector.blocked_memory.duplicate()
+	p.set_physics_process(false)
+	p.global_position = Vector3(3.0, -1.6, -4.0)   # Keller: sie sieht niemanden
+	TimeManager.hour = 23.0
+	# ein löchriger Zaun: im Westen und Osten je ein Feld heraus (Tor und Durchgang sind ohnehin offen)
+	var holes := [String(g.crossing(Vector3(-25, 0, 3), Vector3(-10.2, 0, 0.5), 0.0)["seg"]), String(g.crossing(Vector3(26, 0, -6), Vector3(9, 0, 0), 0.0)["seg"])]
+	var broke := {}
+	var secs := {}
+	for kind: String in ["bare", "boards", "all"]:
+		broke[kind] = 0
+		secs[kind] = 0.0
+		var walls: Array = []
+		if kind == "all":
+			var spots: Array = [[g.gap_center, 0.0]] if g.gap_center != Vector3.INF else []
+			for q: Array in spots + [[Vector3(-3.9, 0, 18), 0.0], [Vector3(-1.9, 0, 18), 0.0], [Vector3(3.9, 0, -16), 0.0], [Vector3(5.4, 0, -16), 0.0]]:
+				var s := Structure.new()
+				s.type = "fence_panel"
+				_scene().add_child(s)
+				s.global_position = Creature._ground(q[0])
+				walls.append(s)
+		await _frames(2)
+		for run in 24:
+			ThreatDirector.blocked_memory.clear()
+			g.set_state({"holes": [] if kind == "all" else holes})
+			for e: Node in hg.entries():
+				if e is CabinWindow:
+					var w := e as CabinWindow
+					w.health = w.max_health
+					w.barricade = 0.0 if kind == "bare" else w.max_barricade
+				else:
+					(e as Door).health = (e as Door).max_health
+					(e as Door).is_open = false
+					(e as Door).is_locked = kind != "bare"
+			var cr := Creature.new()
+			_scene().add_child(cr)
+			cr.set_physics_process(false)
+			cr.begin("attack")
+			cr._rng.seed = 100 + run
+			var t := 0.0
+			var open := false
+			while t < 400.0 and is_instance_valid(cr) and not cr.is_queued_for_deletion() and cr.state != Creature.State.LEAVE:
+				cr._physics_process(0.05)
+				t += 0.05
+				open = open or cr.state == Creature.State.REACH
+			broke[kind] += 1 if open else 0
+			secs[kind] += t / 24.0
+			cr.free()
+		for s: Node in walls:
+			if is_instance_valid(s):
+				s.free()
+	# auch wenn man vorhin im Hof stand: Sie beginnt draußen vor dem Zaun
+	var inside := 0
+	for i in 40:
+		var c2 := Creature.new()
+		_scene().add_child(c2)
+		c2.begin("attack")
+		inside += 1 if Garden.in_yard(c2.global_position) else 0
+		c2.free()
+	_ok("Geduld: sie kommt immer von außerhalb des Zauns", inside == 0, str(inside))
+	print("[Geduld] offen nach innen: %s von 24, Sekunden je Besuch: %s" % [broke, secs])
+	_ok("Geduld: ungesichert kommt sie herein", int(broke["bare"]) >= 20, str(broke))
+	_ok("Geduld: Bretter und Schloss halten sie öfter ab", int(broke["boards"]) < int(broke["bare"]), str(broke))
+	_ok("Geduld: dazu der Zaun, und sie gibt meistens auf", int(broke["all"]) < int(broke["boards"]) and int(broke["all"]) <= 15, str(broke))
+	_ok("Geduld: ein Besuch endet immer", float(secs["bare"]) < 260.0 and float(secs["all"]) < 260.0, str(secs))
+	for q: Array in keep:
+		(q[0] as Node).call("set_state", q[1])
+	g.set_state(gk)
+	ThreatDirector.blocked_memory = mem
+	p.global_position = at
+	p.set_physics_process(true)
+	TimeManager.hour = hour

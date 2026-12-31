@@ -91,7 +91,11 @@ static func morning(scene: Node, rng: RandomNumberGenerator) -> void:
 	var windows := scene.get_tree().get_nodes_in_group("entry_point").filter(func(e: Node) -> bool: return e is CabinWindow)
 	if windows.is_empty():
 		return
-	var w := windows[rng.randi() % windows.size()] as Node3D
+	at_entry(scene, windows[rng.randi() % windows.size()] as Node3D, rng)
+
+
+## Spuren vor einer bestimmten Stelle (auch HouseGuard: wo nachts wirklich etwas war)
+static func at_entry(scene: Node, w: Node3D, rng: RandomNumberGenerator) -> void:
 	var under: Vector3 = w.call("outside_point")
 	var away := Vector3(under.x, 0, under.z).normalized()
 	footprints(scene, under + away * 9.0 + Vector3(rng.randf_range(-2, 2), 0, 0), under)

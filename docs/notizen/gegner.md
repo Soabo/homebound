@@ -29,7 +29,7 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Bildchen für Gegenstände: `ItemIcons` lädt `assets/icons/items/<id>.png|jpg|webp`, sonst Platzhalter (Kategorie-Farbe + Kürzel).
   23.11.: Christian hat alle 134 geliefert (256 px, PNG mit Transparenz). Neue Gegenstände brauchen ein eigenes Bild, sonst Platzhalter.
 - Alt = langsam und leise gehen und Atem anhalten (`walk_slow`, `Player.SLOW_FACTOR`, siehe „Schleichen“). Sprint nur, solange Shift wirklich gedrückt ist.
-- Kreatur auf der Jagd bleibt `hunt_hours`, nur mit `whole_night_chance` die ganze Nacht (CreatureConfig).
+- Kreatur: wie lange sie bleibt, regelt seit 31.12. die Geduld (`patience_*` in creature.tres, siehe unten), nicht mehr `hunt_hours`.
 - Möbel stehen so, dass man an jedes Fenster treten kann (Prüfung im `--walk-test`: „FENSTER … frei“).
   Werkbank Ostwand nördlich vom Fenster, Generator an der Westwand des Technikraums, Esstisch weg vom Wohnzimmerfenster.
 - TEST-Knopf „zu Tag 10 springen“ ist entfernt (14.11.), `PauseMenu._test_jump_to_day` nur noch für Tests.
@@ -469,3 +469,15 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
   (bend, look, tilt, ground, feet, arm_swing, reach) auf die Knochen: Drehung gegenüber der Ruhe, Beine/Arme Zwei-Glieder-Rechnung, Knie nach hinten.
   Größe `CollectorConfig.height`. Fehlt die Datei, kommt das alte Netz aus Code. Farbe abgedunkelt (Tarnung), kein Metall.
 - Steckbrief-Bild neu: `collector_preview --shot=card`, dann `tools/bestiary_card.py … --hole=6`. Vorschau `--shot=stand|bend|head|reach`. Prüfung `_t_models_3012`.
+
+## Geduld und Zaun (Christian 31.12.2026: „Baue eins und zwei“)
+- `Creature.patience`: jeder Besuch bringt 74–90 mit. Verrinnt 0,65/s (langsamer, wenn hinter einem unverhängten Fenster Licht brennt),
+  Hindernisse kosten extra (Zaun 20, Schlag gegen Gebautes 3,5, gegen Fenster/Tür 3,4, Spieße/Falle 22). Lärm und wen sie sieht, füllen auf
+  (höchstens 45 je Besuch). Bei 0 zieht sie ab (nicht mitten in Jagd/Hineingreifen). Belagerung läuft unabhängig davon.
+  Ankunft bleibt unberechenbar (ThreatDirector, unverändert).
+- Zaun: `_via_fence` fragt `Garden.crossing`: Lücke höchstens 15 m entfernt → meist leise hindurch, sonst `_update_climb` (Ächzen, Knacken,
+  30 % Feld bricht heraus). Verfolgt sie einen gerade, geht sie ohne Pause hinüber.
+- Messung im Test `_t_patience_3112` (24 Besuche je Fall): ungesichert 24 offen, Bretter + Schloss 15–21, dazu Zaun ganz und Lücken zu 3–13. Wer ans Haus will, beginnt nie im Hof (auch nicht am eigenen Standort des Spielers, `_pick_observe_spot`).
+  Wer an Werten dreht: diesen Test laufen lassen, er druckt die Zahlen.
+- Noch offen (Schritt 3 + 4, nicht freigegeben): letzter Raum + verrückbare Möbel; Verhalten je Gegner am Zaun, Steinwall als Deckung
+  (Zerfleischer/Gläserner laufen durch Steinwall und Spieße, Sucher/Huscher/Sammler beachten Zäune gar nicht).

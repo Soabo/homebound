@@ -152,13 +152,18 @@ func get_secondary_prompt(_player: Node) -> String:
 
 ## Was Bretter in der Hand hier tun würden ("" = nichts).
 func board_prompt() -> String:
-	if barricade <= 0.0 and not Research.blueprints.has("bp_secure"):
-		return ""   # erst nach der ersten unruhigen Nacht (Christian)
+	if barricade <= 0.0 and not _may_board():
+		return ""   # heile Fenster erst nach der ersten unruhigen Nacht (Christian)
 	if barricade >= max_barricade:
 		return ""
 	var cost := board_cost()
 	var what := "Verbarrikadieren" if barricade <= 0.0 else "Barrikade auf 100 %% ausbessern"
 	return "%s  (%d Bretter + %d Nägel – du hast %d / %d)" % [what, cost.x, cost.y, Inventory.count("planks"), Inventory.count("nails")]
+
+
+## Eine zerbrochene Scheibe darf man immer zunageln (31.12.: ein Fenster ist beim Einzug kaputt).
+func _may_board() -> bool:
+	return health <= 0.0 or Research.blueprints.has("bp_secure")
 
 
 ## Kosten (Bretter, Nägel) bis 100 %: volle Barrikade = 2 Bretter + 4 Nägel, teilweise kaputt = anteilig
@@ -268,7 +273,7 @@ func _build_cloth() -> void:
 
 ## Bretter annageln – immer bis 100 %. true = hat geklappt.
 func board_up() -> bool:
-	if barricade <= 0.0 and not Research.blueprints.has("bp_secure"):
+	if barricade <= 0.0 and not _may_board():
 		return false
 	if barricade >= max_barricade:
 		return false
@@ -306,6 +311,27 @@ func is_breached() -> bool:
 
 func strength() -> float:
 	return maxf(health, 0.0) + barricade
+
+
+## Nächtliches Prüfen (HouseGuard): erst lockern sich die Bretter, sonst bekommt die Scheibe Risse, irgendwann bricht sie.
+## true = es hat etwas gelitten. loud = false: im Schlaf oder während man fort ist.
+func wear(boards: float, glass: float, loud: bool) -> bool:
+	var pos := global_position + Vector3(0, height * 0.5, 0)
+	var sound := ""
+	if barricade > 0.0:
+		barricade = maxf(barricade - boards, 0.0)
+		sound = "wood_crack" if barricade > 0.0 else "plank_break"
+	elif health > 0.0:
+		health = maxf(health - glass, 0.0)
+		if health < 3.0:
+			health = 0.0
+		sound = "glass_crack" if health > 0.0 else "glass_break"
+	else:
+		return false
+	if loud:
+		SoundBank.play_at(self, sound, pos, 0.0)
+	_update_visuals()
+	return true
 
 
 func receive_hit(damage: float) -> void:

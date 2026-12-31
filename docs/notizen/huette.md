@@ -162,3 +162,16 @@ Thomasnacht 36, Heiligabend 39.
   mit Ausschnitt) und Bad; `WaterSource.effect`, `NightOmens.TapGhost` nutzt denselben Hahn. Vorschau `cabin_preview --water[=dirty]`.
 ## Tür zu, aber nicht abgesperrt (29.12.2026)
 - `HomeIntrusion`, `intrusions.json`: ab Tag 4 20 % Chance auf Besuch (`unlocked_chance`, nur durchwühlt/gestohlen/Schläfer/Geschenk).
+
+## Beschädigtes Haus, nächtliches Prüfen, Zaunlöcher (Christian 31.12.2026)
+- Wunsch: „Der Spieler soll Angst vor der Nacht bekommen, das Gefühl haben, sich einigeln zu müssen.“ Freigegeben: Schritt 1 (Haus) und 2 (Zaun).
+- `HouseGuard` (scripts/world/house_guard.gd, Werte data/threat/house_guard.json): `wear_start()` nur bei neuem Spiel (`GameState.new_game`):
+  Werkstattfenster Ost zerbrochen, zwei Scheiben gesprungen, Haustür 45 %. Aufgabe `patch_house` (Merker house_worn → house_patched).
+- Zerbrochene Scheiben darf man immer zunageln (`CabinWindow._may_board`), heile erst nach der unruhigen Nacht (bp_secure).
+- Ereignis „house_probe“ (ThreatDirector, `house_probe_*`, ab Nacht 3): Schritte an der Wand, Griffe an 3–5 Stellen, an der schwächsten am
+  längsten. 40 % harmlos mit denselben Klängen, sonst 1–2 Schäden (`wear`). Kein Körper, keine Meldung. Im Schlaf/unterwegs nur der Schaden.
+  Geht man hinaus, bricht es ab. Morgens manchmal Spuren genau dort (`Traces.at_entry`).
+- `Garden.break_segment/mend/openings/crossing`, `FenceHole`: Löcher bleiben, bis man sie flickt (1 Brett + 2 Nägel), Spielstand „garden_fence“.
+  Auch das Loch aus `NightChanges` (fence_hole) verschwindet nicht mehr von selbst. Kleines Ereignis „fence“: Zaun ächzt ohne Grund.
+- NICHT eingebaut, weil Christian die Frage noch nicht beantwortet hat: dass außerhalb der Belagerung selten etwas ins Haus kommt.
+- Prüfungen: `_t_house_guard_3112`, `_t_fence_3112`, `_t_patience_3112`.
