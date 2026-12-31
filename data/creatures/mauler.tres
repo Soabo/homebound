@@ -37,3 +37,5 @@ bright_radius = 9.0
 tooth_chance = 0.5
 cue_interval = Vector2(3, 7)
 cover_sniff_range = 3.0
+smash_interval = Vector2(1.1, 1.7)
+smash_damage = 26.0

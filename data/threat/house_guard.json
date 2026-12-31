@@ -27,6 +27,15 @@
     "light_range": 4.8,
     "near_range": 4.0
   },
+  "others": {
+    "_info": "Wer beim Überqueren des Gartenzauns wie laut ist (Gruppe des Wesens). db = Lautstärke, crack = Chance auf ein Knacken danach, break / break_rush = Chance, dass das Feld bricht (schleichend / im Angriff), sound = eigener Klang statt Holz.",
+    "scurrier": {"db": -5.0, "crack": 0.15},
+    "mauler": {"db": 1.0, "crack": 0.7, "break": 0.12, "break_rush": 0.8},
+    "seeker": {"db": -1.0, "crack": 0.35},
+    "collector": {"db": 0.0, "crack": 0.4},
+    "glassman": {"sound": "ice_sing", "db": -14.0},
+    "creature": {"db": 1.0, "crack": 0.8, "break": 0.35}
+  },
   "fence": {
     "_info": "Gartenzaun: repair_* = Kosten je Feld. free_width = so breit muss eine Lücke frei sein, damit etwas hindurchgeht.",
     "repair_planks": 1,

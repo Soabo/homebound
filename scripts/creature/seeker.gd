@@ -464,7 +464,7 @@ func _sense() -> void:
 
 
 func _sees(p: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 2.3, 0), p + Vector3(0, 1.2, 0))
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 2.3, 0), p + Vector3(0, _player.body_height() * 0.68, 0))
 	q.exclude = [_player.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 

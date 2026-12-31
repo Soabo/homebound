@@ -635,6 +635,8 @@ func _physics_process(delta: float) -> void:
 		_check_trap()
 		return
 	var c: Node3D = ThreatDirector.creature if is_instance_valid(ThreatDirector.creature) else null
+	if type in ["can_alarm", "motion_light"]:
+		c = _visitor()
 	if not is_instance_valid(c):
 		if _strobe:
 			_update_strobe(delta)
@@ -672,7 +674,7 @@ func _physics_process(delta: float) -> void:
 				if not _light.visible:
 					_set_light(true)
 				# Grelles Licht: die Kreatur weicht zurück (höchstens einmal pro Minute)
-				if d < 7.0 and _t - _scared_at > 60.0:
+				if d < 7.0 and _t - _scared_at > 60.0 and c.has_method("on_bright_light"):
 					_scared_at = _t
 					c.call("on_bright_light", global_position)
 	if _strobe:
@@ -681,6 +683,23 @@ func _physics_process(delta: float) -> void:
 		_light_time -= delta
 		if _light_time <= 0.0:
 			_set_light(false)
+
+
+## Wer gerade am nächsten ist: Kreatur, Huscher oder Zerfleischer (31.12.: vorher merkten Dosen, Licht und Falle nur die Kreatur).
+## Sucher und Sammler staksen darüber hinweg, der Gläserne ist zu leicht.
+func _visitor() -> Node3D:
+	var best: Node3D = null
+	var bd := INF
+	for g: String in ["creature", "scurrier", "mauler"]:
+		for n in get_tree().get_nodes_in_group(g):
+			var b := n as Node3D
+			if b == null or not b.visible or not b.has_method("on_trap") or b.is_queued_for_deletion():
+				continue
+			var d := b.global_position.distance_squared_to(global_position)
+			if d < bd:
+				bd = d
+				best = b
+	return best
 
 
 ## Bärenfalle: tritt jemand auf die Trittplatte?
@@ -694,7 +713,7 @@ func _check_trap() -> void:
 			return
 	elif pl and _flat_dist(pl.global_position) > 0.6:
 		_player_on_trap = false
-	var c: Node3D = ThreatDirector.creature if is_instance_valid(ThreatDirector.creature) else null
+	var c := _visitor()
 	if c and _flat_dist(c.global_position) < 0.75 and absf(c.global_position.y - global_position.y) < 1.0:
 		_snap(c)
 

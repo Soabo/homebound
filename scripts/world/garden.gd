@@ -118,6 +118,7 @@ func show_gap_mark(on: bool) -> void:
 
 const GATE := [Vector3(-3.0, 0, 18.0), 4.0]        ## Tor zur Zufahrt: Mitte, Breite (entlang x)
 const PASSAGE := [Vector3(4.5, 0, -16.0), 3.0]     ## Durchgang zum Wald
+var groans := 0                ## wie oft der Zaun sich gemeldet hat (für Prüfungen)
 var _holes: Dictionary = {}   ## Name des Zaunfelds → FenceHole
 
 
@@ -258,9 +259,33 @@ static func _outward(p: Vector3) -> Vector3:
 
 
 ## Der Zaun meldet sich: Holz ächzt unter Gewicht, dann knackt es. Auch der Wind kann das (ThreatDirector „fence“).
-func groan(at: Vector3, step: int = 0) -> void:
+func groan(at: Vector3, step: int = 0, db: float = 0.0) -> void:
+	groans += 1
 	var p := Vector3(at.x, Terrain.height_at(at.x, at.z) + 0.8, at.z)
-	SoundBank.play_at(self, "board_creak" if step == 0 else "wood_crack", p, 5.0 if step == 0 else 1.0, randf_range(0.8, 0.95), 11.0)
+	SoundBank.play_at(self, "board_creak" if step == 0 else "wood_crack", p, db + (5.0 if step == 0 else 1.0), randf_range(0.8, 0.95), 11.0)
+
+
+func intact(seg_name: String) -> bool:
+	var s := get_node_or_null(seg_name) as Node3D
+	return s != null and s.visible and not _holes.has(seg_name)
+
+
+## So hoch über dem Boden muss sein, wer hier über die Stangen springt (0 = kein heiles Feld in der Nähe).
+func rail_lift(p: Vector3) -> float:
+	var dx := minf(absf(p.x - FENCE_MIN.x), absf(p.x - FENCE_MAX.x))
+	var dz := minf(absf(p.z - FENCE_MIN.y), absf(p.z - FENCE_MAX.y))
+	if minf(dx, dz) > 1.0 or p.x < FENCE_MIN.x - 1.0 or p.x > FENCE_MAX.x + 1.0 or p.z < FENCE_MIN.y - 1.0 or p.z > FENCE_MAX.y + 1.0:
+		return 0.0
+	for s in get_tree().get_nodes_in_group("fence_segment"):
+		var n := s as Node3D
+		var c: Vector3 = n.get_meta("center", Vector3.INF)
+		if not n.visible or not is_ancestor_of(n):
+			continue
+		var along: float = absf(p.x - c.x) if n.get_meta("along_x", true) else absf(p.z - c.z)
+		var off: float = absf(p.z - c.z) if n.get_meta("along_x", true) else absf(p.x - c.x)
+		if along < 1.35 and off < 1.0:
+			return 1.05 * smoothstep(1.0, 0.1, off)
+	return 0.0
 
 
 ## Zufällige Stelle am Zaun (für Knarren ohne Grund)

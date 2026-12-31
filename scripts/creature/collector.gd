@@ -337,7 +337,7 @@ func _walk(goal: Vector3, speed: float, delta: float, near: float = 0.4) -> bool
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * 1.6)
 		q.exclude = [_player.get_rid()]
 		var next := global_position + d * 1.6
-		if space.intersect_ray(q).is_empty() and not Cabin.blocks_ground(next, 1.0) and Terrain.water_level_at(next.x, next.z) - Terrain.height_at(next.x, next.z) < 1.4:
+		if space.intersect_ray(q).is_empty() and not Cabin.blocks_ground(next, 1.0) and Barrier.between(get_tree(), global_position, next, 0.5) == null and Terrain.water_level_at(next.x, next.z) - Terrain.height_at(next.x, next.z) < 1.4:
 			chosen = d
 			break
 	_speed = move_toward(_speed, speed, delta * 2.2)

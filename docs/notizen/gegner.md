@@ -479,5 +479,17 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
   30 % Feld bricht heraus). Verfolgt sie einen gerade, geht sie ohne Pause hinüber.
 - Messung im Test `_t_patience_3112` (24 Besuche je Fall): ungesichert 24 offen, Bretter + Schloss 15–21, dazu Zaun ganz und Lücken zu 3–13. Wer ans Haus will, beginnt nie im Hof (auch nicht am eigenen Standort des Spielers, `_pick_observe_spot`).
   Wer an Werten dreht: diesen Test laufen lassen, er druckt die Zahlen.
-- Noch offen (Schritt 3 + 4, nicht freigegeben): letzter Raum + verrückbare Möbel; Verhalten je Gegner am Zaun, Steinwall als Deckung
-  (Zerfleischer/Gläserner laufen durch Steinwall und Spieße, Sucher/Huscher/Sammler beachten Zäune gar nicht).
+- Noch offen (Schritt 3, nicht freigegeben): letzter Raum + verrückbare Möbel.
+
+## Sie kommt herein, und alle Wesen beachten Zaun und Gebautes (Christian 31.12.2026: „Ja … Fahre dann auch mit den anderen Wesen fort“)
+- **Im Haus:** `Creature.State.INSIDE` (`start_inside`, Phasen `In`). Nur Jagdnacht oder nächtliches Prüfen an einer offenen Stelle
+  (`ThreatDirector.quiet_intruder`), ab Nacht 8, höchstens alle 4 Nächte, Chance je 35 % (`intruder_*`). Geht von Zimmer zu Zimmer (`HousePaths`,
+  geschlossene Zimmertüren halten sie auf), horcht, folgt Geräuschen, erstarrt im Blick, schnüffelt evtl. am Versteck (Atem anhalten).
+  Ein Schlag, dann ist sie fort. Licht ins Gesicht (1,3 s), Hieb, Blitz vertreiben sie. Werte `inside_*` in creature.tres. Keine Meldung.
+- **`YardWatch`**: wer ein heiles Zaunfeld kreuzt, lässt es ächzen (Lautstärke je Wesen: house_guard.json „others“), Zerfleischer bricht es im
+  Angriff meist heraus. Springbogen: `Garden.rail_lift`.
+- **`Barrier`**: Gebautes als Hindernis über Grundflächen (Blickstrahlen gingen über Steinwall und Spieße hinweg). Zerfleischer geht herum;
+  ist man eingemauert, zerlegt er es (`_break_in`, `smash_*`), an Spießen flieht er. Gläserner und Sammler gehen herum und machen nichts kaputt.
+  Huscher springt darüber, an Spießen kehrt er erst um. Sucher steigt über alles, aber geduckt hinter dem Steinwall sieht er einen nicht.
+- Dosenalarm, Bewegungslicht und Bärenfalle merken jetzt auch Huscher und Zerfleischer (`Structure._visitor`), vorher nur die Kreatur.
+- Prüfungen: `_t_intruder_3112`, `_t_yard_others_3112`.

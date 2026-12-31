@@ -173,5 +173,5 @@ Thomasnacht 36, Heiligabend 39.
   Geht man hinaus, bricht es ab. Morgens manchmal Spuren genau dort (`Traces.at_entry`).
 - `Garden.break_segment/mend/openings/crossing`, `FenceHole`: Löcher bleiben, bis man sie flickt (1 Brett + 2 Nägel), Spielstand „garden_fence“.
   Auch das Loch aus `NightChanges` (fence_hole) verschwindet nicht mehr von selbst. Kleines Ereignis „fence“: Zaun ächzt ohne Grund.
-- NICHT eingebaut, weil Christian die Frage noch nicht beantwortet hat: dass außerhalb der Belagerung selten etwas ins Haus kommt.
+- Seit 31.12. abends kommt die Kreatur außerhalb der Belagerung selten wirklich herein (Christian: „Ja“) → `gegner.md`.
 - Prüfungen: `_t_house_guard_3112`, `_t_fence_3112`, `_t_patience_3112`.

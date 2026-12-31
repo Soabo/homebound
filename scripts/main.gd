@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_child(Terraformer.new())
 	add_child(CarWreck.new())
 	add_child(NightChanges.new())
+	add_child(YardWatch.new())    # der Zaun verrät, wer hinübersteigt (Christian 31.12.)
 	add_child(HouseGuard.new())   # beschädigtes Haus, nächtliches Prüfen (Christian 31.12.)
 	add_child(InsideChanges.new())
 	add_child(Wildlife.new())

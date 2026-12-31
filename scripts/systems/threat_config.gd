@@ -246,6 +246,14 @@ extends Resource
 @export var house_probe_chance: float = 0.6
 @export var house_probe_quiet: float = 0.5
 
+@export_group("Selten kommt sie ins Haus (Christian 31.12.)")
+## Ab dieser Nacht, frühestens alle … Nächte. chance: sie hat etwas aufgebrochen und steigt ein. quiet_chance: beim nächtlichen Prüfen
+## stand schon etwas offen und sie steigt leise ein. Verhalten drinnen: data/creatures/creature.tres inside_*
+@export var intruder_from_night: int = 8
+@export var intruder_gap: int = 4
+@export var intruder_chance: float = 0.35
+@export var intruder_quiet_chance: float = 0.35
+
 @export_group("Veränderungen draußen nach unruhigen Nächten")
 ## Chance am Morgen nach einer Nacht mit Alien-Aktivität, dass sich draußen etwas verändert hat.
 @export var night_change_chance: float = 0.6

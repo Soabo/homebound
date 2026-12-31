@@ -8,7 +8,7 @@ extends Node3D
 ## Wahrnehmung (GDD 9.4): Sicht (abhängig von Licht), Geräusche, Taschenlampe.
 ## Der Threat Director entscheidet nur, DASS sie kommt – hier entscheidet sie, WIE.
 
-enum State { ARRIVE, OBSERVE, PROWL, GO_ENTRY, HIT_ENTRY, REACH, CHASE, RECOIL, LEAVE, SUSPECT, INVESTIGATE }
+enum State { ARRIVE, OBSERVE, PROWL, GO_ENTRY, HIT_ENTRY, REACH, CHASE, RECOIL, LEAVE, SUSPECT, INVESTIGATE, INSIDE }
 
 ## Werte (Tempo, Schaden, Entdecken, Klang) in data/creatures/creature.tres
 var _last_rustle_pos := Vector3.ZERO
@@ -132,6 +132,290 @@ func _update_patience(delta: float, sees: bool) -> void:
 		leave()
 
 
+# --- Im Haus (Christian 31.12.2026: „Ja“ zu „selten kommt etwas wirklich ins Haus“) ---------------------------
+## Sie steigt durch das, was offen steht, geht leise von Zimmer zu Zimmer, bleibt stehen und horcht. Sieht sie einen, kommt sie.
+## Verstecken, Atem anhalten, hinausgehen, Licht ins Gesicht oder ein Hieb helfen. Wann: ThreatConfig intruder_*.
+enum In { ENTER, SEARCH, LISTEN, HUNT, SNIFF, EXIT }
+var in_phase: int = In.ENTER
+var _in_path: Array[Vector3] = []
+var _in_t := 0.0
+var _in_total := 0.0
+var _in_hits := 0
+var _in_done: Array[Vector3] = []
+var _in_ways: HousePaths
+var _in_spot: HideSpot
+var _in_sniffed := false
+var _in_breath := 0.0
+var _in_from := Vector3.ZERO
+var _in_to := Vector3.ZERO
+var _in_chase := false
+var _enter_roll := -1
+
+
+func _may_enter() -> bool:
+	if mode != "attack" or not Cabin.is_inside(_player.global_position) or not is_instance_valid(_target_entry):
+		return false
+	if not _target_entry.call("is_breached") or not Cabin.is_inside(_target_entry.call("inside_point")):
+		return false
+	if _enter_roll < 0:
+		_enter_roll = 1 if ThreatDirector.intruder_ok() and _rng.randf() < ThreatDirector.config.intruder_chance else 0
+	return _enter_roll == 1
+
+
+func start_inside() -> void:
+	state = State.INSIDE
+	in_phase = In.ENTER
+	ThreatDirector.note_intruder()
+	patience = maxf(patience, cfg.inside_patience)
+	_path.clear()
+	_frozen = false
+	_crawl = _target_entry is CabinWindow
+	_in_from = _ground(_target_entry.call("outside_point"))
+	_in_to = _target_entry.call("inside_point")
+	_in_to.y = Cabin.FLOOR_Y
+	_in_t = 0.0
+	_in_total = 0.0
+	_in_hits = 0
+	_in_done.clear()
+	_in_sniffed = false
+	_in_breath = 0.0
+	awareness.calm_down(0.3)
+
+
+## Hinein oder hinaus: durchs Fenster im Bogen über die Brüstung, durch die Tür zu ebener Erde
+func _in_cross(delta: float, a: Vector3, b: Vector3) -> bool:
+	_in_t += delta / cfg.inside_enter_time
+	var k := smoothstep(0.0, 1.0, clampf(_in_t, 0.0, 1.0))
+	var p := a.lerp(b, k)
+	if _target_entry is CabinWindow:
+		p.y += sin(k * PI) * maxf(_target_entry.global_position.y - minf(a.y, b.y) - 0.2, 0.0)
+	global_position = p
+	_face(p + (b - a))
+	_speed = cfg.walk_speed
+	_animate(delta, true)
+	return _in_t >= 1.0
+
+
+func _in_reachable() -> bool:
+	var p := _player.global_position
+	return Cabin.is_inside(p) and absf(p.y - Cabin.FLOOR_Y) < 1.2
+
+
+func _inside_tick(delta: float) -> void:
+	_in_total += delta
+	_update_light(delta)
+	_spend(cfg.patience_per_second * delta)
+	if in_phase == In.ENTER:
+		if _in_cross(delta, _in_from, _in_to):
+			_in_ways = HousePaths.scan(get_world_3d(), [_player.get_rid()])
+			SoundBank.play_at(get_parent(), "floor_creak", global_position, -4.0, 0.9)
+			_in_listen()
+		return
+	if in_phase == In.EXIT:
+		_inside_leave_tick(delta)
+		return
+	var sees := _in_reachable() and not _player.is_hidden() and _can_see_player()
+	if sees:
+		awareness.see(delta, _player.global_position, _see_part, _dist(), _sight_range())
+	var br := Stealth.breath_radius(_player)
+	if br > 0.0 and _dist() < br and not _player.is_hidden():
+		awareness.hear_breath(delta, _player.global_position)
+	awareness.tick(delta)
+	# Licht mitten ins Gesicht: sie hält es nicht aus
+	if _lit_time > cfg.inside_light_time and _dist() < 6.0:
+		_lit_time = 0.0
+		Bestiary.note("creature_repelled")
+		CreatureSounds.play(get_parent(), "recoil", global_position + Vector3(0, 1.6, 0), 3.0)
+		_inside_exit(true)
+		return
+	if patience <= 0.0 and in_phase != In.HUNT or _in_total > cfg.inside_seconds:
+		_inside_exit(false)
+		return
+	# Solange man sie ansieht und sie noch nicht kommt: reglos
+	if in_phase in [In.SEARCH, In.LISTEN] and _watched and _freeze_roll:
+		_freeze_left -= delta
+		if _freeze_left > 0.0:
+			return
+		_freeze_roll = false
+		if _in_reachable() and not _player.is_hidden():
+			_in_hunt()
+	if in_phase in [In.SEARCH, In.LISTEN] and (sees and (awareness.alert() or _dist() < 2.6)):
+		_in_hunt()
+	match in_phase:
+		In.LISTEN:
+			_animate(delta, false)
+			_in_t -= delta
+			if _look_pos != Vector3.INF:
+				_face(_look_pos)
+			if _in_t <= 0.0:
+				_in_next()
+		In.SEARCH:
+			if not _in_walk(delta, cfg.inside_speed):
+				if _in_spot != null:
+					in_phase = In.SNIFF
+					_in_t = _rng.randf_range(cfg.hide_sniff_time.x, cfg.hide_sniff_time.y)
+					CreatureSounds.play_phrase(get_parent(), "breath", global_position + Vector3(0, 1.6, 0), 0.0, _in_t, 10.0)
+				else:
+					_in_listen()
+		In.HUNT:
+			_in_t -= delta
+			if not _in_reachable():
+				_inside_exit(false)   # er ist hinaus: hinterher
+				_in_chase = _player_outside()
+				return
+			if _player.is_hidden():
+				# vor ihren Augen ins Versteck: sie weiß, wo
+				_in_spot = _player.hidden_in as HideSpot
+				_in_go(_in_spot.front_point(0.95) if _in_spot else _player.global_position)
+				in_phase = In.SEARCH
+				return
+			if _dist() < 1.45:
+				_face(_player.global_position)
+				_animate(delta, false)
+				if _attack_cooldown <= 0.0:
+					_attack()
+					_in_hits += 1
+					if _in_hits >= cfg.inside_hits:
+						_inside_exit(true)
+				return
+			if _in_t <= 0.0 or _in_path.is_empty():
+				_in_t = 0.3
+				_in_go(_player.global_position)
+			_in_walk(delta, cfg.inside_hunt_speed)
+			if not sees and awareness.stage() < Awareness.Stage.INVESTIGATE:
+				_in_listen()
+		In.SNIFF:
+			_animate(delta, false)
+			if _in_spot == null or not is_instance_valid(_in_spot):
+				_in_listen()
+				return
+			_face(_in_spot.global_position)
+			_in_t -= delta
+			if not _player.is_hidden():
+				_in_spot = null
+				_in_hunt()
+				return
+			if _player.hidden_in == _in_spot and not _player.holding_breath and Stealth.breath_radius(_player) > 0.5:
+				_in_breath += delta
+			if _in_breath > cfg.inside_breath_grace:
+				_in_breath = 0.0
+				_in_spot.force_open()
+				_in_spot = null
+				_attack()
+				_inside_exit(true)
+			elif _in_t <= 0.0:
+				_in_spot = null
+				_in_listen()
+
+
+func _in_hunt() -> void:
+	in_phase = In.HUNT
+	_in_t = 0.0
+	_in_spot = null
+	_crawl = _rng.randf() < 0.5
+	CreatureSounds.play(get_parent(), "shriek", global_position + Vector3(0, 1.6, 0), 2.0)
+
+
+func _in_listen() -> void:
+	in_phase = In.LISTEN
+	_look_pos = Vector3.INF
+	_in_t = _rng.randf_range(cfg.inside_listen.x, cfg.inside_listen.y)
+
+
+## Wohin als Nächstes: dem Geräusch nach, einmal vielleicht vor das Versteck, sonst von Zimmer zu Zimmer. Überall gewesen = hinaus.
+func _in_next() -> void:
+	in_phase = In.SEARCH
+	if awareness.stage() >= Awareness.Stage.SUSPECT and Cabin.is_inside(awareness.last_pos):
+		var at := awareness.last_pos
+		awareness.calm_down(0.4)
+		if _in_go(at):
+			return
+	if not _in_sniffed and _player.is_hidden() and _player.hidden_in is HideSpot and Cabin.is_inside((_player.hidden_in as Node3D).global_position) and _in_done.size() > 0 and _rng.randf() < cfg.inside_sniff_chance:
+		_in_sniffed = true
+		_in_spot = _player.hidden_in as HideSpot
+		if _in_go(_in_spot.front_point(0.95)):
+			return
+		_in_spot = null
+	var spots: Array = IN_ROOMS.duplicate()
+	spots.shuffle()
+	for s: Vector3 in spots:
+		if _in_done.has(s) or s.distance_to(global_position) < 1.0:
+			continue
+		_in_done.append(s)
+		if _in_go(s):
+			return
+	_inside_exit(false)
+
+
+## Stube, Küche, Flur, Schlafzimmer, Werkstatt, Büro, Kinderzimmer (was hinter einer geschlossenen Tür liegt, erreicht sie nicht)
+const IN_ROOMS := [Vector3(-2.4, 0.45, 0.9), Vector3(0.8, 0.45, 2.7), Vector3(-4.3, 0.45, 2.8), Vector3(4.4, 0.45, 2.2),
+	Vector3(-2.7, 0.45, -3.1), Vector3(0.0, 0.45, -5.6), Vector3(-7.2, 0.45, -1.4)]
+
+
+func _in_go(to: Vector3) -> bool:
+	_in_path = _in_ways.route(global_position, Vector3(to.x, Cabin.FLOOR_Y, to.z), true) if _in_ways else []
+	return not _in_path.is_empty()
+
+
+func _in_walk(delta: float, speed: float) -> bool:
+	_speed = speed
+	if _in_path.is_empty():
+		_animate(delta, false)
+		return false
+	var to := _in_path[0] - global_position
+	to.y = 0.0
+	var step := speed * delta
+	if to.length() <= step + 0.04:
+		global_position = Vector3(_in_path[0].x, Cabin.FLOOR_Y, _in_path[0].z)
+		_in_path.remove_at(0)
+	else:
+		global_position += to.normalized() * step
+		global_position.y = Cabin.FLOOR_Y
+		_face(global_position + to)
+	_animate(delta, true)
+	_step_timer -= delta * speed / cfg.walk_speed
+	if _step_timer <= 0.0:
+		_step_timer = 0.6
+		if _rng.randf() < cfg.inside_step_chance or in_phase == In.HUNT:
+			CreatureSounds.play(get_parent(), "step", global_position + Vector3(0, 0.1, 0), -9.0 if in_phase != In.HUNT else -2.0, _rng.randf_range(0.8, 0.95), 16.0)
+		if Stealth.creaky_board(global_position) and _rng.randf() < 0.6:
+			SoundBank.play_at(get_parent(), "board_creak", global_position, -4.0, 0.85)
+	return true
+
+
+## Hinaus, wo sie hereinkam. fast = vertrieben
+func _inside_exit(fast: bool) -> void:
+	if in_phase == In.EXIT:
+		return
+	if in_phase == In.ENTER:
+		_in_to = _in_from   # noch auf der Brüstung: gleich wieder zurück
+	in_phase = In.EXIT
+	_in_chase = false
+	_in_t = -1.0
+	_in_spot = null
+	_speed = cfg.inside_hunt_speed if fast else cfg.inside_speed * 1.3
+	if _in_to == _in_from or not _in_go(_in_to):
+		_in_path.clear()
+
+
+func _inside_leave_tick(delta: float) -> void:
+	if _in_t < 0.0:
+		if _in_walk(delta, _speed):
+			return
+		_in_t = 0.0
+		_in_to = global_position
+		_crawl = _target_entry is CabinWindow
+	if not _in_cross(delta, _in_to, _in_from):
+		return
+	global_position = _ground(_in_from)
+	_in_ways = null
+	state = State.PROWL
+	if _in_chase and _player_outside() and TimeManager.is_night():
+		_start_chase()
+	else:
+		leave()
+
+
 # --- Über den Zaun ----------------------------------------------------------------------------------------
 ## Der Zaun hält sie nicht auf, aber er verrät sie: Sie muss hinüber (Ächzen, Knacken) – oder findet eine Lücke und kommt leise.
 var _climb_at := Vector3.INF     ## hier geht es hinüber (Punkt draußen auf dem Weg)
@@ -224,6 +508,9 @@ func _leave_gone(tries: int = 5) -> void:
 func leave() -> void:
 	if state == State.LEAVE:
 		return
+	if state == State.INSIDE:
+		_inside_exit(false)   # erst wieder hinaus
+		return
 	state = State.LEAVE
 	_end_hang()
 	_frozen = false
@@ -257,6 +544,9 @@ func _physics_process(delta: float) -> void:
 		if Bestiary.player_sees(self, global_position + Vector3(0, body_height(1.7), 0), 45.0):
 			Bestiary.note("creature_seen")
 	_update_watched(delta)
+	if state == State.INSIDE:
+		_inside_tick(delta)
+		return
 	if _update_hang(delta) or _update_frozen(delta):
 		return
 	if _update_climb(delta):
@@ -389,7 +679,10 @@ func _physics_process(delta: float) -> void:
 					ThreatDirector.remember_blocked(_target_entry.call("entry_name"))
 					_choose_entry()
 		State.REACH:
-			# Greift durch die Öffnung; kommt nicht ganz ins Haus
+			# Greift durch die Öffnung – und ganz selten kommt sie herein (Christian 31.12.)
+			if _may_enter():
+				start_inside()
+				return
 			var inside: Vector3 = _target_entry.call("inside_point")
 			_face(inside)
 			var reach_dist := 1.4 if mode == "probe" else 2.6
@@ -1017,6 +1310,10 @@ func _follow_path(delta: float) -> bool:
 			_break_timer = 0.5
 		return false
 	global_position = _ground(next)
+	if state in [State.CHASE, State.LEAVE, State.RECOIL]:
+		var g := Garden.current(get_tree())
+		if g:
+			global_position.y += g.rail_lift(global_position)   # setzt ohne Halt über den Zaun
 	var look := global_position + dir
 	look.y = global_position.y
 	if look.distance_to(global_position) > 0.01:
@@ -1095,6 +1392,9 @@ func on_trap(at: Vector3) -> void:
 
 
 func _recoil_from(source: Vector3, cost: float = -1.0) -> void:
+	if state == State.INSIDE:
+		_inside_exit(true)
+		return
 	_spend(cost if cost >= 0.0 else cfg.patience_scared)
 	_climb_t = -1.0
 	state = State.RECOIL
@@ -1319,7 +1619,10 @@ func _sounds(delta: float, moving: bool) -> void:
 func on_camera_flash(from: Vector3) -> void:
 	if state in [State.LEAVE, State.RECOIL]:
 		return
-	if state in [State.REACH, State.CHASE, State.HIT_ENTRY, State.INVESTIGATE, State.SUSPECT]:
+	if state == State.INSIDE:
+		CreatureSounds.play(get_parent(), "recoil", global_position + Vector3(0, 1.8, 0), 3.0)
+		_inside_exit(true)
+	elif state in [State.REACH, State.CHASE, State.HIT_ENTRY, State.INVESTIGATE, State.SUSPECT]:
 		Bestiary.note("creature_repelled")
 		CreatureSounds.play(get_parent(), "recoil", global_position + Vector3(0, 1.8, 0), 3.0)
 		state = State.RECOIL

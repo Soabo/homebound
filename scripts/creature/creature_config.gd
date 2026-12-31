@@ -70,6 +70,19 @@ static func get_default() -> CreatureConfig:
 @export var patience_noise: float = 0.35       ## je Meter Lautstärke eines gehörten Geräuschs
 @export var patience_refill_max: float = 45.0
 
+@export_group("Im Haus (selten, Christian 31.12.; wann: ThreatConfig intruder_*)")
+@export var inside_patience: float = 45.0      ## so viel Geduld hat sie drinnen mindestens
+@export var inside_seconds: float = 110.0      ## spätestens dann geht sie
+@export var inside_enter_time: float = 2.4     ## Sekunden über die Brüstung
+@export var inside_speed: float = 1.0
+@export var inside_hunt_speed: float = 2.7
+@export var inside_listen: Vector2 = Vector2(2.5, 6.0)
+@export var inside_step_chance: float = 0.6
+@export var inside_hits: int = 1
+@export var inside_light_time: float = 1.3     ## so lange muss man ihr ins Gesicht leuchten (bis 6 m)
+@export var inside_sniff_chance: float = 0.5   ## kommt vor das Versteck, in dem man sitzt
+@export var inside_breath_grace: float = 1.6   ## Sekunden hörbarer Atem davor, dann reißt sie es auf
+
 @export_group("Über den Zaun (Christian 31.12.)")
 ## Liegt so nah (m) am Weg eine Lücke, nimmt sie meistens die Lücke – leise
 @export var gap_detour: float = 15.0

@@ -514,6 +514,12 @@ func _process(delta: float) -> void:
 		State.PROWL:
 			# um das Versteck / die Hütte herumschleichen, nicht hinein
 			_lost += delta
+			if _no_way() and _player_reachable() and _break_in(delta):
+				_keep_clear(delta)
+				_update_camo(delta, dist)
+				_animate(delta)
+				return
+			_smash = null
 			var a := _life * 0.25
 			var c := _player.global_position + Vector3(cos(a), 0, sin(a)) * (4.2 if ShepherdWagon.is_inside(_player.global_position) else 10.0)
 			_move_toward(c, cfg.stalk_speed, delta)
@@ -756,7 +762,9 @@ func _in_tent() -> bool:
 
 
 func _ray_free(a: Vector3, b: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.0, 0), b + Vector3(0, 1.0, 0))
+	if Barrier.between(get_tree(), a, b, 0.3) != null:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.08, 0), b + Vector3(0, 1.08, 0))   # knapp über dem Gartenzaun: über den springt er
 	q.exclude = [_player.get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
@@ -960,8 +968,67 @@ func _face(p: Vector3, delta: float, rate: float = 5.0) -> void:
 	rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), clampf(delta * rate, 0.0, 1.0))
 
 
+var _garden: Garden
+var _fence_pause := 0.0
+var _smash: Structure            ## daran arbeitet er sich gerade ab
+var _smash_t := 0.0
+
+
+func in_rush() -> bool:
+	return state == State.CHARGE
+
+
+## Über den Gartenzaun: kommt kurz aus dem Tritt (YardWatch)
+func on_fence() -> void:
+	_fence_pause = 0.7 if state == State.CHARGE else 0.35
+
+
+## Bärenfalle: er reißt sich los und verschwindet
+func on_trap(at: Vector3) -> void:
+	_flee("trap", at)
+
+
+## Hat man sich eingemauert, bricht er durch: Holz schnell, Stein langsam, an Spießen tut er sich weh und lässt ab.
+func _break_in(delta: float) -> bool:
+	if not is_instance_valid(_smash):
+		_smash = Barrier.between(get_tree(), _ground(global_position), _ground(_player.global_position), 0.0)
+		_smash_t = 0.6
+	if _smash == null or _flat(_smash.global_position - global_position).length() > 14.0:
+		_smash = null
+		return false
+	var l := _smash.to_local(global_position)
+	var gap := maxf(absf(l.x) - _smash.size.x * 0.5, absf(l.z) - _smash.size.z * 0.5)
+	if gap > 1.5:
+		_move_toward(_smash.global_position, cfg.stalk_speed * 1.6, delta)
+		return true
+	_face(_smash.global_position, delta, 8.0)
+	_speed_now = 0.0
+	_swing = clampf(1.0 - _smash_t / 0.35, 0.0, 1.0)
+	_smash_t -= delta
+	if _smash_t > 0.0:
+		return true
+	_smash_t = _rng.randf_range(cfg.smash_interval.x, cfg.smash_interval.y)
+	var hurt := _smash.hurts()
+	var from := _smash.global_position
+	SoundBank.play_rec(get_parent(), "mauler_swipe", global_position + Vector3(0, 1.3, 0), 0.0, 35.0)
+	if hurt:
+		_smash.bloody()
+	_smash.receive_hit(cfg.smash_damage)
+	_lost = 0.0
+	if hurt:
+		_smash = null
+		_flee("spikes", from)
+	elif not is_instance_valid(_smash) or _smash.is_queued_for_deletion():
+		_smash = null
+		_no_way_from = Vector3.INF   # jetzt ist der Weg frei
+	return true
+
+
 ## Läuft auf ein Ziel zu, weicht Bäumen und Wänden aus und betritt nie Hütte oder Schuppen.
 func _move_toward(goal: Vector3, speed: float, delta: float) -> void:
+	if _fence_pause > 0.0:
+		_fence_pause -= delta
+		speed *= 0.25
 	var to := _flat(goal - global_position)
 	if to.length() < 0.2:
 		_speed_now = 0.0
@@ -971,12 +1038,13 @@ func _move_toward(goal: Vector3, speed: float, delta: float) -> void:
 	var chosen := Vector3.ZERO
 	for ang: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]:
 		var d := dir.rotated(Vector3.UP, ang)
-		var from := global_position + Vector3(0, 1.0, 0)
+		var foot := _ground(global_position)
+		var from := foot + Vector3(0, 1.08, 0)
 		# nicht weiter tasten, als er gehen will (Wegpunkt in einer Tür, Wand gleich dahinter)
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * minf(1.3, to.length() + 0.25))
 		q.exclude = [_player.get_rid()]
 		var next := global_position + d * maxf(speed * delta, 0.05) * 6.0
-		if space.intersect_ray(q).is_empty() and not Cabin.is_inside(next) and not Shed.is_inside(next) and not Cabin.blocks_ground(next, 0.2):
+		if space.intersect_ray(q).is_empty() and Barrier.between(get_tree(), foot, foot + d * minf(1.0, to.length()), 0.3) == null and not Cabin.is_inside(next) and not Shed.is_inside(next) and not Cabin.blocks_ground(next, 0.2):
 			chosen = d
 			break
 	if chosen == Vector3.ZERO:
@@ -984,6 +1052,10 @@ func _move_toward(goal: Vector3, speed: float, delta: float) -> void:
 		return
 	var p := global_position + chosen * speed * delta
 	p.y = Terrain.height_at(p.x, p.z)
+	if _garden == null:
+		_garden = Garden.current(get_tree())
+	if _garden:
+		p.y += _garden.rail_lift(p)   # setzt über die Stangen
 	global_position = p
 	_speed_now = speed
 	_face(global_position + chosen, delta, 8.0)

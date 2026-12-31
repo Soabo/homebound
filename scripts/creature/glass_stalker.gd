@@ -460,7 +460,10 @@ func _walk(goal: Vector3, speed: float, delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	for ang: float in [0.0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3]:
 		var d := dir.rotated(Vector3.UP, ang * _side)
-		var from := global_position + Vector3(0, 1.0, 0)
+		var foot := Vector3(global_position.x, Terrain.height_at(global_position.x, global_position.z), global_position.z)
+		var from := foot + Vector3(0, 1.08, 0)
+		if Barrier.between(get_tree(), foot, foot + d * minf(1.0, to.length()), 0.25) != null:
+			continue   # um Gebautes geht er herum – kaputt macht er nichts
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * 1.3)
 		q.exclude = [_player.get_rid()]
 		var next := global_position + d * maxf(speed * delta, 0.05) * 5.0
@@ -471,6 +474,9 @@ func _walk(goal: Vector3, speed: float, delta: float) -> void:
 			continue
 		var p := global_position + d * minf(speed * delta, to.length())
 		p.y = Terrain.height_at(p.x, p.z)
+		var g := Garden.current(get_tree())
+		if g:
+			p.y += g.rail_lift(p)
 		global_position = p
 		_speed_now = speed
 		_face(p + d, delta, 8.0)

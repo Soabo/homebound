@@ -100,7 +100,8 @@ func _check_hiding(player: Player, delta: float) -> void:
 		if _unhidden > 30.0:
 			hidden_secs = 0.0
 		return
-	if _quiet_time(player) or is_instance_valid(HideHunt.current):
+	var cr := ThreatDirector.creature as Creature if is_instance_valid(ThreatDirector.creature) else null
+	if _quiet_time(player) or is_instance_valid(HideHunt.current) or (cr and cr.state == Creature.State.INSIDE):
 		return
 	# Kosten des Versteckens: draußen machen sie sich am Haus zu schaffen
 	if hidden_secs > c.hide_damage_after and String(td.get("night_kind")) != "quiet":

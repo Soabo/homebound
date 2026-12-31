@@ -121,7 +121,7 @@ func current_night() -> int:
 func get_state() -> Dictionary:
 	return {"night_kind": night_kind, "nights_since": nights_since_appearance, "quiet_left": quiet_left,
 		"arc_day": _arc_day, "last_inside_day": _last_inside_day, "forest_day": _forest_day_done,
-		"scared_until": scared_until, "blocked": blocked_memory.duplicate(), "mauler_until": mauler_until,
+		"scared_until": scared_until, "last_intruder": last_intruder, "blocked": blocked_memory.duplicate(), "mauler_until": mauler_until,
 		"last_siege": last_siege_day, "siege_wait": siege_wait, "siege_late": siege_late, "debut": debut.duplicate(), "peace": peace_night, "shown": shown.duplicate(), "missed": missed.duplicate(), "siege_count": siege_count, "siege_last": siege_last.duplicate(), "siege_chosen": siege_chosen.duplicate(), "siege_chosen_for": siege_chosen_for, "siege_done": siege_done_day,
 		"changeling_count": changeling_count, "changeling_offended": changeling_offended_day,
 		"menace": menace, "hide_uses": hide_uses.duplicate(), "percht": percht.get_state() if percht else {},
@@ -152,6 +152,7 @@ func set_state(s: Dictionary) -> void:
 	siege_done_day = int(s.get("siege_done", -1))
 	changeling_count = int(s.get("changeling_count", 0))
 	changeling_offended_day = int(s.get("changeling_offended", -100))
+	last_intruder = int(s.get("last_intruder", -100))
 	blocked_memory = (s.get("blocked", {}) as Dictionary).duplicate()
 	menace = float(s.get("menace", 0.0))
 	hide_uses = (s.get("hide_uses", {}) as Dictionary).duplicate()
@@ -1364,6 +1365,43 @@ func _check_forest_stalker(delta: float) -> void:
 	if _rng.randf() < config.forest_chance_per_check:
 		_forest_day_done = TimeManager.day
 		Apparition.spawn(scene, "forest")
+
+
+# --- Selten kommt sie herein (Christian 31.12.2026) ---------------------------------------------------------
+var last_intruder: int = -100   ## Nacht, in der zuletzt jemand im Haus war
+
+
+func intruder_ok() -> bool:
+	return config != null and current_night() >= config.intruder_from_night and current_night() - last_intruder >= config.intruder_gap \
+			and SiegeNight.current == null and not peaceful()
+
+
+func note_intruder() -> void:
+	last_intruder = current_night()
+	note_activity("creature")
+	print("[ThreatDirector] Nacht %d: Sie ist im Haus" % last_intruder)
+
+
+## Beim nächtlichen Prüfen (HouseGuard) stand etwas offen: Manchmal steigt sie dort leise ein, ohne Schrei und Schlag.
+func quiet_intruder(entry: Node3D) -> bool:
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	var scene := get_tree().current_scene
+	if pl == null or scene == null or is_instance_valid(creature) or not intruder_ok() or not Cabin.is_inside(pl.global_position) \
+			or not bool(entry.call("is_breached")) or pl.global_position.distance_to(entry.global_position) < 4.0 or _rng.randf() >= config.intruder_quiet_chance:
+		return false
+	var c := Creature.new()
+	c.name = "Creature"
+	scene.add_child(c)
+	c.begin("attack")
+	c.global_position = Creature._ground(entry.call("outside_point"))
+	if c._player_looks_at_me():
+		c.queue_free()   # nie vor den Augen erscheinen
+		return false
+	creature = c
+	_appeared_tonight = true
+	c._target_entry = entry
+	c.start_inside()
+	return true
 
 
 func _spawn_creature(scene: Node) -> void:

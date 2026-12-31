@@ -62,6 +62,8 @@ var _prowl: bool = false             ## dieser Schub: kriechen statt rennen
 var _brush: AudioStreamPlayer3D      ## Streifen an der Wand, wandert mit ihm
 var _beat: int = 0                   ## Vierertakt der Hände
 var _listen_t: float = -1.0          ## bis zum Wittern in der Pause
+var _spike_cd: float = 0.0
+var _garden: Garden
 var _feel: int = 0                   ## wie viele Tastgeräusche am Zugang schon waren
 
 
@@ -723,6 +725,25 @@ func _dart_away() -> void:
 	CreatureSounds.play(get_parent(), "click_short", _chest(), -4.0, 1.5)
 
 
+## An den Spießen gestochen: zuckt zurück, hockt sich hin und läuft dann andersherum. Kurz danach springt er darüber.
+func _shy_from(sp: Structure) -> void:
+	_spike_cd = 9.0
+	_prowl = false
+	_dir = -_dir
+	sp.bloody()
+	if not _own("scurrier_hurt", _chest(), -2.0):
+		CreatureSounds.play(get_parent(), "pain", _chest(), -4.0, 1.6)
+	_path.clear()
+	_pause()
+
+
+## Bärenfalle: humpelt davon und kommt heute nicht wieder
+func on_trap(_at: Vector3) -> void:
+	if not _own("scurrier_hurt", _chest(), 2.0):
+		CreatureSounds.play(get_parent(), "pain", _chest(), 0.0, 1.5)
+	leave()
+
+
 ## Faust oder Axt: er lässt ab und flieht aus dem Haus.
 func on_melee_hit(_kind: String = "fist") -> void:
 	Tasks.flag("scurrier_repelled")
@@ -756,7 +777,17 @@ func _follow(delta: float) -> bool:
 		return not _path.is_empty()
 	var dir := to.normalized()
 	var p := global_position + dir * step
-	p.y = lerpf(global_position.y, (_ground_in(p) if Cabin.is_inside(p) else _ground(p)).y, clampf(delta * 14.0, 0.0, 1.0))
+	var up := 0.0
+	if not Cabin.is_inside(p) and not effect_only:
+		_spike_cd = maxf(_spike_cd - delta, 0.0)
+		var sp := Barrier.at(get_tree(), global_position + dir * 0.6, 0.25)
+		if sp and sp.hurts() and _spike_cd <= 0.0 and state in [State.RUN, State.PROBE, State.SWEEP]:
+			_shy_from(sp)
+			return true
+		if _garden == null:
+			_garden = Garden.current(get_tree())
+		up = maxf(Barrier.lift(get_tree(), p), _garden.rail_lift(p) if _garden else 0.0)
+	p.y = lerpf(global_position.y, (_ground_in(p) if Cabin.is_inside(p) else _ground(p)).y + up, clampf(delta * 14.0, 0.0, 1.0))
 	global_position = p
 	_face_dir(dir, delta, 14.0)
 	_moving = true

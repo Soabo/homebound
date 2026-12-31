@@ -12247,6 +12247,8 @@ func _t_list_2812() -> void:
 	await _t_house_guard_3112()
 	await _t_fence_3112()
 	await _t_patience_3112()
+	await _t_intruder_3112()
+	await _t_yard_others_3112()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13757,6 +13759,211 @@ func _t_patience_3112() -> void:
 		(q[0] as Node).call("set_state", q[1])
 	g.set_state(gk)
 	ThreatDirector.blocked_memory = mem
+	p.global_position = at
+	p.set_physics_process(true)
+	TimeManager.hour = hour
+
+
+## Christian 31.12. („Ja“): Selten kommt sie wirklich herein – von Zimmer zu Zimmer, und immer wieder hinaus
+func _t_intruder_3112() -> void:
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	var day := TimeManager.day
+	var hp := p.health
+	var td := ThreatDirector
+	var last: int = td.last_intruder
+	var win := _scene().get_node("Cabin/WindowLiving") as CabinWindow
+	var keep := win.get_state()
+	TimeManager.hour = 23.0
+	TimeManager.day = 5
+	td.last_intruder = -100
+	_ok("Eindringen: nicht in den ersten Nächten", not td.intruder_ok())
+	TimeManager.day = 12
+	_ok("Eindringen: später möglich", td.intruder_ok())
+	td.last_intruder = 10
+	_ok("Eindringen: nicht zweimal kurz hintereinander", not td.intruder_ok())
+	td.last_intruder = -100
+	win.health = 0.0
+	win.barricade = 0.0
+	win.covered = false
+	win._update_visuals()
+	p.set_physics_process(false)
+	var lit := p.flashlight.visible
+	p.flashlight.visible = false
+	await _frames(3)
+	for run: String in ["weg", "da", "licht"]:
+		p.health = 100.0
+		p.global_position = Vector3(3.0, -1.6, -4.0) if run != "da" else Vector3(0.8, Cabin.FLOOR_Y + 0.05, 0.4)
+		await _frames(3)
+		var cr := Creature.new()
+		_scene().add_child(cr)
+		cr.set_physics_process(false)
+		cr.begin("attack")
+		cr._target_entry = win
+		cr.global_position = Creature._ground(win.outside_point())
+		cr.patience = 90.0
+		cr.start_inside()
+		var rooms := {}
+		var bad := 0
+		var inside := false
+		var hunted := false
+		var t := 0.0
+		while t < 200.0 and cr.state == Creature.State.INSIDE:
+			cr._physics_process(0.05)
+			t += 0.05
+			var q := cr.global_position
+			inside = inside or Cabin.is_inside(q)
+			hunted = hunted or cr.in_phase == Creature.In.HUNT
+			if not q.is_finite() or q.y < -0.6 or q.y > 3.0:
+				bad += 1
+			if cr.in_phase == Creature.In.LISTEN:
+				rooms[Vector2i(roundi(q.x / 2.0), roundi(q.z / 2.0))] = true
+			if run == "licht" and t > 12.0:
+				cr._player = p
+				p.global_position = q + Vector3(2.0, 0.0, 0.0)
+				cr._lit_time = 2.0
+				if cr.in_phase != Creature.In.ENTER and cr.in_phase != Creature.In.EXIT:
+					cr._attack_cooldown = 5.0
+					cr.in_phase = Creature.In.LISTEN
+					p.flashlight.visible = false
+					cr._recoil_from(p.global_position)
+		var out := not Cabin.is_inside(cr.global_position) and cr.state != Creature.State.INSIDE
+		if run == "weg":
+			_ok("Eindringen: geht durch mehrere Zimmer und wieder hinaus (%d, %.0f s)" % [rooms.size(), t], inside and out and rooms.size() >= 3 and bad == 0 and not hunted and p.health == 100.0, "%s %s %d %s" % [inside, out, bad, hunted])
+		elif run == "da":
+			_ok("Eindringen: findet einen, schlägt einmal zu, geht (%.0f s, Leben %.0f)" % [t, p.health], hunted and out and bad == 0 and p.health < 100.0 and p.health > 30.0 and cr._in_hits == 1, "%s %s %d %d" % [hunted, out, bad, cr._in_hits])
+		else:
+			_ok("Eindringen: lässt sich vertreiben (%.0f s)" % t, out and t < 60.0 and bad == 0)
+		cr.free()
+	td.last_intruder = last
+	win.set_state(keep)
+	p.flashlight.visible = lit
+	p.health = hp
+	p.global_position = at
+	p.set_physics_process(true)
+	TimeManager.hour = hour
+	TimeManager.day = day
+
+
+## Christian 31.12. („Fahre mit den anderen Wesen fort“): Zaun, Steinwall, Spieße, Dosen und Fallen gelten für alle
+func _t_yard_others_3112() -> void:
+	var g := Garden.current(get_tree())
+	var gk := g.get_state()
+	g.set_state({"holes": []})
+	var made: Array = []
+	var put := func(type: String, at: Vector3, yaw: float) -> Structure:
+		var s := Structure.new()
+		s.type = type
+		_scene().add_child(s)
+		s.global_position = Creature._ground(at)
+		s.rotation.y = yaw
+		made.append(s)
+		return s
+	var tree := get_tree()
+	var wall: Structure = put.call("stone_wall", Vector3(-14, 0, 13), 0.0)
+	await _frames(2)
+	_ok("Hindernis: Strecke durch den Steinwall ist versperrt, daneben frei", Barrier.between(tree, Vector3(-14, 0, 11), Vector3(-14, 0, 15), 0.3) == wall
+		and Barrier.between(tree, Vector3(-12, 0, 11), Vector3(-12, 0, 15), 0.3) == null and Barrier.between(tree, Vector3(-14, 0, 13), Vector3(-14, 0, 16), 0.3) == null)
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	TimeManager.hour = 23.0
+	p.set_physics_process(false)
+	# Huscher über den Zaun: hörbar, springt darüber
+	p.global_position = Vector3(3.0, Cabin.FLOOR_Y + 0.1, 0.0)
+	var sc := Scurrier.spawn(_scene(), Vector3(-26, 0, 3))
+	sc.set_process(false)
+	sc._go([Creature._ground(Vector3(-14, 0, 3))], 7.0)
+	sc.state = Scurrier.State.RUN
+	var before := g.groans
+	var top := 0.0
+	for i in 60:
+		sc._follow(0.05)
+		top = maxf(top, sc.global_position.y - Terrain.height_at(sc.global_position.x, sc.global_position.z))
+		if i % 2 == 0:
+			YardWatch.current.look()
+	_ok("Huscher: springt über die Stangen, und der Zaun verrät ihn (%.2f m)" % top, g.groans > before and top > 0.6 and Garden.in_yard(sc.global_position))
+	# Spieße: er zuckt zurück
+	var spikes: Structure = put.call("spike_barricade", Vector3(-10, 0, 13), 0.0)
+	await _frames(1)
+	sc.global_position = Creature._ground(Vector3(-10, 0, 16))
+	sc._go([Creature._ground(Vector3(-10, 0, 11))], 7.0)
+	sc.state = Scurrier.State.RUN
+	for i in 20:
+		if sc.state == Scurrier.State.RUN:
+			sc._follow(0.05)
+	_ok("Huscher: an den Spießen kehrt er um", sc.state == Scurrier.State.STILL and sc.global_position.z > 13.4, "%s %.1f" % [sc.state, sc.global_position.z])
+	# Dosen, Falle: merken auch ihn
+	var cans: Structure = put.call("can_alarm", Vector3(-6, 0, 15), 0.0)
+	sc.global_position = Creature._ground(Vector3(-6, 0, 15))
+	_ok("Dosenalarm: merkt auch den Huscher", cans._visitor() == sc)
+	await _frames(4)
+	_ok("Dosenalarm: klappert", cans._alarm_cooldown > 0.0)
+	sc.on_trap(sc.global_position)
+	_ok("Bärenfalle: der Huscher haut ab", sc.state == Scurrier.State.LEAVE)
+	sc.free()
+	# Zerfleischer: geht um den Steinwall herum, nicht hindurch
+	var c := Vector3(-14, 0, 13)
+	p.global_position = Creature._ground(c + Vector3(0, 0, 2.5)) + Vector3(0, 0.05, 0)
+	var m := Mauler.spawn_near(_scene(), p.global_position)
+	m.set_process(false)
+	m.global_position = Creature._ground(c + Vector3(0, 0, -2.5))
+	var through := false
+	for i in 200:
+		m._move_toward(p.global_position, 3.0, 0.05)
+		through = through or wall.blocks_point(m.global_position, 0.0)
+		if Mauler._flat(m.global_position - p.global_position).length() < 1.0:
+			break
+	_ok("Zerfleischer: um den Steinwall herum, nie hindurch", not through and Mauler._flat(m.global_position - p.global_position).length() < 1.5, str(m.global_position))
+	# rundum eingemauert: er bricht durch, an den Spießen lässt er ab
+	for s: Node in made:
+		s.free()
+	made.clear()
+	c = Vector3(-14, 0, 2)
+	p.global_position = Creature._ground(c) + Vector3(0, 0.05, 0)
+	var fence: Structure = put.call("fence_panel", c + Vector3(0, 0, -1.2), 0.0)
+	m.global_position = Creature._ground(c + Vector3(0, 0, -5))
+	var full := fence.health
+	for i in 400:
+		if not is_instance_valid(fence) or fence.is_queued_for_deletion():
+			break
+		m._break_in(0.05)
+	_ok("Zerfleischer: zerlegt den Holzzaun, hinter dem man sitzt", full > 0.0 and (not is_instance_valid(fence) or fence.is_queued_for_deletion()))
+	await _frames(2)
+	made.erase(fence)
+	made = made.filter(func(s: Variant) -> bool: return is_instance_valid(s))
+	spikes = put.call("spike_barricade", c + Vector3(0, 0, -1.2), 0.0)
+	m._smash = null
+	m.global_position = Creature._ground(c + Vector3(0, 0, -5))
+	m.state = Mauler.State.PROWL
+	for i in 200:
+		if m.state == Mauler.State.FLEE:
+			break
+		m._break_in(0.05)
+	_ok("Zerfleischer: an Spießen tut er sich weh und lässt ab", m.state == Mauler.State.FLEE and is_instance_valid(spikes))
+	# im Angriff durch den Gartenzaun
+	m.state = Mauler.State.CHARGE
+	m.global_position = Creature._ground(Vector3(-23, 0, 6))
+	before = g.groans
+	top = 0.0
+	for i in 60:
+		m._move_toward(Vector3(-15, 0, 6), 5.0, 0.05)
+		top = maxf(top, m.global_position.y - Terrain.height_at(m.global_position.x, m.global_position.z))
+		YardWatch.current.look()
+	_ok("Zerfleischer: über oder durch den Gartenzaun, nie lautlos", g.groans > before and Garden.in_yard(m.global_position) and top > 0.6, "%.2f %s" % [top, m.global_position])
+	m.free()
+	# Deckung: geduckt hinter dem Steinwall sieht einen der Sucher nicht
+	wall = put.call("stone_wall", Vector3(-14, 0, 13), 0.0)
+	await _frames(3)
+	var eye := Creature._ground(Vector3(-14, 0, 22)) + Vector3(0, 2.3, 0)
+	var foot := Creature._ground(Vector3(-14, 0, 12.2))
+	_ok("Sucher: über den Steinwall sieht er einen Stehenden, nicht einen Geduckten", Stealth.line_clear(p.get_world_3d(), eye, foot + Vector3(0, 1.2, 0), [p.get_rid()])
+		and not Stealth.line_clear(p.get_world_3d(), eye, foot + Vector3(0, 0.6, 0), [p.get_rid()]))
+	for s: Variant in made:
+		if is_instance_valid(s):
+			(s as Node).free()
+	g.set_state(gk)
 	p.global_position = at
 	p.set_physics_process(true)
 	TimeManager.hour = hour

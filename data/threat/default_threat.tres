@@ -227,3 +227,7 @@ after_siege_quiet = 0.8
 house_probe_from_night = 3
 house_probe_chance = 0.6
 house_probe_quiet = 0.5
+intruder_from_night = 8
+intruder_gap = 4
+intruder_chance = 0.35
+intruder_quiet_chance = 0.35

@@ -163,6 +163,9 @@ func probe(loud: bool) -> void:
 	busy = true
 	await _round(way, targets, c)
 	busy = false
+	# Stand die letzte Stelle offen, bleibt es manchmal nicht beim Tasten
+	if is_inside_tree() and is_instance_valid(way[-1]) and _may_go_on() and not harmless:
+		ThreatDirector.quiet_intruder(way[-1])
 
 
 func _round(way: Array, targets: Array, c: Dictionary) -> void:

@@ -116,3 +116,8 @@ static func get_default() -> MaulerConfig:
 @export_group("Tarnung im Gebüsch")
 ## Wer geduckt und ohne Licht in dichtem Gebüsch sitzt, wird erst so nah gewittert (m). 0 = nie.
 @export var cover_sniff_range: float = 3.0
+
+@export_group("Gebautes im Weg (Christian 31.12.)")
+## Kommt er nicht heran, zerlegt er, was dazwischen steht: Abstand der Hiebe (s) und Schaden (Holzzaun 90, Steinwall 220)
+@export var smash_interval: Vector2 = Vector2(1.1, 1.7)
+@export var smash_damage: float = 26.0
