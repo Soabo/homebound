@@ -222,4 +222,7 @@ Vorschau: `cabin_preview --intrusion=sleeper --cam=-3.3,2.1,-1.6 --look=-5.1,0.9
 ## Erinnerungsstücke (Christian 30.12.2026)
 - Schal, Mundharmonika, Schulheft, Taschenlampe, Rindenboot, Traktor: `assets/models/memories/`, vehicles.json `mem_<id>` (length = Tiefe z), gebaut über
   `KeepsakeModels`. `tools/prep_memories_3012.py`: Platte in der Mundharmonika weg, Heft hingelegt, Traktor nach +z. Name aufs leere Heft-Etikett per Label3D.
-- Noch aus Code: Freundschaftsband, bemalter Stein, Glasmurmel, Foto zu viert.
+- 31.12.: Freundschaftsband, Glasmurmel, bemalter Stein von Christian (`mem_bracelet/marble/stone`, `tools/prep_memories_3112.py`).
+  Stein: „PAPA“ als vier einzelne Buchstaben auf der Rundung (`KeepsakeModels.PAPA`), Marienkäfer rechts daneben. Murmel: Modell ist milchig →
+  `marble_glass.png` (Weiß durchsichtig, Schlieren bleiben), Rück- und Vorderseite getrennt, im Kronkorken. Band hat kein Grün → Text „Meine ist Blau“.
+- Aus Code bleibt nur das Foto zu viert (Christian kann es nicht liefern).

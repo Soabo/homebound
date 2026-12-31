@@ -374,5 +374,8 @@
 "mem_book": {"file": "res://assets/models/memories/book.glb", "length": 0.21, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3012.py"},
 "mem_torch": {"file": "res://assets/models/memories/torch.glb", "length": 0.05, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes)"},
 "mem_boat": {"file": "res://assets/models/memories/boat.glb", "length": 0.078, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes)"},
-"mem_tractor": {"file": "res://assets/models/memories/tractor.glb", "length": 0.135, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3012.py"}
+"mem_tractor": {"file": "res://assets/models/memories/tractor.glb", "length": 0.135, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3012.py"},
+"mem_bracelet": {"file": "res://assets/models/memories/bracelet.glb", "length": 0.062, "snow": false, "_info": "Christian 31.12.: Erinnerungsstück (Keepsakes)"},
+"mem_marble": {"file": "res://assets/models/memories/marble.glb", "length": 0.034, "snow": false, "_info": "Christian 31.12.: Erinnerungsstück (Keepsakes), dazu marble_glass.png"},
+"mem_stone": {"file": "res://assets/models/memories/stone.glb", "length": 0.0812, "snow": false, "_info": "Christian 31.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3112.py"}
 }

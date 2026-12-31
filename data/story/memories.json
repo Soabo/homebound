@@ -92,7 +92,7 @@
   },
   "bracelet": {
    "name": "Lenas Freundschaftsband", "short": "das Freundschaftsband", "who": "Lena", "where": "ferienlager", "pos": [0.05, 1.2, -13.7], "lift": 0.016, "home": [-7.06, 1.42, 0.4, 0],
-   "look": "Lenas Freundschaftsband. Vier Farben, für jeden von uns eine. Meine ist Grün.",
+   "look": "Lenas Freundschaftsband. Vier Farben, für jeden von uns eine. Meine ist Blau.",
    "sound": "birds",
    "moment": [
     {"text": "Eine Woche Ferienlager. Lena wollte unbedingt. Am zweiten Abend hat sie angerufen."},

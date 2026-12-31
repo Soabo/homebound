@@ -13455,7 +13455,7 @@ func _t_hit_probe_3012() -> void:
 
 ## Christians Modelle vom 30.12.2026: Erinnerungsstücke und Sammler mit Skelett.
 func _t_models_3012() -> void:
-	for id: String in ["scarf", "harmonica", "book", "torch", "boat", "tractor"]:
+	for id: String in ["scarf", "harmonica", "book", "torch", "boat", "tractor", "bracelet", "marble", "stone"]:
 		var sz := VehicleModel.size("mem_" + id)
 		var n := Node3D.new()
 		_scene().add_child(n)
@@ -13463,7 +13463,7 @@ func _t_models_3012() -> void:
 		var low := INF
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 			low = minf(low, (mi.global_transform * mi.get_aabb()).position.y)
-		_ok("Erinnerungsstück %s: Christians Modell, handgroß, liegt auf" % id, maxf(sz.x, maxf(sz.y, sz.z)) > 0.05 and maxf(sz.x, maxf(sz.y, sz.z)) < 0.24 and absf(low) < 0.004, "%s, unten %.4f" % [sz.snappedf(0.001), low])
+		_ok("Erinnerungsstück %s: Christians Modell, handgroß, liegt auf" % id, maxf(sz.x, maxf(sz.y, sz.z)) > (0.03 if id == "marble" else 0.05) and maxf(sz.x, maxf(sz.y, sz.z)) < 0.24 and absf(low) < 0.004, "%s, unten %.4f" % [sz.snappedf(0.001), low])
 		n.free()
 	var m := CollectorModel.new()
 	_scene().add_child(m)

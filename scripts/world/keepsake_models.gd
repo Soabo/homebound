@@ -8,6 +8,10 @@ static func build(n: Node3D, id: String) -> void:
 		VehicleModel.build(n, "mem_" + id, false)
 		if id == "book":   # Christians Modell hat ein leeres Etikett
 			_text(n, "Lena\nDeutsch 3b", Vector3(0.0008, 0.0157, -0.044), 0.00023, Color(0.12, 0.15, 0.4))
+		elif id == "stone":
+			_papa(n)
+		elif id == "marble":
+			_glass(n)
 		return
 	match id:
 		"book": _book(n)
@@ -20,6 +24,46 @@ static func build(n: Node3D, id: String) -> void:
 		"harmonica": _harmonica(n)
 		"marble": _marble(n)
 		"photo": _photo(n)
+
+
+## Stelle und Richtung der vier Buchstaben auf Christians Stein (ausgerechnet: tools/prep_memories_3112.py).
+const PAPA := [
+	[Vector3(-0.0299, 0.0331, 0.0203), Vector3(-0.58, 0.444, 0.683)],
+	[Vector3(-0.0173, 0.0347, 0.0287), Vector3(-0.471, 0.464, 0.751)],
+	[Vector3(-0.0049, 0.0331, 0.0357), Vector3(-0.286, 0.432, 0.856)],
+	[Vector3(0.0085, 0.0352, 0.0364), Vector3(0.086, 0.476, 0.875)],
+]
+
+
+## „PAPA“ in Pinselfarbe auf der freien Seite: jeder Buchstabe liegt für sich auf der Rundung.
+static func _papa(n: Node3D) -> void:
+	for i in PAPA.size():
+		var nrm: Vector3 = PAPA[i][1]
+		_text(n, "PAPA"[i], (PAPA[i][0] as Vector3) + nrm * 0.0006, 0.0005, Color(0.5, 0.05, 0.06))
+		var l := n.get_child(n.get_child_count() - 1) as Label3D
+		l.basis = Basis.looking_at(-nrm, Vector3.UP) * Basis(Vector3.BACK, deg_to_rad([5.0, -4.0, 3.0, -7.0][i]))
+
+
+## Christians Murmel ist milchig; zur Geschichte gehört, dass man durch sie hindurchsieht: Weiß wird Glas, die Schlieren bleiben.
+## Erst die Rückwand, dann die Vorderseite. Liegt in einem Kronkorken, damit sie nicht davonrollt.
+static func _glass(n: Node3D) -> void:
+	var mi := n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var front := StandardMaterial3D.new()
+	front.albedo_texture = load("res://assets/models/memories/marble_glass.png")
+	front.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	front.roughness = 0.04
+	front.metallic_specular = 0.8
+	front.render_priority = 1
+	var back := front.duplicate() as StandardMaterial3D
+	back.cull_mode = BaseMaterial3D.CULL_FRONT
+	back.render_priority = 0
+	mi.material_override = front
+	var behind := mi.duplicate() as MeshInstance3D
+	behind.material_override = back
+	mi.add_sibling(behind)
+	(n.get_child(0) as Node3D).position.y += 0.004
+	BuildKit.cylinder(n, 0.016, 0.005, Vector3(0, 0.0025, 0), BuildKit.color_mat(Color(0.7, 0.6, 0.25), 0.35, 0.7), false, Vector3.ZERO, 0.0135, 14)
+	_name(n)
 
 
 ## Daheim: Heft und Foto lehnen aufrecht.
