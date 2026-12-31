@@ -12270,7 +12270,7 @@ func _t_list_2812b() -> void:
 	_ok("Belagerung: Wesen zum Hinsehen da (%d)" % ex._walkers.size(), ex._walkers.size() == 3)
 	var ways := 0
 	var bad := 0
-	for i in 20:
+	for i in 400:   # selten (31.12.: 4 von 12 000 ohne _cuts_house) schnitt ein Weg eine Hausecke
 		var way := ex.pick_way()
 		if way.is_empty():
 			continue
@@ -12278,7 +12278,7 @@ func _t_list_2812b() -> void:
 		for t in 11:
 			if Cabin.blocks_ground((way["from"] as Vector3).lerp(way["to"], t / 10.0), 0.5):
 				bad += 1
-	_ok("Belagerung: findet Wege vor den Fenstern (%d von 20)" % ways, ways >= 15 and bad == 0, str(bad))
+	_ok("Belagerung: findet Wege vor den Fenstern (%d von 400)" % ways, ways >= 300 and bad == 0, str(bad))
 	var walked := false
 	var groups := 0
 	for i in 1600:

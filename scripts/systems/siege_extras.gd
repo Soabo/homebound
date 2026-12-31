@@ -135,10 +135,19 @@ func pick_way() -> Dictionary:
 			var bend := out * _rng.randf_range(-1.5, 1.5)
 			var a := _free_until(space, mid, -side + bend * 0.1)
 			var b := _free_until(space, mid, side + bend * 0.1)
-			if a.distance_to(b) < 9.0:
+			if a.distance_to(b) < 9.0 or _cuts_house(a, b):
 				continue
 			return {"from": a, "to": b, "look_at": win.global_position}
 	return {}
+
+
+## Beide Enden sind frei, die gerade Linie dazwischen kann trotzdem eine Ecke von Hütte, Schuppen oder Wagen schneiden.
+func _cuts_house(a: Vector3, b: Vector3) -> bool:
+	var steps := ceili(a.distance_to(b) / 0.4)
+	for i in steps + 1:
+		if Cabin.blocks_ground(a.lerp(b, float(i) / steps), 0.6):
+			return true
+	return false
 
 
 ## So weit (höchstens 17 m) kommt man von `p` in Richtung `d`, ohne gegen Zaun, Baum, Haus oder Wasser zu laufen.

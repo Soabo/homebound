@@ -242,3 +242,5 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - **Besondere Tage** `DayOccasions` + `OccasionThing`, `AirdropFlight` (`data/tasks/occasions.json`): Tag 4 Päckchen von Katrin am Tor (Mail `mail_sister_paket`), Tag 8 Zettel
   neben der Haustür, Tag 10 Hubschrauber wirft Kiste ab (roter Rauch). Alte Spielstände holen nichts nach. Klang `heli_loop` errechnet (`tools/audio/heli_gen.py`).
 - Prüfung `_t_first_days_2912`. Vorschau `cabin_preview --occasion=parcel|notice`, scenic_preview-Feld `airdrop[/fly]`.
+- 31.12. Belagerung, Vorbeiziehende (`SiegeExtras.pick_way`): Ganz selten (4 von 12 000) schnitt die gerade Linie zwischen zwei freien Wegenden
+  eine Hausecke → `_cuts_house` prüft jetzt die ganze Linie. Prüfung in `_t_list_2812b` würfelt 400 statt 20 Wege.
