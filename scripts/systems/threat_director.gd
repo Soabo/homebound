@@ -218,7 +218,8 @@ func _on_phase_changed(is_night: bool) -> void:
 	_changeling_tonight = false
 	# Merker für Baupläne: erste unruhige Nacht, erster Besuch der Kreatur am Haus
 	if _activity_tonight:
-		Tasks.flag("unrest_night")
+		if not far_from_home():   # nach einer Zeltnacht passt „die Hütte muss sicherer werden“ nicht (Christian 01.01.2027)
+			Tasks.flag("unrest_night")
 		if _kinds_tonight.has("creature") and night_kind in ["visit", "hunt"] and not far_from_home():
 			Tasks.flag("creature_visited")
 	# Dinge im Haus stehen anders

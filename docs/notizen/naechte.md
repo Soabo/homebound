@@ -244,3 +244,7 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - Prüfung `_t_first_days_2912`. Vorschau `cabin_preview --occasion=parcel|notice`, scenic_preview-Feld `airdrop[/fly]`.
 - 31.12. Belagerung, Vorbeiziehende (`SiegeExtras.pick_way`): Ganz selten (4 von 12 000) schnitt die gerade Linie zwischen zwei freien Wegenden
   eine Hausecke → `_cuts_house` prüft jetzt die ganze Linie. Prüfung in `_t_list_2812b` würfelt 400 statt 20 Wege.
+
+### Neue Zweifel (01.01.2027, `_t_doubts_0101`, Vorschau `cabin_preview --doubt=ART`)
+`clock_back` (Wanduhr `WallClock` zeigt jetzt die echte Zeit und läuft dann rückwärts), `door_light` (Licht unter Haus-/Schlafzimmertür, zwei Füße gehen vorbei,
+aus bei Annäherung), `wall_shadow` (Schatten an freier Wand, nur bei Licht), `palm_inside` (langfingrige Hand innen an der Scheibe).

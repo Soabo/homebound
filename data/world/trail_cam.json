@@ -34,6 +34,12 @@
   ],
   "until_stage": 3
  },
+ "_fault": "Morgens verdreht/zerschlagen (01.01.2027): chance je Nacht (höchstens eine Kamera), broken_share = Anteil zerschlagen, face_house_chance = schaut danach zur Hütte",
+ "fault": {"from_day": 5, "gap_days": 2, "chance": 0.3, "broken_share": 0.3, "turn_deg": [60, 170], "face_house_chance": 0.4},
+ "_lure": "Nach einer echten Auslösung kommt das Wesen manchmal nachsehen (radius in m)",
+ "lure": {"groups": ["creature", "mauler", "seeker"], "chance": 0.35, "radius": 17},
+ "_radio": "Funk-Wildkamera: Abstand der Kamera zur Hütte, bis zu dem Bilder am Tablet ankommen",
+ "radio": {"range": 110},
  "empty_chance": 0.22,
  "house_radius": 60,
  "house_kind_chance": 0.5,

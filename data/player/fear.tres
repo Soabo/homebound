@@ -37,5 +37,5 @@ shake_speed = 2.6
 heart_from = 0.08
 heart_db = Vector2(-12, 4)
 beat_edge = 0.55
-night_level = 0.45
-night_level_snow = 0.3
+night_level = 0.35
+night_level_snow = 0.25

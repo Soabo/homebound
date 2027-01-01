@@ -24,6 +24,38 @@ func _ready() -> void:
 	pm.size = Vector2(40, 40)
 	floor.mesh = pm
 	add_child(floor)
+	if args.has("gear"):
+		# Bärenfalle offen/zu, Wildkameras heil/verdreht/zerschlagen/Funk
+		for i in 2:
+			var bt := Structure.new()
+			bt.type = "bear_trap"
+			bt.preview = true
+			bt._build_bear_trap()
+			bt._set_jaws(i == 0, false)
+			bt.position = Vector3(-0.95 + i * 1.05, 0, 0)
+			bt.set_script(null)
+			add_child(bt)
+		for i in 4:
+			var h := Node3D.new()
+			add_child(h)
+			h.position = Vector3(-0.5 + i * 0.35, -0.55, 0.5)
+			TrailCamMount.build_camera(h, Vector3(0, 1.0, 0.06), i == 3)
+			var hd := h.get_node("CamHead") as Node3D
+			if i == 1: hd.rotation.y = 1.2
+			if i == 2:
+				hd.rotation = Vector3(0.5, 0, 0.45)
+				(hd.get_node("Smashed") as Node3D).visible = true
+		var c3 := Camera3D.new()
+		c3.fov = 50
+		add_child(c3)
+		c3.position = Vector3(0, 1.0, 2.0)
+		c3.look_at(Vector3(0, 0.1, 0))
+		for i in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/gear.png")))
+		get_tree().quit()
+		return
 	if args.has("scrap"):
 		# Fundstellen (ScrapSpot) nebeneinander, z. B. --scrap=clothes_bag,tarp,jacket
 		var kinds := String(args["scrap"]).split(",")

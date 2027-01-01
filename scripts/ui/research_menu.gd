@@ -577,7 +577,7 @@ static func fill_archive(list: VBoxContainer) -> void:
 
 
 ## Forschungsbild groß über dem Tablet (Klick oder Esc schließt).
-static func show_big_picture(from: Control, pic: Texture2D, title: String) -> void:
+static func show_big_picture(from: Control, pic: Texture2D, title: String, mat: Material = null) -> void:
 	var layer: Node = from
 	while layer and not (layer is CanvasLayer):
 		layer = layer.get_parent()
@@ -594,6 +594,7 @@ static func show_big_picture(from: Control, pic: Texture2D, title: String) -> vo
 	over.add_child(bg)
 	var tr := TextureRect.new()
 	tr.texture = pic
+	tr.material = mat
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.set_anchors_preset(Control.PRESET_FULL_RECT)

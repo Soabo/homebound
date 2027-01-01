@@ -235,6 +235,18 @@
       }
     },
     {
+      "id": "radio_cam",
+      "needs": {
+        "trail_cam": 1,
+        "electronics": 2,
+        "battery": 1
+      },
+      "gives": {
+        "radio_cam": 1
+      },
+      "blueprint": "bp_radio_cam"
+    },
+    {
       "id": "analyzer_improvised",
       "name": "Funkgerät zum Analysegerät umbauen",
       "needs": {

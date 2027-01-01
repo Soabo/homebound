@@ -10,7 +10,7 @@ const THINGS := ["forest_chair", "forest_table", "upside_tree", "stone_tower", "
 	"hanging_stones", "stick_signs", "antler_ring", "candle_ring", "log_arrow", "deer_line", "bird_ring", "second_moon",
 	"bench_coat", "music_box_stump", "chair_stack", "candle_table", "wet_prints", "pane_hand", "toy_blocks", "ceiling_chair",
 	"corner_chair", "kids_shoes", "rock_on_table", "many_teddies", "second_opel", "marterl_lost",
-	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger", "fir_balls", "door_sign"]
+	"wendt_wrong", "stefanie_far", "suit_watch", "gift_lost", "wolpertinger", "fir_balls", "door_sign", "clock_back", "door_light", "wall_shadow", "palm_inside"]
 const SOUNDS := ["chop_far", "hammer_far", "twig_circle", "knock_below", "owl_day", "bell_thirteen", "glass_far", "crow_burst",
 	"roof_walk", "deer_bark_close", "child_far", "carol_far"]
 
@@ -48,6 +48,10 @@ static func make(u: Unease, kind: String) -> Dictionary:
 		"candle_table": return _candle_table(u)
 		"wet_prints": return _wet_prints(u)
 		"pane_hand": return _pane_hand(u)
+		"clock_back": return _clock_back(u)
+		"door_light": return _door_light(u)
+		"wall_shadow": return _wall_shadow(u)
+		"palm_inside": return _palm_inside(u)
 		"toy_blocks": return _floor_thing(u, "blocks")
 		"corner_chair": return _floor_thing(u, "chair")
 		"kids_shoes": return _floor_thing(u, "shoes")
@@ -1209,3 +1213,207 @@ static func _rock_on_table(u: Unease) -> Dictionary:
 	var t := _thing(mi, at + Vector3(0, 0.15, 0), u, 5.0, 35.0, 0.0)
 	t["patient"] = true
 	return t
+
+
+# --- 01.01.2027 (Christian: „Mach … 4“) -------------------------------------------------------------------
+
+## Die Wanduhr läuft rückwärts. Sieht man weg, geht sie wieder richtig.
+static func _clock_back(u: Unease) -> Dictionary:
+	var c := WallClock.current
+	if c == null or c.backwards or not Cabin.is_inside(u.player_pos()) or u.sees(c.global_position):
+		return {}
+	var n := Node3D.new()
+	n.name = "DoubtClock"
+	u._scene().add_child(n)
+	n.global_position = c.global_position
+	c.backwards = true
+	n.tree_exiting.connect(func() -> void:
+		if is_instance_valid(c):
+			c.backwards = false)
+	var t := _thing(n, c.global_position + Vector3(0, 0, -0.05), u, 1.0, 12.0, 0.0)
+	t["patient"] = true
+	return t
+
+
+## Nachts: unter einer geschlossenen Tür ist Licht, und ab und zu gehen zwei Füße daran vorbei. Kommt man näher oder macht auf: dunkel.
+static func _door_light(u: Unease) -> Dictionary:
+	var pp := u.player_pos()
+	if not Cabin.is_inside(pp) or not TimeManager.is_night():
+		return {}
+	var doors: Array[Door] = []
+	if RoomDoor.current and RoomDoor.current.shut() and not RoomDoor.in_room(pp):
+		doors.append(RoomDoor.current)
+	var fd := u._scene().find_child("FrontDoor", true, false) as Door
+	if fd and not fd.is_open and not fd.is_broken():
+		doors.append(fd)
+	doors.shuffle()
+	for d in doors:
+		var mid := d.global_transform * Vector3(d.width * 0.5, 0.0, 0.0)
+		if mid.distance_to(pp) < 2.4 or u.sees(mid + Vector3(0, 0.1, 0)):
+			continue
+		var side := 1.0 if (d.global_transform.affine_inverse() * pp).z > 0.0 else -1.0
+		var n := Node3D.new()
+		n.name = "DoubtDoorLight"
+		u._scene().add_child(n)
+		n.global_transform = d.global_transform * Transform3D(Basis(Vector3.UP, 0.0 if side > 0.0 else PI), Vector3(d.width * 0.5, 0.0, side * (d.thickness * 0.5 + 0.012)))
+		var w := d.width - 0.05
+		var warm := Color(1.0, 0.66, 0.32)
+		BuildKit.box(n, Vector3(w, 0.014, 0.002), Vector3(0, 0.011, 0), _unshaded(warm, 1.6), false).name = "Gap"
+		# Schein auf den Dielen, läuft nach vorn aus
+		var spill := MeshInstance3D.new()
+		spill.name = "Spill"
+		var q := QuadMesh.new()
+		q.size = Vector2(w * 1.7, 1.5)
+		q.orientation = PlaneMesh.FACE_Y
+		spill.mesh = q
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.3))
+		g.set_color(1, Color(1, 1, 1, 0.0))
+		g.add_point(0.45, Color(1, 1, 1, 0.1))
+		g.add_point(0.9, Color(1, 1, 1, 0.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL   # läuft nach allen Seiten weich aus; die hintere Hälfte liegt hinter der Tür
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		var m := _unshaded(Color(warm.r, warm.g, warm.b, 0.45))
+		m.albedo_texture = gt
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		spill.material_override = m
+		m.texture_repeat = false
+		spill.position = Vector3(0, 0.006, 0.0)
+		n.add_child(spill)
+		for k in 2:
+			var foot := BuildKit.box(n, Vector3(0.1, 0.02, 0.004), Vector3(9.0, 0.011, 0.002), _unshaded(Color(0.01, 0.008, 0.006)), false)
+			foot.name = "Foot%d" % k
+		_no_shadow(n)
+		var t := _thing(n, mid + Vector3(0, 0.03, 0), u, 2.0, 14.0, 0.0)
+		t["clock"] = -u._rng.randf_range(2.0, 6.0)
+		t["tick"] = func(tt: Dictionary, _seen: bool, dt: float) -> void:
+			if not n.visible:
+				return
+			if d.is_open or u.player_pos().distance_to(mid) < 1.5:
+				n.visible = false   # wie ausgeknipst
+				return
+			tt["clock"] = float(tt["clock"]) + dt
+			var c := float(tt["clock"])
+			if c > 9.0:
+				tt["clock"] = -u._rng.randf_range(6.0, 15.0)
+			for k in 2:
+				# gehen langsam herein, bleiben in der Mitte stehen, gehen weiter
+				var x := lerpf(-w * 0.75, 0.0, smoothstep(0.0, 2.2, c)) if c < 6.5 else lerpf(0.0, w * 0.75, smoothstep(6.5, 9.0, c))
+				var f := n.get_node("Foot%d" % k) as Node3D
+				f.position.x = x + (float(k) - 0.5) * 0.2
+				f.visible = c > 0.0 and absf(f.position.x) < w * 0.5 - 0.05
+		return t
+	return {}
+
+
+## Ein Schatten zu viel an der Wand – zu groß, und niemand steht dort, der ihn wirft.
+static func _wall_shadow(u: Unease) -> Dictionary:
+	var pp := u.player_pos()
+	if not Cabin.is_inside(pp):
+		return {}
+	var spots: Array = Apparition.INSIDE_SPOTS.duplicate()
+	spots.shuffle()
+	var space := (u._scene() as Node3D).get_world_3d().direct_space_state
+	var skip: Array[RID] = []
+	if u._player():
+		skip.append(u._player().get_rid())
+	for s: Vector3 in spots:
+		for k in 4:
+			var dir := Vector3(0, 0, 1).rotated(Vector3.UP, PI * 0.5 * float(k))
+			var right := Vector3(dir.z, 0, -dir.x)
+			var at := Vector3.INF
+			var ok := true
+			# freie Wand: Füße, Brust und Kopf, links und rechts treffen dieselbe Ebene
+			for off: Vector2 in [Vector2(0, 0.25), Vector2(-0.34, 1.1), Vector2(0.34, 1.1), Vector2(-0.3, 0.3), Vector2(0.3, 0.3), Vector2(0, 1.95)]:
+				var from := Vector3(s.x, Cabin.FLOOR_Y + off.y, s.z) + right * off.x
+				var q := PhysicsRayQueryParameters3D.create(from, from + dir * 5.0)
+				q.exclude = skip
+				var hit := space.intersect_ray(q)
+				if hit.is_empty() or (hit["normal"] as Vector3).dot(-dir) < 0.99 or _in_door(hit["collider"]):
+					ok = false
+					break
+				var wall: Vector3 = (hit["position"] as Vector3) - right * off.x
+				if at != Vector3.INF and absf((wall - at).dot(dir)) > 0.03:
+					ok = false
+					break
+				at = wall
+			if not ok:
+				continue
+			at.y = Cabin.FLOOR_Y
+			var mid := at - dir * 0.05 + Vector3(0, 1.2, 0)
+			if u.sees(mid) or pp.distance_to(at) < 1.6 or not Stealth.near_light(u.get_tree(), mid, 4.5):
+				continue
+			var n := Node3D.new()
+			n.name = "DoubtWallShadow"
+			u._scene().add_child(n)
+			n.global_position = at - dir * 0.014
+			n.rotation.y = atan2(-dir.x, -dir.z)
+			var mi := MeshInstance3D.new()
+			mi.name = "Shade"
+			var qm := QuadMesh.new()
+			qm.size = Vector2(1.16, 2.45)
+			mi.mesh = qm
+			var m := _unshaded(Color(0.012, 0.01, 0.012, 0.5))
+			m.albedo_texture = _shadow_texture()
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mi.material_override = m
+			mi.position = Vector3(0, 1.225, 0)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(mi)
+			var t := _thing(n, mid, u, 0.5, 5.0, 0.0)
+			t["tick"] = func(_tt: Dictionary, _seen: bool, _dt: float) -> void:
+				# ohne Licht kein Schatten; er atmet kaum merklich
+				n.visible = Stealth.near_light(u.get_tree(), mid, 4.5)
+				mi.scale = Vector3(1.0 + 0.012 * sin(Time.get_ticks_msec() * 0.0011), 1.0, 1.0)
+			return t
+	return {}
+
+
+static func _in_door(c: Object) -> bool:
+	var n := c as Node
+	while n:
+		if n is Door or n is CabinWindow:
+			return true
+		n = n.get_parent()
+	return false
+
+
+## Auf einer trockenen Scheibe ist eine Hand abgedrückt, mit viel zu langen Fingern – innen.
+static func _palm_inside(u: Unease) -> Dictionary:
+	if not Cabin.is_inside(u.player_pos()):
+		return {}
+	var wins: Array = []
+	for w in u.get_tree().get_nodes_in_group("entry_point"):
+		if w is CabinWindow and not (w as CabinWindow).covered and (w as CabinWindow).health > 0.0 and (w as CabinWindow).barricade <= 0.0:
+			wins.append(w)
+	wins.shuffle()
+	for w: CabinWindow in wins:
+		var c := w.global_position + Vector3(0, w.height * 0.5, 0)
+		if u.sees(c) or c.distance_to(u.player_pos()) < 2.0:
+			continue
+		var inward := (w.inside_point() - w.outside_point()) * Vector3(1, 0, 1)
+		inward = inward.normalized()
+		var n := Node3D.new()
+		n.name = "DoubtPalm"
+		u._scene().add_child(n)
+		var side := -1.0 if u._rng.randf() < 0.5 else 1.0
+		var right := Vector3(inward.z, 0, -inward.x)
+		n.global_position = c + right * side * w.width * 0.2 + Vector3(0, w.height * u._rng.randf_range(0.02, 0.16), 0) + inward * 0.018
+		n.rotation.y = atan2(inward.x, inward.z)
+		n.rotation.z = u._rng.randf_range(-0.2, 0.2)
+		var mi := MeshInstance3D.new()
+		mi.name = "Print"
+		var q := QuadMesh.new()
+		q.size = Vector2(0.15, 0.34)
+		mi.mesh = q
+		mi.material_override = CabinWindow.hand_material()
+		mi.scale.x = side
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(mi)
+		var t := _thing(n, n.global_position, u, 4.0, 40.0, 0.0)
+		t["patient"] = true
+		return t
+	return {}

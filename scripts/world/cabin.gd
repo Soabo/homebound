@@ -909,13 +909,9 @@ func _build_living_room() -> void:
 	_build_radio_corner(y)
 	WaldlerHouse.herrgottswinkel(self)
 	# Wanduhr
-	var clock := Node3D.new()
+	var clock := WallClock.new()
 	clock.position = Vector3(-1.4, y + 2.1, HALF_Z - CLAD - 0.03)
 	add_child(clock)
-	BuildKit.cylinder(clock, 0.17, 0.04, Vector3.ZERO, m_wood_dark, false, Vector3(90, 0, 0), -1.0, 14)
-	BuildKit.cylinder(clock, 0.14, 0.01, Vector3(0, 0, -0.022), BuildKit.color_mat(Color(0.88, 0.86, 0.8)), false, Vector3(90, 0, 0), -1.0, 14)
-	BuildKit.box(clock, Vector3(0.012, 0.1, 0.005), Vector3(0.02, 0.04, -0.03), BuildKit.color_mat(Color(0.05, 0.05, 0.05)), false, Vector3(0, 0, -30))
-	BuildKit.box(clock, Vector3(0.012, 0.07, 0.005), Vector3(-0.025, -0.01, -0.03), BuildKit.color_mat(Color(0.05, 0.05, 0.05)), false, Vector3(0, 0, 110))
 	# Pflanzen in Tontöpfen
 	_plant(Vector3(-6.5, y, -1.5), 1.0)   # im Kinderzimmer an der Hauswand
 	_plant(Vector3(0.95, y, 4.1), 0.8)

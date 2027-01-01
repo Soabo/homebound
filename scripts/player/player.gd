@@ -797,7 +797,11 @@ func _update_prompt(force: bool) -> void:
 	if _building():
 		return
 	var text := ""
-	if current_interactable:
+	if in_tent != null and is_instance_valid(in_tent) and in_tent.has_method("inside_prompt"):
+		if bool(in_tent.call("asks")) or EventBus.sleeping or input_locked:
+			return
+		text = String(in_tent.call("inside_prompt"))
+	elif current_interactable:
 		text = current_interactable.get_prompt(self)
 		var second := current_interactable.get_secondary_prompt(self)
 		if second != "":

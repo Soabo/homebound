@@ -1115,5 +1115,6 @@
     "category": "Fund",
     "signature": 0.02
   },
+  "radio_cam": {"hand": "build", "name": "Funk-Wildkamera", "weight": 0.9, "stack": 3, "category": "Bauteil", "build": "radio_cam"},
   "trail_cam": {"hand": "build", "name": "Wildkamera", "weight": 0.8, "stack": 3, "category": "Bauteil", "build": "trail_cam"}
 }

@@ -233,6 +233,7 @@ static func _mess_inside(c: Node3D) -> void:
 	PlaceKit.loot(c, "Keycard", "keycard_m4", 1, Vector3(1.15, ty + 0.01, -0.62), "card")
 	PlaceKit.loot(c, "Protocols", "rz_protocol", 1, Vector3(1.5, ty + 0.01, -0.72), "paper")
 	PlaceKit.blueprint(c, "bp_winch", "Kabelwinde", Vector3(2.15, ty + 0.03, -0.62))
+	PlaceKit.blueprint(c, "bp_radio_cam", "Funkmodul", Vector3(-1.05, y + 0.06, 0.55))
 	# Wartungsprotokoll: Klemmbrett an der Wand über dem Tisch – groß und beschriftet (Christian 27.11.: wurde übersehen)
 	# Innenseite der Rückwand liegt bei z -1,14 – alles davor, die Anklickfläche liegt vor dem Brett im Raum
 	PlaceKit.note(c, "messstelle_log", Vector3(1.9, 1.25, -0.95), true)
@@ -828,10 +829,16 @@ static func _windwurf(root: Node3D) -> void:
 			FallenTree.settled(root, body, p, yaw, 0.3, func(par: Node3D, bd: StaticBody3D) -> Node3D:
 				return FallenTree.dead_tree(par, bd, p, yaw, 0.3, rng, len), root.position)
 	# Krater mit Sonde
-	BuildKit.cylinder(root, 4.0, 0.03, PlaceKit.on_ground(root, 0, 0, 0.02), PlaceKit.mat("mud"), false, Vector3.ZERO, -1.0, 18)
-	for i in 12:
-		var a := TAU * i / 12.0
-		BuildKit.sphere(root, 0.9, PlaceKit.on_ground(root, cos(a) * 4.2, sin(a) * 4.2), PlaceKit.mat("mud"), Vector3(1.6, 0.4, 1.0), 6)
+	# Christian 01.01.2027: blieb im Schnee schwarz und glatt → Erde mit echter Textur, die mit einschneit, Wurf aus ungleichen Haufen
+	var earth := SnowCover.register(BuildKit.tex_mat("grass_ground", 0.9, Color(0.42, 0.34, 0.27)).duplicate())
+	PlaceDetail.ground_disc(root, Vector2.ZERO, 4.1, earth, 0.03)
+	var er := RandomNumberGenerator.new()
+	er.seed = 2701
+	for i in 30:
+		var a := TAU * i / 30.0 + er.randf_range(-0.12, 0.12)
+		var rr := er.randf_range(3.7, 4.7)
+		var hs := er.randf_range(0.3, 0.75)
+		BuildKit.sphere(root, hs, PlaceKit.on_ground(root, cos(a) * rr, sin(a) * rr, -hs * 0.12), earth, Vector3(er.randf_range(1.1, 1.7), er.randf_range(0.35, 0.6), er.randf_range(0.8, 1.2)), 12)
 	PlaceKit.loot(root, "Probe", "probe_core", 1, PlaceKit.on_ground(root, 0.3, -0.2), "device")
 	PlaceKit.loot(root, "Wood1", "wood", 6, PlaceKit.on_ground(root, 12.0, 6.0), "logs", 2)
 	PlaceKit.loot(root, "Wood2", "wood", 6, PlaceKit.on_ground(root, -14.0, -8.0), "logs", 2)

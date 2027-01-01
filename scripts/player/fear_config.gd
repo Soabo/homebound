@@ -39,18 +39,19 @@ static var _cached: FearConfig
 ## Restlicht ohne eigene Lampe (Christian 26.12.2026: „man sieht zu viel … auf etwa 30 % runter“): Anteil an allem Nachtlicht –
 ## Himmel, Mond, Nebelschein und gewöhnte Augen, drinnen wie draußen. 1 = Stand vom 25.12.; Lampen, Feuer und Blitze bleiben gleich hell.
 ## 28.12.: „nochmal um etwa 50 % dunkler“ → 0,15
-@export var night_level: float = 0.45
+@export var night_level: float = 0.35
 ## Dasselbe bei geschlossener Schneedecke. Christian 01.01.2027: ohne Schnee war es „komplett dunkel“ (das Dunklerstellen vom 26./28.12. galt den
 ## Schneenächten) – jetzt zwei Werte; auch im Schnee wieder etwas mehr, solange kein Mond scheint.
-@export var night_level_snow: float = 0.3
+@export var night_level_snow: float = 0.25
 ## Dasselbe in den Räumen der Hütte ohne Lampe: bleibt dunkel wie bisher
 @export var night_level_rooms: float = 0.17
 ## Restlicht draußen, auch ohne Mond (x = ohne Schnee, y = geschlossene Schneedecke): Boden, Stämme und Waldrand bleiben als Umrisse
 ## erkennbar. Vom Fenster aus gilt es genauso. night_sky = wie hell dann der Himmel hinter den Wipfeln ist.
-@export var night_floor: Vector2 = Vector2(1.15, 0.28)
+## 01.01.2027 abends: „doch wieder eine Spur zu hell“ → von 1,15 | 0,28 und Himmel 5,0 etwas zurück.
+@export var night_floor: Vector2 = Vector2(0.72, 0.19)
 ## Anteil davon, solange man in der Hütte ist (gilt dann auch für Räume außerhalb der Innenraum-Sonde: Büro, Kinderzimmer, Speis)
 @export var night_floor_indoor: float = 0.55
-@export var night_sky: float = 5.0
+@export var night_sky: float = 3.2
 ## Zusätzlich hellt das ganze Bild um diesen Anteil auf
 @export var dark_adapt_exposure: float = 0.3
 

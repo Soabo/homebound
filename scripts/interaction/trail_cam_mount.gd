@@ -38,10 +38,18 @@ func rebuild() -> void:
 		BuildKit.box(_vis, Vector3(0.13, 0.03, 0.13), Vector3(0, 1.1, 0), BuildKit.color_mat(Color(0.1, 0.1, 0.08), 0.9), false)
 		return
 	build_camera(_vis, Vector3(0, 1.12, 0.06))
+	if TrailCams.current:
+		TrailCams.current.sync_heads.call_deferred()
 
 
 ## Das Kameragehäuse (auch für das Bauteil): Tarnfarbe, Linse, Infrarot-Feld, Gurt. pos = Mitte, Blick +z.
-static func build_camera(parent: Node3D, pos: Vector3) -> void:
+## Alles hängt an „CamHead“ (Drehpunkt = Pfosten), damit es verdreht oder zerschlagen werden kann. radio = mit Antenne
+static func build_camera(holder: Node3D, at: Vector3, radio: bool = false) -> void:
+	var parent := Node3D.new()
+	parent.name = "CamHead"
+	parent.position = Vector3(at.x, at.y, at.z - 0.06)
+	holder.add_child(parent)
+	var pos := Vector3(0, 0, 0.06)
 	var camo := BuildKit.color_mat(Color(0.2, 0.24, 0.16), 0.9)
 	var dark := BuildKit.color_mat(Color(0.05, 0.05, 0.05), 0.4)
 	BuildKit.box(parent, Vector3(0.12, 0.17, 0.07), pos, camo, false)
@@ -49,22 +57,34 @@ static func build_camera(parent: Node3D, pos: Vector3) -> void:
 	BuildKit.cylinder(parent, 0.022, 0.012, pos + Vector3(0, 0.03, 0.038), dark, false, Vector3(90, 0, 0), -1.0, 10)
 	BuildKit.box(parent, Vector3(0.08, 0.035, 0.006), pos + Vector3(0, -0.03, 0.036), BuildKit.color_mat(Color(0.12, 0.02, 0.02), 0.2), false)
 	BuildKit.box(parent, Vector3(0.15, 0.03, 0.15), pos + Vector3(0, 0.0, -0.06), BuildKit.color_mat(Color(0.1, 0.1, 0.08), 0.9), false)
+	if radio:
+		BuildKit.cylinder(parent, 0.006, 0.2, pos + Vector3(0.05, 0.17, -0.01), dark, false, Vector3(0, 0, -6), 0.004, 6)
+		BuildKit.box(parent, Vector3(0.05, 0.03, 0.03), pos + Vector3(0.045, 0.075, -0.03), dark, false)
+	# eingeschlagen: dunkles Loch statt der Linse, Splitter, ein Draht hängt heraus
+	var sm := Node3D.new()
+	sm.name = "Smashed"
+	sm.visible = false
+	parent.add_child(sm)
+	var hole := BuildKit.color_mat(Color(0.01, 0.01, 0.01), 1.0)
+	BuildKit.box(sm, Vector3(0.075, 0.07, 0.012), pos + Vector3(0.004, 0.022, 0.036), hole, false, Vector3(0, 0, 24))
+	var shard := BuildKit.color_mat(Color(0.5, 0.55, 0.58), 0.1, 0.2)
+	for k in 5:
+		BuildKit.box(sm, Vector3(0.014, 0.03, 0.002), pos + Vector3(cos(k * 1.3) * 0.036, 0.022 + sin(k * 1.3) * 0.034, 0.046), shard, false, Vector3(k * 14 - 20, 20, k * 74))
+	var wire := BuildKit.color_mat(Color(0.5, 0.08, 0.05), 0.6)
+	BuildKit.cylinder(sm, 0.0025, 0.11, pos + Vector3(-0.01, -0.03, 0.05), wire, false, Vector3(14, 0, 8), -1.0, 5)
 
 
 func get_prompt(_p: Node) -> String:
 	var t := TrailCams.current
 	if t == null or t.home_taken:
 		return ""
-	var n := t.pending("home")
-	if n > 0:
-		return "[E] Wildkamera – Karte auslesen (%d neue%s)" % [n, "s Bild" if n == 1 else " Bilder"]
-	return "[E] Wildkamera – Bilder ansehen"
+	return t.prompt_for("home")
 
 
 func interact(_p: Node) -> void:
 	var t := TrailCams.current
 	if t and not t.home_taken:
-		t.read_cam("home", String(TrailCams.data()["home"].get("name", "Tor")), lens())
+		t.use("home")
 
 
 func get_secondary_prompt(_p: Node) -> String:
@@ -80,6 +100,9 @@ func secondary_interact(_p: Node) -> void:
 	var t := TrailCams.current
 	if t == null or t.home_taken:
 		return
+	if bool((t.faults.get("home", {}) as Dictionary).get("broken", false)):
+		EventBus.notify("Die ist hinüber. Erst flicken.", 2.0)
+		return
 	if Inventory.add("trail_cam", 1) <= 0:
 		EventBus.notify("Dafür ist kein Platz mehr.", 2.0)
 		return
@@ -88,6 +111,7 @@ func secondary_interact(_p: Node) -> void:
 		Inventory.remove("trail_cam", 1)
 		return
 	t.home_taken = true
+	t.faults.erase("home")
 	EventBus.notify("Wildkamera abgenommen. Ich kann sie woanders aufstellen.", 3.0)
 	SoundBank.play_at(self, "pickup", global_position + Vector3(0, 1.1, 0), -4.0)
 	rebuild()

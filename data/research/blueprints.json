@@ -43,6 +43,10 @@
     "hint": "Eine Leuchte mit Bewegungsmelder – irgendwo draußen hat sicher jemand so etwas.",
     "text": "Anleitung für eine Leuchte mit Bewegungsmelder. (Werkbank)"
   },
+  "bp_radio_cam": {
+    "hint": "Wildkameras, die ihre Bilder funken – wer Messgeräte aufstellt, kennt so etwas.",
+    "text": "Schaltplan für ein Funkmodul. Damit schickt eine Wildkamera ihre Bilder gleich aufs Tablet, solange sie nah genug an der Hütte steht. (Werkbank)"
+  },
   "bp_gasifier": {
     "on": {"fuel_below": 20, "task": "gasifier"},
     "hint": "Solange Diesel da ist, denkt man nicht daran.",

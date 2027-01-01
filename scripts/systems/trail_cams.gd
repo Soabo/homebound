@@ -4,6 +4,8 @@ extends Node3D
 ## Jede Nacht sammeln sie Auslösungen (`shots`): echte Sichtungen vor der Linse, Wild, Leerauslösungen, was am Haus war,
 ## selten etwas, das nicht sein kann. Erst beim Auslesen wird jedes Bild wirklich aufgenommen: von der Kamera aus, mit dem
 ## Wesen nur für diese eine Aufnahme hingestellt (Ebene, die allein diese Kamera sieht) – darum stimmt der Hintergrund immer.
+## Christian 01.01.2027 (Punkt 3): Morgens hängt manchmal eine verdreht oder zerschlagen da (`faults`), der Blitz lockt an (`_lure`), und die
+## Funk-Wildkamera (Bauteil „radio_cam“) schickt ihre Bilder rund um die Hütte gleich aufs Tablet (Reiter „Kameras“).
 ## Wendts Speicherkarten (an seinen Meldekästen) zeigen ältere Bilder. Werte: data/world/trail_cam.json.
 
 const DATA_PATH := "res://data/world/trail_cam.json"
@@ -24,6 +26,11 @@ var _sample: float = 1.0
 var _cool: Dictionary = {}        ## Kamera-ID → Sekunden bis zur nächsten echten Auslösung
 var _night_kinds: Dictionary = {} ## was diese Nacht am Haus war
 var _was_night: bool = false
+var faults: Dictionary = {}       ## Kamera-ID → {turn: Grad, broken: bool}
+var last_fault_day: int = 0
+var radio_new: int = 0            ## am Tablet noch nicht angesehene Funkbilder
+var buzzes: int = 0
+var _waiting: Array = []          ## heute Nacht noch fällige Auslösungen der Funkkameras: {id, at, shot}
 var busy: bool = false            ## liest gerade eine Karte
 
 
@@ -37,7 +44,8 @@ func persist_key() -> String:
 
 func get_state() -> Dictionary:
 	return {"shots": shots.duplicate(true), "album": album.duplicate(true), "home_taken": home_taken, "intro": intro_done,
-		"cards": cards_read.duplicate(), "hinted": hinted}
+		"cards": cards_read.duplicate(), "hinted": hinted, "faults": faults.duplicate(true), "fault_day": last_fault_day,
+		"radio_new": radio_new, "buzzes": buzzes, "waiting": _waiting.duplicate(true)}
 
 
 func set_state(s: Dictionary) -> void:
@@ -47,6 +55,11 @@ func set_state(s: Dictionary) -> void:
 	intro_done = bool(s.get("intro", false))
 	cards_read = (s.get("cards", []) as Array).duplicate()
 	hinted = bool(s.get("hinted", false))
+	faults = (s.get("faults", {}) as Dictionary).duplicate(true)
+	last_fault_day = int(s.get("fault_day", 0))
+	radio_new = int(s.get("radio_new", 0))
+	buzzes = int(s.get("buzzes", 0))
+	_waiting = (s.get("waiting", []) as Array).duplicate(true)
 	if _mount:
 		_mount.rebuild()
 
@@ -74,18 +87,39 @@ func _ready() -> void:
 
 # --- Kameras ---------------------------------------------------------------------------------------
 
-## Alle Kameras, die gerade hängen/stehen: [{id, name, xf (Linse, Blick +z), node}]
+## Alle Kameras, die gerade hängen/stehen: [{id, name, xf (Linse, Blick +z), base (unverdreht), node, radio, broken}]
 func cams() -> Array:
 	var out: Array = []
 	if not home_taken and _mount:
-		out.append({"id": "home", "name": String(data()["home"].get("name", "Tor")), "xf": _mount.lens(), "node": _mount})
+		out.append(_cam("home", String(data()["home"].get("name", "Tor")), _mount.lens(), _mount, false))
 	var n := 1
 	for s in get_tree().get_nodes_in_group("structure"):
 		var st := s as Structure
-		if st and st.type == "trail_cam":
+		if st and st.type in ["trail_cam", "radio_cam"] and not st.preview:
 			n += 1
-			out.append({"id": "s%d" % st.uid, "name": str(n), "xf": st.global_transform * Transform3D(Basis(), Vector3(0, 1.05, 0.09)), "node": st})
+			out.append(_cam("s%d" % st.uid, str(n), st.global_transform * Transform3D(Basis(), Vector3(0, 1.05, 0.09)), st, st.type == "radio_cam"))
 	return out
+
+
+func _cam(id: String, cam_name: String, base: Transform3D, node: Node3D, radio: bool) -> Dictionary:
+	var f: Dictionary = faults.get(id, {})
+	return {"id": id, "name": cam_name, "base": base, "xf": turned(base, float(f.get("turn", 0.0))), "node": node, "radio": radio, "broken": bool(f.get("broken", false))}
+
+
+func cam(id: String) -> Dictionary:
+	for c: Dictionary in cams():
+		if String(c["id"]) == id:
+			return c
+	return {}
+
+
+## Dieselbe Kamera, am Pfosten um so viel Grad verdreht
+static func turned(base: Transform3D, deg: float) -> Transform3D:
+	if absf(deg) < 0.01:
+		return base
+	var pivot := base.origin - base.basis.z.normalized() * 0.1
+	var r := Basis(Vector3.UP, deg_to_rad(deg))
+	return Transform3D(r * base.basis, pivot + r * (base.origin - pivot))
 
 
 func pending(id: String) -> int:
@@ -94,6 +128,180 @@ func pending(id: String) -> int:
 
 func forget(id: String) -> void:
 	shots.erase(id)
+	faults.erase(id)
+	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return String(w["id"]) != id)
+
+
+# --- An der Kamera (gleich für die am Tor und die aufgestellten) ------------------------------------
+
+func prompt_for(id: String) -> String:
+	var n := pending(id)
+	if n > 0:
+		return "[E] Wildkamera – Karte auslesen (%d neue%s)" % [n, "s Bild" if n == 1 else " Bilder"]
+	var f: Dictionary = faults.get(id, {})
+	if bool(f.get("broken", false)):
+		return "[E] Wildkamera – zerschlagen  flicken (1 Elektronik – du hast %d)" % Inventory.count("electronics")
+	if not f.is_empty():
+		return "[E] Wildkamera – gerade drehen"
+	return "[E] Wildkamera – Bilder ansehen"
+
+
+func use(id: String) -> void:
+	var c := cam(id)
+	if c.is_empty():
+		return
+	if pending(id) == 0 and faults.has(id):
+		fix(id)
+		return
+	read_cam(id, String(c["name"]), c["base"])
+
+
+func fix(id: String) -> bool:
+	var f: Dictionary = faults.get(id, {})
+	var c := cam(id)
+	if f.is_empty() or c.is_empty():
+		return false
+	var at := (c["xf"] as Transform3D).origin
+	if bool(f.get("broken", false)):
+		if not Inventory.remove("electronics", 1):
+			EventBus.notify("Die Linse ist zersplittert. Ohne Elektronikteile wird das nichts.", 3.0)
+			return false
+		SoundBank.hammer_series(self, at, 2)
+	else:
+		SoundBank.play_at(self, "place", at, -4.0, 1.3)
+	faults.erase(id)
+	sync_heads()
+	return true
+
+
+## Gehäuse so zeigen, wie es hängt
+func sync_heads() -> void:
+	for c: Dictionary in cams():
+		var head := (c["node"] as Node).find_child("CamHead", true, false) as Node3D
+		if head == null:
+			continue
+		var f: Dictionary = faults.get(c["id"], {})
+		var broken := bool(f.get("broken", false))
+		head.rotation = Vector3(0.5 if broken else 0.0, deg_to_rad(float(f.get("turn", 0.0))), 0.45 if broken else 0.0)
+		var sh := head.get_node_or_null("Smashed") as Node3D
+		if sh:
+			sh.visible = broken
+
+
+## Etwas war an der Kamera: verdreht sie oder schlägt sie ein.
+func damage(id: String, broken: bool, turn: float) -> void:
+	faults[id] = {"broken": broken, "turn": turn}
+	last_fault_day = TimeManager.day
+	sync_heads()
+
+
+func _roll_turn(base: Transform3D) -> float:
+	var f: Dictionary = data().get("fault", {})
+	# manchmal schaut sie danach genau auf die Hütte
+	var to := Vector2(-base.origin.x, -base.origin.z)
+	if to.length() > 6.0 and to.length() < 70.0 and _rng.randf() < float(f.get("face_house_chance", 0.4)):
+		return rad_to_deg(wrapf(atan2(to.x, to.y) - atan2(base.basis.z.x, base.basis.z.z), -PI, PI))
+	var r: Array = f.get("turn_deg", [60, 170])
+	return _rng.randf_range(float(r[0]), float(r[1])) * (1.0 if _rng.randf() < 0.5 else -1.0)
+
+
+## Nach ruhigen wie nach unruhigen Nächten: eine Kamera hat etwas abbekommen. Das letzte Bild davor ist ganz nah.
+func roll_fault(force_cam: String = "", force_broken: int = -1) -> String:
+	var f: Dictionary = data().get("fault", {})
+	var day := TimeManager.day
+	if force_cam == "" and (day < int(f.get("from_day", 5)) or day - last_fault_day < int(f.get("gap_days", 2)) or _rng.randf() >= float(f.get("chance", 0.3))):
+		return ""
+	var list := cams().filter(func(c: Dictionary) -> bool: return not faults.has(c["id"]) and (force_cam == "" or c["id"] == force_cam))
+	if list.is_empty():
+		return ""
+	var c: Dictionary = list[_rng.randi() % list.size()]
+	var id := String(c["id"])
+	var broken := _rng.randf() < float(f.get("broken_share", 0.3)) if force_broken < 0 else force_broken == 1
+	var kind := "lens"
+	var around: Array = _night_kinds.keys()
+	if not around.is_empty() and _rng.randf() < 0.5:
+		kind = String(around[_rng.randi() % around.size()])
+	var last := _night_shot(kind, day)
+	last.merge({"dist": _rng.randf_range(1.7, 2.5), "side": _rng.randf_range(-0.12, 0.12), "heading": "toward"}, true)
+	var at := _order(last)
+	var turn := 0.0 if broken else _roll_turn(c["base"])
+	var keep: Array = []
+	for s: Dictionary in shots.get(id, []):
+		if _order(s) > at and int(s.get("day", 0)) >= day - 1:
+			if broken:
+				continue
+			s["turn"] = turn
+		keep.append(s)
+	keep.append(last)
+	if not broken and _rng.randf() < 0.6:
+		# und danach noch eine Auslösung in die neue Richtung
+		var after := _night_shot("empty", day)
+		after.merge({"day": last["day"], "hour": last["hour"], "minute": mini(int(last["minute"]) + _rng.randi_range(1, 9), 59), "turn": turn}, true)
+		keep.append(after)
+	shots[id] = keep
+	damage(id, broken, turn)
+	return id
+
+
+# --- Funk -------------------------------------------------------------------------------------------
+
+func in_radio_range(c: Dictionary) -> bool:
+	var o := (c["base"] as Transform3D).origin
+	return Vector2(o.x, o.z).length() < float((data().get("radio", {}) as Dictionary).get("range", 110.0))
+
+
+func has_radio() -> bool:
+	return cams().any(func(c: Dictionary) -> bool: return bool(c["radio"]))
+
+
+## Abends: Wild und Leerauslösungen der Funkkameras auf die Nacht verteilen – sie kommen an, wenn sie passieren.
+func plan_night() -> void:
+	_waiting.clear()
+	for c: Dictionary in cams():
+		if bool(c["radio"]) and not bool(c["broken"]) and in_radio_range(c):
+			for s: Dictionary in _chance_shots(TimeManager.day + 1):
+				_waiting.append({"id": c["id"], "at": _order(s), "shot": s})
+
+
+func _deliver(all: bool = false) -> void:
+	var now := TimeManager.day * 24.0 + TimeManager.hour
+	var rest: Array = []
+	for w: Dictionary in _waiting:
+		if not all and float(w["at"]) > now:
+			rest.append(w)
+			continue
+		var c := cam(String(w["id"]))
+		if c.is_empty() or bool(c["broken"]):
+			continue
+		add_shot(String(w["id"]), w["shot"])
+		_transmit(c, not all)
+	_waiting = rest
+
+
+func _transmit(c: Dictionary, loud: bool) -> void:
+	if not bool(c["radio"]) or not in_radio_range(c):
+		return
+	radio_new += 1
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	if not loud or EventBus.sleeping or pl == null or not Cabin.is_inside(pl.global_position):
+		return
+	# das Tablet summt auf dem Couchtisch – mehr nicht
+	SoundBank.play_rec(get_tree().current_scene, "tablet_buzz", Couch.TABLET_SPOT, 0.0, 14.0)
+	get_tree().call_group("couch", "blink")
+	buzzes += 1
+	if buzzes <= 2:
+		EventBus.notify("Das Tablet summt. Die Funkkamera hat etwas geschickt.", 4.0)
+
+
+## Am Tablet: alles abholen, was die Funkkameras in Reichweite haben
+func fetch_radio() -> void:
+	for c: Dictionary in cams():
+		if bool(c["radio"]) and in_radio_range(c) and pending(String(c["id"])) > 0 and not busy:
+			var id := String(c["id"])
+			var list: Array = (shots.get(id, []) as Array).duplicate(true)
+			shots.erase(id)
+			await _develop(list, c["base"], "Wildkamera " + String(c["name"]), "")
+	radio_new = 0
 
 
 func add_shot(id: String, shot: Dictionary) -> void:
@@ -120,6 +328,7 @@ func _process(delta: float) -> void:
 			EventBus.notify(String(data().get("home_hint_text", "")), 5.0)
 	if TimeManager.is_night():
 		watch(0.7)
+		_deliver()
 
 
 ## Echte Sichtungen: ein Wesen im Blickfeld einer Kamera löst aus.
@@ -134,7 +343,7 @@ func watch(step: float) -> int:
 	for c: Dictionary in cams():
 		var id := String(c["id"])
 		_cool[id] = float(_cool.get(id, 0.0)) - step
-		if float(_cool[id]) > 0.0:
+		if float(_cool[id]) > 0.0 or bool(c["broken"]):
 			continue
 		var xf: Transform3D = c["xf"]
 		for g: String in CREATURE_GROUPS:
@@ -145,7 +354,9 @@ func watch(step: float) -> int:
 					continue
 				var side := xf.basis.x.normalized().dot(to) / maxf(dist, 0.1)
 				add_shot(id, {"kind": g, "day": TimeManager.day, "hour": TimeManager.get_hour_int(), "minute": TimeManager.get_minute(),
-					"dist": snappedf(dist, 0.1), "side": snappedf(-side, 0.01), "heading": ["cross", "toward", "away"][_rng.randi() % 3], "real": true})
+					"dist": snappedf(dist, 0.1), "side": snappedf(-side, 0.01), "heading": ["cross", "toward", "away"][_rng.randi() % 3], "real": true, "turn": float((faults.get(id, {}) as Dictionary).get("turn", 0.0))})
+				_transmit(c, true)
+				_lure(c, g)
 				_cool[id] = float(d.get("live_cooldown_seconds", 35.0))
 				made += 1
 				break
@@ -154,32 +365,59 @@ func watch(step: float) -> int:
 	return made
 
 
+## Den Blitz sieht man nicht. Manche Wesen schon: Dann kommen sie nachsehen.
+func _lure(c: Dictionary, group: String) -> void:
+	var l: Dictionary = data().get("lure", {})
+	if group in l.get("groups", []) and _rng.randf() < float(l.get("chance", 0.35)):
+		var xf: Transform3D = c["xf"]
+		EventBus.noise_made.emit(xf.origin + xf.basis.z.normalized() * 0.7, float(l.get("radius", 17.0)))
+
+
 func _on_phase(is_night: bool) -> void:
 	if is_night:
 		_night_kinds.clear()
+		if auto:
+			plan_night()
 		return
 	if auto:
 		morning()
 
 
+## Was zufällig vor eine Linse läuft: Wild, nichts, ganz selten etwas, das nicht sein kann
+func _chance_shots(day: int) -> Array:
+	var out: Array = []
+	var an: Dictionary = data().get("animals", {})
+	var odd: Dictionary = data().get("odd", {})
+	if WorldState.stage() < int(an.get("until_stage", 3)) and _rng.randf() < float(an.get("chance", 0.6)):
+		var kinds: Array = an.get("kinds", ["deer"])
+		out.append(_night_shot(String(kinds[_rng.randi() % kinds.size()]), day))
+	if _rng.randf() < float(data().get("empty_chance", 0.22)):
+		out.append(_night_shot("empty", day))
+	if day >= int(odd.get("from_day", 6)) and _rng.randf() < float(odd.get("chance", 0.08)):
+		var ok: Array = odd.get("kinds", ["figure"])
+		out.append(_night_shot(String(ok[_rng.randi() % ok.size()]), day))
+	return out
+
+
 ## Am Morgen: was die Kameras in der Nacht sonst noch aufgenommen haben.
 func morning() -> void:
+	_deliver(true)
 	var d := data()
 	var day := TimeManager.day
 	if not intro_done and not home_taken:
 		intro_done = true
 		for s: Dictionary in d.get("intro", []):
 			add_shot("home", s.duplicate())
-	var an: Dictionary = d.get("animals", {})
-	var odd: Dictionary = d.get("odd", {})
 	for c: Dictionary in cams():
 		var id := String(c["id"])
+		if bool(c["broken"]):
+			continue
 		var xf: Transform3D = c["xf"]
-		if WorldState.stage() < int(an.get("until_stage", 3)) and _rng.randf() < float(an.get("chance", 0.6)):
-			var kinds: Array = an.get("kinds", ["deer"])
-			add_shot(id, _night_shot(String(kinds[_rng.randi() % kinds.size()]), day))
-		if _rng.randf() < float(d.get("empty_chance", 0.22)):
-			add_shot(id, _night_shot("empty", day))
+		var turn := float((faults.get(id, {}) as Dictionary).get("turn", 0.0))
+		if not bool(c["radio"]) or not in_radio_range(c):   # die der Funkkameras sind nachts schon angekommen
+			for s: Dictionary in _chance_shots(day):
+				s["turn"] = turn
+				add_shot(id, s)
 		# was nachts am Haus war, kam vielleicht auch hier vorbei
 		if Vector2(xf.origin.x, xf.origin.z).length() < float(d.get("house_radius", 60.0)):
 			for k: String in _night_kinds:
@@ -187,12 +425,15 @@ func morning() -> void:
 				for s: Dictionary in shots.get(id, []):
 					has_real = has_real or (String(s.get("kind", "")) == k and int(s.get("day", 0)) >= day - 1)
 				if not has_real and _rng.randf() < float(d.get("house_kind_chance", 0.5)):
-					add_shot(id, _night_shot(k, day))
-		if day >= int(odd.get("from_day", 6)) and _rng.randf() < float(odd.get("chance", 0.08)):
-			var ok: Array = odd.get("kinds", ["figure"])
-			add_shot(id, _night_shot(String(ok[_rng.randi() % ok.size()]), day))
-		# nach Uhrzeit ordnen
+					var hs := _night_shot(k, day)
+					hs["turn"] = turn
+					add_shot(id, hs)
+					_transmit(c, false)
+		# nach Uhrzeit ordnen (roll_fault ordnet danach noch einmal)
 		(shots.get(id, []) as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _order(a) < _order(b))
+	var hit := roll_fault()
+	if hit != "":
+		(shots[hit] as Array).sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _order(a) < _order(b))
 
 
 func _order(s: Dictionary) -> float:
@@ -266,7 +507,7 @@ func _develop(list: Array, xf: Transform3D, cam_title: String, label: String) ->
 	var out: Array = []
 	var bk: Array = data().get("bestiary_kinds", [])
 	for s: Dictionary in list:
-		var img := await render(xf, s)
+		var img := await render(turned(xf, float(s.get("turn", 0.0))), s)
 		var file := ""
 		if img:
 			DirAccess.make_dir_recursive_absolute(PhotoCamera.photo_dir())
@@ -280,11 +521,7 @@ func _develop(list: Array, xf: Transform3D, cam_title: String, label: String) ->
 		if kind in bk:
 			Tasks.flag("trail_any_creature")
 			# ein Bild zählt als Sichtung: der Steckbrief des Wesens wird bekannt
-			for be: Dictionary in Bestiary.entries():
-				if String(be.get("id", "")) == kind:
-					for c in be.get("seen", []):
-						if String(c).begins_with("flag:"):
-							Tasks.flag(String(c).substr(5))
+			Bestiary.note(kind + "_seen")
 	while album.size() > int(data().get("album_max", 60)):
 		album.pop_front()
 	busy = false

@@ -315,8 +315,6 @@ func _spread_organism() -> void:
 				_add_patch(p)
 				grown += 1
 				break
-	if grown > 0:
-		EventBus.notify("Über Nacht hat sich etwas Graues weiter ausgebreitet …", 4.0)
 	changed.emit()
 
 

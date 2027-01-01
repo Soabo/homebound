@@ -219,6 +219,10 @@
     "where": "outside",
     "weight": 1.5
    },
+   "clock_back": {"where": "inside", "weight": 2.5},
+   "door_light": {"where": "inside", "when": "night", "weight": 3.0, "from_day": 3},
+   "wall_shadow": {"where": "inside", "weight": 2.5, "from_day": 3},
+   "palm_inside": {"where": "inside", "weight": 2.0, "from_day": 4},
    "pane_hand": {
     "where": "inside",
     "weight": 3.0

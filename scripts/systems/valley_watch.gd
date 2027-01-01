@@ -144,6 +144,17 @@ func _ilse(now: float) -> void:
 		return
 	SoundBank.play_ui(self, "static", -20.0)
 	EventBus.notify("Ilse über Funk: »%s«" % text, clampf(text.length() / 14.0, 4.0, 8.0))
+	Voice.say(voice_id(text), "radio")
+
+
+## Dateiname der Aufnahme zu einer Meldung: ilse_warn_1 … / ilse_warn_odd_1 … (Reihenfolge wie in place_works.json)
+static func voice_id(text: String) -> String:
+	var c := PlaceWork.data("funkmast")
+	for k: String in ["warn", "odd"]:
+		var i := (c.get(k, []) as Array).find(text)
+		if i >= 0:
+			return "ilse_warn_%s%d" % ["" if k == "warn" else "odd_", i + 1]
+	return ""
 
 
 ## Meldet sich Ilse gerade? Liefert den Satz oder "". Höchstens max_calls je Nacht, nie dicht hintereinander, nur wenn man daheim ist.

@@ -831,7 +831,7 @@ static func _blocked_for_plants(x: float, z: float) -> bool:
 		return true
 	if CornField.is_inside(x, z):
 		return true
-	if CrashSite.is_near(x, z, 7.5):
+	if CrashSite.is_near(x, z, 9.6):   # auch um Wendts Zettel auf dem Stumpf frei (Christian 01.01.2027: lag in einer Pflanze)
 		return true
 	if AlienStructure.is_near(x, z, 9.0) or RangerTower.is_near(x, z, 3.0) or StreamCave.is_near(x, z, 11.0):
 		return true

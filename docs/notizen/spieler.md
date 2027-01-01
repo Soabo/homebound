@@ -180,3 +180,15 @@ weiter nützlich. Entscheidungen: Einstieg + umhängbare Kameras + Steckbrief-Bi
 - `WildHides` (scripts/world/wild_hides.gd, Werte `data/world/wild_hides.json`): hohle Stämme, Felsspalten, Mulden unter Wurzeltellern im großen Wald, aus der
   Lage des Waldstücks gewürfelt (immer am selben Fleck), am liebsten gut zehn Meter neben einem Weg, nie an Orten/Wasser/Steilhang. `WildForest._ground_finish`
   ruft `populate`. Alle sind normale `HideSpot` (Stil „open“), Namen `Hide_x_z`. Unter Aufliegern am Rasthaus: `WildHides.under_truck`.
+
+### Wildkameras 2.0 (Christian 01.01.2027: „Mach 1 und 3 und 4“)
+- **Verdreht / zerschlagen** (`TrailCams.faults`, `roll_fault` am Morgen, Werte `trail_cam.json` „fault“): höchstens eine Kamera je Nacht, ab Tag 5, zwei Tage
+  Pause. Das letzte Bild ist ganz nah (oft nur „lens“), danach zeigt sie woandershin – manchmal genau auf die Hütte. Jede Auslösung merkt sich ihre
+  Verdrehung (`turn`), `render` nimmt mit `turned(base, turn)` auf. E: erst Karte auslesen, dann gerade drehen bzw. flicken (1 Elektronik).
+  Gehäuse hängt an „CamHead“, Schaden „Smashed“ (`sync_heads`). Unkommentiert.
+- **Blitz lockt an** (`_lure`, „lure“): nach echter Auslösung kommt Kreatur/Zerfleischer/Sucher manchmal nachsehen (`noise_made` an der Kamera).
+- **Funk-Wildkamera** `radio_cam` (Bauplan `bp_radio_cam` in der Messstelle 4-Nord; Wildkamera + 2 Elektronik + Akku): bis 110 m um die Hütte kommen Bilder
+  an, wenn sie passieren (`plan_night`/`_deliver`, auch Wild und Leeres – nichts lernbar). Tablet summt (`tablet_buzz`) und leuchtet.
+- **Tablet-Reiter „Kameras“** (`TabletMenu._fill_cams`): die letzten 24 Bilder aller Kameras, Klick = groß.
+- Ein Wildkamera-Bild setzt wieder `<wesen>_seen` (ging am 01.01. mit „seen“ in bestiary.json kurz verloren). Prüfung `_t_cams_0101`.
+- Ilses Warnungen sind vertonbar: `ilse_warn_1…8`, `ilse_warn_odd_1…3` (`ValleyWatch.voice_id`).

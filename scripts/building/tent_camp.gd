@@ -49,6 +49,15 @@ func get_prompt() -> String:
 	return "Zelt  [E] Hineinkriechen"
 
 
+## Was unten steht, solange man drinliegt – egal, wohin man schaut (Christian 01.01.2027: da stand weiter „Hineinkriechen“)
+func inside_prompt() -> String:
+	return "Im Zelt   [E] Schlafen   [R] Hinauskriechen   [F] Licht"
+
+
+func asks() -> bool:
+	return events != null and events.busy()   # dann zeigt das Ereignis seinen eigenen Hinweis
+
+
 func interact(p: Player) -> void:
 	if torn:
 		if not Cloth.take(Supplies.config.tent_patch_cloth):
@@ -74,7 +83,6 @@ func _enter(p: Player) -> void:
 	var tw := Seat.sit_down(self, p, feet, fwd, 0.42, true)
 	tw.chain().tween_callback(func() -> void: p.input_locked = false)
 	SoundBank.play_at(get_parent(), "backpack", global_position + Vector3(0, 0.4, 0), -6.0, 0.8)
-	EventBus.interaction_prompt_changed.emit("Im Zelt   [E] Schlafen   [R] Hinauskriechen   [F] Licht")
 	if TimeManager.is_night():
 		ThreatDirector.plan_camp_night(self)
 

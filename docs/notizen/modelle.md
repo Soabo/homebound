@@ -226,3 +226,7 @@ Vorschau: `cabin_preview --intrusion=sleeper --cam=-3.3,2.1,-1.6 --look=-5.1,0.9
   Stein: „PAPA“ als vier einzelne Buchstaben auf der Rundung (`KeepsakeModels.PAPA`), Marienkäfer rechts daneben. Murmel: Modell ist milchig →
   `marble_glass.png` (Weiß durchsichtig, Schlieren bleiben), Rück- und Vorderseite getrennt, im Kronkorken. Band hat kein Grün → Text „Meine ist Blau“.
 - Aus Code bleibt nur das Foto zu viert (Christian kann es nicht liefern).
+
+- 01.01.2027: **Bärenfalle** (Christian) `bear_trap.glb`: 8000 Dreiecke, `tools/split_bear_trap.py` trennt die Bügel (JawA/JawB) ab, `Structure._set_jaws` klappt sie zu.
+  Vorschau `model_preview --gear`. Texte für Bienenstöcke, Gewächs, Bienenkorb, Huscher-/Sammler-Klänge, Rufe, Ilse: https://claude.ai/artifact/9f6DCxF8wL7aYBxwRbzujY
+  (Metallschrott ist seit 25.12. da – nicht mehr anfragen.)

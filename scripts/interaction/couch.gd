@@ -14,6 +14,7 @@ var read_ids: Array = []
 var sitting: bool = false
 var _messages: Array = []
 var _tablet: Node3D
+var _blink := 0.0
 var _screen: StandardMaterial3D
 var _stand_pos: Vector3
 var _stand_rot: float
@@ -131,6 +132,11 @@ func interact(p: Node) -> void:
 
 
 ## Vom Tablet aus aufgerufen ([E]).
+## Funkbild angekommen: der Schirm leuchtet kurz auf
+func blink() -> void:
+	_blink = 4.0
+
+
 func stand_up() -> void:
 	if not sitting or _player == null:
 		return
@@ -147,9 +153,10 @@ func stand_up() -> void:
 		p.input_locked = false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# ungelesene Nachricht: Tablet-Display leuchtet schwach
-	_screen.emission_energy_multiplier = 0.35 if (not sitting and unread_count() > 0) else 0.0
+	_blink = maxf(_blink - delta, 0.0)
+	_screen.emission_energy_multiplier = 1.6 * minf(_blink, 1.0) if _blink > 0.0 and not sitting else (0.35 if (not sitting and unread_count() > 0) else 0.0)
 
 
 func persist_key() -> String:

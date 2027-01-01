@@ -83,11 +83,11 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	v.add_child(tabs)
-	for t: Array in [["tasks", "Aufgaben"], ["inbox", "Posteingang"], ["archive", "Archiv"], ["bestiary", "Steckbriefe"], ["tree", "Forschungsbaum"], ["notes", "Notizen"], ["journal", "Tagebuch"]]:
+	for t: Array in [["tasks", "Aufgaben"], ["inbox", "Posteingang"], ["archive", "Archiv"], ["bestiary", "Steckbriefe"], ["cams", "Kameras"], ["tree", "Forschungsbaum"], ["notes", "Notizen"], ["journal", "Tagebuch"]]:
 		var tb := Button.new()
 		tb.text = t[1]
 		tb.toggle_mode = true
-		tb.custom_minimum_size = Vector2(138, 36)
+		tb.custom_minimum_size = Vector2(136, 36)
 		tb.add_theme_font_size_override("font_size", 16)
 		tb.pressed.connect(_set_tab.bind(t[0]))
 		tabs.add_child(tb)
@@ -215,6 +215,9 @@ func _refresh() -> void:
 	(_tabs["inbox"] as Button).text = "Posteingang" + ("  ● %d neu" % unread_count if unread_count > 0 and _tab != "inbox" else "")
 	var bn := Bestiary.unread_count()
 	(_tabs["bestiary"] as Button).text = "Steckbriefe" + ("  ● %d" % bn if bn > 0 and _tab != "bestiary" else "")
+	var tc := TrailCams.current
+	(_tabs["cams"] as Button).visible = tc != null and (not tc.album.is_empty() or tc.has_radio())
+	(_tabs["cams"] as Button).text = "Kameras" + ("  ● %d" % tc.radio_new if tc and tc.radio_new > 0 and _tab != "cams" else "")
 	var tk := _tabs["tasks"] as Button
 	tk.text = "Aufgaben" + ("  ● %d neu" % Tasks.unseen if Tasks.unseen > 0 and _tab != "tasks" else "")
 	_split.visible = _tab == "inbox"
@@ -248,6 +251,10 @@ func _refresh() -> void:
 			_beast = BestiaryView.fill(_wide, _beast, func(id: String) -> void:
 				_beast = id
 				_refresh())
+		elif _tab == "cams":
+			_title.text = "Wildkameras"
+			_hint.text = "Bild anklicken: groß ansehen.     [E] Tablet weglegen und aufstehen"
+			_fill_cams(_wide)
 		elif _tab == "journal":
 			_title.text = "Tagebuch"
 			_hint.text = "Was an welchem Tag passiert ist – neueste Tage oben.     [E] Tablet weglegen und aufstehen"
@@ -294,6 +301,59 @@ func _fill_packing(box: VBoxContainer) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(hint)
 	box.add_child(_spacer())
+
+
+## Reiter „Kameras“: alle ausgelesenen Bilder, neueste oben. Funkkameras liefern beim Öffnen nach (Christian 01.01.2027).
+var _pics: Dictionary = {}   ## Datei → Textur
+
+func _fill_cams(box: VBoxContainer) -> void:
+	var t := TrailCams.current
+	if t == null:
+		return
+	if t.cams().any(func(c: Dictionary) -> bool: return bool(c["radio"]) and t.in_radio_range(c) and t.pending(String(c["id"])) > 0) and not t.busy:
+		box.add_child(_label("   Empfange Bilder …", 18, Color(0.6, 0.9, 1.0)))
+		await t.fetch_radio()
+		if is_open() and _tab == "cams":
+			_refresh()
+		return
+	t.radio_new = 0
+	var list := t.album.slice(maxi(t.album.size() - 24, 0))
+	list.reverse()
+	if list.is_empty():
+		box.add_child(_label("   Noch keine Bilder.", 17, Color(0.6, 0.6, 0.65)))
+		return
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 12)
+	box.add_child(grid)
+	for e: Dictionary in list:
+		var cell := VBoxContainer.new()
+		grid.add_child(cell)
+		var pic := TextureRect.new()
+		pic.custom_minimum_size = Vector2(286, 214)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_SCALE
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/trail_ir.gdshader") as Shader
+		m.set_shader_parameter("seed", float(e.get("seed", 0)))
+		pic.material = m
+		pic.texture = _cam_pic(String(e.get("file", "")))
+		pic.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		pic.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and ev.pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT and pic.texture:
+				ResearchMenu.show_big_picture(pic, pic.texture, "%s     %s" % [String(e.get("cam", "")), String(e.get("stamp", ""))], m))
+		cell.add_child(pic)
+		cell.add_child(_label("%s   %s" % [String(e.get("cam", "")), String(e.get("stamp", ""))], 14, Color(0.78, 0.8, 0.84)))
+
+
+func _cam_pic(file: String) -> Texture2D:
+	if file == "":
+		return null
+	if not _pics.has(file):
+		var img := PhotoCamera.load_photo(file)
+		_pics[file] = ImageTexture.create_from_image(img) if img else null
+	return _pics[file]
 
 
 ## Reiter „Tagebuch“: Einträge nach Tagen (Journal)

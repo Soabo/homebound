@@ -486,15 +486,7 @@ func add_handprint() -> void:
 		return
 	_handprints += 1
 	# Christian 25.12.: statt heller Klötzchen eine echte, dreifingrige Hand – fettig, blass, mit verwischter Spur nach unten
-	if _hand_mat == null:
-		_hand_mat = StandardMaterial3D.new()
-		_hand_mat.albedo_texture = load("res://assets/textures/tracks/creature_hand.png")
-		_hand_mat.albedo_color = Color(0.62, 0.68, 0.68, 0.34)
-		_hand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_hand_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_hand_mat.roughness = 0.55
-		_smear_mat = _hand_mat.duplicate() as StandardMaterial3D
-		_smear_mat.albedo_color.a = 0.1
+	hand_material()
 	var hand := Node3D.new()
 	hand.name = "Handprint_%d" % _handprints
 	# jede Hand sitzt in einer eigenen Scheibe, nicht auf der Sprosse
@@ -517,6 +509,19 @@ func add_handprint() -> void:
 
 static var _hand_mat: StandardMaterial3D
 static var _smear_mat: StandardMaterial3D
+
+
+static func hand_material() -> StandardMaterial3D:
+	if _hand_mat == null:
+		_hand_mat = StandardMaterial3D.new()
+		_hand_mat.albedo_texture = load("res://assets/textures/tracks/creature_hand.png")
+		_hand_mat.albedo_color = Color(0.62, 0.68, 0.68, 0.34)
+		_hand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_hand_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_hand_mat.roughness = 0.55
+		_smear_mat = _hand_mat.duplicate() as StandardMaterial3D
+		_smear_mat.albedo_color.a = 0.1
+	return _hand_mat
 
 
 func persist_key() -> String:

@@ -7161,6 +7161,9 @@ func _t_odd_things_1812() -> void:
 				TimeManager.hour = 12.0
 				if failed.is_empty() or failed == ["second_moon"]:
 					break
+	# die vom 01.01.2027 gibt es nur, wenn man drinnen ist (eigene Prüfung _t_doubts_0101)
+	for k: String in ["clock_back", "door_light", "wall_shadow", "palm_inside"]:
+		failed.erase(k)
 	# der zweite Mond braucht einen sichtbaren echten Mond – das darf hier fehlen
 	failed.erase("second_moon")
 	# der zweite Opel steht nur weit weg von daheim (man darf den echten nicht gleichzeitig sehen)
@@ -11984,7 +11987,7 @@ func _t_list_2612() -> void:
 	_ok("Büsche: ohne Lochmuster voll deckend", code.contains("\n	ALPHA_SCISSOR_THRESHOLD = use_alpha ? alpha_cut : 0.0;") and code.contains("\n	ALPHA_ANTIALIASING_EDGE = use_alpha ? 0.3 : 0.0;"))
 	# Nachtlicht: 30 % von allem, tagsüber unverändert
 	var fc := FearConfig.get_default()
-	_ok("Nachtlicht: ohne Schnee heller als im Schnee (01.01.2027)", is_equal_approx(fc.night_level, 0.45) and is_equal_approx(fc.night_level_snow, 0.3))
+	_ok("Nachtlicht: ohne Schnee heller als im Schnee (01.01.2027)", is_equal_approx(fc.night_level, 0.35) and is_equal_approx(fc.night_level_snow, 0.25))
 	var dn := DayNightEnvironment.current
 	var keep := [TimeManager.hour, WorldState.weather, WorldState.snow, dn._indoor, dn.dark_adapt]
 	WorldState.weather = "clear"
@@ -12003,8 +12006,8 @@ func _t_list_2612() -> void:
 			dn._apply(hour, 0.0)
 			dn._apply(hour, 0.0)   # zweimal: die Wolken vor dem Mond hängen an seiner letzten Stellung
 			got["%.1f/%d" % [lv, int(hour)]] = [dn.env.ambient_light_energy, dn.moon.light_energy, dn.env.volumetric_fog_emission_energy]
-	fc.night_level = 0.45
-	fc.night_level_snow = 0.3
+	fc.night_level = 0.35
+	fc.night_level_snow = 0.25
 	fc.night_floor = floor_keep
 	dn.dark_adapt = 0.0
 	TimeManager.hour = 22.0
@@ -12263,6 +12266,10 @@ func _t_list_2812() -> void:
 	_t_forest_0101()
 	await _t_last_room_0101()
 	await _t_list_0101()
+	await _t_cams_0101()
+	await _t_doubts_0101()
+	await _t_bear_trap_0101()
+	await _t_list_0101c()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -14415,6 +14422,224 @@ func _t_list_0101() -> void:
 	Inventory.changed.emit()
 	get_tree().call_group("crash_site", "sync_fallen")
 	b.refresh()
+	TimeManager.hour = hour
+	p.global_position = at
+	p.set_physics_process(true)
+
+
+## Wildkameras 2.0 (Christian 01.01.2027): verdreht, zerschlagen, Blitz lockt an, Funk-Wildkamera
+func _t_cams_0101() -> void:
+	var t := TrailCams.current
+	var p := _player()
+	var keep := t.get_state()
+	var inv: Dictionary = Inventory.items.duplicate()
+	var tk := [TimeManager.day, TimeManager.hour]
+	var at := p.global_position
+	p.set_physics_process(false)
+	t.set_state({"intro": true})
+	t._night_kinds.clear()
+	TimeManager.day = 9
+	TimeManager.hour = 8.0
+	var near := Builder.place("trail_cam", Creature._ground(Vector3(-12, 0, 30)), 0.0)
+	var radio := Builder.place("radio_cam", Creature._ground(Vector3(12, 0, 30)), 0.0)
+	var far := Builder.place("radio_cam", Creature._ground(Vector3(12, 0, 300)), 0.0)
+	await _frames(3)
+	var id := "s%d" % near.uid
+	var rid := "s%d" % radio.uid
+	_ok("Funkkamera: Bauteil mit Antenne, Rezept nur mit Bauplan", bool(t.cam(rid)["radio"]) and not bool(t.cam(id)["radio"]) and DataDB.item("radio_cam").get("build", "") == "radio_cam"
+			and _scene().get_node("Places/messstelle").find_child("BP_bp_radio_cam", true, false) != null)
+	# verdreht
+	t.add_shot(id, {"kind": "deer", "day": 9, "hour": 1, "minute": 0})
+	t.roll_fault(id, 0)
+	var c := t.cam(id)
+	var turn := float(t.faults[id]["turn"])
+	_ok("Verdreht: Linse zeigt woandershin, Gehäuse auch", absf(turn) > 5.0 and (c["xf"] as Transform3D).basis.z.angle_to((c["base"] as Transform3D).basis.z) > 0.08
+			and absf((near.find_child("CamHead", true, false) as Node3D).rotation.y) > 0.08, "%.0f°" % turn)
+	_ok("Verdreht: ein letztes Bild von ganz nah", (t.shots[id] as Array).any(func(s: Dictionary) -> bool: return float(s.get("dist", 9.0)) < 2.6 and String(s["kind"]) != "deer"))
+	var before := (t.shots[id] as Array).filter(func(s: Dictionary) -> bool: return s["kind"] == "deer")
+	_ok("Verdreht: erst die Karte, dann gerade drehen", t.prompt_for(id).contains("auslesen") and before.size() == 1)
+	await t._develop((t.shots[id] as Array).duplicate(true), c["base"], "Wildkamera X", "")
+	t.shots.erase(id)
+	_ok("Verdreht: danach lässt sie sich gerade drehen", t.prompt_for(id).contains("gerade"))
+	near.interact(p)
+	_ok("Wieder gerade", not t.faults.has(id) and (near.find_child("CamHead", true, false) as Node3D).rotation.is_zero_approx())
+	# zerschlagen
+	t.roll_fault(id, 1)
+	_ok("Zerschlagen: nimmt nichts mehr auf, sieht kaputt aus", bool(t.cam(id)["broken"]) and (near.find_child("Smashed", true, false) as Node3D).visible)
+	t.shots.erase(id)
+	t.last_fault_day = 9
+	for i in 10:
+		t.morning()
+	_ok("Zerschlagen: morgens kein Bild, höchstens alle zwei Tage trifft es eine", t.pending(id) == 0 and not t.faults.has("home"))
+	Inventory.items.clear()
+	_ok("Flicken braucht Elektronik", not t.fix(id) and t.faults.has(id))
+	Inventory.add("electronics", 1)
+	_ok("Geflickt", t.fix(id) and not t.faults.has(id) and Inventory.count("electronics") == 0)
+	# Funk
+	t.shots.clear()
+	t.radio_new = 0
+	for i in 12:
+		t.plan_night()
+		if not t._waiting.is_empty():
+			break
+	_ok("Funk: nur die nahe Kamera meldet sich", not t._waiting.is_empty() and t._waiting.all(func(w: Dictionary) -> bool: return String(w["id"]) == rid) and not t.in_radio_range(t.cam("s%d" % far.uid)))
+	t._waiting = [{"id": rid, "at": 9 * 24.0 + 22.0, "shot": {"kind": "deer", "day": 9, "hour": 22, "minute": 0}}, {"id": rid, "at": 10 * 24.0 + 3.0, "shot": {"kind": "empty", "day": 10, "hour": 3, "minute": 0}}]
+	TimeManager.hour = 22.1
+	p.global_position = Vector3(-2, Cabin.FLOOR_Y + 0.05, 1.5)
+	t._deliver()
+	_ok("Funk: das Bild kommt, wenn es passiert – das Tablet summt", t.radio_new == 1 and t.pending(rid) == 1 and t._waiting.size() == 1 and t.buzzes == 1 and SoundBank.has_recording("tablet_buzz"))
+	t._deliver(true)
+	_ok("Funk: morgens ist der Rest da", t.radio_new == 2 and t._waiting.is_empty())
+	var n0 := t.album.size()
+	await t.fetch_radio()
+	_ok("Tablet: holt die Bilder ab", t.radio_new == 0 and t.pending(rid) == 0 and t.album.size() == n0 + 2)
+	var st := t.get_state()
+	t.damage(id, false, 90.0)
+	t.set_state(st)
+	_ok("Kameras: Zustand im Spielstand", not t.faults.has(id) and t.buzzes == 1)
+	# Blitz lockt an
+	var heard := [0]
+	var ear := func(_pos: Vector3, _r: float) -> void: heard[0] += 1
+	EventBus.noise_made.connect(ear)
+	for i in 60:
+		t._lure(t.cam(id), "creature")
+	var hc: int = heard[0]
+	for i in 60:
+		t._lure(t.cam(id), "deer")
+	EventBus.noise_made.disconnect(ear)
+	_ok("Blitz lockt Wesen manchmal an, Wild nie", hc > 5 and hc < 50 and heard[0] == hc, str(heard))
+	_ok("Ilse: Meldungen sind vertonbar", ValleyWatch.voice_id(String(PlaceWork.data("funkmast")["warn"][2])) == "ilse_warn_3" and ValleyWatch.voice_id(String(PlaceWork.data("funkmast")["odd"][0])) == "ilse_warn_odd_1")
+	for s: Node in [near, radio, far]:
+		Builder.remove((s as Structure).uid)
+		s.free()
+	t.set_state(keep)
+	Inventory.items.clear()
+	Inventory.items.merge(inv)
+	TimeManager.day = tk[0]
+	TimeManager.hour = tk[1]
+	p.global_position = at
+	p.set_physics_process(true)
+
+
+## Neue Zweifel (Christian 01.01.2027): Uhr rückwärts, Licht unter der Tür, Schatten zu viel, Hand innen an der Scheibe
+func _t_doubts_0101() -> void:
+	var u := Unease.current
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	var pw := [PowerManager.generator_running, PowerManager.fuel]
+	p.set_physics_process(false)
+	u.clear_all()
+	p.global_position = Vector3(0.0, Cabin.FLOOR_Y + 0.05, 0.4)
+	_aim(p, Vector3(0.0, 1.6, -3.0))
+	await _frames(3)
+	var c := WallClock.current
+	TimeManager.hour = 15.0
+	await _frames(2)
+	_ok("Wanduhr: zeigt die Spielzeit", c != null and absf(c._h.rotation.z - TAU * 0.25) < 0.02)
+	_ok("Uhr rückwärts: entsteht ungesehen", u.force("clock_back") and c.backwards)
+	var h0 := c.shown_hour()
+	await get_tree().create_timer(1.0).timeout
+	_ok("Uhr rückwärts: läuft zurück, Spielzeit nicht", c.shown_hour() < h0 - 0.02 and TimeManager.hour >= 15.0)
+	u.clear_all()
+	await _frames(2)
+	_ok("Uhr: danach wieder richtig", not c.backwards and is_equal_approx(c.shown_hour(), TimeManager.hour))
+	_ok("Hand innen an der Scheibe", u.force("palm_inside"))
+	u.clear_all()
+	TimeManager.hour = 23.0
+	var fd := _scene().find_child("FrontDoor", true, false) as Door
+	var was := fd.is_open
+	fd.set_open(false, true)
+	RoomDoor.current.set_open(true, true)
+	await _frames(2)
+	var lit := u.force("door_light")
+	var n := _scene().find_child("DoubtDoorLight", true, false) as Node3D
+	_ok("Licht unter der Haustür, bodennah", lit and n != null and n.visible and absf(n.global_position.y - fd.global_position.y) < 0.02)
+	if n:
+		p.global_position = Vector3(n.global_position.x, Cabin.FLOOR_Y + 0.05, n.global_position.z - 1.0)
+		u._update_things(0.2)
+		_ok("Licht unter der Tür: geht aus, wenn man kommt", not n.visible)
+	u.clear_all()
+	p.global_position = Vector3(0.0, Cabin.FLOOR_Y + 0.05, 0.4)
+	PowerManager.generator_running = true
+	PowerManager.fuel = 50.0
+	var sw: Dictionary = {}
+	for s in get_tree().get_nodes_in_group("light_switch"):
+		sw[s] = s.get("is_on")
+		s.call("switch_to", true)
+	var got := false
+	for i in 8:
+		p.rotation.y = i * 0.8
+		await _frames(2)
+		if u.force("wall_shadow"):
+			got = true
+			break
+	var ws := _scene().find_child("DoubtWallShadow", true, false) as Node3D
+	_ok("Schatten an der Wand: nur wo Licht ist, an einer freien Wand", got and ws != null and Cabin.is_inside(ws.global_position + Vector3(0, 1, 0)), str(ws.global_position) if ws else "-")
+	u.clear_all()
+	for s: Node in sw:
+		s.call("switch_to", sw[s])
+	PowerManager.generator_running = pw[0]
+	PowerManager.fuel = pw[1]
+	fd.set_open(was, true)
+	TimeManager.hour = hour
+	p.global_position = at
+	p.set_physics_process(true)
+
+
+func _t_bear_trap_0101() -> void:
+	var s := Builder.place("bear_trap", Creature._ground(Vector3(-12, 0, 30)), 0.0)
+	await _frames(2)
+	_ok("Bärenfalle: Christians Modell mit zwei beweglichen Bügeln", s._jaws.size() == 2 and String(s._jaws[0].name) == "JawA" and s._jaws[0].rotation.is_zero_approx())
+	s._set_jaws(false, false)
+	var up := true
+	for j: Node3D in s._jaws:
+		var mi := (j if j is MeshInstance3D else j.find_children("*", "MeshInstance3D", true, false)[0]) as MeshInstance3D
+		up = up and (s.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()).end.y > 0.2
+	_ok("Bärenfalle: zugeschnappt stehen beide Bügel nach oben", up)
+	Builder.remove(s.uid)
+	s.free()
+
+
+## Christians zweite Liste vom 01.01.2027 (21:20)
+func _t_list_0101c() -> void:
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	# Messstelle: durch die Containertür geht man wirklich hinein (Wartungsprotokoll = Hauptgeschichte)
+	var c := _scene().get_node("Places/messstelle/Container") as Node3D
+	p.set_physics_process(true)
+	p.input_locked = false
+	p.global_position = c.to_global(Vector3(1.7, 0.3, 2.9))
+	p.global_position.y = Terrain.height_at(p.global_position.x, p.global_position.z) + 0.1
+	await _frames(4)
+	Input.action_press("move_forward")
+	var inside := false
+	for i in 240:
+		_aim(p, c.to_global(Vector3(1.75, 1.5, -0.6)))
+		await get_tree().physics_frame
+		var l := c.to_local(p.global_position)
+		if l.z < 0.5 and l.y > -0.1:
+			inside = true
+			break
+	Input.action_release("move_forward")
+	_ok("Messstelle: zu Fuß in den Container", inside, str(c.to_local(p.global_position)))
+	_ok("Messstelle: Wartungsprotokoll vom Eingang aus in Reichweite", p.camera.global_position.distance_to(c.to_global(Vector3(1.9, 1.3, -0.95))) < 2.6)
+	# Zelt: Hinweis drinnen
+	p.set_physics_process(false)
+	var s := Builder.place("tent", Creature._ground(Vector3(-14, 0, 32)), 0.0)
+	await _frames(3)
+	p.in_tent = s.camp
+	s.camp._player = p
+	p._last_prompt = "x"
+	p._update_prompt(false)
+	_ok("Zelt: drinnen steht „Schlafen“, nicht „Hineinkriechen“", p._last_prompt.contains("Schlafen") and not p._last_prompt.contains("Hineinkriechen"), p._last_prompt)
+	s.camp._player = null
+	p.in_tent = null
+	Builder.remove(s.uid)
+	s.free()
+	_ok("Keine Meldung mehr über das Graue am Morgen", not FileAccess.get_file_as_string("res://scripts/systems/world_state.gd").contains("ausgebreitet"))
+	_ok("Absturzstelle: um Wendts Zettel wächst nichts", Forest._blocked_for_plants(CrashSite.SITE.x - 7.6, CrashSite.SITE.z - 1.7) and Forest._blocked_for_plants(CrashSite.SITE.x - 9.0, CrashSite.SITE.z - 2.2))
 	TimeManager.hour = hour
 	p.global_position = at
 	p.set_physics_process(true)

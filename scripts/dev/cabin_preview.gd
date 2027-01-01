@@ -4,6 +4,18 @@ extends Node3D
 ##   --out=BILD.png --cam=x,y,z --look=x,y,z [--fov=70] [--open=MovingBox] [--tier=2] [--intrusion=ransack]
 
 
+class DoubtUnease extends Unease:
+	var eye := Vector3.ZERO
+	func _ready() -> void:
+		_rng.seed = 4
+	func _process(_d: float) -> void:
+		pass
+	func sees(_p: Vector3, _m: float = 110.0) -> bool:
+		return false
+	func player_pos() -> Vector3:
+		return eye
+
+
 func _ready() -> void:
 	var out := "/tmp/cabin.png"
 	var cam_p := Vector3(3.0, 1.6, 2.0)
@@ -315,10 +327,33 @@ func _ready() -> void:
 					for kv: String in b.substr(6).split("|", false):
 						dn.env.set(kv.get_slice(":", 0), str_to_var(kv.get_slice(":", 1)))
 			if "--power" in OS.get_cmdline_user_args():
-				PowerManager.running = true
+				PowerManager.generator_running = true
 				PowerManager.fuel = 50.0
 			for i in 10:
 				await get_tree().process_frame
+	for a in OS.get_cmdline_user_args():   # Zweifel im Haus: --doubt=door_light|wall_shadow|palm_inside|clock_back (Kamera stellt sich davor)
+		if a.begins_with("--doubt="):
+			var du := DoubtUnease.new()
+			du.eye = Vector3(0.0, Cabin.FLOOR_Y, 0.0)
+			add_child(du)
+			PowerManager.generator_running = true
+			PowerManager.fuel = 50.0
+			for sw in get_tree().get_nodes_in_group("light_switch"):
+				sw.call("switch_to", a.get_slice("=", 1) == "wall_shadow")
+			TimeManager.hour = 23.0
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			var th := UneaseMore.make(du, a.get_slice("=", 1))
+			print("ZWEIFEL ", th.get("point", "nichts"))
+			if not th.is_empty():
+				if th.has("clock"):
+					th["clock"] = 3.0
+					(th["tick"] as Callable).call(th, false, 0.1)
+				var tn := th["node"] as Node3D
+				var front := tn.global_transform.basis.z
+				var cc := get_viewport().get_camera_3d()
+				cc.global_position = (th["point"] as Vector3) + front * (2.4 if a.ends_with("shadow") else (1.9 if a.ends_with("light") else 0.9)) + Vector3(0.25, 1.1 if a.ends_with("light") else 0.2, 0.1)
+				cc.look_at(th["point"])
 	if "--ice" in OS.get_cmdline_user_args() and HouseMood.current:   # Eiszapfen an der Traufe
 		WorldState.snow = 0.9
 		HouseMood.current._update_ice(true, 0.0)

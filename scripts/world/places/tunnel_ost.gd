@@ -78,7 +78,7 @@ static func _tube(root: Node3D, floor_y: float) -> Node3D:
 		BuildKit.box(tube, Vector3(LENGTH - 6.0, 0.09, 0.07), Vector3((LENGTH - 6.0) * 0.5, 0.165, sz), PlaceKit.mat("rust"), false)
 	var water := PlaceDetail.col(Color(0.12, 0.14, 0.15, 0.8), 0.05, 0.2)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	BuildKit.box(tube, Vector3(LENGTH, 0.02, 0.35), Vector3(LENGTH * 0.5, 0.04, -R + 0.35), water, false)
+	BuildKit.box(tube, Vector3(LENGTH, 0.02, 0.35), Vector3(LENGTH * 0.5, 0.052, -R + 0.35), water, false)
 	# Lüftungsschlauch an der Firste, Kabelpritsche an der Wand
 	var duct := PlaceDetail.col(Color(0.85, 0.7, 0.15), 0.8)
 	var dp := PackedVector3Array()

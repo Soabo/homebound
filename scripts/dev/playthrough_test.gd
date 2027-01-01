@@ -263,7 +263,7 @@ func _garden(day: int) -> void:
 	for i in Supplies.BED_COUNT:
 		var bed := _scene().get_node_or_null("Garden/GardenBed%d" % (i + 1)) as GardenBed
 		if bed == null:
-			if day == 2 and i < 4:   # die weiteren stehen an instand gesetzten Orten
+			if day == 2 and i < Supplies.HOME_BEDS:   # die weiteren stehen an instand gesetzten Orten
 				_problem("Hochbeet %d nicht gefunden" % (i + 1))
 			continue
 		bed.get_prompt(p)
