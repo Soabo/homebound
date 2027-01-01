@@ -102,6 +102,7 @@ func get_prompt(_player: Node) -> String:
 func axe_hit(_player: Node) -> void:
 	if not WorldState.source_alive:
 		return
+	Bestiary.note("known_organism")
 	if not Story.shutdown_allowed():
 		# noch zu früh: Fetzen fliegen, aber die Wunde schließt sich sofort
 		var early := hit_point(self, _player, 0.8)
@@ -244,6 +245,7 @@ class Patch extends Interactable:
 
 	func axe_hit(_p: Node) -> void:
 		hp -= 1
+		Bestiary.note("known_organism")
 		if not SoundBank.play_rec(_fx_parent(), "organism_cut", global_position + Vector3(0, 0.3, 0), 0.0, 30.0):
 			SoundBank.play_at(_fx_parent(), "chop", global_position + Vector3(0, 0.3, 0), -4.0)
 		# Partikel bei jedem Schlag, Modell zuckt und schrumpft ein Stück (Christian 12.12.)

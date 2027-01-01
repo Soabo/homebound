@@ -436,7 +436,7 @@
    "id": "organism",
    "name": "Die Wucherung",
    "image": "organism",
-   "contact": {"groups": ["organism_core"], "seconds": 5, "near": 6, "far": 16}, "known_by": ["flag:organism_hurt", "sent:an_organism", "flag:photo_organism"],
+   "contact": {"groups": ["organism_core", "organism_patch"], "seconds": 5, "near": 6, "far": 16}, "known_by": ["flag:organism_hurt", "sent:an_organism", "flag:photo_organism"],
    "stats": {
     "Größe": "wächst",
     "Unterwegs": "immer – sie bleibt, wo sie ist",
@@ -448,7 +448,7 @@
      "kind": "info",
      "text": "Sie wächst verzweigt: mal gar nicht, mal in Schüben, mit wechselnden Zielen.",
      "when": [
-      "flag:organism_seen"
+      "flag:known_organism"
      ]
     },
     {

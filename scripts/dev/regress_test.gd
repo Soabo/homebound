@@ -14366,6 +14366,25 @@ func _t_list_0101() -> void:
 	for e: Dictionary in Bestiary.entries():
 		ok = ok and not (e.get("known_by", []) as Array).is_empty() and not e.has("seen")
 	_ok("Steckbriefe: jeder hat einen Weg hinein", ok)
+	# Wucherung: war über den Anblick nie zu entdecken (ihr eigener Körper verdeckte sie)
+	for what: String in ["Knoten in der Höhle", "Geflecht im Wald"]:
+		for fl: String in ["known_organism", "organism_hurt", "photo_organism", "bk_organism_seen", "sent:an_organism"]:
+			Tasks.flags.erase(fl)
+		Bestiary.watched.clear()
+		var og: Node3D = OrganismNode.new() if what.begins_with("Knoten") else OrganismNode.Patch.new()
+		_scene().add_child(og)
+		og.global_position = Creature._ground(Vector3(-14, 0, 26))
+		p.global_position = Creature._ground(Vector3(-14, 0, 30)) + Vector3(0, 0.05, 0)
+		await _frames(3)
+		var sight := false
+		for i in 30:
+			_aim(p, og.global_position + Vector3(0, 1.1, 0))
+			await get_tree().process_frame
+			sight = sight or Bestiary.player_sees(og, og.global_position + Vector3(0, 1.1, 0), 16.0)
+		Bestiary._watch_t = 6.0
+		Bestiary._process(0.0)
+		_ok("Steckbrief Wucherung: %s – Hinsehen zählt" % what, sight and (Bestiary.is_seen(Bestiary.entry("organism")) or float(Bestiary.watched.get("organism", 0.0)) > 4.0), "%s %s" % [sight, Bestiary.watched])
+		og.free()
 	# --- Angst
 	var fc := Fear.cfg()
 	_ok("Angst: kein Zittern mehr, dafür Herz und Bildrand", fc.tremble_pos == 0.0 and fc.tremble_rot == 0.0 and fc.heart_db.y > 0.0 and fc.beat_edge > 0.0)

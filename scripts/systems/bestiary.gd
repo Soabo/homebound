@@ -80,15 +80,18 @@ func _process(delta: float) -> void:
 		if is_seen(e):
 			continue
 		var c: Dictionary = e.get("contact", {})
+		var best := 0.0   # mehrere zugleich (Wucherungen) zählen nicht mehrfach
 		for g: String in c.get("groups", []):
 			for n in get_tree().get_nodes_in_group(g):
 				if n is Node3D and (n as Node3D).is_visible_in_tree():
 					var at := (n as Node3D).global_position + Vector3(0, 1.1, 0)
 					if player_sees(n, at, float(c["far"])):
 						var pl := get_tree().get_first_node_in_group("player") as Player
-						contact(id, dt * nearness(c, pl.camera.global_position.distance_to(at)))
+						best = maxf(best, dt * nearness(c, pl.camera.global_position.distance_to(at)))
 					elif surv and surv.shows(at):
-						contact(id, dt * 0.5 * nearness(c, surv.camera.global_position.distance_to(at)))
+						best = maxf(best, dt * 0.5 * nearness(c, surv.camera.global_position.distance_to(at)))
+		if best > 0.0:
+			contact(id, best)
 
 
 ## Wie viel ein Blick aus dieser Entfernung zählt: 1 bis „near“, dann abfallend, an der Grenze 0,08
@@ -206,4 +209,7 @@ static func player_sees(node: Node3D, point: Vector3, max_dist: float = 40.0, co
 		if n is CollisionObject3D:
 			ex.append((n as CollisionObject3D).get_rid())
 		n = n.get_parent()
+	for c in node.get_children():   # eigener Körper als Kind (Knoten der Wucherung) verdeckt sich nicht selbst
+		if c is CollisionObject3D:
+			ex.append((c as CollisionObject3D).get_rid())
 	return Stealth.line_clear(node.get_world_3d(), cam.origin, point - to / d * 0.4, ex)
