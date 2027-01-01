@@ -203,6 +203,18 @@
       ]
     },
     {
+      "id": "last_room",
+      "title": "Ein Zimmer für den Notfall",
+      "text": "Falls doch etwas hereinkommt: Die Schlafzimmertür lässt sich abschließen, und die Kommode daneben lässt sich davorschieben. Das Fenster gehört genauso dazu. Einmal ausprobieren, solange es hell ist.",
+      "unlock": [
+        "day>=6",
+        "flag:creature_seen"
+      ],
+      "done": [
+        "flag:room_braced"
+      ]
+    },
+    {
       "id": "filter",
       "title": "Wasser filtern",
       "text": "Das Wasser hat sich verfärbt. Ohne Wasserfilter (Werkbank) wird einem davon schlecht.",

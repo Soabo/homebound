@@ -479,7 +479,7 @@ Mach aus den Waldspaziergängen ein richtiges Abenteuer, wo man nicht weiß, was
   30 % Feld bricht heraus). Verfolgt sie einen gerade, geht sie ohne Pause hinüber.
 - Messung im Test `_t_patience_3112` (24 Besuche je Fall): ungesichert 24 offen, Bretter + Schloss 15–21, dazu Zaun ganz und Lücken zu 3–13. Wer ans Haus will, beginnt nie im Hof (auch nicht am eigenen Standort des Spielers, `_pick_observe_spot`).
   Wer an Werten dreht: diesen Test laufen lassen, er druckt die Zahlen.
-- Noch offen (Schritt 3, nicht freigegeben): letzter Raum + verrückbare Möbel.
+- Schritt 3 (letzter Raum) gebaut 01.01.2027 → `huette.md`.
 
 ## Sie kommt herein, und alle Wesen beachten Zaun und Gebautes (Christian 31.12.2026: „Ja … Fahre dann auch mit den anderen Wesen fort“)
 - **Im Haus:** `Creature.State.INSIDE` (`start_inside`, Phasen `In`). Nur Jagdnacht oder nächtliches Prüfen an einer offenen Stelle

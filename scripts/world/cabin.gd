@@ -1115,6 +1115,21 @@ func _build_bedroom() -> void:
 	wardrobe.eye = HideSpot.EYE
 	wardrobe.position = Vector3(-1.6, y, -3.92)
 	add_child(wardrobe)
+	# Der letzte Raum (Christian 01.01.2027): Tür, die man abschließen, und Kommode, die man davorschieben kann
+	var room_door := RoomDoor.new()
+	room_door.name = "BedroomDoor"
+	room_door.door_name = "Schlafzimmertür"
+	room_door.width = 0.9
+	room_door.height = 2.04
+	room_door.thickness = 0.05
+	room_door.open_angle_deg = 94.0
+	room_door.position = Vector3(-2.95, y, -1.0)
+	var dresser := PushDresser.new()
+	dresser.name = "Dresser"
+	dresser.door = room_door
+	room_door.dresser = dresser
+	add_child(room_door)
+	add_child(dresser)
 	# Ungeöffnetes Geburtstagsgeschenk (GDD 3.1) – Christians Geschenk-Modell (20.12.), sonst die alte Kiste
 	if ResourceLoader.exists(String(VehicleModel.cfg("gift_green").get("file", ""))):
 		var gift := Node3D.new()

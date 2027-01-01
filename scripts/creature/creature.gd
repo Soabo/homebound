@@ -135,7 +135,7 @@ func _update_patience(delta: float, sees: bool) -> void:
 # --- Im Haus (Christian 31.12.2026: „Ja“ zu „selten kommt etwas wirklich ins Haus“) ---------------------------
 ## Sie steigt durch das, was offen steht, geht leise von Zimmer zu Zimmer, bleibt stehen und horcht. Sieht sie einen, kommt sie.
 ## Verstecken, Atem anhalten, hinausgehen, Licht ins Gesicht oder ein Hieb helfen. Wann: ThreatConfig intruder_*.
-enum In { ENTER, SEARCH, LISTEN, HUNT, SNIFF, EXIT }
+enum In { ENTER, SEARCH, LISTEN, HUNT, SNIFF, EXIT, DOOR }
 var in_phase: int = In.ENTER
 var _in_path: Array[Vector3] = []
 var _in_t := 0.0
@@ -150,6 +150,11 @@ var _in_from := Vector3.ZERO
 var _in_to := Vector3.ZERO
 var _in_chase := false
 var _enter_roll := -1
+## Vor der Schlafzimmertür (letzter Raum): walk → handle (Klinke) → hit → still
+var _door_step := ""
+var _door_sure := false      ## sie weiß, dass jemand drin ist
+var _door_done := false      ## hat es dort schon versucht
+var _round := false          ## geht gleich ums Haus zum Schlafzimmerfenster
 
 
 func _may_enter() -> bool:
@@ -179,6 +184,9 @@ func start_inside() -> void:
 	_in_done.clear()
 	_in_sniffed = false
 	_in_breath = 0.0
+	_door_step = ""
+	_door_done = false
+	_round = false
 	awareness.calm_down(0.3)
 
 
@@ -228,6 +236,9 @@ func _inside_tick(delta: float) -> void:
 		CreatureSounds.play(get_parent(), "recoil", global_position + Vector3(0, 1.6, 0), 3.0)
 		_inside_exit(true)
 		return
+	if in_phase == In.DOOR:
+		_door_tick(delta)
+		return
 	if patience <= 0.0 and in_phase != In.HUNT or _in_total > cfg.inside_seconds:
 		_inside_exit(false)
 		return
@@ -262,6 +273,9 @@ func _inside_tick(delta: float) -> void:
 			if not _in_reachable():
 				_inside_exit(false)   # er ist hinaus: hinterher
 				_in_chase = _player_outside()
+				return
+			if RoomDoor.between(global_position, _player.global_position):
+				_in_door(true)   # Tür vor der Nase zu
 				return
 			if _player.is_hidden():
 				# vor ihren Augen ins Versteck: sie weiß, wo
@@ -328,6 +342,9 @@ func _in_next() -> void:
 	if awareness.stage() >= Awareness.Stage.SUSPECT and Cabin.is_inside(awareness.last_pos):
 		var at := awareness.last_pos
 		awareness.calm_down(0.4)
+		if RoomDoor.between(global_position, at) and not _door_done:
+			_in_door(true)
+			return
 		if _in_go(at):
 			return
 	if not _in_sniffed and _player.is_hidden() and _player.hidden_in is HideSpot and Cabin.is_inside((_player.hidden_in as Node3D).global_position) and _in_done.size() > 0 and _rng.randf() < cfg.inside_sniff_chance:
@@ -342,6 +359,11 @@ func _in_next() -> void:
 		if _in_done.has(s) or s.distance_to(global_position) < 1.0:
 			continue
 		_in_done.append(s)
+		if RoomDoor.between(global_position, s):
+			if _door_done:
+				continue
+			_in_door(false)
+			return
 		if _in_go(s):
 			return
 	_inside_exit(false)
@@ -362,6 +384,15 @@ func _in_walk(delta: float, speed: float) -> bool:
 	if _in_path.is_empty():
 		_animate(delta, false)
 		return false
+	if RoomDoor.between(global_position, _in_path[0]):
+		# gerade eben ist die Tür zugefallen
+		_in_ways = HousePaths.scan(get_world_3d(), [_player.get_rid()])
+		_in_path.clear()
+		if in_phase == In.EXIT:
+			_in_other_way()
+		elif in_phase != In.DOOR:
+			_in_door(in_phase == In.HUNT or awareness.stage() >= Awareness.Stage.SUSPECT)
+		return true
 	var to := _in_path[0] - global_position
 	to.y = 0.0
 	var step := speed * delta
@@ -393,8 +424,34 @@ func _inside_exit(fast: bool) -> void:
 	_in_chase = false
 	_in_t = -1.0
 	_in_spot = null
+	_round = _round and not fast
 	_speed = cfg.inside_hunt_speed if fast else cfg.inside_speed * 1.3
-	if _in_to == _in_from or not _in_go(_in_to):
+	if _in_to != _in_from and RoomDoor.between(global_position, _in_to):
+		_in_other_way()
+	elif _in_to == _in_from or not _in_go(_in_to):
+		_in_path.clear()
+
+
+## Der Rückweg ist versperrt: aus der Stube durch die Haustür (die steht danach offen), aus dem Schlafzimmer durchs Fenster
+func _in_other_way() -> void:
+	var out: Node3D = null
+	if RoomDoor.in_room(global_position):
+		out = _round_window()
+		if out and not bool(out.call("is_breached")):
+			out.call("receive_hit", 9999.0)
+	else:
+		out = get_tree().get_nodes_in_group("entry_point").filter(func(e: Node) -> bool: return e is Door and e.name == "FrontDoor").front()
+		if out and not (out as Door).is_open:
+			(out as Door).is_locked = false
+			(out as Door).set_open(true)
+	if out == null:
+		_in_path.clear()
+		return
+	_target_entry = out
+	_in_from = _ground(out.call("outside_point"))
+	_in_to = out.call("inside_point")
+	_in_to.y = Cabin.FLOOR_Y
+	if not _in_go(_in_to):
 		_in_path.clear()
 
 
@@ -412,8 +469,133 @@ func _inside_leave_tick(delta: float) -> void:
 	state = State.PROWL
 	if _in_chase and _player_outside() and TimeManager.is_night():
 		_start_chase()
+	elif _round and TimeManager.is_night() and RoomDoor.in_room(_player.global_position):
+		_go_round()
 	else:
 		leave()
+
+
+# --- Der letzte Raum (Christian 01.01.2027) ---------------------------------------------------------------
+## Die Schlafzimmertür ist zu. sure = sie weiß, dass jemand dahinter ist.
+func _in_door(sure: bool) -> void:
+	in_phase = In.DOOR
+	_door_sure = sure
+	_door_step = "walk"
+	_in_spot = null
+	if not _in_go(RoomDoor.front_of(RoomDoor.in_room(global_position))):
+		_door_done = true
+		_in_listen()
+
+
+func _door_tick(delta: float) -> void:
+	var door := RoomDoor.current
+	if door == null or (not door.shut() and _door_step != "walk"):
+		_door_opened()
+		return
+	var inner := RoomDoor.in_room(global_position)
+	# Er ist herausgekommen oder auf ihrer Seite: kein Grund mehr für die Tür
+	if _in_reachable() and not _player.is_hidden() and RoomDoor.in_room(_player.global_position) == inner and _can_see_player():
+		_in_hunt()
+		return
+	match _door_step:
+		"walk":
+			if _in_walk(delta, cfg.inside_hunt_speed if _door_sure else cfg.inside_speed):
+				return
+			_door_step = "handle"
+			_in_t = _rng.randf_range(cfg.room_handle_time.x, cfg.room_handle_time.y)
+			if door.shut() and _rng.randf() < 0.7:
+				door.rattle()
+			return
+		"handle":
+			_in_t -= delta
+			if _in_t <= 0.0:
+				# nicht abgeschlossen, nichts davor: sie drückt einfach die Klinke
+				if not door.is_locked and (not door.braced() or inner):
+					door.room_hit(0.0, inner)
+					_door_opened()
+					return
+				if awareness.stage() >= Awareness.Stage.SUSPECT and RoomDoor.in_room(awareness.last_pos):
+					_door_sure = true
+				if _door_sure or _rng.randf() < cfg.room_unaware_force:
+					_door_step = "hit"
+					_in_t = 0.0
+				else:
+					_door_rest()
+		"hit":
+			_in_t -= delta
+			if patience <= 0.0 or _in_total > cfg.inside_seconds:
+				_door_rest()
+			elif _in_t <= 0.0:
+				_in_t = _rng.randf_range(cfg.room_hit_gap.x, cfg.room_hit_gap.y)
+				_strike()
+				_spend(cfg.patience_entry_hit)
+				if RoomDoor.in_room(_player.global_position) != inner and _player.global_position.distance_to(global_position) < 6.0:
+					EventBus.screen_shake.emit(0.3)
+				if door.room_hit(cfg.room_hit, inner):
+					_door_opened()
+					return
+		"still":
+			# Stille. Ist sie fort? Sie steht noch da.
+			_in_t -= delta
+			if _in_t <= 0.0:
+				_door_done = true
+				if patience <= 0.0 or _in_total > cfg.inside_seconds:
+					var w := _round_window()
+					if w != null and RoomDoor.in_room(_player.global_position) and not inner:
+						_round = _rng.randf() < (cfg.room_round_chance if bool(w.call("is_breached")) else cfg.room_round_chance_shut)
+					Tasks.flag("room_held")
+					_inside_exit(false)
+				else:
+					_in_listen()
+				return
+	_face(RoomDoor.DOORWAY + Vector3(0, 0, 1.0 if inner else -1.0))
+	_animate(delta, false)
+
+
+func _door_rest() -> void:
+	_door_step = "still"
+	_in_t = _rng.randf_range(cfg.room_still.x, cfg.room_still.y)
+	if _rng.randf() < 0.5:
+		CreatureSounds.play_phrase(get_parent(), "breath", global_position + Vector3(0, 1.0, 0), -6.0, 3.0, 7.0)
+
+
+## Tür auf (eingeschlagen, aufgedrückt oder von innen geöffnet): hinein und weitersuchen
+func _door_opened() -> void:
+	if _door_step != "open":
+		_door_step = "open"   # das Türblatt muss erst aufschwingen, sonst findet sie den Weg nicht
+		_in_t = 0.9
+		_animate(0.0, false)
+		return
+	_in_t -= get_physics_process_delta_time()
+	if _in_t > 0.0:
+		return
+	_door_done = true
+	_in_ways = HousePaths.scan(get_world_3d(), [_player.get_rid()])
+	patience = maxf(patience, 12.0)
+	if _door_sure:
+		awareness.last_pos = _player.global_position
+		in_phase = In.SEARCH
+		_in_spot = null
+		if not _in_go(Vector3(-2.5, Cabin.FLOOR_Y, -2.4) if not RoomDoor.in_room(global_position) else Vector3(-2.5, Cabin.FLOOR_Y, 0.2)):
+			_in_listen()
+	else:
+		_in_done.erase(IN_ROOMS[4])
+		_in_listen()
+
+
+func _round_window() -> Node3D:
+	for e in get_tree().get_nodes_in_group("entry_point"):
+		if e is CabinWindow and RoomDoor.in_room(e.call("inside_point")):
+			return e
+	return null
+
+
+## Ums Haus: Das Zimmer ist nur so sicher wie sein Fenster.
+func _go_round() -> void:
+	_round = false
+	_enter_roll = 1
+	patience = cfg.room_round_patience
+	_approach_entry(_round_window())
 
 
 # --- Über den Zaun ----------------------------------------------------------------------------------------
@@ -1049,6 +1231,10 @@ func _choose_entry(near: Vector3 = Vector3.INF) -> void:
 		if s < best_score:
 			best_score = s
 			best = e
+	_approach_entry(best)
+
+
+func _approach_entry(best: Node3D) -> void:
 	_target_entry = best
 	var goal := _ground(best.call("outside_point"))
 	var route: Array = _ring_path_to(_nearest_ring(goal))
@@ -1239,6 +1425,8 @@ func _check_vanish(delta: float) -> void:
 func _on_noise(pos: Vector3, radius: float) -> void:
 	if state in [State.LEAVE, State.CHASE, State.HIT_ENTRY, State.REACH, State.RECOIL]:
 		return
+	if state == State.INSIDE and in_phase == In.DOOR and _door_step == "hit":
+		return   # ihre eigenen Schläge machen sie nicht neugierig
 	if not is_instance_valid(_breaking) and global_position.distance_to(pos) < radius * 2.0:
 		_refill(radius * cfg.patience_noise)
 	awareness.hear(pos, radius, global_position.distance_to(pos), 1.5, clampf(radius / 8.0, 0.5, 1.6))

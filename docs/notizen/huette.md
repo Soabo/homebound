@@ -175,3 +175,14 @@ Thomasnacht 36, Heiligabend 39.
   Auch das Loch aus `NightChanges` (fence_hole) verschwindet nicht mehr von selbst. Kleines Ereignis „fence“: Zaun ächzt ohne Grund.
 - Seit 31.12. abends kommt die Kreatur außerhalb der Belagerung selten wirklich herein (Christian: „Ja“) → `gegner.md`.
 - Prüfungen: `_t_house_guard_3112`, `_t_fence_3112`, `_t_patience_3112`.
+
+## Der letzte Raum (Christian 01.01.2027: „Mach 3“, Schritt 3 vom 31.12.)
+- `RoomDoor` (scripts/interaction/room_door.gd, Cabin/BedroomDoor): einzige Zimmertür im Haus, steht im neuen Spiel und in alten Ständen offen. Abschließbar,
+  kann eingeschlagen und mit Brettern geflickt werden. Kein `entry_point` (zählt also nicht als Hauseingang, Belagerung unverändert).
+- `PushDresser` (Cabin/Dresser): Kommode neben der Tür, [E halten] davorschieben, [R halten] zurück, steht sie davor: [E halten] dagegenstemmen. Schieben macht Lärm.
+  Gebaut aus Code; liefert Christian ein Modell, in `_build` ersetzen (1,0 × 0,86 × 0,44 m).
+- Kreatur im Haus: Phase `In.DOOR` (Klinke → Schläge → steht still davor → hinaus). Ist das Schlafzimmerfenster offen oder zerbrochen, kommt sie danach meist dort
+  herum (`_go_round`). Fällt hinter ihr die Tür zu, nimmt sie Haustür oder Schlafzimmerfenster (`_in_other_way`). Werte `room_*` in creature.tres.
+- Huscher: geschlossene Tür hält ihn auf (HousePaths). `HideHunt`: hinter versperrter Tür nur noch ein Rütteln an der Klinke (`RoomDoor.shields`, Dread).
+- Gemessen (8 Besuche je Fall, im Test gedruckt): zugezogen 0, abgeschlossen 0 (bringt 10–15 s), dazu Kommode ~4, dazu dagegenstemmen 8 gehalten.
+- Aufgabe `last_room` (ab Tag 6, Kreatur gesehen), Steckbrief-Zeile nach `room_held`. Prüfung `_t_last_room_0101`.

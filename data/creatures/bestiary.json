@@ -44,6 +44,7 @@
       "flag:creature_mind"
      ]
     },
+    {"kind": "help", "text": "Die Schlafzimmertür abgeschlossen und die Kommode davor: das hat gehalten. Solange auch das Fenster hält.", "when": ["flag:room_held"]},
     {
      "kind": "bad",
      "text": "Wer immer dasselbe Versteck nimmt, wird gefunden – sie lernt.",

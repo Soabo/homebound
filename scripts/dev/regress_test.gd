@@ -12250,6 +12250,7 @@ func _t_list_2812() -> void:
 	await _t_intruder_3112()
 	await _t_yard_others_3112()
 	_t_forest_0101()
+	await _t_last_room_0101()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13848,6 +13849,158 @@ func _t_intruder_3112() -> void:
 
 
 ## Christian 31.12. („Fahre mit den anderen Wesen fort“): Zaun, Steinwall, Spieße, Dosen und Fallen gelten für alle
+## Der letzte Raum (Christian 01.01.2027: „Mach 3“): Schlafzimmertür, Kommode, sie davor, das Fenster
+func _t_last_room_0101() -> void:
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	var day := TimeManager.day
+	var hp := p.health
+	var door := RoomDoor.current
+	var dr := door.dresser
+	var win := _scene().get_node("Cabin/WindowLiving") as CabinWindow
+	var bed := _scene().get_node("Cabin/WindowBedroom") as CabinWindow
+	var fd := _scene().get_node("Cabin/FrontDoor") as Door
+	var keeps := [door.get_state(), dr.get_state(), win.get_state(), bed.get_state(), fd.get_state()]
+	var last: int = ThreatDirector.last_intruder
+	_ok("Letzter Raum: Tür steht im neuen Spiel offen, Kommode daneben", door.is_open and not door.is_locked and dr.offset == 0.0)
+	_ok("Letzter Raum: Kommode verdeckt die offene Tür nicht", not dr.blocks_door())
+	p.set_physics_process(false)
+	p.global_position = Vector3(-2.5, Cabin.FLOOR_Y + 0.05, -2.3)
+	for i in 100:
+		dr.push(1, 0.05)
+	_ok("Letzter Raum: bei offener Tür bleibt die Kommode davor stehen (%.2f)" % dr.offset, is_equal_approx(dr.offset, PushDresser.FREE) and not dr.braces())
+	door.set_open(false, true)
+	await get_tree().create_timer(0.9).timeout
+	p.global_position = Vector3(-2.5, Cabin.FLOOR_Y + 0.05, -1.5)
+	for i in 100:
+		dr.push(1, 0.05)
+	_ok("Letzter Raum: Kommode steht vor der geschlossenen Tür", dr.braces() and door.braced() and RoomDoor.shields(p.global_position))
+	_ok("Letzter Raum: wer in der Bahn steht, wird nicht eingeklemmt (z %.2f)" % p.global_position.z, p.global_position.z < dr.global_position.z - 0.5)
+	door.interact(p)
+	_ok("Letzter Raum: Tür geht so nicht auf", not door.is_open)
+	await _frames(3)
+	var ways := HousePaths.scan(p.get_world_3d(), [p.get_rid()])
+	_ok("Letzter Raum: kein Weg hinein", ways.route(Vector3(-2.4, 0.45, 0.9), Vector3(-2.7, 0.45, -3.1)).is_empty())
+	var st := dr.get_state()
+	dr.set_state({"offset": 0.4})
+	p.global_position = Vector3(-3.4, Cabin.FLOOR_Y + 0.05, -2.3)
+	var lock := p.input_locked
+	p.input_locked = false
+	Input.action_press("interact")
+	dr.interact(p)
+	await get_tree().create_timer(0.6).timeout
+	var mid := dr.offset
+	Input.action_release("interact")
+	await _frames(3)
+	var stop := dr.offset
+	await get_tree().create_timer(0.3).timeout
+	p.input_locked = lock
+	_ok("Letzter Raum: E halten schiebt, loslassen hält an (%.2f, %.2f)" % [mid, dr.offset], mid > 0.5 and is_equal_approx(stop, dr.offset) and dr.offset < PushDresser.WAY)
+	dr.set_state(st)
+	_ok("Letzter Raum: Spielstand behält die Stelle", dr.braces())
+	# Was passiert, wenn sie im Haus ist und jemand im Zimmer sitzt
+	TimeManager.day = 12
+	TimeManager.hour = 23.0
+	win.health = 0.0
+	win.barricade = 0.0
+	win.covered = false
+	win._update_visuals()
+	var lit := p.flashlight.visible
+	p.flashlight.visible = false
+	var held := {}
+	var bad := 0
+	var round := 0
+	var rounds := 8
+	for run: String in ["zu", "schloss", "kommode", "stemmen", "fenster"]:
+		held[run] = 0
+		for k in rounds:
+			p.health = 100.0
+			p.global_position = Vector3(-2.5, Cabin.FLOOR_Y + 0.05, -2.6)
+			door.health = door.max_health
+			door.set_open(false, true)
+			door.is_locked = run != "zu"
+			dr.slide_to(0.0, 0.01)
+			await _frames(2)
+			dr.set_state({"offset": PushDresser.WAY if run in ["kommode", "stemmen", "fenster"] else 0.0})
+			door._tween.kill()
+			door._hinge.rotation.y = 0.0
+			bed.set_state(keeps[3])
+			bed.health = 0.0 if run == "fenster" else bed.max_health
+			bed.barricade = 0.0
+			bed._update_visuals()
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+			var cr := Creature.new()
+			_scene().add_child(cr)
+			cr.set_physics_process(false)
+			cr.begin("attack")
+			cr._target_entry = win
+			cr.global_position = Creature._ground(win.outside_point())
+			cr.patience = 40.0 + 5.0 * k   # was nach Zaun und Fenster so übrig ist
+			cr.start_inside()
+			var t := 0.0
+			var told := false
+			while t < 240.0 and cr.state == Creature.State.INSIDE:
+				cr._physics_process(0.05)
+				t += 0.05
+				if not told and cr.in_phase == Creature.In.LISTEN:
+					told = true
+					cr.awareness.hear(p.global_position, 20.0, 3.0, 1.5, 1.6)   # die Kommode hat gekratzt
+				if run == "stemmen" and cr.in_phase == Creature.In.DOOR:
+					dr.push(1, 0.05)
+				if cr._door_step == "open" and is_equal_approx(cr._in_t, 0.9):
+					await get_tree().create_timer(0.8).timeout   # Türblatt schwingt in echter Zeit
+				if door._tween and door._tween.is_running() and not door.is_open:
+					door._tween.custom_step(0.5)
+				if dr._slide and dr._slide.is_running():
+					dr._slide.custom_step(0.5)
+				var q := cr.global_position
+				if not q.is_finite() or q.y < -0.9 or q.y > 3.0:
+					bad += 1
+				if door.shut() and cr.in_phase != Creature.In.DOOR and RoomDoor.in_room(q) and run != "fenster":
+					bad += 1
+			if p.health >= 100.0:
+				held[run] += 1
+			if run == "fenster" and cr._target_entry == bed and cr.state == Creature.State.GO_ENTRY:
+				round += 1
+			if t >= 239.0:
+				bad += 100
+			cr.free()
+			door.set_open(true, true)
+	print("   Letzter Raum: gehalten von %d: %s, ums Haus zum Fenster %d" % [rounds, held, round])
+	_ok("Letzter Raum: nur zugezogen hilft kaum, Schloss + Kommode + Stemmen hält (%s)" % held, held["zu"] <= 3 and held["stemmen"] >= rounds - 1 and held["kommode"] >= held["schloss"])
+	_ok("Letzter Raum: nie durch die geschlossene Tür, nie hängen geblieben (%d)" % bad, bad == 0)
+	_ok("Letzter Raum: offenes Schlafzimmerfenster – sie kommt manchmal herum (%d)" % round, round >= 1)
+	# Versteck im gesicherten Zimmer: sie kommt nicht einfach herein
+	dr.set_state({"offset": 0.0})
+	door.health = door.max_health
+	door.set_open(false, true)
+	door.is_locked = true
+	_ok("Letzter Raum: abgeschlossen schützt auch das Versteck", RoomDoor.shields((_scene().get_node("Cabin/Wardrobe") as Node3D).global_position))
+	# Aufgebrochen und geflickt
+	door.health = 5.0
+	var opened := door.room_hit(20.0, false)
+	_ok("Letzter Raum: aufgebrochen", opened and door.is_broken() and door.is_open and door.board_prompt() != "")
+	Inventory.add("planks", 4)
+	Inventory.add("nails", 8)
+	_ok("Letzter Raum: mit Brettern geflickt", door.board_up() and door.health == door.max_health)
+	Inventory.remove("planks", 2)
+	Inventory.remove("nails", 4)
+	door.set_state(keeps[0])
+	dr.set_state(keeps[1])
+	win.set_state(keeps[2])
+	bed.set_state(keeps[3])
+	fd.set_state(keeps[4])
+	ThreatDirector.last_intruder = last
+	p.flashlight.visible = lit
+	p.health = hp
+	p.global_position = at
+	p.set_physics_process(true)
+	TimeManager.day = day
+	TimeManager.hour = hour
+
+
 ## Wald nach Christians Fotos (01.01.2027): Gräben an den Wegen, Buchenbestände, Dickicht, Laubboden, Moos, Schneestangen
 func _t_forest_0101() -> void:
 	var wet := 0

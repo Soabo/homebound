@@ -47,6 +47,9 @@ func _ready() -> void:
 	shed.name = "Shed"
 	shed.position = Vector3(14.0, 0.0, 6.5)
 	add_child(shed)
+	if "--braced" in OS.get_cmdline_user_args():   # Kommode vor der geschlossenen Schlafzimmertür
+		RoomDoor.current.set_open(false, true)
+		(cabin.get_node("Dresser") as PushDresser).set_state({"offset": PushDresser.WAY})
 	if "--hive" in OS.get_cmdline_user_args():   # Bienenstock am Haus (Christian 23.12.)
 		var hv := HomeHive.new()
 		add_child(hv)

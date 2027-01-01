@@ -141,6 +141,12 @@ func start_hunt(player: Player) -> HideHunt:
 		return null
 	var key := String(spot.name)
 	var uses := int((td.get("hide_uses") as Dictionary).get(key, 0))
+	# Hinter der versperrten Schlafzimmertür: sie kommt nicht einfach ins Zimmer, nur an die Klinke (letzter Raum, 01.01.2027)
+	if RoomDoor.shields(spot.global_position):
+		RoomDoor.current.rattle()
+		EventBus.fear_spike.emit(0.6)
+		hunts_tonight += 1
+		return null
 	# Ist die Kreatur gerade draußen, ist sie es, die hereinkommt
 	var cr = td.get("creature")
 	if is_instance_valid(cr):

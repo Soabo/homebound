@@ -83,6 +83,22 @@ static func get_default() -> CreatureConfig:
 @export var inside_sniff_chance: float = 0.5   ## kommt vor das Versteck, in dem man sitzt
 @export var inside_breath_grace: float = 1.6   ## Sekunden hörbarer Atem davor, dann reißt sie es auf
 
+@export_group("Letzter Raum (Schlafzimmertür + Kommode, Christian 01.01.2027)")
+@export var room_door_health: float = 100.0
+@export var room_hit: float = 20.0             ## Schaden je Schlag an der abgeschlossenen Tür
+@export var room_hit_gap: Vector2 = Vector2(1.5, 2.8)
+@export var room_handle_time: Vector2 = Vector2(1.2, 3.0)   ## erst geht nur langsam die Klinke
+@export var room_brace_factor: float = 0.25    ## Kommode davor: so viel vom Schaden kommt noch an
+@export var room_shove: float = 0.07           ## m, die die Kommode je Schlag zurückrutscht …
+@export var room_shove_held: float = 0.02      ## … wenn man sich dagegenstemmt
+@export var room_push_speed: float = 0.55      ## m/s beim Schieben
+@export var room_push_noise: float = 11.0
+@export var room_unaware_force: float = 0.35   ## weiß sie nicht, ob jemand drin ist: so oft schlägt sie trotzdem zu
+@export var room_still: Vector2 = Vector2(7.0, 24.0)        ## gibt sie auf, steht sie noch so lange still davor
+@export var room_round_chance: float = 0.7     ## danach ums Haus zum Schlafzimmerfenster, wenn es offen oder zerbrochen ist
+@export var room_round_chance_shut: float = 0.2  ## … wenn es noch ganz oder vernagelt ist
+@export var room_round_patience: float = 32.0
+
 @export_group("Über den Zaun (Christian 31.12.)")
 ## Liegt so nah (m) am Weg eine Lücke, nimmt sie meistens die Lücke – leise
 @export var gap_detour: float = 15.0
