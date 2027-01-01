@@ -564,6 +564,10 @@ func _camp_night(day: int) -> bool:
 		await _wait(1.4)
 	if _camp_left:
 		await _wait(5.0)   # daheim im Bett aufgewacht: Aufstehen abwarten
+	for i in 30:   # riss das Zelt erst im Morgengrauen auf, steht man gerade noch auf
+		if not _player().input_locked:
+			break
+		await _wait(0.1)
 	_fix_ui("nach der Zeltnacht")
 	if camp and is_instance_valid(camp.structure):
 		camp.structure.secondary_interact(_player())

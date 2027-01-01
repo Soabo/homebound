@@ -79,7 +79,8 @@ static func stand_up(owner: Node, p: Player, back: Vector3) -> Tween:
 	if p.has_meta("stand_from"):
 		p.remove_meta("stand_from")
 	_stop_move(p)
-	var tw := owner.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# hängt am Spieler, nicht am Zelt/Stuhl: verschwindet das Möbel währenddessen, bliebe die Steuerung sonst für immer gesperrt (01.01.2027)
+	var tw := p.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	p.set_meta("seat_tween", tw)
 	tw.tween_property(p, "global_position", back, 0.6)
 	tw.tween_property(p.head, "position:y", Player.STAND_HEIGHT - Player.EYE_OFFSET, 0.55)

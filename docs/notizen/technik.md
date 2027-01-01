@@ -256,3 +256,8 @@ selbst – sie waren von späteren Umbauten überholt oder hingen davon ab, was 
 - Aus der Liste noch offen: zurückstrahlendes Licht als Schalter (30.12. auf dem Laptop 66–120 FPS im Haus, Bedingung wäre erfüllt – Christian hat es noch nicht bestellt),
   Wasser (Grund am Ufer, Lichtmuster). Abgelehnt/unpassend: Randlicht um Figuren, Stauchen/Strecken, Coyote Time, Meereswellen.
 - `HitStop` nur ab `hurt_min` 5: Der Sucher-Strahl trifft alle 0,3 s mit 2 Punkten, das hätte im Spiel geruckelt (gefunden, weil der Spieler im Test wegrutschte).
+
+## 15-Tage-Durchlauf 01.01.2027 (allein laufen lassen, ~45 Min.; neben anderen Läufen bricht er aus Speichermangel ab)
+Ergebnis: 0 Abstürze, 1 Tod (Tag 9, Kreatur), alle 28 Orte besucht, Speichern/Laden ohne Unterschied. Eine Meldung (Steuerung gesperrt nach der Zeltnacht) war der
+Zeitpunkt der Prüfung; `Seat.stand_up` hängt jetzt trotzdem am Spieler. Plan über 40 Tage (`freq`): kaum zu sehen sind Lichtsäule „shine“ bei Tag (42 % nie) und
+`omen:drawing` zeigt 99 % nie – Messfehler: kommt nur einmal je Spiel, und `_drawing_planned` bleibt zwischen den 60 Läufen gesetzt.

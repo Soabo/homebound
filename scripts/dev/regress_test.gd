@@ -14638,6 +14638,14 @@ func _t_list_0101c() -> void:
 	p.in_tent = null
 	Builder.remove(s.uid)
 	s.free()
+	# Möbel verschwindet beim Aufstehen: Steuerung trotzdem wieder frei
+	var chair := Node3D.new()
+	_scene().add_child(chair)
+	p.input_locked = true
+	Seat.stand_up(chair, p, p.global_position)
+	chair.free()
+	await get_tree().create_timer(1.0).timeout
+	_ok("Aufstehen: auch wenn das Zelt gerade verschwindet, ist man danach frei", not p.input_locked)
 	_ok("Keine Meldung mehr über das Graue am Morgen", not FileAccess.get_file_as_string("res://scripts/systems/world_state.gd").contains("ausgebreitet"))
 	_ok("Absturzstelle: um Wendts Zettel wächst nichts", Forest._blocked_for_plants(CrashSite.SITE.x - 7.6, CrashSite.SITE.z - 1.7) and Forest._blocked_for_plants(CrashSite.SITE.x - 9.0, CrashSite.SITE.z - 2.2))
 	TimeManager.hour = hour
