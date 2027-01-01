@@ -16,6 +16,7 @@ var _breath: AudioStreamPlayer3D = null  # der Knoten atmet (Soundpack 20.12.)
 
 func _ready() -> void:
 	add_to_group("axe_target")
+	add_to_group("organism_core")
 	_mass = Node3D.new()
 	add_child(_mass)
 	_mat = StandardMaterial3D.new()

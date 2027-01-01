@@ -152,6 +152,11 @@ func take(id: String) -> void:
 	for it: String in data(id).get("gives", {}):
 		Inventory.add(it, int(data(id)["gives"][it]))
 	EventBus.notify(String(data(id).get("text", "")), float(data(id).get("seconds", 9.0)))
+	# ein Brief dazu: aufschlagen und in Ruhe lesen, danach unter Notizen (Christian 01.01.2027: „ging zu schnell, nichts nachzulesen“)
+	if data(id).has("note"):
+		Research.read_note(String(data(id)["note"]))
+		if GameState.slot >= 0:
+			get_tree().call_group("research_menu", "open_note", String(data(id)["note"]))
 	if id == "parcel" and _nodes.has(id):
 		_nodes[id].queue_free()
 		_nodes.erase(id)

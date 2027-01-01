@@ -67,6 +67,8 @@ func _check_places() -> void:
 	if p == null:
 		return
 	for f: String in PLACES:
+		if f == "visit_crash" and CrashNight.due():
+			continue   # noch nichts heruntergekommen
 		var c: Vector3 = PLACES[f][0]
 		if Vector2(p.global_position.x - c.x, p.global_position.z - c.z).length() < float(PLACES[f][1]):
 			if not flags.has(f):
@@ -77,6 +79,8 @@ func _check_places() -> void:
 	for id: String in all:
 		var f := "visit_" + id
 		if flags.has(f):
+			continue
+		if id == "absturz" and CrashNight.due():
 			continue
 		var r := maxf(float(all[id]["clear"]) * 0.8, 16.0)
 		if (all[id]["pos"] as Vector2).distance_to(q) < r:

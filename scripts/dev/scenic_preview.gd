@@ -21,14 +21,16 @@ func _ready() -> void:
 	add_child(dn)
 	var ter := Terrain.new()
 	add_child(ter)
-	add_child(Forest.new())
+	if not a.has("noforest"):   # Hütte und Wald zusammen sprengen den Speicher
+		add_child(Forest.new())
 	var wf: WildForest = null
 	if a.has("wild"):
 		wf = WildForest.new()
 		add_child(wf)
 	add_child(WorldTrails.new())
-	if a.has("cabin"):
+	if a.has("cabin") or a.has("garden"):
 		add_child(Garden.new())
+	if a.has("cabin"):
 		add_child(Cabin.new())
 		add_child(Shed.new())
 	if a.has("place"):
@@ -98,6 +100,17 @@ func _ready() -> void:
 				ma.rotation.y = cam.rotation.y + 0.25
 				ma._play(mq[4] if mq.size() > 4 else "Crouch Idle", 0.0)
 				ma.set_camo(float(mq[1]), float(mq[3]))
+			if act.begins_with("crash"):   # erste Nacht: crash/0.7 = im Flug, crash/1 = Einschlag
+				var cn := CrashNight.new()
+				add_child(cn)
+				cn.set_process(false)
+				cn._start_flight()
+				cn._fly = float(act.get_slice("/", 1))
+				cn._update_flight(0.0001)
+				if cn._after >= 0.0:
+					cn._update_glow(0.9)
+			if act == "mark":
+				SiegeMark.sync(self, true)
 			if act.begins_with("watchers"):   # Endspurt: Wesen um den Brunnen
 				var ln := LastNights.new()
 				ln.auto = false
@@ -199,6 +212,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 		for lv: String in String(a.get("levels", "")).split(",", false):   # Nachtlicht-Stufen vergleichen (FearConfig.night_level), Augen gewöhnt
 			FearConfig.get_default().night_level = float(lv)
+			FearConfig.get_default().night_level_snow = float(lv)
 			dn.set_process(false)
 			dn.dark_adapt = float(a.get("adapt", "1"))
 			dn._apply(TimeManager.hour, 0.0)

@@ -310,9 +310,17 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 			_trunk(p.trunks, p.trunk_cols, x, z, g, 0.035, h * 0.8, yaw, rng, 0.08, Color(1.0, 0.9, 0.8))
 			if bare_crowns():
 				# junge Buchen behalten ihr kupferfarbenes Laub den ganzen Winter
-				for i in (4 if near else 1):   # flache, waagrechte Zweige in Etagen
-					var cs := rng.randf_range(0.6, 1.1)
-					p.copper.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(cs, cs * 0.34, cs)), Vector3(x, g + h * 0.72, z) + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.28, 0.2) * h, rng.randf_range(-0.5, 0.5))))
+				var tiers := 4 if near else 1
+				for i in tiers:   # flache, waagrechte Zweige in Etagen – jede mittig am Stämmchen, sonst schwebt sie (Christian 01.01.2027)
+					var up := lerpf(0.42, 0.8, (i + 0.5) / tiers) if near else 0.62
+					var cs := rng.randf_range(0.75, 1.1) * lerpf(1.1, 0.62, (i + 0.5) / tiers)
+					if near:
+						for k in 3:   # die Ästchen, an denen das Laub hängt
+							var len := cs * rng.randf_range(0.7, 0.95)
+							var tb := Basis(Vector3.UP, yaw + i * 1.3 + k * TAU / 3.0) * Basis(Vector3.RIGHT, rng.randf_range(1.3, 1.5))
+							(p.twigs["bark"][0] as Array[Transform3D]).append(Transform3D(tb.scaled_local(Vector3(0.011, len, 0.011)), Vector3(x, g + h * up - 0.06, z) + tb * Vector3(0, len * 0.5, 0)))
+							(p.twigs["bark"][1] as Array[Color]).append(Color(0.62, 0.58, 0.54))
+					p.copper.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(cs, cs * 0.34, cs)), Vector3(x + rng.randf_range(-0.06, 0.06), g + h * up, z + rng.randf_range(-0.06, 0.06))))
 					var cc := Color(1.0, 0.62, 0.42) * rng.randf_range(0.8, 1.1)
 					cc.a = 1.0
 					p.copper_cols.append(cc)

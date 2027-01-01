@@ -73,6 +73,12 @@ func open_gap() -> void:
 		BuildKit.cylinder(bits, 0.05, q[2], p, m_rail, false, Vector3(q[3], q[1], 0), -1.0, 6)
 
 
+## Zwei Rundhölzer wie in den Nachbarfeldern; die Pfosten stehen ja noch
+func gap_rails(parent: Node3D) -> void:
+	for h: float in [0.5, 0.98]:
+		BuildKit.cylinder(parent, 0.05, POST_SPACING + 0.25, Vector3(0, h, 0.08), m_rail, false, Vector3(0, 0, 90.0 + (1.2 if h > 0.7 else -0.8)), -1.0, 6)
+
+
 ## Steht dort inzwischen ein Bauteil?
 func gap_closed() -> bool:
 	if gap_center == Vector3.INF:
@@ -362,7 +368,7 @@ func _build_props() -> void:
 	var leaf := BuildKit.cutout_mat("fern", Color(0.9, 1.1, 0.8))
 	# Hochbeete westlich der Hütte mit Pflanzen
 	# Hochbeete westlich der Hütte: bepflanzbar (GardenBed, Zustand im Versorgungs-Manager)
-	var beds := [Vector3(-14.0, 0, 6.0), Vector3(-14.0, 0, 9.5), Vector3(-10.5, 0, 6.0), Vector3(-10.5, 0, 9.5)]
+	var beds := [Vector3(-10.5, 0, 9.5), Vector3(-10.5, 0, 6.0)]   # Christian 01.01.2027: nur zwei
 	for i in beds.size():
 		var gb := GardenBed.new()
 		gb.name = "GardenBed%d" % (i + 1)

@@ -4,7 +4,7 @@
   "day": 4, "late": 2, "from_hour": 7.5, "to_hour": 15.5,
   "prompt": "[E] Päckchen öffnen",
   "gives": {"honey": 1, "candles": 2, "aa_batteries": 4, "matches": 1, "food": 2, "bandage": 1},
-  "text": "Von Katrin. Honig, Kerzen, Batterien, Konserven. Obenauf eine Karte: »Der Paketbote wollte erst gar nicht zu dir rauf. Stell dich nicht so an, iss was. Mama hat die Socken gestrickt. Alle vier Paar, sie konnte nicht anders. – K.«",
+  "text": "Von Katrin, meiner Schwester: Honig, Kerzen, Batterien, Konserven. Ihre Karte liegt auf dem Tablet unter Notizen.", "note": "katrin_karte",
   "seconds": 12.0
  },
  "notice": {

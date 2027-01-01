@@ -50,6 +50,12 @@ func _ready() -> void:
 	if "--braced" in OS.get_cmdline_user_args():   # Kommode vor der geschlossenen Schlafzimmertür
 		RoomDoor.current.set_open(false, true)
 		(cabin.get_node("Dresser") as PushDresser).set_state({"offset": PushDresser.WAY})
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--crack="):   # alle Scheiben auf diesen Zustand 0..1
+			for n in cabin.find_children("*", "Node3D", true, false):
+				if n is CabinWindow:
+					(n as CabinWindow).health = (n as CabinWindow).max_health * float(a.get_slice("=", 1))
+					(n as CabinWindow)._update_visuals()
 	if "--hive" in OS.get_cmdline_user_args():   # Bienenstock am Haus (Christian 23.12.)
 		var hv := HomeHive.new()
 		add_child(hv)
@@ -288,7 +294,9 @@ func _ready() -> void:
 			lamp.queue_free()
 			TimeManager.hour = 23.0
 			for b in OS.get_cmdline_user_args():
-				if b.begins_with("--level="): FearConfig.get_default().night_level = float(b.get_slice("=", 1))
+				if b.begins_with("--level="): 
+					FearConfig.get_default().night_level = float(b.get_slice("=", 1))
+					FearConfig.get_default().night_level_snow = float(b.get_slice("=", 1))
 			for b in OS.get_cmdline_user_args():
 				if b.begins_with("--hour="): TimeManager.hour = float(b.get_slice("=", 1))
 			add_child(RetroFilter.new())

@@ -146,12 +146,37 @@ func is_glitching() -> bool:
 	return _time < glitch_until[active_index] if active_index < glitch_until.size() else false
 
 
+const FPS_VIEWING := 20.0
+const FPS_PASSING := 6.0
+const SCREENS := [Vector3(1.66, 1.45, 3.625), Vector3(2.6, 1.45, -7.3)]   ## Werkstatt, Stefanies Büro
+var _frame_t := 0.0
+
+
+func _screen_in_view(p: Player) -> bool:
+	if p == null:
+		return false
+	for s: Vector3 in SCREENS:
+		if p.global_position.distance_to(s) < 4.5 and p.camera.is_position_in_frustum(s) and Stealth.line_clear(p.get_world_3d(), p.camera.global_position, s - (s - p.camera.global_position).normalized() * 0.35, [p.get_rid()]):
+			return true
+	return false
+
+
+## Sieht man diesen Punkt gerade auf dem Monitor? (für die Steckbriefe)
+func shows(at: Vector3) -> bool:
+	return viewing and PowerManager.has_power() and installed(active_index) and not is_glitching() and camera.is_position_in_frustum(at) \
+			and camera.global_position.distance_to(at) < 30.0 and Stealth.line_clear(camera.get_world_3d(), camera.global_position, at - (at - camera.global_position).normalized() * 0.5, [])
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	var player := get_tree().get_first_node_in_group("player") as Node3D
-	var near_monitor := player != null and player.global_position.distance_to(Vector3(1.6, 1.0, 3.6)) < 4.5
-	var render := PowerManager.has_power() and (viewing or near_monitor) and installed(active_index)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if render else SubViewport.UPDATE_DISABLED
+	# Christian 01.01.2027 („38 FPS in der Hütte“): Das zweite Bild wurde im ganzen Umkreis von 4,5 m voll mitgerechnet, auch hinter der Wand.
+	# Jetzt nur, wenn der Schirm wirklich im Blick ist, und wie bei einer echten Anlage mit wenigen Bildern je Sekunde.
+	var render := PowerManager.has_power() and installed(active_index) and (viewing or _screen_in_view(player as Player))
+	_frame_t -= delta
+	if render and _frame_t <= 0.0:
+		_frame_t = 1.0 / (FPS_VIEWING if viewing else FPS_PASSING)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	PowerManager.set_consumer("monitor", viewing)
 	# Infrarot-Look: nachts aufgehellt, tagsüber normaler
 	var day := smoothstep(-9.0, 12.0, DayNightEnvironment.sun_altitude_deg(TimeManager.hour))

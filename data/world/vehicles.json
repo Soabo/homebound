@@ -370,7 +370,7 @@
  "sheep_lying": {"file": "res://assets/models/props/sheep_lying.glb", "height": 0.67, "_info": "Christian 25.12.: Herde am Schäferkarren, Kopf nach -x"},
  "sheep_standing": {"file": "res://assets/models/props/sheep_standing.glb", "height": 0.96},
  "mem_scarf": {"file": "res://assets/models/memories/scarf.glb", "length": 0.215, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes)"},
-"mem_harmonica": {"file": "res://assets/models/memories/harmonica.glb", "length": 0.028, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3012.py"},
+"mem_harmonica": {"file": "res://assets/models/memories/harmonica.glb", "length": 0.044, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3012.py"},
 "mem_book": {"file": "res://assets/models/memories/book.glb", "length": 0.21, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes), tools/prep_memories_3012.py"},
 "mem_torch": {"file": "res://assets/models/memories/torch.glb", "length": 0.05, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes)"},
 "mem_boat": {"file": "res://assets/models/memories/boat.glb", "length": 0.078, "snow": false, "_info": "Christian 30.12.: Erinnerungsstück (Keepsakes)"},

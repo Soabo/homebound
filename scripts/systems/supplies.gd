@@ -11,8 +11,11 @@ extends Node
 signal changed
 
 const CONFIG_PATH := "res://data/supplies/supplies.tres"
-const BED_COUNT := 7            ## 0–3 im Garten, ab HOME_BEDS im Gewächshaus (Christian 23.12.)
-const HOME_BEDS := 4
+const BED_COUNT := 7            ## 0–1 im Garten, ab GREEN_FROM im Gewächshaus (Christian 23.12.)
+const HOME_BEDS := 2            ## Christian 01.01.2027: nur noch zwei Hochbeete, das zweite ist beim Einzug kaputt (2 und 3 gibt es nur in alten Ständen)
+const GREEN_FROM := 4
+const BROKEN_BED := 1
+const BED_FLAG := "bed_repaired"
 const WRECK := Vector3(2.0, 0, 33.0)
 
 var config: SupplyConfig
@@ -109,7 +112,7 @@ func _on_day_changed(_day: int) -> void:
 		var b: Dictionary = beds[bi]
 		if b["crop"] == "" or b["withered"]:
 			continue
-		var remote := bi >= HOME_BEDS
+		var remote := bi >= GREEN_FROM
 		if remote:
 			if not PlaceWork.running("gewaechshaus"):
 				continue   # Heizung aus: nichts wächst, nichts geht ein
@@ -171,6 +174,25 @@ func _on_day_changed(_day: int) -> void:
 
 
 # --- Hochbeete --------------------------------------------------------------
+
+func bed_broken(i: int) -> bool:
+	return i == BROKEN_BED and not Tasks.flags.has(BED_FLAG)
+
+
+## Alte Spielstände hatten vier Beete: Was in den letzten beiden stand, kommt als Samen zurück; ein bepflanztes zweites gilt als heil.
+func fold_beds() -> void:
+	if beds[BROKEN_BED]["crop"] != "" and not Tasks.flags.has(BED_FLAG):
+		Tasks.flags[BED_FLAG] = TimeManager.day
+	for i in range(HOME_BEDS, GREEN_FROM):
+		var crop := String(beds[i]["crop"])
+		if crop == "":
+			continue
+		beds[i] = _empty_bed()
+		for id: String in GardenBed.SEEDS:
+			if String(DataDB.item(id).get("seed", "")) == crop:
+				Inventory.add(id, 1)
+				break
+
 
 func bed_state(i: int) -> String:
 	var b: Dictionary = beds[i]

@@ -358,7 +358,7 @@ static func greenhouse(house: Node3D) -> void:
 		var gb := GardenBed.new()
 		gb.name = "GreenBed%d" % i
 		gb.indoor = true
-		gb.index = Supplies.HOME_BEDS + i
+		gb.index = Supplies.GREEN_FROM + i
 		gb.position = Vector3(0, 0, -5.0 + i * 4.0)
 		gb.rotation_degrees.y = 90.0
 		beds.add_child(gb)

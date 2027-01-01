@@ -57,18 +57,32 @@ func _ready() -> void:
 	_glass_body = _make_body(Vector3(width - f * 2.0, height - f * 2.0, 0.05), Vector3(0, height * 0.5, 0))
 	_glass_body.add_to_group("see_through")   # Glas: Gegner sehen hindurch (Stealth.line_clear)
 
-	# Risse (unsichtbar, bis das Glas beschädigt ist)
+	# Risse (unsichtbar, bis das Glas beschädigt ist): gemaltes Bild mit feinen Sprüngen (Christian 01.01.2027), leicht = ein Einschlag,
+	# stark = zwei. Jedes Fenster spiegelt/dreht es anders.
 	_cracks = Node3D.new()
+	_cracks.name = "Cracks"
 	add_child(_cracks)
-	var crack_mat := BuildKit.color_mat(Color(0.85, 0.9, 0.95), 0.2)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = int(width * 1000 + height * 100)
-	var center := Vector3(rng.randf_range(-width * 0.2, width * 0.2), height * rng.randf_range(0.35, 0.65), 0.008)
-	for i in 9:
-		var a := TAU * float(i) / 9.0 + rng.randf_range(-0.2, 0.2)
-		var l := rng.randf_range(0.15, minf(width, height) * 0.5)
-		var line := BuildKit.box(_cracks, Vector3(l, 0.006, 0.004), center + Vector3(cos(a), sin(a), 0) * l * 0.5, crack_mat, false, Vector3(0, 0, rad_to_deg(a)))
-		line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rng.seed = hash(window_name) + int(width * 1000)
+	var flip := Vector2(-1.0 if rng.randf() < 0.5 else 1.0, -1.0 if rng.randf() < 0.5 else 1.0)
+	for k in 2:
+		var cq := QuadMesh.new()
+		cq.size = Vector2(width - f * 2.0, height - f * 2.0)
+		var cm := StandardMaterial3D.new()
+		cm.albedo_texture = load("res://assets/textures/gen/glass_crack_%d.png" % (k + 1))
+		cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		cm.roughness = 0.25
+		cm.metallic_specular = 0.8
+		cm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		var ci := MeshInstance3D.new()
+		ci.name = "Crack%d" % (k + 1)
+		ci.mesh = cq
+		ci.material_override = cm
+		ci.position = Vector3(0, height * 0.5, 0.0075)
+		ci.scale = Vector3(flip.x, flip.y, 1)
+		ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_cracks.add_child(ci)
 	_cracks.visible = false
 
 	_jagged = _build_jagged(rng, f)
@@ -136,7 +150,44 @@ func get_prompt(_player: Node) -> String:
 		state = "gesprungen"
 	if barricade > 0.0:
 		state += ", verbarrikadiert (%d%%)" % int(barricade / max_barricade * 100.0)
-	return "%s – %s" % [window_name, state]
+	var t := "%s – %s" % [window_name, state]
+	if can_glaze():
+		t += "\n[E] Neue Scheibe einsetzen (1 Fensterscheibe – du hast %d)" % Inventory.count(PANE)
+	return t
+
+
+const PANE := "window_pane"
+
+
+## Gesprungenes oder zerbrochenes Glas tauschen (Christian 01.01.2027: sonst wären gleich am Anfang mehrere Fenster „weg“).
+func can_glaze() -> bool:
+	return health < max_health and barricade <= 0.0
+
+
+func interact(_player: Node) -> void:
+	if can_glaze():
+		glaze()
+
+
+func glaze() -> bool:
+	if not can_glaze():
+		return false
+	if not Inventory.remove(PANE, 1):
+		EventBus.notify("Dafür brauche ich eine Fensterscheibe. Im Schuppen lehnen noch welche.", 3.5)
+		return false
+	var was_broken := health <= 0.0
+	health = max_health
+	_handprints = 0
+	for c in _glass.get_children():
+		if String(c.name).begins_with("Handprint"):
+			c.queue_free()
+	Tasks.flag("window_glazed")
+	SoundBank.play_at(self, "glass_crack" if was_broken else "place", global_position + Vector3(0, height * 0.5, 0), -8.0, 1.5)
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		if is_inside_tree():
+			SoundBank.hammer_series(self, global_position + Vector3(0, height * 0.5, 0), 2))
+	_update_visuals()
+	return true
 
 
 ## Verbarrikadieren geht seit 25.11. nur mit Brettern in der Hand (Linksklick, BuildController).
@@ -415,6 +466,8 @@ func _update_visuals() -> void:
 	_jagged.visible = health <= 0.0
 	_set_body(_glass_body, health > 0.0)
 	_cracks.visible = health > 0.0 and health < max_health
+	(_cracks.get_node("Crack1") as Node3D).visible = health >= max_health * 0.5
+	(_cracks.get_node("Crack2") as Node3D).visible = health < max_health * 0.5
 	_shards.visible = health <= 0.0
 	var boards := 0
 	if barricade > 0.0:

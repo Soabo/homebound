@@ -62,6 +62,8 @@ func _ready() -> void:
 	add_child(_plants)
 	if not indoor:
 		_build_tunnel()
+		if index == Supplies.BROKEN_BED:
+			_build_wreck()
 	var area := Area3D.new()
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
@@ -72,6 +74,90 @@ func _ready() -> void:
 	add_child(area)
 	Supplies.changed.connect(refresh)
 	refresh()
+
+
+const REPAIR := {"planks": 3, "nails": 6}
+
+
+## Das zweite Beet beim Einzug (Christian 01.01.2027): Seitenwand herausgedrückt, Erde ausgelaufen, Bögen verbogen, Folie am Boden.
+## Geflickt halten zwei Bretter die Wand.
+func _build_wreck() -> void:
+	var w := Node3D.new()
+	w.name = "Wreck"
+	add_child(w)
+	var rust := BuildKit.color_mat(Color(0.42, 0.17, 0.06), 0.85)   # Rostton des Modells
+	var earth := _soil_dry
+	var half := size * 0.5
+	# losgerissene Seitenwand, liegt schräg nach außen
+	BuildKit.box(w, Vector3(1.25, size.y - 0.04, 0.02), Vector3(-0.35, 0.12, half.z + 0.19), rust, false, Vector3(66, 4, 0)).name = "Side"
+	# ausgelaufene Erde
+	for q: Array in [[Vector3(-0.35, 0.0, half.z + 0.1), Vector3(1.5, 0.34, 0.75)], [Vector3(0.35, 0.0, half.z + 0.2), Vector3(0.9, 0.2, 0.7)], [Vector3(-0.9, 0.0, half.z + 0.3), Vector3(0.7, 0.14, 0.6)]]:
+		BuildKit.sphere(w, 0.5, q[0], earth, q[1], 14)
+	# verbogene Bögen
+	var metal := BuildKit.color_mat(Color(0.42, 0.4, 0.38), 0.6, 0.5)
+	for q: Array in [[-0.95, 30.0, 12.0, 1.0], [-0.2, -52.0, -20.0, 0.8], [0.85, 12.0, 25.0, 0.9]]:
+		var hoop := Node3D.new()
+		hoop.position = Vector3(q[0], size.y, 0)
+		hoop.rotation_degrees = Vector3(float(q[2]) * 0.3, q[2], q[1])
+		w.add_child(hoop)
+		HandKit.tube(hoop, HandKit.arc(Vector3.ZERO, half.z - 0.05, 180.0 if float(q[3]) >= 0.9 else 130.0, 0.0, 12, Vector3(0, 0, 1), Vector3.UP, TUNNEL_HEIGHT * float(q[3])), 0.008, metal, 5)
+	# zerrissene Folie, halb auf der Erde, halb im Gras
+	var foil := StandardMaterial3D.new()
+	foil.albedo_color = Color(0.8, 0.84, 0.86, 0.45)
+	foil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foil.cull_mode = BaseMaterial3D.CULL_DISABLED
+	foil.roughness = 0.3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8
+	var grid: Array = []
+	for i in 9:
+		var row: Array[Vector3] = []
+		for k in 6:
+			var z := lerpf(0.1, half.z + 0.75, k / 5.0) + rng.randf_range(-0.05, 0.05)
+			var y := (size.y + 0.03 if z < half.z else maxf(size.y - (z - half.z) * 1.5, 0.05)) + rng.randf_range(0.0, 0.07)
+			row.append(Vector3(0.1 + i * 0.12 + rng.randf_range(-0.03, 0.03), y, z))
+		grid.append(row)
+	for i in 8:
+		for k in 5:
+			for v: Vector3 in [grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k], grid[i + 1][k + 1], grid[i][k + 1]]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "TornFoil"
+	mi.mesh = st.commit()
+	mi.material_override = foil
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.add_child(mi)
+	var fix := Node3D.new()
+	fix.name = "Mended"
+	add_child(fix)
+	var plank := Look.photo_mat(BuildKit.tex_mat("planks_h", 1.0), "plank_wall", 1.4, Color(0.86, 0.8, 0.7))
+	for k in 2:
+		BuildKit.box(fix, Vector3(1.5, 0.15, 0.028), Vector3(-0.35, 0.12 + k * 0.18, half.z + 0.03), plank, false, Vector3(0, 0, 1.5 - k * 2.5)).name = "Plank%d" % k
+
+
+func _sync_wreck() -> void:
+	var w := get_node_or_null("Wreck") as Node3D
+	if w == null:
+		return
+	var broken := Supplies.bed_broken(index)
+	w.visible = broken
+	(get_node("Mended") as Node3D).visible = not broken
+	(get_node("Tunnel") as Node3D).visible = not broken
+
+
+func repair() -> bool:
+	if not Supplies.bed_broken(index):
+		return false
+	if not Inventory.remove_all(REPAIR):
+		EventBus.notify("Dafür brauche ich %d Bretter und %d Nägel." % [REPAIR["planks"], REPAIR["nails"]], 3.0)
+		return false
+	Tasks.flag(Supplies.BED_FLAG)
+	SoundBank.hammer_series(self, global_position + Vector3(0, 0.4, 0.7), 4)
+	refresh()
+	return true
 
 
 ## Folientunnel: halbrunde Bögen quer über das Beet, eine Folie darüber (durchscheinend, Schnee bleibt oben liegen),
@@ -160,6 +246,8 @@ func _seed_id() -> String:
 
 
 func get_prompt(_p: Node) -> String:
+	if Supplies.bed_broken(index):
+		return "Hochbeet – kaputt  [E] flicken (%d Bretter + %d Nägel – du hast %d / %d)" % [REPAIR["planks"], REPAIR["nails"], Inventory.count("planks"), Inventory.count("nails")]
 	var st := Supplies.bed_state(index)
 	var b := _bed()
 	var crop: Dictionary = Supplies.config.crops.get(b["crop"], {})
@@ -196,6 +284,8 @@ func get_prompt(_p: Node) -> String:
 
 
 func get_secondary_prompt(_p: Node) -> String:
+	if Supplies.bed_broken(index):
+		return ""
 	if Supplies.bed_state(index) == "empty":
 		var have := 0
 		for id: String in SEEDS:
@@ -207,6 +297,9 @@ func get_secondary_prompt(_p: Node) -> String:
 
 
 func interact(_p: Node) -> void:
+	if Supplies.bed_broken(index):
+		repair()
+		return
 	match Supplies.bed_state(index):
 		"empty":
 			var sid := _seed_id()
@@ -260,6 +353,7 @@ func secondary_interact(_p: Node) -> void:
 
 ## Pflanzen passend zum Zustand zeigen.
 func refresh() -> void:
+	_sync_wreck()
 	if not is_inside_tree():
 		return
 	for c in _plants.get_children():

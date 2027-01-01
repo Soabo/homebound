@@ -33,6 +33,41 @@ func _ready() -> void:
 	empty_cans(kc, Vector3(-0.38, Cabin.FLOOR_Y + 0.92, cz + 0.32), 4)
 
 
+## Fensterscheiben, hintereinander angelehnt (n Stück zum Mitnehmen). yaw: wohin sie sich lehnen (0 = nach -z)
+static func panes(parent: Node3D, n: String, amount: int, at: Vector3, yaw: float) -> ItemPickup:
+	var p := ItemPickup.new()
+	p.name = n
+	p.item_id = "window_pane"
+	p.amount = amount
+	p.per_take = 1
+	p.position = at
+	p.rotation_degrees.y = yaw
+	p.collider_size = Vector3(0.62, 0.46, 0.3)
+	p.collider_offset = Vector3(0, 0.23, 0)
+	parent.add_child(p)
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.62, 0.76, 0.74, 0.34)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.06
+	glass.metallic_specular = 0.8
+	var edge := BuildKit.color_mat(Color(0.3, 0.55, 0.48), 0.2)
+	var paper := BuildKit.color_mat(Color(0.62, 0.52, 0.38), 0.95)
+	for i in amount:
+		var g := Node3D.new()
+		g.name = "Pane%d" % i
+		g.position = Vector3(0, 0, 0.1 - i * 0.045)
+		g.rotation_degrees.x = -13.0
+		p.add_child(g)
+		BuildKit.box(g, Vector3(0.58, 0.44, 0.005), Vector3(0, 0.22, 0), glass, false).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for y: float in [0.003, 0.437]:
+			BuildKit.box(g, Vector3(0.58, 0.006, 0.006), Vector3(0, y, 0), edge, false)
+		for x: float in [-0.287, 0.287]:
+			BuildKit.box(g, Vector3(0.006, 0.44, 0.006), Vector3(x, 0.22, 0), edge, false)
+			BuildKit.box(g, Vector3(0.05, 0.05, 0.012), Vector3(x * 0.92, 0.415, 0), paper, false)
+		p.visuals.append(g)
+	return p
+
+
 ## Leere Blechdosen als sichtbare Teile eines Fundstücks (eine Dose je Stück, teils umgekippt).
 static func empty_cans(p: ItemPickup, at: Vector3, n: int, seed_value: int = 7) -> void:
 	var rng := RandomNumberGenerator.new()

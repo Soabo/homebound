@@ -22,7 +22,8 @@ var index: int = 1                 # wievielte Belagerung (bestimmt, wie viele A
 var end_total: float = 0.0
 var tasks := {}                    # id -> {"p": Druck, "on": aktiv, ...}
 var strikes: int = 0
-var nailed := false                # Dachbodenluke für diese Nacht zugenagelt
+var nailed := false                # Dachbodenluke gerade zugenagelt (hält bis nail_until)
+var nail_until := 0.0
 var wind: float = 0.0              # Spieluhr: so viel Lied ist noch übrig (0 = still)
 var guest_in := false              # etwas ist im Kinderzimmer
 var _guest: KidsRoomGuest
@@ -267,10 +268,16 @@ func _lure_to_door() -> void:
 # --- Dachboden: Luke ---------------------------------------------------------
 
 func _update_attic(delta: float) -> void:
+	var hatch := get_tree().get_first_node_in_group("attic_hatch") as AtticHatch
 	if nailed:
 		_set_p("attic", 0.0)
+		var left := nail_until - TimeManager.get_total_hours()
+		if left <= 0.0:
+			_nails_break(hatch)
+		elif left < 0.35 and hatch and fmod(_t, 6.0) < delta:
+			hatch.bump()   # es arbeitet schon an den Brettern
+			SoundBank.play_at(get_parent(), "wood_crack", AtticHatch.FOOT + Vector3(0, 2.6, -1.4), -4.0, 0.8)
 		return
-	var hatch := get_tree().get_first_node_in_group("attic_hatch") as AtticHatch
 	if _attic_burst <= 0.0:
 		_attic_wait -= delta
 		_set_p("attic", pressure("attic") - delta * 0.02)
@@ -297,6 +304,21 @@ func _update_attic(delta: float) -> void:
 		_strike("attic", AtticHatch.FOOT + Vector3(0, 1.4, 0))
 
 
+## Die Bretter halten nicht die ganze Nacht: sie brechen, und die Luke ist wieder eine Aufgabe (zuhalten oder neu zunageln)
+func _nails_break(hatch: AtticHatch) -> void:
+	nailed = false
+	var at := AtticHatch.FOOT + Vector3(0, 2.6, -1.4)
+	SoundBank.play_at(get_parent(), "plank_break", at, 3.0)
+	Fx.burst(get_tree().current_scene, at + Vector3(0, -0.1, 0), "wood", Vector3.DOWN)
+	EventBus.noise_made.emit(at, 10.0)
+	if hatch:
+		hatch.hide_nailed()
+		hatch.bump()
+	_attic_burst = _rng.randf_range(cfg.siege_attic_burst.x, cfg.siege_attic_burst.y)
+	_attic_wait = _rng.randf_range(cfg.siege_attic_pause.x, cfg.siege_attic_pause.y)
+	_set_p("attic", 0.15)
+
+
 func attic_hold() -> void:
 	_set_p("attic", pressure("attic") - 0.4)
 	SoundBank.play_at(get_parent(), "thud", AtticHatch.FOOT + Vector3(0, 2.6, -1.4), -2.0, 0.8)
@@ -307,6 +329,7 @@ func attic_nail() -> bool:
 		return false
 	Inventory.remove("planks", 2)
 	nailed = true
+	nail_until = TimeManager.get_total_hours() + _rng.randf_range(cfg.siege_nail_hours.x, cfg.siege_nail_hours.y)
 	_set_p("attic", 0.0)
 	SoundBank.hammer_series(get_parent(), AtticHatch.FOOT + Vector3(0, 2.6, -1.4), 5)
 	return true
@@ -450,6 +473,7 @@ func _show_stalker() -> void:
 	_stalker = Node3D.new()
 	get_tree().current_scene.add_child(_stalker)
 	CreatureModel.build(_stalker)
+	SiegeExtras.darken(_stalker)
 	var out := _window.outside_point()
 	out.y = Terrain.height_at(out.x, out.z)
 	_stalker.global_position = out + (out - _window.global_position).normalized() * Vector3(1, 0, 1) * 0.3
@@ -460,7 +484,7 @@ func _show_stalker() -> void:
 	_stalker.rotate_y(PI)   # Modell schaut nach +z: Gesicht zum Fenster
 	var rim := OmniLight3D.new()
 	rim.light_color = Color(0.55, 0.6, 0.7)
-	rim.light_energy = 0.5
+	rim.light_energy = 0.16   # nur der Umriss (Christian 01.01.2027: „viel dunkler“)
 	rim.omni_range = 3.0
 	rim.position = Vector3(0, 2.0, -1.2)   # hinter ihr (Gegenlicht)
 	_stalker.add_child(rim)

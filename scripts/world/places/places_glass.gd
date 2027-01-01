@@ -238,6 +238,7 @@ static func _workplace(h: Node3D) -> void:
 	PlaceDetail.bucket(h, Vector3(-3.05, 0.06, -2.2), "metal")
 	PlaceDetail.bucket(h, Vector3(1.75, 0.06, 0.9), "metal")
 	PlaceKit.loot(h, "Food", "food", 1, Vector3(-3.25, 0.86, 2.85), "cans")
+	SupplyProps.panes(h, "Panes", 4, Vector3(-4.1, 0.06, 0.55), 90.0)   # was hier zuletzt gemacht wurde
 	var tl := PlaceKit.loot(h, "Torches", "torch", 2, Vector3(3.9, 0.06, 2.9), "none")
 	for k in 2:
 		var v := Node3D.new()

@@ -373,7 +373,7 @@ func _on_sleep_requested(wake_hour: float) -> void:
 			ThreatDirector.note_wake()
 			ThreatDirector.scared_until = TimeManager.get_total_hours() + ThreatDirector.config.scared_awake_hours
 			show_notification("Du schreckst hoch.  %s" % TimeManager.get_clock_text(), 4.0)
-		else:
+		elif not CrashNight.due():
 			show_day_card())
 	tw.tween_property(_fade, "color:a", 0.0, 1.8 if disturb < 0.0 else 0.6)
 	tw.tween_callback(func() -> void:
@@ -426,12 +426,15 @@ func _on_fear(fear: float) -> void:
 		_fear_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 		var m := ShaderMaterial.new()
 		var sh := Shader.new()
-		sh.code = "shader_type canvas_item;\nuniform float fear = 0.0;\nvoid fragment(){ vec2 v = UV - 0.5; float d = length(v) * 1.4; float pulse = 0.82 + 0.18 * sin(TIME * (5.0 + 5.0 * fear)); float edge = smoothstep(0.85 - 0.45 * fear, 1.15, d); COLOR = vec4(0.015, 0.0, 0.0, clamp(edge * (0.45 + 0.6 * fear) * fear * pulse * 1.4, 0.0, 0.92)); }"
+		sh.code = "shader_type canvas_item;\nuniform float fear = 0.0;\nuniform float beat = 0.0;\nvoid fragment(){ vec2 v = UV - 0.5; float d = length(v) * 1.4; float pulse = 0.8 + 0.45 * beat; float edge = smoothstep(0.85 - 0.45 * fear - 0.22 * beat, 1.15, d); COLOR = vec4(0.015, 0.0, 0.0, clamp(edge * (0.45 + 0.6 * fear) * fear * pulse * 1.4, 0.0, 0.92)); }"
 		m.shader = sh
 		_fear_rect.material = m
 		_hurt.get_parent().add_child(_fear_rect)
 		_hurt.get_parent().move_child(_fear_rect, 0)
 	(_fear_rect.material as ShaderMaterial).set_shader_parameter("fear", fear)
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	# langsames Zusammenziehen statt Flackern: der Schlag steigt weich an und fällt ab
+	(_fear_rect.material as ShaderMaterial).set_shader_parameter("beat", sin(minf(pl.fear.beat, 1.0) * PI) * Fear.cfg().beat_edge * smoothstep(0.1, 0.6, fear) if pl else 0.0)
 
 
 func _on_hurt(amount: float) -> void:

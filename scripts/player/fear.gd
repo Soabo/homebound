@@ -5,13 +5,14 @@ extends RefCounted
 ##    nachts draußen im Dunkeln, weit weg von der Hütte, Belagerung, Atem lange angehalten, Treffer, Schreckmomente
 ##    (`EventBus.fear_spike`).
 ##  - sinkt: langsam von selbst, schneller am Licht/Feuer, im Versteck (durchatmen) und wenn nichts in der Nähe ist.
-##  - Folgen: Herzschlag, dunkle Ränder (Hud), zitternde Hände + LED (PlayerHands), lautere Schritte und Geräusche
+##  - Folgen: Herzschlag, dunkle Ränder (Hud), im Takt des Herzens enger (beat), lautere Schritte und Geräusche
 ##    (`noise_factor`), hörbarer Atem (`breath_factor`, `betrays_breath`), Rennen und Atemanhalten kosten mehr Puste.
 ## Werte: data/player/fear.tres (`FearConfig`).
 
 var level: float = 0.0       ## Angst jetzt (0..1)
 var spike: float = 0.0       ## Schreck, klingt ab
 var base: float = 0.0        ## Ziel ohne Schreck (für Tests)
+var beat: float = 0.0        ## 1 genau beim Herzschlag, klingt ab – der Bildrand zieht sich im selben Takt zusammen (Hud)
 var calm: bool = false       ## gerade am Licht / im Versteck
 var _scan_t: float = 0.0
 var _threat_target: float = 0.0
@@ -30,6 +31,7 @@ func add_spike(amount: float) -> void:
 
 func update(pl: Player, delta: float) -> void:
 	var c := cfg()
+	beat = maxf(beat - delta * 3.2, 0.0)
 	if GameState.dead:
 		level = move_toward(level, 0.0, delta * 0.5)
 		spike = 0.0

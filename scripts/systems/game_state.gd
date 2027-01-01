@@ -190,6 +190,7 @@ func _apply(snap: Dictionary, morning: Dictionary) -> void:
 		ThreatDirector.set_state(snap["threat"])
 	Supplies.set_state(snap.get("supplies", {}))
 	Tasks.set_state(snap.get("tasks", {}))
+	Supplies.fold_beds()
 	Story.set_state(snap.get("story", {}))
 	Journal.set_state(snap.get("journal", {}))
 	_pending_world = snap.get("world", {})

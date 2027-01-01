@@ -113,7 +113,10 @@ extends Resource
 @export var siege_walkers: int = 3
 @export var siege_walker_distance: Vector2 = Vector2(5.5, 15.0)
 @export var siege_walker_wait: Vector2 = Vector2(8.0, 30.0)
-@export var siege_walker_rim: float = 0.22
+@export var siege_walker_rim: float = 0.07
+@export var siege_walker_dark: float = 0.93   ## so weit sind die Gestalten geschwärzt
+## Zugenagelte Dachbodenluke hält so viele Spielstunden, dann brechen die Bretter (Christian 01.01.2027)
+@export var siege_nail_hours: Vector2 = Vector2(1.6, 2.6)
 @export var siege_calm_after: float = 40.0
 ## Im Versteck, wenn es davorsteht: Atem länger als so viele Sekunden nicht angehalten (Alt) = es findet dich
 @export var siege_breath_grace: float = 2.0

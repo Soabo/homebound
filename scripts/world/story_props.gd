@@ -294,10 +294,23 @@ func _wendt_box(b: Dictionary) -> void:
 		stake.position = Vector3(sq.x, sg, sq.y)
 		stake.rotation.y = root.rotation.y
 		add_child(stake)
-		BuildKit.box(stake, Vector3(0.09, 1.1, 0.09), Vector3(0, 0.55, 0), wood, false, Vector3(randf_range(-4, 4), 0, randf_range(-4, 4)))
-		_red_cross(stake, Vector3(0, 0.85, 0.05), 0.14)
+		_trail_stake(stake)
 		PlaceKit.limit_visibility(stake, 120.0, 140.0)
 	PlaceKit.limit_visibility(root, 150.0, 170.0)
+
+
+## Wegpfahl: gespaltener Rundling, schräg angespitzt, oben ringsum rot gestrichen, Farbe an zwei Stellen heruntergelaufen
+## (Christian 01.01.2027: das aufgesetzte Kreuz ragte über die Kanten hinaus und sah komisch aus)
+func _trail_stake(stake: Node3D) -> void:
+	var tilt := Node3D.new()
+	tilt.rotation_degrees = Vector3(randf_range(-4, 4), randf() * 360.0, randf_range(-4, 4))
+	stake.add_child(tilt)
+	var bark := BuildKit.tex_mat("bark", 0.5, Color(0.95, 0.88, 0.8))
+	BuildKit.cylinder(tilt, 0.058, 1.1, Vector3(0, 0.5, 0), bark, false, Vector3.ZERO, 0.052, 9)
+	BuildKit.cylinder(tilt, 0.0525, 0.02, Vector3(0, 1.057, 0), BuildKit.log_end_mat(), false, Vector3(9, 0, 4), -1.0, 9)
+	BuildKit.cylinder(tilt, 0.0565, 0.15, Vector3(0, 0.92, 0), _paint_red, false, Vector3.ZERO, 0.0555, 9)
+	for a: float in [0.4, 2.9, 4.6]:
+		BuildKit.box(tilt, Vector3(0.011, 0.06 + 0.02 * a, 0.004), Vector3(sin(a) * 0.0555, 0.84 - 0.01 * a, cos(a) * 0.0555), _paint_red, false, Vector3(0, rad_to_deg(a), 0))
 
 
 ## Gesprühtes rotes Kreuz.

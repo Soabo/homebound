@@ -96,10 +96,20 @@ func _ready() -> void:
 	add_child(body)
 
 
+## Das Zaunelement in der Lücke neben dem Tor (Einführung) – dort steht wieder der Rundholzzaun (Christian 01.01.2027)
+func _in_garden_gap() -> bool:
+	if preview or not is_inside_tree():
+		return false
+	var g := Garden.current(get_tree())
+	return g != null and g.gap_center != Vector3.INF and global_position.distance_to(g.gap_center) < 0.4
+
+
 func _build_visual() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = uid * 77 + 3
 	match type:
+		"fence_panel" when _in_garden_gap():
+			Garden.current(get_tree()).gap_rails(self)   # im Gartenzaun: das Feld sieht aus wie seine Nachbarn
 		"fence_panel":
 			# Christian 15.12.: „bessere Holzoptik, schönere Textur“ – sägeraue Bretter (Foto-Holz), unterschiedlich breit,
 			# leicht verwittert, Nagelköpfe, Querriegel hinten, Diagonalstrebe, Rundholzpfosten mit angespitztem Kopf.
@@ -109,7 +119,7 @@ func _build_visual() -> void:
 			var nail := BuildKit.color_mat(Color(0.18, 0.16, 0.15), 0.5)
 			for x: float in [-1.12, 1.12]:
 				BuildKit.cylinder(self, 0.075, 1.32, Vector3(x, 0.66, 0), post, false, Vector3.ZERO, 0.068, 10)
-				BuildKit.cylinder(self, 0.001, 0.1, Vector3(x, 1.37, 0), post, false, Vector3.ZERO, 0.068, 10)
+				BuildKit.cylinder(self, 0.068, 0.1, Vector3(x, 1.37, 0), post, false, Vector3.ZERO, 0.001, 10)   # Spitze nach oben (Christian 01.01.2027)
 			# Querriegel hinten
 			for y: float in [0.28, 0.98]:
 				BuildKit.box(self, Vector3(2.36, 0.08, 0.05), Vector3(0, y, -0.06), board_old, false)

@@ -29,6 +29,8 @@ static func active() -> bool:
 ## Neues Spiel mit Einführung: Merker setzen, Bedürfnisse etwas herunter, damit die Ringe gleich erscheinen.
 static func begin() -> void:
 	Tasks.flag("tutorial_on")
+	Tasks.flag(CrashNight.WAITS)
+	(Engine.get_main_loop() as SceneTree).call_group("crash_site", "sync_fallen")
 	Tasks.flag(Garden.GAP_FLAG)
 	var g := Garden.current(Engine.get_main_loop() as SceneTree)
 	if g:

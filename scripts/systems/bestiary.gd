@@ -1,6 +1,8 @@
 extends Node
 ## Steckbriefe der Wesen (Christian 08.12.): Autoload „Bestiary“. Inhalte data/creatures/bestiary.json.
-## Ein Eintrag erscheint, sobald man dem Wesen begegnet ist (seen); einzelne Erkenntnisse (facts) kommen durch
+## Ein Eintrag erscheint erst nach echtem Kontakt (Christian 01.01.2027: ein Blitz am Horizont deckte gleich die Kreatur auf): entweder man
+## hat es lange genug angeschaut – nah zählt voll, fern kaum („contact“: seconds, near, far; am Monitor halb) –, oder es ist etwas
+## passiert („known_by“: angegriffen, verscheucht, fotografiert, auf der Wildkamera …). Merker known_<id>. Einzelne Erkenntnisse (facts) kommen durch
 ## Begegnungen, Forschung und Fotos dazu. Gelesene Erkenntnisse merkt sich Tasks.flags („bk_<id>_<n>“, ohne Signal).
 
 signal changed
@@ -57,7 +59,57 @@ func display_name(e: Dictionary) -> String:
 
 
 func is_seen(e: Dictionary) -> bool:
-	return Tasks.check_all(e.get("seen", []))
+	return Tasks.flags.has("known_" + String(e.get("id", "")))
+
+
+var watched: Dictionary = {}   ## id → gesammelte Sekunden Hinsehen (× Nähe)
+var _watch_t: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_watch_t += delta
+	if _watch_t < 0.25:
+		return
+	var dt := _watch_t
+	_watch_t = 0.0
+	if get_tree().paused or not GameState.in_game() or GameState.dead or EventBus.sleeping:
+		return
+	var surv := get_tree().get_first_node_in_group("surveillance") as Surveillance
+	for e: Dictionary in entries():
+		var id := String(e["id"])
+		if is_seen(e):
+			continue
+		var c: Dictionary = e.get("contact", {})
+		for g: String in c.get("groups", []):
+			for n in get_tree().get_nodes_in_group(g):
+				if n is Node3D and (n as Node3D).is_visible_in_tree():
+					var at := (n as Node3D).global_position + Vector3(0, 1.1, 0)
+					if player_sees(n, at, float(c["far"])):
+						var pl := get_tree().get_first_node_in_group("player") as Player
+						contact(id, dt * nearness(c, pl.camera.global_position.distance_to(at)))
+					elif surv and surv.shows(at):
+						contact(id, dt * 0.5 * nearness(c, surv.camera.global_position.distance_to(at)))
+
+
+## Wie viel ein Blick aus dieser Entfernung zählt: 1 bis „near“, dann abfallend, an der Grenze 0,08
+static func nearness(c: Dictionary, d: float) -> float:
+	return lerpf(1.0, 0.08, clampf((d - float(c["near"])) / maxf(float(c["far"]) - float(c["near"]), 0.1), 0.0, 1.0)) if d <= float(c["far"]) else 0.0
+
+
+func contact(id: String, seconds: float) -> void:
+	watched[id] = float(watched.get(id, 0.0)) + seconds
+	if float(watched[id]) >= float((entry(id).get("contact", {}) as Dictionary).get("seconds", INF)):
+		note("known_" + id)
+
+
+## Was den Steckbrief ohne langes Hinsehen öffnet; ältere Spielstände: schon gelesene bleiben offen
+func _learn() -> void:
+	for e: Dictionary in entries():
+		if is_seen(e):
+			continue
+		var id := String(e["id"])
+		if Tasks.flags.has("bk_%s_seen" % id) or (e.get("known_by", []) as Array).any(func(c: String) -> bool: return Tasks.check(c)):
+			note("known_" + id)
 
 
 func has_photo(e: Dictionary) -> bool:
@@ -130,6 +182,7 @@ func _queue_check() -> void:
 ## Neue Erkenntnis? Dann ein stiller Eintrag auf der Uhr (ZULETZT) und „● neu“ auf dem Tablet.
 func _check() -> void:
 	_pending = false
+	_learn()
 	var n := _count()
 	if _known >= 0 and n > _known:
 		EventBus.notify("Steckbrief ergänzt – auf dem Tablet nachlesen.", 3.0)

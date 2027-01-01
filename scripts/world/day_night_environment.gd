@@ -249,7 +249,7 @@ func _apply(h: float, delta: float) -> void:
 	var grey := Color(0.5, 0.52, 0.55)
 	var top := NIGHT_TOP.lerp(DAY_TOP.lerp(grey * 0.85, clouds * 0.8), day)
 	horizon = horizon.lerp(horizon.lerp(grey, 0.7), clouds * day)
-	var sky_energy := lerpf(lerpf(0.1, 0.25, moon_up), 1.0 - rainy * 0.3, day)
+	var sky_energy := lerpf(lerpf(FearConfig.get_default().night_sky, FearConfig.get_default().night_sky * 1.15, moon_up), 1.0 - rainy * 0.3, day)
 	sky_mat.set_shader_parameter("top_color", top)
 	sky_mat.set_shader_parameter("horizon_color", horizon)
 	sky_mat.set_shader_parameter("ground_horizon", horizon.darkened(0.25))
@@ -305,15 +305,16 @@ func _apply(h: float, delta: float) -> void:
 			dark_adapt = minf(dark_adapt + delta * 0.5 / maxf(fc.dark_adapt_seconds, 0.1), 1.0)
 	else:
 		dark_adapt = maxf(dark_adapt - delta / maxf(fc.dark_adapt_lose_seconds, 0.1), 0.0)
-	var level := lerpf(fc.night_level, 1.0, day)
+	var dim := lerpf(fc.night_level, fc.night_level_snow, clampf(WorldState.snow * 1.4, 0.0, 1.0))
+	var level := lerpf(dim, 1.0, day)
 	env.ambient_light_energy = (env.ambient_light_energy - _flash * 0.4) * level + _flash * 0.4
 	moon.light_energy *= level
 	var eased := 1.0 - (1.0 - dark_adapt) * (1.0 - dark_adapt)   # die erste, schnelle Hälfte bringt das meiste
 	# Drinnen gilt es genauso: Kinderzimmer, Büro und Speis liegen außerhalb der Innenraum-Sonde und blieben bisher ganz schwarz
-	env.ambient_light_energy += level * eased * (fc.dark_adapt_light_underground if underground else lerpf(fc.dark_adapt_light, fc.dark_adapt_light_rooms, _indoor))
+	env.ambient_light_energy += lerpf(level, lerpf(fc.night_level_rooms, 1.0, day), _indoor) * eased * (fc.dark_adapt_light_underground if underground else lerpf(fc.dark_adapt_light, fc.dark_adapt_light_rooms, _indoor))
 	# Grundlicht in der Hütte folgt dem Tageslicht – nachts bleibt es drinnen dunkel.
 	for probe in get_tree().get_nodes_in_group("interior_probe"):
-		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03 * fc.night_level, 1.7, day) * (1.0 - clouds * 0.3) + level * eased * fc.dark_adapt_light_indoor
+		(probe as ReflectionProbe).ambient_color_energy = lerpf(0.03 * fc.night_level_rooms, 1.7, day) * (1.0 - clouds * 0.3) + lerpf(fc.night_level_rooms, 1.0, day) * eased * fc.dark_adapt_light_indoor
 		(probe as ReflectionProbe).ambient_color = PROBE_COLOR.lerp(Color(0.24, 0.27, 0.34), eased * (1.0 - day))
 	# Das Spiegelbild der Räume ist einmal beim Start aufgenommen: Im Dunkeln darf es nicht weiterleuchten
 	_probe_t -= delta
@@ -329,6 +330,13 @@ func _apply(h: float, delta: float) -> void:
 	# gewöhnte Augen: das Grundlicht kommt dann aus einem fahlen Blaugrau statt aus dem (schwarzen) Nachthimmel
 	env.ambient_light_color = env.ambient_light_color.lerp(Color(0.42, 0.47, 0.6), eased * (1.0 - day))
 	env.ambient_light_sky_contribution = lerpf(0.55, 0.12, eased * (1.0 - day))
+	# Restlicht draußen (Christian 01.01.2027: vor Mondaufgang war es draußen und vom Fenster aus „komplett dunkel“)
+	var rest := 0.0 if underground else lerpf(fc.night_floor.x, fc.night_floor.y, clampf(WorldState.snow * 1.4, 0.0, 1.0)) * (1.0 - day) * (1.0 - foggy * 0.3) * lerpf(1.0, fc.night_floor_indoor, _indoor)
+	if rest > 0.0:
+		var sum := env.ambient_light_energy + rest
+		env.ambient_light_color = env.ambient_light_color.lerp(Color(0.4, 0.45, 0.56), rest / sum)
+		env.ambient_light_sky_contribution = lerpf(env.ambient_light_sky_contribution, 0.1, rest / sum)
+		env.ambient_light_energy = sum
 	env.background_energy_multiplier = 1.0
 	env.fog_light_color = Color(0.015, 0.02, 0.03).lerp(Color(0.62, 0.68, 0.74).lerp(grey, clouds * 0.5), day).lerp(SUNSET_HORIZON * 0.7, low_sun * 0.4)
 
@@ -347,6 +355,10 @@ func _apply(h: float, delta: float) -> void:
 		_fog_base = target_h if _fog_base < -9000.0 or absf(_fog_base - target_h) > 40.0 else move_toward(_fog_base, target_h, delta * 2.5)
 		env.fog_height = _fog_base
 	env.volumetric_fog_density = (lerpf(0.035, 0.012, day) + ground_fog * 0.02 + foggy * 0.06 + rainy * 0.01 + snowy * 0.02) * fog_mult
+	# Drinnen kein Nebel im Zimmer (Christians Bild 01.01.2027: bei Nebelwetter war die Stube voller Dunst); draußen vorm Fenster bleibt er stehen
+	env.fog_density *= lerpf(1.0, 0.42, _indoor)
+	env.fog_height_density *= lerpf(1.0, 0.1, _indoor)
+	env.volumetric_fog_density *= lerpf(1.0, 0.12, _indoor)
 	env.volumetric_fog_albedo = Color(0.5, 0.55, 0.62).lerp(Color(0.85, 0.87, 0.9), day)
 	# Christian 25.12. („noch schöner“): Der räumliche Nebel schluckte in der Ferne nur Licht – ab ~40 m war bei Nebel und Dämmerung alles
 	# pechschwarz statt dunstig. Jetzt gibt er überall das Licht des Himmels zurück (Farbe wie der Fernnebel): Ferne wird hell und tief.

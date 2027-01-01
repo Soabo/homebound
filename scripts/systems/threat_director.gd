@@ -682,6 +682,7 @@ var _evening_warned: int = -1
 func _process(delta: float) -> void:
 	_check_evening()
 	_check_siege_morning()
+	_check_siege_mark(delta)
 	_check_siege_away(delta)
 	_check_siege_leaving()
 	_check_forest_stalker(delta)
@@ -725,6 +726,8 @@ func _check_evening() -> void:
 # --- Belagerung ankündigen (Christian 25.11.) ---------------------------------
 
 var _siege_hint_day: int = -1
+var siege_mark_read_day: int = -1   ## an diesem Tag das Brandzeichen im Hof gesehen
+var _mark_t: float = 0.0
 static var _briefing: Dictionary = {}
 
 
@@ -734,6 +737,34 @@ static func siege_briefing() -> Dictionary:
 		if f:
 			_briefing = JSON.parse_string(f.get_as_text())
 	return _briefing
+
+
+## Brandzeichen im Hof (SiegeMark): liegt den ganzen Tag vor der Belagerung und die Nacht über da
+func _check_siege_mark(delta: float) -> void:
+	_mark_t -= delta
+	if _mark_t > 0.0 or get_tree().current_scene == null or not GameState.in_game():
+		return
+	_mark_t = 1.0
+	SiegeMark.sync(get_tree().current_scene, siege_planned() or siege_tonight())
+
+
+## Der Spieler hat das Brandzeichen angesehen: jetzt ist klar, was heute Nacht kommt.
+func read_siege_mark(again: bool = false) -> void:
+	if siege_mark_read_day == TimeManager.day and not again:
+		return
+	var first := siege_mark_read_day != TimeManager.day
+	siege_mark_read_day = TimeManager.day
+	Tasks.flag("siege_mark")
+	if not siege_planned():
+		EventBus.notify(String(siege_briefing().get("mark_old", "")), 5.0)
+		return
+	EventBus.notify(String(siege_briefing().get("mark", "")), 9.0)
+	if first:
+		SoundBank.play_ui(self, "sting_dusk", -4.0, 0.8)
+		EventBus.fear_spike.emit(0.45)
+		get_tree().create_timer(6.0).timeout.connect(func() -> void:
+			if siege_planned() and not GameState.dead:
+				brief_siege())
 
 
 ## Morgens nach dem Aufwachen: Zeichen, dass heute Nacht eine Belagerung kommt.

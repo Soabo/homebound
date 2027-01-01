@@ -34,6 +34,7 @@ func _spawn(rec: Dictionary, scene: Node = null) -> Structure:
 	s.type = rec["type"]
 	s.health = rec["health"]
 	s.name = "Build_%d" % rec["uid"]
+	s.position = rec["pos"]   # vor dem Aufstellen: das Zaunelement schaut, ob es in der Lücke steht
 	scene.add_child(s)
 	s.global_position = rec["pos"]
 	s.rotation.y = rec["rot"]

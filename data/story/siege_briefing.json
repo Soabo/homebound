@@ -1,7 +1,9 @@
 {
   "_info": "Belagerungsnacht: Hinweis am Morgen, Erklärung vor der ersten Belagerung (Spiel hält an). Gelesen von ThreatDirector._check_siege_morning/_brief_siege. away_* = man ist bei Einbruch der Belagerung weiter als 150 m von der Hütte weg (ThreatDirector._check_siege_away): away_evening am Nachmittag, away_warning beim Beginn (%d = Sekunden), away_pack wenn die Meute losgeht, away_home wer es noch heimschafft.",
   "morning_from_hour": 8.0,
-  "morning": "Die Vögel sind still. Am Fenster sind Kratzer, die gestern nicht da waren – drei lange Striche, wie eine Strichliste. Heute Nacht wird anders. Ich sollte die Hütte vorbereiten.",
+  "morning": "Die Vögel sind still. Im Hof, mitten auf dem Weg zum Tor, ist etwas in den Boden gebrannt, das gestern nicht da war. Ich sollte es mir ansehen.",
+  "mark": "Ein Ring und drei lange Striche, in den Boden gebrannt, genau vor meiner Tür. In der Mitte steckt ein Dorn aus ihrem Metall. Sie haben die Hütte markiert. Heute Nacht kommen sie hierher – Bretter, Diesel, Licht bereitlegen, nicht schlafen.",
+  "mark_old": "Der Boden ist noch verbrannt. Kalt.",
   "watch_line": "Heute Nacht: Belagerung – Hütte vorbereiten, nicht schlafen",
   "evening_again": "Heute Nacht kommen sie wieder – kein Schlaf. Holz, Diesel, Bretter bereitlegen.",
   "title": "Heute Nacht: Belagerung",
@@ -10,7 +12,7 @@
   "tasks": {
     "window": "Fenster: Steht es vor einem Fenster und kratzt, leuchte es mit der Uhr-LED [F] an. Bretter vor dem Fenster halten es länger auf.",
     "music": "Kinderzimmer: Hörst du dort Kinderstimmen, ist etwas durchs Fenster gekrochen. Zieh Bens Spieluhr auf der Spielzeugkiste auf – [E]. Ihr Lied vertreibt es.",
-    "attic": "Dachboden: Es drückt gegen die Luke – [E] zuhalten oder [R] zunageln (2 Bretter). Lass die Leiter oben.",
+    "attic": "Dachboden: Es drückt gegen die Luke – [E] zuhalten oder [R] zunageln (2 Bretter, hält ein paar Stunden). Lass die Leiter oben.",
     "cellar": "Keller: Wurzeln drücken gegen die zugemauerte Stelle – [E] mit einem Brett abstützen.",
     "hatch": "Bodenluke im Büro: Es kommt die Kellerleiter herauf und drückt von unten – [E] zuhalten. Der Keller ist dann kein Versteck.",
     "fake": "Falsches Ding: Etwas im Haus gehört nicht dorthin und rückt näher, wenn du wegschaust. Leuchte es mit der LED an."
@@ -24,7 +26,7 @@
   ],
   "note": "belagerung_regeln",
   "ok": "Verstanden",
-  "leave_warning": "Halt. Heute Nacht kommen sie zur Hütte – die Kratzer am Fenster. Wenn ich jetzt weggehe und es bis zum Abend nicht zurück schaffe, überlebe ich das nicht. Ich muss hierbleiben und die Hütte vorbereiten.",
+  "leave_warning": "Halt. Heute Nacht kommen sie zur Hütte – das Zeichen im Hof. Wenn ich jetzt weggehe und es bis zum Abend nicht zurück schaffe, überlebe ich das nicht. Ich muss hierbleiben und die Hütte vorbereiten.",
   "leave_again": "Ich entferne mich immer weiter. Heute Nacht ist Belagerung – ich muss vor der Dämmerung wieder an der Hütte sein.",
   "away_evening": "Ich bin zu weit von der Hütte weg. Heute Nacht kommen sie – wer dann draußen ist, überlebt das nicht. Sofort zurück!",
   "away_warning": "Sie sind da. Ich bin zu weit weg von der Hütte – ich höre sie im Wald, überall. Noch %d Sekunden, dann haben sie mich. LAUF HEIM!",

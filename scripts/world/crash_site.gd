@@ -20,6 +20,13 @@ static func is_near(x: float, z: float, radius: float) -> bool:
 	return Vector2(x - SITE.x, z - SITE.z).length() < radius
 
 
+## Vor der ersten Nacht ist hier noch nichts (CrashNight): unsichtbar, ohne Körper und Funde
+func sync_fallen() -> void:
+	var here := not CrashNight.due()
+	visible = here
+	process_mode = Node.PROCESS_MODE_INHERIT if here else Node.PROCESS_MODE_DISABLED
+
+
 static func ground(x: float, z: float) -> float:
 	return Terrain.height_at(SITE.x + x, SITE.z + z)
 
@@ -61,6 +68,7 @@ static func build_analyzer_model(parent: Node3D, pos: Vector3, scale: float = 1.
 
 func _ready() -> void:
 	name = "CrashSite"
+	add_to_group("crash_site")
 	_rng.seed = 1947
 	position = Vector3(SITE.x, 0.0, SITE.z)
 	_build_scorch()
@@ -70,6 +78,7 @@ func _ready() -> void:
 	_build_smoke()
 	_build_details()
 	_build_impact()
+	sync_fallen()
 
 
 func _p(x: float, z: float, lift: float = 0.0) -> Vector3:

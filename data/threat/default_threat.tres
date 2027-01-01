@@ -42,6 +42,7 @@ siege_end_hour = 5.0
 siege_tasks_first = 2
 siege_music_seconds = 36.0
 siege_attic_seconds = 22.0
+siege_nail_hours = Vector2(1.6, 2.6)
 siege_attic_burst = Vector2(10, 18)
 siege_attic_pause = Vector2(25, 45)
 siege_cellar_seconds = 75.0

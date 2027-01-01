@@ -13,6 +13,12 @@
     "stack": 20,
     "category": "Ressource"
   },
+  "window_pane": {
+    "name": "Fensterscheibe",
+    "weight": 2.0,
+    "stack": 6,
+    "category": "Ressource"
+  },
   "nails": {
     "name": "Nägel",
     "weight": 0.02,

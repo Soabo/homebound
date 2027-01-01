@@ -5,9 +5,7 @@
    "id": "creature",
    "name": "Die Kreatur",
    "image": "creature",
-   "seen": [
-    "flag:creature_seen"
-   ],
+   "contact": {"groups": ["creature", "apparition"], "seconds": 7, "near": 5, "far": 24}, "known_by": ["flag:creature_hit", "flag:creature_mind", "flag:hide_searched", "flag:room_held", "flag:trail_creature", "flag:photo_creature"],
    "stats": {
     "Größe": "etwa 1,40 m",
     "Unterwegs": "nachts",
@@ -94,9 +92,7 @@
    "id": "mauler",
    "name": "Der Zerfleischer",
    "image": "mauler",
-   "seen": [
-    "flag:mauler_seen"
-   ],
+   "contact": {"groups": ["mauler"], "seconds": 5, "near": 6, "far": 24}, "known_by": ["flag:mauler_hit", "flag:mauler_repelled", "flag:trail_mauler", "flag:photo_mauler"],
    "stats": {
     "Größe": "etwa 1,80 m (gebückt)",
     "Unterwegs": "nachts, selten tagsüber tief im Wald",
@@ -181,9 +177,7 @@
    "id": "seeker",
    "name": "Der Sucher",
    "image": "seeker",
-   "seen": [
-    "flag:seeker_seen"
-   ],
+   "contact": {"groups": ["seeker"], "seconds": 7, "near": 6, "far": 26}, "known_by": ["flag:seeker_arm_repelled", "flag:seeker_struck", "flag:trail_seeker", "flag:photo_seeker"],
    "stats": {
     "Größe": "etwa 2,70 m",
     "Unterwegs": "nachts, vor allem draußen im Wald",
@@ -262,9 +256,7 @@
    "id": "changeling",
    "name": "Der Wechselbalg",
    "image": "changeling",
-   "seen": [
-    "flag:changeling_seen"
-   ],
+   "contact": {}, "known_by": ["flag:changeling_grabbed", "flag:changeling_revealed", "flag:changeling_offended", "flag:abducted", "flag:photo_changeling"],
    "stats": {
     "Größe": "wechselt",
     "Unterwegs": "nachts im Haus, tagsüber auf den Wegen",
@@ -335,9 +327,7 @@
    "id": "drone",
    "name": "Die Drohne",
    "image": "drone",
-   "seen": [
-    "flag:drone_seen"
-   ],
+   "contact": {"groups": ["drone"], "seconds": 8, "near": 10, "far": 45}, "known_by": ["flag:drone_scanned", "sent:an_drone", "flag:photo_drone"],
    "stats": {
     "Größe": "etwa 1,2 m breit",
     "Unterwegs": "nachts",
@@ -396,9 +386,7 @@
    "id": "manipulator",
    "name": "Der Manipulator",
    "image": "manipulator",
-   "seen": [
-    "flag:manipulator_heard"
-   ],
+   "contact": {"groups": ["manipulator"], "seconds": 6, "near": 8, "far": 30}, "known_by": ["flag:trail_manipulator", "sent:an_voice", "flag:photo_manipulator"],
    "stats": {
     "Größe": "sehr groß, sehr dünn",
     "Unterwegs": "nachts",
@@ -448,9 +436,7 @@
    "id": "organism",
    "name": "Die Wucherung",
    "image": "organism",
-   "seen": [
-    "flag:organism_seen"
-   ],
+   "contact": {"groups": ["organism_core"], "seconds": 5, "near": 6, "far": 16}, "known_by": ["flag:organism_hurt", "sent:an_organism", "flag:photo_organism"],
    "stats": {
     "Größe": "wächst",
     "Unterwegs": "immer – sie bleibt, wo sie ist",
@@ -526,9 +512,7 @@
     "sent:an_perchten_bell": "Der Schellenbalg"
    },
    "image": "schellenbalg",
-   "seen": [
-    "flag:percht_distant"
-   ],
+   "contact": {"groups": ["schellenbalg"], "seconds": 7, "near": 6, "far": 30}, "known_by": ["flag:percht_hit", "flag:percht_flashed", "flag:trail_schellenbalg", "flag:photo_schellenbalg"],
    "stats": {
     "Größe": "über zwei Meter, mit Hörnern",
     "Unterwegs": "nur bei Schnee – tags, wenn du weit weg bist, nachts überall",
@@ -620,9 +604,7 @@
    "id": "scurrier",
    "name": "Der Huscher",
    "image": "scurrier",
-   "seen": [
-    "flag:scurrier_seen"
-   ],
+   "contact": {"groups": ["scurrier"], "seconds": 3, "near": 4, "far": 14}, "known_by": ["flag:scurrier_struck", "flag:scurrier_repelled", "flag:trail_scurrier", "flag:photo_scurrier"],
    "stats": {
     "Größe": "etwa hüfthoch, auf allen Vieren",
     "Unterwegs": "nachts am Haus – am Tag manchmal ein Schatten zwischen den Bäumen",
@@ -693,9 +675,7 @@
    "id": "collector",
    "name": "Der Sammler",
    "image": "collector",
-   "seen": [
-    "flag:collector_seen"
-   ],
+   "contact": {"groups": ["collector"], "seconds": 10, "near": 10, "far": 45}, "known_by": ["flag:collector_mimic", "flag:collector_taken", "flag:photo_collector"],
    "stats": {
     "Größe": "über viereinhalb Meter, dürr wie ein toter Baum",
     "Unterwegs": "am Tag, tief im Wald, nie an der Hütte",
@@ -752,9 +732,7 @@
    "id": "shine",
    "name": "Der Schein",
    "image": "shine",
-   "seen": [
-    "flag:shine_seen"
-   ],
+   "contact": {"groups": ["shine"], "seconds": 8, "near": 12, "far": 60}, "known_by": ["flag:shine_touched", "flag:shine_taken", "flag:photo_shine"],
    "stats": {
     "Größe": "schmal wie ein Baumstamm, nach oben kein Ende",
     "Unterwegs": "in der Dämmerung und nachts, später auch im Haus",
@@ -804,9 +782,7 @@
    "id": "glass",
    "name": "Der Gläserne",
    "image": "glass",
-   "seen": [
-    "flag:glass_seen"
-   ],
+   "contact": {}, "known_by": ["flag:glass_hit", "flag:glass_flash", "flag:glass_cracked", "flag:photo_glass"],
    "stats": {
     "Größe": "etwa 2,20 m",
     "Unterwegs": "draußen, bei Tag und bei Nacht – seit der Glashütte",

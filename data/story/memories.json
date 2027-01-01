@@ -133,7 +133,7 @@
    "wrong_end": {"who": "Lena", "text": "Soll ich dir sagen, was ich mir gewünscht habe? Dass du nachkommst."}
   },
   "harmonica": {
-   "name": "Stefanies Mundharmonika", "short": "die Mundharmonika", "who": "Stefanie", "where": "imkerei", "pos": [0.5, 0.9, 0.0], "on": "HoneyBench", "home": [-5.05, 1.62, 1.63, 80],
+   "name": "Stefanies Mundharmonika", "short": "die Mundharmonika", "who": "Stefanie", "where": "imkerei", "pos": [0.44, 0.9, -0.06], "on": "HoneyBench", "lift": 0.013, "home": [-5.05, 1.62, 1.63, 80],
    "look": "Stefanies Mundharmonika. Sie konnte genau ein Lied. Das aus der Spieluhr.",
    "sound": "music_box",
    "moment": [

@@ -250,6 +250,10 @@ static func run(tree: SceneTree) -> int:
 	# Wendts Meldekästen (map.json "wendt_boxes") legen ihre Notizen selbst ab
 	for b: Dictionary in WorldMap.data().get("wendt_boxes", []):
 		beat_notes.append(String(b.get("note", "")))
+	# Karte im Päckchen (occasions.json)
+	for oc: Variant in (DataDB.load_json("res://data/tasks/occasions.json") as Dictionary).values():
+		if oc is Dictionary:
+			beat_notes.append(String((oc as Dictionary).get("note", "")))
 	# Erklärung vor der ersten Belagerung (siege_briefing.json "note")
 	beat_notes.append(String(DataDB.load_json("res://data/story/siege_briefing.json").get("note", "")))
 	for n: String in notes:

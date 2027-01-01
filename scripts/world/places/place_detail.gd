@@ -85,7 +85,7 @@ static func window(parent: Node3D, pos: Vector3, rot_y: float, w: float, h: floa
 ## Brettertür mit Rahmen, Querleisten, Beschlägen. open_deg = wie weit offen (Angel links). Ursprung = Mitte unten.
 ## style "plank" | "arch" (oben rund) | "steel". double = zweiflügelig.
 static func door(parent: Node3D, pos: Vector3, rot_y: float, w: float, h: float, style: String = "plank",
-		open_deg: float = 0.0, double: bool = false, kind: String = "wood_old") -> Node3D:
+		open_deg: float = 0.0, double: bool = false, kind: String = "wood_old", solid: bool = false) -> Node3D:
 	var n := Node3D.new()
 	n.position = pos
 	n.rotation_degrees.y = rot_y
@@ -104,7 +104,7 @@ static func door(parent: Node3D, pos: Vector3, rot_y: float, w: float, h: float,
 		var lh := h
 		if style == "arch":
 			lh = h - w * 0.5
-		BuildKit.box(hinge, Vector3(lw - 0.01, lh, 0.05), Vector3(cx, lh * 0.5, 0), mat, false)
+		BuildKit.box(hinge, Vector3(lw - 0.01, lh, 0.05), Vector3(cx, lh * 0.5, 0), mat, solid)
 		if style == "arch":
 			# Bogenstück des Flügels: Viertelkreis (zweiflügelig) bzw. Halbkreis (einflügelig)
 			var r := w * 0.5

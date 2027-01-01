@@ -108,6 +108,8 @@ func _ready() -> void:
 	look.area_size = Vector3(ssz.x, ssz.y, maxf(ssz.z, 0.6))
 	look.position = Vector3(0, ssz.y * 0.5, 0)
 	seg.add_child(look)
+	# Ersatzscheiben für die Hüttenfenster, im untersten Regalfach angelehnt (Christian 01.01.2027)
+	SupplyProps.panes(self, "WindowPanes", 3, Vector3(1.66, 0.43, 0.72), -90.0)
 	_build_rag_box()
 	# Brennholzstapel an der Südseite (außen)
 	# Christians Holzstapel-Modell (11.12.): zwei Stapel Scheite nebeneinander, Stirnseiten nach außen

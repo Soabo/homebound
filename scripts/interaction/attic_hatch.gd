@@ -152,6 +152,13 @@ func show_nailed() -> void:
 		BuildKit.box(n, Vector3(1.05, 0.03, 0.14), Vector3(0, -0.04, s), plank, false, Vector3(0, 12.0 * signf(s), 0))
 
 
+func hide_nailed() -> void:
+	var n := get_node_or_null("Nailed")
+	if n:
+		n.name = "NailedOld"
+		n.queue_free()
+
+
 func get_prompt(player: Node) -> String:
 	var p := player as Node3D
 	if p == null:

@@ -65,7 +65,7 @@ func interact(_player: Node) -> void:
 		EventBus.notify("Die Dachbodenleiter ist noch unten … hoffentlich kommt da nichts herunter.", 3.0)
 	var p := _player as Player
 	if p == null or _lying:
-		EventBus.request_sleep(TimeManager.config.wake_up_hour)
+		EventBus.request_sleep(CrashNight.wake_hour(TimeManager.config.wake_up_hour))
 		return
 	_lie_down(p)
 
@@ -95,7 +95,7 @@ func _lie_down(p: Player) -> void:
 	tw.chain().tween_callback(func() -> void:
 		if not EventBus.sleep_finished.is_connected(_on_woke):
 			EventBus.sleep_finished.connect(_on_woke, CONNECT_ONE_SHOT)
-		if not EventBus.request_sleep(TimeManager.config.wake_up_hour):
+		if not EventBus.request_sleep(CrashNight.wake_hour(TimeManager.config.wake_up_hour)):
 			if EventBus.sleep_finished.is_connected(_on_woke):
 				EventBus.sleep_finished.disconnect(_on_woke)
 			_on_woke())
@@ -106,6 +106,9 @@ func _on_woke() -> void:
 	var p := get_tree().get_first_node_in_group("player") as Player
 	_lying = false
 	if p == null or GameState.dead:
+		return
+	if CrashNight.due() and CrashNight.current:   # erste Nacht: etwas fällt vom Himmel
+		CrashNight.current.play(p, _back_pos)
 		return
 	# Gespeichert wird beim Aufwachen zentral in GameState (jeder Schlaf, Christian 25.11.)
 	var startled := ThreatDirector.scared_until > TimeManager.get_total_hours()

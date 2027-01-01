@@ -167,6 +167,7 @@ static func _gewaechshaus(root: Node3D) -> void:
 			pl.rotation.y = rng.randf() * TAU
 			VehicleModel.build(pl, "alien_plant", false)
 	PlaceKit.loot(root.get_node("Greenhouse_1"), "Seeds", "alien_seeds", 4, Vector3(0.0, 0.0, 2.0), "alien", 2)
+	SupplyProps.panes(root.get_node("Greenhouse_1"), "Panes", 4, Vector3(-4.15, 0.0, -11.9), 90.0)
 	var office := PlaceKit.hut(root, "Office", PlaceKit.on_ground(root, 0, -24.0), Vector2(5.0, 3.0), 2.5, 0.0, "concrete", "flat", "concrete", 1.0, true)
 	PlaceDetail.table(office, Vector3(-1.2, 0.04, -0.9), Vector3(1.6, 0.745, 0.7), "table")
 	PlaceKit.note(office, "gw_bericht", Vector3(-1.4, 0.79, -0.9))

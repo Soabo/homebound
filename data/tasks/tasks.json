@@ -4,7 +4,7 @@
     {
       "id": "patch_house",
       "title": "Die Hütte flicken",
-      "text": "In der Werkstatt ist ein Fenster zerbrochen, und die Haustür hat auch schon etwas abbekommen. Bretter in die Hand nehmen, draufschauen, Linksklick. Bretter und Nägel macht man an der Werkbank.",
+      "text": "In der Werkstatt ist ein Fenster zerbrochen, und die Haustür hat auch schon etwas abbekommen. Im Schuppen lehnen Ersatzscheiben: mitnehmen, aufs Fenster schauen, [E]. Oder Bretter in die Hand nehmen, draufschauen, Linksklick – Bretter und Nägel macht man an der Werkbank.",
       "unlock": [
         "flag:house_worn"
       ],
@@ -61,7 +61,7 @@
     {
       "id": "garden",
       "title": "Gemüse anbauen",
-      "text": "Säe in den Hochbeeten aus, gieße jeden Tag mit der Gießkanne und ernte, wenn es reif ist. Samen findest du im Schuppenregal, die Gießkanne steht bei den Beeten.",
+      "text": "Säe im Hochbeet aus (das zweite ist kaputt – mit Brettern und Nägeln lässt es sich flicken), gieße jeden Tag mit der Gießkanne und ernte, wenn es reif ist. Samen findest du im Schuppenregal, die Gießkanne steht bei den Beeten.",
       "unlock": [
         "day>=2"
       ],

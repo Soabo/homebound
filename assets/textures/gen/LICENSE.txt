@@ -1,3 +1,5 @@
 Eigene Bilder für Homebound, erzeugt mit tools/textures_gen2.py (23.12.2026).
 Teile davon entstehen aus den CC0-Fotos in assets/textures/ground (Poly Haven, ambientCG).
 beech_twigs, bramble, fir_young: gezeichnet mit tools/textures_forest_0101.py (01.01.2027), frei verwendbar
+
+glass_crack_1.png, glass_crack_2.png, siege_mark.png: selbst erzeugt (tools/textures_glass_0101.py), 01.01.2027

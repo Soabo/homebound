@@ -131,11 +131,13 @@
    "id": "p1_absturz",
    "phase": 1,
    "after_tutorial": true,
-   "thought_delay": 40,
+   "thought_delay": 8,
    "main": true,
    "title": "Was heute Nacht herunterkam",
    "text": "Lichter über dem Wald, dann ein Einschlag – nordwestlich der Hütte, nicht weit. Der Kleine Rundweg führt in der Nähe vorbei.",
-   "start": [],
+   "start": [
+    "not:flag:crash_waits"
+   ],
    "done": [
     "flag:visit_crash"
    ],

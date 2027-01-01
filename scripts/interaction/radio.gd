@@ -249,7 +249,7 @@ func message_for_today() -> String:
 		_msg_key = String(ev["id"])
 		return String(ev.get("text", ""))
 	var days: Dictionary = _data.get("days", {})
-	var hint := d <= 3 and not Research.seen.has("metal_fragment") and _data.has("crash_hint")
+	var hint := d <= 3 and not Research.seen.has("metal_fragment") and _data.has("crash_hint") and not CrashNight.due()
 	_msg_key = "day_%d" % d
 	if hint and (d == 1 or not days.has(str(d))):
 		_msg_key = "crash_hint"

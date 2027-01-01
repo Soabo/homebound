@@ -544,7 +544,8 @@ func _process(delta: float) -> void:
 		_heart_timer -= delta
 		if _heart_timer <= 0.0:
 			_heart_timer = lerpf(1.1, 0.38, fl)
-			PlayerSounds.play(self, "heartbeat", lerpf(-16.0, 0.0, fl), lerpf(0.95, 1.15, fl))
+			PlayerSounds.play(self, "heartbeat", lerpf(Fear.cfg().heart_db.x, Fear.cfg().heart_db.y, fl), lerpf(0.95, 1.15, fl))
+			fear.beat = 1.0
 	# Große Angst: der Atem geht schwer und hörbar (Alt hält ihn an)
 	if fear.betrays_breath() and not holding_breath and not _out_of_breath and not GameState.dead and not EventBus.sleeping:
 		_breath_fear_t -= delta

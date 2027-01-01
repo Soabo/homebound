@@ -968,6 +968,43 @@ static func _imkerei_stand(root: Node3D) -> void:
 			Color(0.95, 0.85, 0.2), Color(0.1, 0.08, 0.05), 22)
 
 
+## Picknickplatz von damals auf der Bank: Stefanies rot-weiß karierte Decke, ein Becher, ein Kranz aus vertrockneten Wiesenblumen und das
+## offene Etui. Auf dem Rot sieht man die Mundharmonika schon vom Weg aus (Christian 01.01.2027).
+static func _harmonica_stage(bench: Node3D) -> void:
+	var s := Node3D.new()
+	s.name = "Picnic"
+	s.position = Vector3(0.38, 0.475, 0.0)
+	bench.add_child(s)
+	var red := PlaceDetail.col(Color(0.62, 0.05, 0.05), 0.95)
+	var white := PlaceDetail.col(Color(0.84, 0.8, 0.74), 0.95)
+	# Decke: Karos aus 7 × 5 Feldern, vorn hängt sie über die Kante
+	for i in 7:
+		for k in 5:
+			BuildKit.box(s, Vector3(0.0805, 0.012, 0.0705), Vector3(-0.24 + i * 0.08, 0.006, -0.14 + k * 0.07), red if (i + k) % 2 == 0 else white, false)
+		for k in 3:
+			BuildKit.box(s, Vector3(0.0805, 0.0705, 0.008), Vector3(-0.24 + i * 0.08, -0.028 - k * 0.07, -0.182 - 0.004 * k), red if (i + k) % 2 == 1 else white, false, Vector3(-4 + (i % 3) * 2, 0, 0))
+	# Etui: aufgeklappt, innen heller Filz; die Mundharmonika liegt davor
+	var tin := PlaceDetail.col(Color(0.16, 0.2, 0.3), 0.4, 0.4)
+	var felt := PlaceDetail.col(Color(0.75, 0.68, 0.5), 1.0)
+	BuildKit.box(s, Vector3(0.15, 0.02, 0.05), Vector3(0.08, 0.022, 0.07), tin, false, Vector3(0, -8, 0))
+	BuildKit.box(s, Vector3(0.14, 0.004, 0.04), Vector3(0.08, 0.033, 0.07), felt, false, Vector3(0, -8, 0))
+	BuildKit.box(s, Vector3(0.15, 0.05, 0.012), Vector3(0.084, 0.05, 0.1), tin, false, Vector3(18, -8, 0))
+	# Emaillebecher
+	var enamel := PlaceDetail.col(Color(0.9, 0.9, 0.86), 0.25)
+	BuildKit.cylinder(s, 0.036, 0.075, Vector3(-0.19, 0.05, 0.05), enamel, false, Vector3.ZERO, 0.04, 14)
+	BuildKit.cylinder(s, 0.0405, 0.005, Vector3(-0.19, 0.088, 0.05), PlaceDetail.col(Color(0.1, 0.16, 0.42), 0.3), false, Vector3.ZERO, -1.0, 14)
+	# Blumenkranz
+	for k in 16:
+		var a := TAU * k / 16.0
+		var p := Vector3(-0.1 + cos(a) * 0.062, 0.018, -0.07 + sin(a) * 0.055)
+		BuildKit.cylinder(s, 0.004, 0.04, p, PlaceDetail.col(Color(0.34, 0.32, 0.16), 1.0), false, Vector3(90, -rad_to_deg(a), 0), -1.0, 4)
+		if k % 2 == 0:
+			BuildKit.sphere(s, 0.011, p + Vector3(0, 0.006, 0), PlaceDetail.col([Color(0.8, 0.62, 0.2), Color(0.55, 0.35, 0.55), Color(0.82, 0.78, 0.68)][(k / 2) % 3], 1.0), Vector3(1, 0.7, 1), 6)
+	var wind := WindReed.new()
+	wind.name = "WindReed"
+	s.add_child(wind)
+
+
 static func _imkerei_details(root: Node3D, h: Node3D) -> void:
 	var metal := PlaceKit.mat("metal")
 	# Honigschleuder (Edelstahltrommel mit Kurbel) auf der Werkbank-Seite
@@ -1029,6 +1066,7 @@ static func _imkerei_details(root: Node3D, h: Node3D) -> void:
 	bench.rotation_degrees.y = 180.0   # Lehne zur Hauswand (man saß mit dem Gesicht zur Wand)
 	root.add_child(bench)
 	PlaceDetail.pew(bench, Vector3.ZERO, 1.6, "wood_old", false)
+	_harmonica_stage(bench)
 	var sp := PlaceKit.on_ground(root, -6.5, 6.5)
 	BuildKit.box(root, Vector3(0.1, 1.5, 0.1), sp + Vector3(0, 0.75, 0), PlaceKit.mat("wood_old"), true)
 	PlaceDetail.sign(root, "Honig ab Hof\n€ 6,– / Glas\nKasse des Vertrauens", sp + Vector3(0, 1.3, 0.06), Vector2(0.6, 0.36), 0.0, Color(0.95, 0.85, 0.35), Color(0.25, 0.15, 0.05), 30)

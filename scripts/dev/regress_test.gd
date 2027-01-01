@@ -2667,7 +2667,7 @@ func _t_fixes_1411() -> void:
 	_t_window_sides()
 	# Gießkanne am Beetrand, nicht mitten im Gras
 	var can := _scene().find_child("WateringCan", true, false) as Node3D
-	var bed := _scene().find_child("GardenBed4", true, false) as Node3D
+	var bed := _scene().find_child("GardenBed1", true, false) as Node3D
 	var cpos: Vector3 = can.get("collider_offset") if can else Vector3.ZERO
 	_ok("Gießkanne steht am Rand des Hochbeets", can != null and bed != null and Vector2(cpos.x - bed.global_position.x, cpos.z - bed.global_position.z).length() < 2.0,
 		"%s / %s" % [str(cpos), str(bed.global_position) if bed else "-"])
@@ -3530,15 +3530,15 @@ func _t_greens_2411() -> void:
 	_ok("Kellervorrat: Kartoffeln und Karotten", pot != null and car != null and pot.item_id == "potato" and car.item_id == "carrot")
 	# säen, wachsen lassen, ernten
 	var keep: Array = Supplies.beds.duplicate(true)
-	Supplies.beds[2] = Supplies._empty_bed()
+	Supplies.beds[0] = Supplies._empty_bed()
 	Inventory.add("seeds_spinach", 1)
-	_ok("Winterspinat säen", Supplies.plant(2, "seeds_spinach") and String(Supplies.beds[2]["crop"]) == "spinach")
-	Supplies.beds[2]["growth"] = float(Supplies.config.crops["spinach"]["days"])
-	(scene.get_node("Garden/GardenBed3") as GardenBed).refresh()
+	_ok("Winterspinat säen", Supplies.plant(0, "seeds_spinach") and String(Supplies.beds[0]["crop"]) == "spinach")
+	Supplies.beds[0]["growth"] = float(Supplies.config.crops["spinach"]["days"])
+	(scene.get_node("Garden/GardenBed1") as GardenBed).refresh()
 	var before := Inventory.count("spinach")
-	Supplies.harvest(2)
+	Supplies.harvest(0)
 	_ok("Winterspinat ernten (%d)" % (Inventory.count("spinach") - before), Inventory.count("spinach") - before >= 3)
-	_ok("Folientunnel über dem Beet", scene.get_node_or_null("Garden/GardenBed3/Tunnel/Foil") != null)
+	_ok("Folientunnel über dem Beet", scene.get_node_or_null("Garden/GardenBed1/Tunnel/Foil") != null)
 	for m: String in ["lambs_lettuce", "spinach"]:
 		var n := Node3D.new()
 		var it := HandItems.build(n, m)
@@ -4792,14 +4792,16 @@ func _t_bestiary_camera_0812() -> void:
 	_ok("Steckbriefe: jeder hat „hilft“ und „hilft nicht“", facts_ok)
 	# Freischalten
 	var drone: Dictionary = Bestiary.entry("drone")
-	var had := Tasks.flags.has("drone_seen")
-	Tasks.flags.erase("drone_seen")
-	_ok("Steckbrief: Drohne vor der Sichtung unbekannt", not Bestiary.is_seen(drone) and Bestiary.known_facts(drone).is_empty())
-	Bestiary.note("drone_seen")
-	_ok("Steckbrief: Drohne nach der Sichtung bekannt", Bestiary.is_seen(drone) and not Bestiary.known_facts(drone).is_empty())
+	var had: Variant = Tasks.flags.get("known_drone")
+	Tasks.flags.erase("known_drone")
+	Tasks.flag("drone_seen")
+	await _frames(2)
+	_ok("Steckbrief: Drohne nur von weitem gehört/gesehen bleibt unbekannt", not Bestiary.is_seen(drone) and Bestiary.known_facts(drone).is_empty())
+	Bestiary.note("known_drone")
+	_ok("Steckbrief: Drohne nach echtem Kontakt bekannt", Bestiary.is_seen(drone) and not Bestiary.known_facts(drone).is_empty())
 	_ok("Steckbrief: Bild wechselt vom Fragezeichen zum Bild", Bestiary.image(drone) != null)
-	if not had:
-		Tasks.flags.erase("drone_seen")
+	if had == null:
+		Tasks.flags.erase("known_drone")
 	_ok("Aufgaben-Bedingung „sent:“", Tasks.check("sent:gibt_es_nicht") == false)
 	# Tablet-Reiter
 	var box := VBoxContainer.new()
@@ -10056,7 +10058,7 @@ func _t_place_benefits_2312() -> void:
 
 	# --- Gewächshaus
 	var gh := _scene().get_node("Places/gewaechshaus/Greenhouse_2") as Node3D
-	var b0 := Supplies.HOME_BEDS
+	var b0 := Supplies.GREEN_FROM
 	Supplies.beds[b0] = Supplies._empty_bed()
 	Inventory.add("seeds_spinach", 1)
 	var gb := gh.get_node("WinterBeds/GreenBed0") as GardenBed
@@ -11982,7 +11984,7 @@ func _t_list_2612() -> void:
 	_ok("Büsche: ohne Lochmuster voll deckend", code.contains("\n	ALPHA_SCISSOR_THRESHOLD = use_alpha ? alpha_cut : 0.0;") and code.contains("\n	ALPHA_ANTIALIASING_EDGE = use_alpha ? 0.3 : 0.0;"))
 	# Nachtlicht: 30 % von allem, tagsüber unverändert
 	var fc := FearConfig.get_default()
-	_ok("Nachtlicht: 15 %", is_equal_approx(fc.night_level, 0.15))
+	_ok("Nachtlicht: ohne Schnee heller als im Schnee (01.01.2027)", is_equal_approx(fc.night_level, 0.45) and is_equal_approx(fc.night_level_snow, 0.3))
 	var dn := DayNightEnvironment.current
 	var keep := [TimeManager.hour, WorldState.weather, WorldState.snow, dn._indoor, dn.dark_adapt]
 	WorldState.weather = "clear"
@@ -11990,15 +11992,24 @@ func _t_list_2612() -> void:
 	dn._indoor = 0.0
 	dn._flash = 0.0
 	var got := {}
+	var floor_keep := fc.night_floor
+	fc.night_floor = Vector2.ZERO
 	for lv: float in [1.0, 0.3]:
 		fc.night_level = lv
+		fc.night_level_snow = lv
 		for hour: float in [3.0, 12.0]:
 			TimeManager.hour = hour
 			dn.dark_adapt = 1.0 if hour < 6.0 else 0.0
 			dn._apply(hour, 0.0)
 			dn._apply(hour, 0.0)   # zweimal: die Wolken vor dem Mond hängen an seiner letzten Stellung
 			got["%.1f/%d" % [lv, int(hour)]] = [dn.env.ambient_light_energy, dn.moon.light_energy, dn.env.volumetric_fog_emission_energy]
-	fc.night_level = 0.15
+	fc.night_level = 0.45
+	fc.night_level_snow = 0.3
+	fc.night_floor = floor_keep
+	dn.dark_adapt = 0.0
+	TimeManager.hour = 22.0
+	dn._apply(22.0, 0.0)
+	_ok("Nacht draußen: auch ohne Mond ein Rest Licht", dn.env.ambient_light_energy >= fc.night_floor.y * 0.9, str(dn.env.ambient_light_energy))
 	var n1: Array = got["1.0/3"]
 	var n3: Array = got["0.3/3"]
 	_ok("Nacht: Grundlicht, Mond und Nebelschein auf 30 %", absf(n3[0] / n1[0] - 0.3) < 0.02 and absf(n3[1] / n1[1] - 0.3) < 0.02 and absf(n3[2] / n1[2] - 0.3) < 0.02, "%s → %s" % [n1, n3])
@@ -12251,6 +12262,7 @@ func _t_list_2812() -> void:
 	await _t_yard_others_3112()
 	_t_forest_0101()
 	await _t_last_room_0101()
+	await _t_list_0101()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13266,6 +13278,7 @@ func _t_list_3012() -> void:
 	# Steckbrief: neue Zeilen markiert, auch wenn neu gezeichnet wird; nach dem Weglegen nicht mehr
 	var flags: Dictionary = Tasks.flags.duplicate()
 	Tasks.flags["creature_seen"] = 1
+	Tasks.flags["known_creature"] = 1
 	var e := Bestiary.entry("creature")
 	for k: String in Tasks.flags.keys():
 		if k.begins_with("bk_creature"):
@@ -14189,3 +14202,200 @@ func _t_yard_others_3112() -> void:
 	p.global_position = at
 	p.set_physics_process(true)
 	TimeManager.hour = hour
+
+
+## Christians Liste vom 01.01.2027 abends (23 Punkte)
+func _t_list_0101() -> void:
+	var p := _player()
+	var at := p.global_position
+	var hour := TimeManager.hour
+	var flags: Dictionary = Tasks.flags.duplicate()
+	var inv: Dictionary = Inventory.items.duplicate()
+	p.set_physics_process(false)
+	# --- Hochbeete
+	var beds: Array = Supplies.beds.duplicate(true)
+	var g := _scene().get_node("Garden")
+	_ok("Garten: nur zwei Hochbeete", g.get_node_or_null("GardenBed1") != null and g.get_node_or_null("GardenBed2") != null and g.get_node_or_null("GardenBed3") == null)
+	Tasks.flags.erase(Supplies.BED_FLAG)
+	var b := g.get_node("GardenBed2") as GardenBed
+	b.refresh()
+	_ok("Zweites Beet: kaputt, kein Tunnel, sagt was es braucht", Supplies.bed_broken(1) and (b.get_node("Wreck") as Node3D).visible and not (b.get_node("Tunnel") as Node3D).visible and b.get_prompt(p).contains("flicken"), b.get_prompt(p))
+	Inventory.items.clear()
+	_ok("Zweites Beet: ohne Bretter geht es nicht", not b.repair() and Supplies.bed_broken(1))
+	Inventory.add("planks", 3)
+	Inventory.add("nails", 6)
+	b.interact(p)
+	_ok("Zweites Beet: geflickt, Material verbraucht", not Supplies.bed_broken(1) and (b.get_node("Tunnel") as Node3D).visible and not (b.get_node("Wreck") as Node3D).visible and Inventory.count("planks") == 0 and Inventory.count("nails") == 0)
+	Supplies.beds[2] = Supplies._empty_bed()
+	Supplies.beds[2]["crop"] = "spinach"
+	Supplies.fold_beds()
+	_ok("Alter Stand: Pflanze aus dem dritten Beet kommt als Samen zurück", Supplies.beds[2]["crop"] == "" and Inventory.count("seeds_spinach") == 1)
+	Supplies.beds = beds
+	# --- Fensterscheibe
+	var w: CabinWindow = null
+	for n in _scene().find_children("*", "StaticBody3D", true, false) + _scene().find_children("*", "Node3D", true, false):
+		if n is CabinWindow:
+			w = n
+			break
+	var wk := [w.health, w.barricade]
+	w.barricade = 0.0
+	w.health = w.max_health * 0.8
+	w._update_visuals()
+	var c1 := (w._cracks.get_node("Crack1") as Node3D).is_visible_in_tree() and not (w._cracks.get_node("Crack2") as Node3D).visible
+	w.health = w.max_health * 0.2
+	w._update_visuals()
+	_ok("Fenster: leichter und schwerer Sprung als Bild", c1 and (w._cracks.get_node("Crack2") as Node3D).visible and not (w._cracks.get_node("Crack1") as Node3D).visible)
+	w.health = 0.0
+	w._update_visuals()
+	_ok("Fenster: ohne Scheibe kein Einsetzen", w.can_glaze() and not w.glaze() and w.health == 0.0)
+	Inventory.add("window_pane", 1)
+	_ok("Fenster: neue Scheibe macht es wieder heil und klar", w.glaze() and w.health == w.max_health and not w._cracks.visible and not w._shards.visible and Inventory.count("window_pane") == 0 and not w.can_glaze())
+	w.health = wk[0]
+	w.barricade = wk[1]
+	w._update_visuals()
+	_ok("Scheiben liegen im Schuppen, im Gewächshaus und in der Glashütte", _scene().get_node("Places/gewaechshaus").find_child("Panes", true, false) is ItemPickup
+			and _scene().get_node("Places/glashuette").find_child("Panes", true, false) is ItemPickup)
+	# --- Zaunelement
+	var s := Builder.place("fence_panel", Creature._ground(Vector3(-14, 0, 30)), 0.0)
+	await _frames(2)
+	var tips := 0
+	for c in s.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is CylinderMesh and absf((c as Node3D).position.y - 1.37) < 0.01:
+			var cm := (c as MeshInstance3D).mesh as CylinderMesh
+			tips += 1 if cm.top_radius < cm.bottom_radius else 0
+	_ok("Zaunelement: Spitzen zeigen nach oben", tips == 2, str(tips))
+	var free_kids := s.get_child_count()
+	s.free()
+	var gd := Garden.current(get_tree())
+	gd.open_gap()
+	s = Builder.place("fence_panel", Vector3(gd.gap_center.x, Terrain.height_at(gd.gap_center.x, gd.gap_center.z), gd.gap_center.z), 0.0)
+	await _frames(2)
+	_ok("Zaunelement in der Gartenlücke: sieht aus wie der Gartenzaun", s._in_garden_gap() and s.get_child_count() != free_kids, "%d / %d" % [s.get_child_count(), free_kids])
+	s.free()
+	# --- Absturz in der ersten Nacht
+	var tk := [TimeManager.day, TimeManager.hour]
+	Tasks.flags.erase("crash_seen")
+	Tasks.flags[CrashNight.WAITS] = 1
+	get_tree().call_group("crash_site", "sync_fallen")
+	var site := get_tree().get_first_node_in_group("crash_site") as Node3D
+	_ok("Erster Tag: an der Absturzstelle ist noch nichts", CrashNight.due() and not site.visible and site.process_mode == Node.PROCESS_MODE_DISABLED)
+	_ok("Erster Tag: noch keine Spur zur Absturzstelle", not Tasks.check_all(Story.step_def("p1_absturz")["start"]) and not (Story.step_def("p1_absturz")["start"] as Array).is_empty())
+	TimeManager.day = 1
+	TimeManager.hour = 21.0
+	_ok("Erste Nacht: der Schlaf endet beim Einschlag", is_equal_approx(CrashNight.wake_hour(7.0), CrashNight.WAKE))
+	var cn := CrashNight.current
+	cn._scene_on = false
+	TimeManager.day = 2
+	TimeManager.hour = CrashNight.WAKE + 0.1
+	cn._awake()
+	await _frames(3)
+	var flying := cn._ball != null and is_instance_valid(cn._ball)
+	cn._fly = 0.99
+	await get_tree().create_timer(6.0).timeout
+	_ok("Wach geblieben: es stürzt trotzdem ab, danach ist die Stelle da", flying and not CrashNight.due() and Tasks.flags.has("crash_seen") and site.visible and site.process_mode == Node.PROCESS_MODE_INHERIT)
+	_ok("Danach: Spur zur Absturzstelle ist frei", Tasks.check_all(Story.step_def("p1_absturz")["start"]))
+	_ok("Danach schläft man wieder normal", CrashNight.wake_hour(7.0) == 7.0)
+	# dasselbe aus dem Schlaf: ans Fenster, zusehen, am Morgen wieder frei
+	Tasks.flags.erase("crash_seen")
+	Tasks.flags[CrashNight.WAITS] = 1
+	cn._scene_on = false
+	TimeManager.day = 2
+	TimeManager.hour = CrashNight.WAKE
+	p.global_position = Vector3(-4.6, Cabin.FLOOR_Y + 0.6, -3.0)
+	Engine.time_scale = 6.0
+	cn.play(p, p.global_position)
+	var locked := p.input_locked
+	var saw := false
+	for i in 1500:
+		await get_tree().process_frame
+		if cn._fly > 0.4 and cn._fly < 0.7 and is_instance_valid(cn._ball):
+			saw = saw or not p.camera.is_position_behind(cn._ball.global_position)
+		if not p.input_locked:
+			break
+	Engine.time_scale = 1.0
+	_ok("Geweckt: Blick geht zum Feuerball, am Morgen steht man frei am Fenster", locked and saw and not p.input_locked and not CrashNight.due() and TimeManager.day == 2
+		and TimeManager.hour >= TimeManager.config.wake_up_hour - 0.01 and p.global_position.distance_to(CrashNight.STAND) < 0.5, "%s %s %.2f %s" % [saw, p.input_locked, TimeManager.hour, p.global_position])
+	p.set_physics_process(false)
+	cn._scene_on = false
+	TimeManager.day = tk[0]
+	TimeManager.hour = tk[1]
+	# --- Brandzeichen im Hof
+	var kind: String = ThreatDirector.night_kind
+	var done: int = ThreatDirector.siege_done_day
+	p.global_position = Vector3(0, 1, -2)
+	await _frames(2)
+	SiegeMark.sync(_scene(), true)
+	await _frames(2)
+	var m := _scene().get_node_or_null("SiegeMark") as SiegeMark
+	_ok("Brandzeichen: liegt am Tag vor der Belagerung im Hof", m != null and m.get_prompt(p) != "")
+	ThreatDirector.siege_mark_read_day = -1
+	ThreatDirector.read_siege_mark()
+	_ok("Brandzeichen: Ansehen wird vermerkt", ThreatDirector.siege_mark_read_day == TimeManager.day and Tasks.flags.has("siege_mark"))
+	SiegeMark.sync(_scene(), false)
+	await _frames(2)
+	_ok("Brandzeichen: danach wieder weg", _scene().get_node_or_null("SiegeMark") == null)
+	ThreatDirector.night_kind = kind
+	ThreatDirector.siege_done_day = done
+	var cfg: ThreatConfig = ThreatDirector.config
+	_ok("Luke: Nägel halten nur ein, zwei Stunden", cfg.siege_nail_hours.x >= 1.0 and cfg.siege_nail_hours.y <= 3.0)
+	var hatch := get_tree().get_first_node_in_group("attic_hatch") as AtticHatch
+	hatch.show_nailed()
+	hatch.hide_nailed()
+	_ok("Luke: gebrochene Bretter sind weg", hatch.get_node_or_null("Nailed") == null)
+	# --- Belagerungswesen: dunkel, Sucher geht
+	var holder := Node3D.new()
+	_scene().add_child(holder)
+	var f := SiegeExtras.deco_figure(holder, "seeker")
+	_ok("Belagerung: Gestalten sind geschwärzt", cfg.siege_walker_dark >= 0.9 and (f.find_children("*", "GeometryInstance3D", true, false)[0] as GeometryInstance3D).material_overlay != null)
+	_ok("Belagerung: der Sucher hat seine Gehbewegung", f._seeker != null and f._seeker._anim != null)
+	holder.free()
+	# --- Steckbriefe
+	var c: Dictionary = Bestiary.entry("creature").get("contact", {})
+	_ok("Steckbrief: nah zählt voll, am Horizont nichts", Bestiary.nearness(c, 2.0) == 1.0 and Bestiary.nearness(c, 20.0) < 0.35 and Bestiary.nearness(c, 60.0) == 0.0)
+	Tasks.flags.erase("known_creature")
+	for k: String in Tasks.flags.keys():
+		if k.begins_with("bk_creature") or k in Bestiary.entry("creature")["known_by"]:
+			Tasks.flags.erase(k)
+	Bestiary.watched.clear()
+	Bestiary.contact("creature", 2.0)
+	var early := Bestiary.is_seen(Bestiary.entry("creature"))
+	Bestiary.contact("creature", 6.0)
+	_ok("Steckbrief: erst nach genug Hinsehen bekannt", not early and Bestiary.is_seen(Bestiary.entry("creature")))
+	Bestiary.watched.clear()
+	var ok := true
+	for e: Dictionary in Bestiary.entries():
+		ok = ok and not (e.get("known_by", []) as Array).is_empty() and not e.has("seen")
+	_ok("Steckbriefe: jeder hat einen Weg hinein", ok)
+	# --- Angst
+	var fc := Fear.cfg()
+	_ok("Angst: kein Zittern mehr, dafür Herz und Bildrand", fc.tremble_pos == 0.0 and fc.tremble_rot == 0.0 and fc.heart_db.y > 0.0 and fc.beat_edge > 0.0)
+	# --- Überwachung: zweites Bild nur mit Blick auf den Schirm
+	var sv := get_tree().get_first_node_in_group("surveillance") as Surveillance
+	p.global_position = Vector3(1.0, Cabin.FLOOR_Y + 0.05, 1.0)
+	p.rotation.y = 0.0
+	await _frames(2)
+	_ok("Monitor: im Rücken wird nicht mitgerechnet", not sv._screen_in_view(p))
+	# --- Nebel bleibt draußen
+	var dn := DayNightEnvironment.current
+	var dk := [WorldState.weather, dn._indoor]
+	WorldState.weather = "fog"
+	dn._indoor = 0.0
+	dn._apply(10.0, 0.0)
+	var out := [dn.env.fog_density, dn.env.volumetric_fog_density]
+	dn._indoor = 1.0
+	dn._apply(10.0, 0.0)
+	_ok("Nebel: drinnen kaum", dn.env.volumetric_fog_density < float(out[1]) * 0.3 + 0.0001 and dn.env.fog_density < float(out[0]) * 0.6, "%s → %s" % [out, [dn.env.fog_density, dn.env.volumetric_fog_density]])
+	WorldState.weather = dk[0]
+	dn._indoor = dk[1]
+	# --- Päckchen, Mundharmonika
+	_ok("Päckchen: Katrins Karte zum Nachlesen", DayOccasions.data("parcel").get("note", "") == "katrin_karte" and (Research.data()["notes"] as Dictionary).has("katrin_karte"))
+	_ok("Mundharmonika: Picknickdecke und Klang im Wind", _scene().get_node("Places/imkerei").find_child("WindReed", true, false) != null and SoundBank.has_recording("harmonica_wind"))
+	Tasks.flags = flags
+	Inventory.items.clear()
+	Inventory.items.merge(inv)
+	Inventory.changed.emit()
+	get_tree().call_group("crash_site", "sync_fallen")
+	b.refresh()
+	TimeManager.hour = hour
+	p.global_position = at
+	p.set_physics_process(true)

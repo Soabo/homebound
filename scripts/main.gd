@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_child(Shed.new())
 	add_child(CornField.new())
 	add_child(CrashSite.new())
+	add_child(CrashNight.new())   # erste Nacht: der Absturz (Christian 01.01.2027)
 	add_child(AlienStructure.new())
 	add_child(RangerTower.new())
 	add_child(StreamCave.new())

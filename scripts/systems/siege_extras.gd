@@ -50,19 +50,27 @@ static func deco_figure(parent: Node, what: String) -> DayFigure:
 		for g in n.get_groups():
 			if not String(g).begins_with("_"):
 				n.remove_from_group(g)
+	darken(f)
+	return f
+
+
+## Eine Gestalt bis auf den Umriss schwärzen
+static func darken(f: Node3D) -> void:
 	if _rim == null:
 		_rim = ShaderMaterial.new()
 		_rim.shader = load("res://shaders/far_rim.gdshader")
 	_rim.set_shader_parameter("strength", ThreatDirector.config.siege_walker_rim)
+	_rim.set_shader_parameter("dark", ThreatDirector.config.siege_walker_dark)
 	for g in f.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).material_overlay = _rim
 		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return f
 
 
 func _update_walkers(delta: float) -> void:
 	for w: Dictionary in _walkers:
 		var f := w["node"] as DayFigure
+		if f.visible and f._seeker and f._seeker._anim:
+			f._seeker._anim.advance(delta)   # sein Abspieler läuft von Hand – ohne das glitt er mit stillen Beinen vorbei (01.01.2027)
 		w["t"] = float(w["t"]) - delta
 		match String(w["state"]):
 			"wait":

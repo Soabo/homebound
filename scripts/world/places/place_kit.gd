@@ -415,7 +415,7 @@ static func _hut_details(h: Node3D, walls: Dictionary, size: Vector2, height: fl
 					BuildKit.box(w, Vector3(0.08, o.w + 0.08, 0.04), Vector3(o.x + sx * (o.y * 0.5 + 0.04), (o.w + 0.08) * 0.5, t * 0.5 + 0.02), ow, false)
 				BuildKit.box(w, Vector3(o.y + 0.24, 0.1, 0.05), Vector3(o.x, o.w + 0.06, t * 0.5 + 0.02), ow, false)
 				var leaf := PlaceDetail.door(w, Vector3(o.x, 0.0, -t * 0.25), 0.0, o.y - 0.04, o.w - 0.02,
-						"steel" if wall_mat == "concrete" else "plank", 25.0 if broken else 65.0, false, "wood_old")
+						"steel" if wall_mat == "concrete" else "plank", 25.0 if broken else 102.0, false, "wood_old", not broken)   # Flügel hat einen Körper und steht weit offen (01.01.2027)
 				leaf.name = "DoorLeaf"
 				# Schwelle / Stufe davor
 				BuildKit.box(w, Vector3(o.y + 0.4, 0.14, 0.4), Vector3(o.x, -0.05, t * 0.5 + 0.2), mat("stone"), true)
