@@ -303,3 +303,18 @@ Entferne bei der Textur bitte das KI-Gegagel.“
   einmal am Tag zum Ausgang hinaus. Klang `bats_flush` errechnet (`tools/audio/bats_gen.py`).
 - Falle: CPUParticles3D hat als Vorgabe Schwerkraft 9,8 – Rauch/Atem fällt sonst nach unten aus dem Bild.
 - Vorschau `sky_preview -- --hour=22 --aurora=1`, `--hour=11 --halo=1`, `--bare --breath=0.06 --lamp`, `--bats=8`. Prüfung `_t_sky_breath_2312`.
+
+## Wald nach Christians Fotos (01.01.2027)
+Christian hat 14 Fotos aus dem echten Bayerischen Wald geschickt: „Vielleicht können wir hier Dinge rausfiltern, um unseren Wald auch noch schöner
+und authentischer zu gestalten. Eine Sache, die mir auffällt, sind diese Gräben, die es immer überall gibt.“
+- **Gräben** `Terrain.ditch_at` (an Forstwegen und Zufahrt, Seite wechselt per Rauschen, Tiefe `ditch_depth` in `world_state.tres`), setzen aus an Kreuzungen,
+  Orten, Bach, Moor, Hof. `WorldMap.track_side` = Abstand/Seite/nächster anderer Weg. Bänke und Holzstöße meiden sie (`WorldTrails._free`).
+- **Buchenbestände** `WorldMap.beech_at` (Rauschen) → `TreeKit.pick_kind(beech)`, `beech_stand_boost`, `beech_outside`. Buchen kahl mit feinem Gezweig (`beech_twigs`),
+  junge Buchen behalten kupferfarbenes Laub („Copper“). Fichten höher, unten kahl mit dürren Ästen (`_dead_twigs`, `bare_spruce_share`).
+- **Dickicht** aus jungen Fichten `WorldMap.thicket_at`, `thicket_fill`; ein gemeinsames Netz `TreeKit.sapling_mesh()` (76 Dreiecke, Zweigbild `fir_young`), Netzname „Thicket“.
+- **Laubboden**: 7. Lage im Bodenstapel (Foto), Stärke je Eckpunkt in UV2 (`Terrain.leaf_info`), dünner Schnee bleibt in Flecken zwischen den Blättern. Brombeeren (`Undergrowth` „bramble“).
+- **Rinden aus seinen Fotos**: Buche und Fichte (mit Flechten), hängendes Moos am Stammfuß (`bark_moss`, `foot_moss` in `bark.gdshader`).
+- **Schneestangen** an der Zufahrt (`WorldTrails._snow_poles`, orange-schwarz, abwechselnd, einige schief).
+- Bilder neu erzeugen: `tools/textures_forest_0101.py PHOTO REPO` (gezeichnet), `tools/textures_forest_photo_0101.py LAUB BUCHE FICHTE MOOS REPO` (aus Fotos).
+  Neue PNG für Laub/Zweige brauchen die Import-Einstellungen von `fern.png` (Verkleinerungsstufen), sonst flimmern sie.
+- Gezählt am Hof: 10,0 Mio Dreiecke (vorher 10,2), Zeichenaufrufe 4472 (4417). Tal-Gelände baut 1 s länger. Prüfung `_t_forest_0101`.

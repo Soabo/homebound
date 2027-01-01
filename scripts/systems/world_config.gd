@@ -45,6 +45,15 @@ extends Resource
 @export var forest_birch: float = 0.12
 @export var forest_leaf: float = 0.07
 @export var forest_dead: float = 0.035
+## Buchenbestände: so stark verschiebt sich die Mischung dort zur Buche; außerhalb bleibt dieser Anteil der Buchen.
+@export var beech_stand_boost: float = 4.5
+@export var beech_outside: float = 0.35
+## Anteil der hohen Fichten im Waldesinneren, deren Stamm unten kahl ist (grüne Krone erst weit oben, darunter dürre Äste).
+@export var bare_spruce_share: float = 0.8
+## Dickicht: Anteil besetzter Plätze in einer Gruppe junger Fichten (Raster 2,2 m).
+@export var thicket_fill: float = 0.62
+## Tiefe der Gräben neben den Fahrwegen (m)
+@export var ditch_depth: float = 0.82
 ## Chance auf Jungwuchs (junge Fichte / junger Laubbaum) in einer Lücke zwischen den Bäumen.
 @export var forest_young_chance: float = 0.45
 ## Tal: wie viele Farne, Büsche, dichte Gebüsche, Brombeerhecken.

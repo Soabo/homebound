@@ -11,6 +11,7 @@ global uniform float frost;
 global uniform float ice;           // gefrorene Pfützen auf den Wegen (IceWorld.puddle_at rechnet dasselbe nach)
 
 varying vec3 wnrm;
+varying vec2 leaf_v;   // Buchenlaub 0..1, Graben 0..1 (Terrain.leaf_info)
 varying vec3 wpos;
 
 // weiches Rauschen (Wert-Rauschen) für Schneeflecken – ohne Pixelkanten
@@ -51,19 +52,21 @@ float hollow_at(vec2 p) {
 void vertex() {
 	wnrm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	leaf_v = UV2;
 }
 
 uniform sampler2D grass_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D path_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D litter_tex : source_color, filter_nearest_mipmap, repeat_enable;
 // Foto-Boden (nur klarer Grafikstil, Terrain setzt photo = 1). Sechs Lagen in einem Texturstapel (assets/textures/ground):
-// 0 Waldboden (Moos + Fichtennadeln), 1 Boden/Wiese, 2 Fels, 3 Bachbett-Kiesel, 4 Weg (Schotter), 5 Schnee.
+// 0 Waldboden (Moos + Fichtennadeln), 1 Boden/Wiese, 2 Fels, 3 Bachbett-Kiesel, 4 Weg (Schotter), 5 Schnee, 6 Buchenlaub.
 // Lagen 1–5 sind auf mittlere Helligkeit gebracht und werden wie die alten Texturen mit der Eckpunktfarbe getönt.
 uniform float photo = 0.0;
 uniform sampler2DArray photo_col : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray photo_nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 layer_meters = vec4(2.6, 3.0, 4.0, 1.6);   // Kachelgröße in m: Waldboden, Boden, Fels, Bachbett
 uniform vec2 layer_meters2 = vec2(2.2, 2.5);            // Weg, Schnee
+uniform float leaf_meters = 1.15;   // Christians Foto vom 01.01.2027
 uniform float floor_gain = 0.85;         // Helligkeit Waldboden gegenüber der alten Textur
 uniform float layer_gain = 1.05;         // Helligkeit der übrigen Lagen
 uniform vec3 floor_ref = vec3(0.11, 0.12, 0.06);   // Waldboden-Farbe aus Terrain.ground_color
@@ -98,6 +101,8 @@ void fragment() {
 	vec3 ground = mix(grass, litter.rgb * 1.6, lm * 0.7);
 	vec3 col = COLOR.rgb * mix(ground, path, m);
 	float fw = 0.0;
+	float lw = 0.0;      // Anteil Laub
+	float leaf_l = 0.0;  // Helligkeit des Blatts an dieser Stelle
 	vec3 fnrm = vec3(0.5, 0.5, 1.0);
 	float frough = 1.0;
 	vec3 snow_tex = vec3(1.0);
@@ -146,6 +151,20 @@ void fragment() {
 		col = mix(col, floor_c * tint * floor_gain, fw * (1.0 - m));
 		fnrm = mix(n, path_n, m);
 		frough = mix(0.97 * meadow + 0.85 * rock + 0.8 * bed + 0.95 * fw, 0.92, m);
+		// Buchenlaub: dichter Teppich mit ausgefransten Rändern, einzelne Blätter wehen auf den Weg
+		if (leaf_v.x > 0.02) {
+			float drift = vnoise(p * 0.55) * 0.55 + vnoise(p * 2.7) * 0.25 + vnoise(p * 11.0) * 0.20;
+			lw = smoothstep(0.50, 0.62, leaf_v.x * 1.05 + (drift - 0.5) * 0.75 - m * 0.62) * (1.0 - rock) * (1.0 - bed) * smoothstep(0.5, 0.72, wnrm.y);
+			if (lw > 0.004) {
+				vec3 leaf_c = layer_col(6.0, leaf_meters, p, blend);
+				leaf_l = dot(leaf_c, vec3(0.33));
+				leaf_c *= (0.62 + 0.45 * vnoise(p * 0.3 + 3.0)) * mix(1.0, 0.72, leaf_v.y);
+				col = mix(col, leaf_c, lw);
+				fnrm = mix(fnrm, layer_nrm(6.0, leaf_meters, p), lw);
+				frough = mix(frough, 0.78, lw);
+			}
+		}
+		col *= 1.0 - 0.28 * leaf_v.y * (1.0 - lw);   // Grabensohle: feuchte Erde
 		fw = 1.0;   // ab hier: Stärke der Normalen (alle Lagen haben welche)
 		if (snow > 0.004) {
 			snow_tex = layer_col(5.0, layer_meters2.y, p, blend);
@@ -173,6 +192,12 @@ void fragment() {
 	float patches = vnoise(wpos.xz * 0.18) * 0.6 + vnoise(wpos.xz * 0.9) * 0.3 + noise * 0.1;
 	patches += (vnoise(wpos.xz * 3.7) - 0.5) * 0.10;   // Rand leicht ausgefranst
 	float cover = smoothstep(0.86 - snow * 1.6, 1.14 - snow * 1.6, patches) * flat_ground;
+	// Im Laub liegt dünner Schnee nur zwischen und auf einzelnen Blättern (kleine Splitter), nicht als Fläche; im Graben und am Weg bleibt er länger
+	if (lw > 0.01) {
+		float chips = vnoise(wpos.xz * 9.0) * 0.5 + vnoise(wpos.xz * 27.0) * 0.35 + (0.3 - leaf_l) * 0.5;
+		float thin = smoothstep(0.50, 0.62, chips + (patches - 0.5) * 0.9 + snow * 0.9 - 0.30) * flat_ground * smoothstep(0.02, 0.1, snow);
+		cover = mix(cover, mix(thin * 0.85, cover, smoothstep(0.3, 0.55, snow)), lw);
+	}
 	cover *= mix(1.0, 0.7, m * smoothstep(0.3, 1.0, snow));   // Wege: zertreten, Erde schaut durch
 	// Milcheis: weiße Ringe, wo das Wasser unter dem Eis weggesackt ist; der Schnee ist hier weggeweht
 	float slab = 0.0;

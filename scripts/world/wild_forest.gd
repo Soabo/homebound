@@ -25,6 +25,7 @@ var _job: NearJob = null           ## nahes Stück, das gerade gebaut wird
 
 ## Wurzeln und Aststummel (Sichtweite ab Feldmitte, darum großzügig)
 const ROOT_RANGE := 75.0
+const SAPLING_RANGE := 110.0   ## Dickicht
 
 
 func _ready() -> void:
@@ -54,7 +55,7 @@ func _ready() -> void:
 		"mushroom": Forest.mushroom_mesh()}
 	var needles := Forest.plant_mat("needles")
 	_mats = {"bark": SnowCover.register(TreeKit.bark_mat("bark")), "birch": TreeKit.bark_mat("birch"), "smooth": TreeKit.bark_mat("smooth"),
-		"pine": SnowCover.register(TreeKit.bark_mat("pine")), "dead": SnowCover.register(TreeKit.bark_mat("dead")), "needles": needles, "leaves": Forest.plant_mat("crowns"),
+		"pine": SnowCover.register(TreeKit.bark_mat("pine")), "dead": SnowCover.register(TreeKit.bark_mat("dead")), "needles": needles, "leaves": Forest.plant_mat("crowns"), "copper": Forest.plant_mat("copper"), "sapling": Forest.plant_mat("sapling"),
 		"grass": Forest.plant_mat("grass"), "fern": Forest.plant_mat("fern"), "stone": SnowCover.register(_textured("stone", 1.2)),
 		"log": SnowCover.register(BuildKit.tex_mat("bark", 1.0)), "moss": SnowCover.register(BuildKit.tex_mat("moss", 0.6)),
 		"moss_tri": SnowCover.register(_textured("moss", 0.7)),
@@ -265,6 +266,8 @@ func _work_job(limit: int) -> bool:
 				SnowPads.add_fields(j.root, p.cones)
 			else:
 				_mm(j.root, "Crowns", _meshes["crown"], p.crowns, p.crown_cols, _mats["leaves"], true)
+				_mm(j.root, "Thicket", TreeKit.sapling_mesh(), p.saplings, p.sapling_cols, _mats["sapling"], false, SAPLING_RANGE)
+				_mm(j.root, "Copper", _meshes["crown"], p.copper, p.copper_cols, _mats["copper"], false, ROOT_RANGE)
 			j.stage += 1
 			return false
 		5:
@@ -378,14 +381,41 @@ func _dice_trees(key: Vector2i, limit: int) -> bool:
 				continue
 			var wet := 1.0 - smoothstep(4.0, 16.0, Terrain.stream_distance(x, z))
 			var edge := 1.0 - smoothstep(0.3, 0.8, dens)
-			var kind := TreeKit.pick_kind(kind_roll, g, wet, edge)
+			var kind := TreeKit.pick_kind(kind_roll, g, wet, edge, WorldMap.beech_at(x, z, g))
 			# Totholz (Borkenkäfer): viele Fichten stehen tot und silbergrau
 			if (kind == "spruce" or kind == "dead") and dw.x > 0.0 and fposmod(young_roll * 7.31, 1.0) < dw.x:
 				kind = "snag"
 			# Filz: Spirken statt Wald
 			if WorldMap.bog_factor(x, z) > 0.3:
 				kind = "bog_pine" if kind_roll < 0.85 else "snag"
-			out.append(TreeKit.make(x, z, g, kind, size_roll, yaw, seed_value))
+			var made := TreeKit.make(x, z, g, kind, size_roll, yaw, seed_value)
+			made["open"] = edge
+			out.append(made)
+	# Dickicht aus jungen Fichten in Gruppen (Christians Waldfotos 01.01.2027) – eigener Zufall, die Bäume oben bleiben, wo sie waren
+	_dice["row"] = n
+	if not _dice.has("trng"):
+		_dice["trng"] = _chunk_rng(key, 7)
+		_dice["trow"] = 0
+	var trng: RandomNumberGenerator = _dice["trng"]
+	var tn := int(CHUNK / 2.2)
+	for gz in range(int(_dice["trow"]), tn):
+		if limit >= 0 and Time.get_ticks_usec() > limit:
+			_dice["trow"] = gz
+			return false
+		for gx in tn:
+			var x := key.x * CHUNK + gx * 2.2 + 1.1 + trng.randf_range(-0.8, 0.8)
+			var z := key.y * CHUNK + gz * 2.2 + 1.1 + trng.randf_range(-0.8, 0.8)
+			var tr := trng.randf()
+			var ts := trng.randf()
+			var tk := trng.randi()
+			if tr > cfg.thicket_fill * WorldMap.thicket_at(x, z) or maxf(absf(x), absf(z)) <= INNER or WorldMap.trail_info(x, z).x < 1.3:
+				continue
+			if Terrain.stream_distance(x, z) < 3.2 or (z > 14.0 and Terrain.road_distance(x, z) < 3.8):
+				continue
+			var g := Terrain.height_at(x, z)
+			if Terrain.water_level_at(x, z) > g - 0.2 or WorldMap.tree_density(x, z, g, false) < 0.6 or WorldMap.bog_factor(x, z) > 0.1:
+				continue
+			out.append(TreeKit.make(x, z, g, "young_thicket", ts, tr * 9.0, tk))
 	# Schachten: einzelne alte Hutebuchen auf der Weide (feste Plätze je Schachten)
 	for s: Dictionary in WorldMap.schachten():
 		var sp: Vector2 = s["pos"]
@@ -456,6 +486,8 @@ func _build_chunk(key: Vector2i, lod: int) -> void:
 	if lod == 2:
 		SnowPads.add_fields(root, p.cones)
 	_mm(root, "Crowns", _meshes["crown"], p.crowns, p.crown_cols, _mats["leaves"], shadows)
+	_mm(root, "Thicket", TreeKit.sapling_mesh(), p.saplings, p.sapling_cols, _mats["sapling"], false, SAPLING_RANGE)
+	_mm(root, "Copper", _meshes["crown"], p.copper, p.copper_cols, _mats["copper"], false, ROOT_RANGE)
 	add_child(root)
 	_chunks[key] = {"lod": lod, "node": root}
 	if lod == 2:
@@ -547,8 +579,14 @@ func _ground_scatter(key: Vector2i, gp: GroundParts, limit: int) -> bool:
 				var fx := x + (rng.randf_range(-0.9, 0.9) if k > 0 else 0.0)
 				var fz := z + (rng.randf_range(-0.9, 0.9) if k > 0 else 0.0)
 				var fs := s * rng.randf_range(0.8, 1.2)
-				gp.ferns.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, 0)).scaled(Vector3(fs, fs, fs)),
-						Vector3(fx, Terrain.height_at(fx, fz) - 0.03, fz)))
+				# im Winter liegt der Farn flach und braun (die Hälfte ist vergangen; weiter gewürfelt, damit alles andere am Platz bleibt)
+				var ft := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, 0)).scaled(Vector3(fs, fs * 0.55, fs)),
+						Vector3(fx, Terrain.height_at(fx, fz) - 0.03, fz))
+				if k % 2 == 1:
+					rng.randf()
+					rng.randf()
+					continue
+				gp.ferns.append(ft)
 				gp.fern_cols.append(Color(0.8, 0.95, 0.7).lerp(Color(1.0, 1.0, 0.65), rng.randf() * 0.4) * rng.randf_range(0.7, 1.1))
 		elif roll < 0.935:
 			var thicket := rng.randf() < cfg.wild_thicket_share

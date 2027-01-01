@@ -180,6 +180,54 @@ static func seat(x: float, z: float, r: float, share: float = 0.9) -> Transform3
 	return Transform3D(tilt, Vector3(x, g - clampf(gap, 0.0, r) * 0.8, z))
 
 
+## Graben neben Fahrwegen und Zufahrt (Christian 01.01.2027: „diese Gräben, die es immer überall gibt“): 0 = keiner, 1 = Grabensohle.
+## Mal links, mal rechts, mal beidseits, streckenweise keiner; hört auf an Kreuzungen, Orten, Bach, Moor und am Grundstück.
+const DITCH_CENTER := 1.95     ## Abstand der Sohle vom Wegrand
+const DITCH_HALF := 1.75        ## halbe Breite
+const ROAD_HALF := 2.2
+static var _ditch_noise: FastNoiseLite
+
+
+## trail = schon bekannter Abstand zum nächsten Weg (spart das Suchen, wenn weit und breit keiner ist)
+static func ditch_at(x: float, z: float, trail: float = -INF) -> float:
+	if trail > DITCH_CENTER + DITCH_HALF and (z < 20.0 or absf(x - road_x_at(z)) > 9.0):
+		return 0.0
+	var yd := yard_distance(x, z)
+	if yd < 8.0:
+		return 0.0
+	var ts := WorldMap.track_side(x, z)
+	var u := ts.x
+	var side := ts.y
+	var other := ts.z
+	if z > 20.0 and z < 1075.0:
+		# Abstand quer zur geschwungenen Zufahrt (nicht nur in x-Richtung)
+		var slope := 7.0 / 22.0 * cos((z - 18.0) / 22.0)
+		var rd := (x - road_x_at(z)) / sqrt(1.0 + slope * slope)
+		if absf(rd) - ROAD_HALF < u:
+			other = minf(ts.x, WorldMap.trail_info(x, z).x)
+			u = absf(rd) - ROAD_HALF
+			side = signf(rd)
+		else:
+			other = minf(other, absf(rd) - ROAD_HALF)
+	var p := absf(u - DITCH_CENTER) / DITCH_HALF
+	if p >= 1.0:
+		return 0.0
+	if _ditch_noise == null:
+		_ditch_noise = FastNoiseLite.new()
+		_ditch_noise.seed = 66
+		_ditch_noise.frequency = 0.009
+	var n := _ditch_noise.get_noise_2d(x, z) * side
+	var f := smoothstep(-0.16, 0.02, n) * smoothstep(8.0, 15.0, yd) * smoothstep(3.0, 7.0, other) * smoothstep(8.0, 14.0, stream_distance(x, z))
+	if f <= 0.0:
+		return 0.0
+	f *= (1.0 - WorldMap.place_near(x, z)) * (1.0 - smoothstep(0.0, 0.3, WorldMap.bog_factor(x, z)))
+	# Marterl, Wegweiser und Rastplätze stehen eben
+	for q: Vector2 in WorldMap.roadside_spots():
+		if absf(q.x - x) < 7.0 and absf(q.y - z) < 7.0:
+			f *= smoothstep(2.5, 6.5, q.distance_to(Vector2(x, z)))
+	return f * (0.5 + 0.5 * cos(p * PI))
+
+
 static func height_at(x: float, z: float) -> float:
 	var h := _raw_height(x, z)
 	# Wege schneiden sich durch Kuppen (Hohlweg) statt über jeden Buckel zu laufen (Christian 14.11.):
@@ -190,6 +238,7 @@ static func height_at(x: float, z: float) -> float:
 		if w > 0.0:
 			var sm := (h + _raw_height(x + 7.0, z) + _raw_height(x - 7.0, z) + _raw_height(x, z + 7.0) + _raw_height(x, z - 7.0)) * 0.2
 			h = lerpf(h, minf(h, sm), w * 0.9)
+	h -= ditch_at(x, z, ti.x) * TreeKit.cfg().ditch_depth
 	var sd := stream_distance(x, z)
 	if sd < 9.0:
 		var bed := stream_bed_height(z)
@@ -342,6 +391,19 @@ static func ground_color(x: float, z: float, h: float, ny: float, with_density: 
 		col = col.lerp(Color(0.03, 0.028, 0.025), 1.0 - smoothstep(4.0, 10.0, cd))
 	col.a = (WorldMap.tree_density(x, z, h) if far else smoothstep(4.0, 12.0, d)) if with_density else 1.0 - path_amount
 	return col
+
+
+## Buchenlaub am Boden (x) und Graben (y). Im Graben sammelt sich das Laub auch dort, wo sonst Nadeln liegen.
+static func leaf_info(x: float, z: float, h: float) -> Vector2:
+	var d := ditch_at(x, z, WorldMap.trail_info(x, z).x)
+	var leaf := WorldMap.beech_at(x, z, h) * smoothstep(3.0, 14.0, yard_distance(x, z))
+	if maxf(absf(x), absf(z)) > WorldMap.VALLEY_INNER - 15.0:
+		leaf *= 1.0 - WorldMap.meadow(x, z)
+		leaf *= 1.0 - smoothstep(0.1, 0.5, WorldMap.bog_factor(x, z))
+	# Auf der befahrenen Zufahrt liegt nur wenig, am Rand mehr
+	if z > 14.0:
+		leaf *= lerpf(0.38, 1.0, smoothstep(-0.9, 0.7, road_distance(x, z) - ROAD_HALF))
+	return Vector2(maxf(leaf, minf(d * 1.3, 0.8)), d)
 
 
 # --- Darstellung -------------------------------------------------------------
@@ -586,6 +648,7 @@ class ChunkBuild:
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()   ## x = Buchenlaub 0..1, y = Graben 0..1
 	var heights := PackedFloat32Array()
 	var root: Node3D = null
 
@@ -597,6 +660,7 @@ class ChunkBuild:
 		normals.resize(count)
 		colors.resize(count)
 		uvs.resize(count)
+		uv2s.resize(count)
 		heights.resize(count)
 
 
@@ -619,6 +683,7 @@ func _fill_row(cb: ChunkBuild) -> void:
 		cb.normals[i] = nrm
 		cb.colors[i] = ground_color(x, z, h, nrm.y)
 		cb.uvs[i] = Vector2(x, z) * 0.25
+		cb.uv2s[i] = leaf_info(x, z, h)
 		cb.heights[i] = h
 	cb.row += 1
 
@@ -636,6 +701,7 @@ func _make_mesh(cb: ChunkBuild) -> void:
 	arrays[Mesh.ARRAY_NORMAL] = cb.normals
 	arrays[Mesh.ARRAY_COLOR] = cb.colors
 	arrays[Mesh.ARRAY_TEX_UV] = cb.uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = cb.uv2s
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

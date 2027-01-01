@@ -26,6 +26,10 @@ class Parts:
 	var cone_cols: Array[Color] = []
 	var crowns: Array[Transform3D] = []      ## Laubbüschel
 	var crown_cols: Array[Color] = []
+	var saplings: Array[Transform3D] = []    ## Dickicht aus jungen Fichten/Tannen
+	var sapling_cols: Array[Color] = []
+	var copper: Array[Transform3D] = []      ## junge Buchen mit Winterlaub
+	var copper_cols: Array[Color] = []
 	## Kleinteile am Baum (Wurzelstücke, Aststummel) je Rinde – eigenes, einfaches Netz, ohne Schatten, nur aus der Nähe
 	## (Bildrate 23.12.: im Tal waren das 50 000 Stück, die überall und viermal in die Schatten gezeichnet wurden)
 	var twigs := {"bark": [[] as Array[Transform3D], [] as Array[Color]], "smooth": [[] as Array[Transform3D], [] as Array[Color]],
@@ -52,9 +56,9 @@ static func root_mesh() -> CylinderMesh:
 ## Rinde je Art (Christian 17.12.: eigene Fotos für Fichte, Kiefer, Buche, Birke, Totholz).
 ## [gezeichnete Textur, Foto-Satz, Kachel waagrecht m, Kachel senkrecht m]
 const BARKS := {
-	"bark": ["bark", "bark_spruce", 0.9, 0.9],
+	"bark": ["bark", "bark_spruce", 1.0, 1.4],
 	"pine": ["bark", "bark_pine", 1.1, 1.1],
-	"smooth": ["smooth_bark", "bark_beech", 1.3, 1.3],
+	"smooth": ["smooth_bark", "bark_beech", 1.0, 1.45],
 	"birch": ["birch_bark", "bark_birch", 1.0, 1.0],
 	"dead": ["bark", "bark_dead", 0.5, 1.0],
 }
@@ -80,11 +84,14 @@ static func bark_mat(which: String) -> ShaderMaterial:
 		m.set_shader_parameter("has_normal", true)
 		m.set_shader_parameter("has_rough", true)
 		m.set_shader_parameter("use_vertex_color", false)
-		m.set_shader_parameter("tint", {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.84, 0.76, 0.69) if which == "bark" else Color(0.95, 0.95, 0.95)))
+		m.set_shader_parameter("tint", {"dead": Color(0.92, 0.9, 0.88), "pine": Color(0.82, 0.76, 0.74)}.get(which, Color(0.95, 0.95, 0.95)))
 		m.set_shader_parameter("tile", Vector2(float(d[2]), float(d[3])))
 		m.set_shader_parameter("rough_value", 1.0)
-		m.set_shader_parameter("plates", {"bark": 0.85, "dead": 0.35}.get(which, 0.0))
-		m.set_shader_parameter("moss", {"bark": 0.8, "smooth": 0.5, "dead": 0.6, "pine": 0.3}.get(which, 0.0))
+		m.set_shader_parameter("plates", {"bark": 0.22, "dead": 0.35}.get(which, 0.0))
+		m.set_shader_parameter("moss", {"bark": 0.3, "smooth": 0.35, "dead": 0.6, "pine": 0.3}.get(which, 0.0))
+		m.set_shader_parameter("lichen", {"smooth": 0.1, "bark": 0.0}.get(which, 0.0))
+		m.set_shader_parameter("foot_moss", {"smooth": 1.0, "bark": 0.55, "birch": 0.5}.get(which, 0.0))
+		m.set_shader_parameter("moss_tex", load("res://assets/textures/ground/bark_moss.jpg"))
 		m.set_shader_parameter("snow_side", {"birch": 0.7}.get(which, 1.0))
 	else:
 		var t := 1.5 if which in ["bark", "pine", "dead"] else (1.6 if which == "smooth" else 1.2)
@@ -101,7 +108,8 @@ static func cfg() -> WorldConfig:
 
 
 ## Art für einen Platz: roll 0..1, g = Höhe, wet = 0..1 (nah am Bach/See), edge = 0..1 (Lichtung/Waldrand).
-static func pick_kind(roll: float, g: float, wet: float, edge: float) -> String:
+## beech = Buchenbestand 0..1 (WorldMap.beech_at), −1 = Durchschnitt.
+static func pick_kind(roll: float, g: float, wet: float, edge: float, beech: float = -1.0) -> String:
 	var c := cfg()
 	var high := smoothstep(40.0, 90.0, g)
 	var w := {
@@ -112,6 +120,9 @@ static func pick_kind(roll: float, g: float, wet: float, edge: float) -> String:
 		"leaf": c.forest_leaf * (1.0 - high),
 		"dead": c.forest_dead,
 	}
+	if beech >= 0.0:
+		w["beech"] *= lerpf(c.beech_outside, c.beech_stand_boost, beech)
+		w["spruce"] *= lerpf(1.1, 0.5, beech)
 	var total := 0.0
 	for k: String in KINDS:
 		total += float(w[k])
@@ -128,9 +139,9 @@ static func make(x: float, z: float, g: float, kind: String, size: float, yaw: f
 	var h := 0.0
 	var r := 0.0
 	match kind:
-		"spruce": h = lerpf(10.0, 19.0, size); r = lerpf(0.2, 0.38, size)
+		"spruce": h = lerpf(12.0, 23.0, size); r = lerpf(0.2, 0.38, size)
 		"pine": h = lerpf(13.0, 21.0, size); r = lerpf(0.22, 0.34, size)
-		"beech": h = lerpf(12.0, 17.0, size); r = lerpf(0.32, 0.52, size)
+		"beech": h = lerpf(14.0, 21.0, size); r = lerpf(0.32, 0.52, size)
 		"birch": h = lerpf(9.0, 15.0, size); r = lerpf(0.11, 0.19, size)
 		"leaf": h = lerpf(8.0, 12.0, size); r = lerpf(0.2, 0.38, size)
 		"dead": h = lerpf(7.0, 14.0, size); r = lerpf(0.16, 0.3, size)
@@ -138,6 +149,7 @@ static func make(x: float, z: float, g: float, kind: String, size: float, yaw: f
 		"hute": h = lerpf(17.0, 23.0, size); r = lerpf(0.75, 1.05, size)
 		"bog_pine": h = lerpf(3.5, 7.5, size); r = lerpf(0.08, 0.14, size)
 		"young_spruce": h = lerpf(1.1, 3.4, size); r = 0.0
+		"young_thicket": h = lerpf(0.8, 2.7, size * size); r = 0.0
 		"young_leaf": h = lerpf(1.4, 3.2, size); r = 0.035
 	h *= lerpf(1.0, 0.6, smoothstep(100.0, 150.0, g))
 	return {"x": x, "z": z, "g": g, "kind": kind, "h": h, "r": r, "yaw": yaw, "seed": seed_value}
@@ -164,7 +176,14 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 			var th := h * 0.85
 			_trunk(p.trunks, p.trunk_cols, x, z, g, r, th, yaw, rng, 0.04, Color(0.9, 0.85, 0.8).lerp(Color(1.15, 1.05, 0.95), rng.randf()))
 			var green := Color(0.06, 0.13, 0.07).lerp(Color(0.11, 0.18, 0.09), rng.randf())
-			_fir(p, x, z, g, h, yaw, rng, green, 9 if near else 3, rng.randf_range(0.15, 0.19), rng.randf_range(0.12, 0.22), near)
+			# Christians Fotos 01.01.: Im Bestand sind die Stämme unten kahl, die grüne Krone beginnt erst weit oben (Waldrand: Äste bis unten)
+			var low := rng.randf_range(0.12, 0.22)
+			var bare := rng.randf() < cfg().bare_spruce_share and float(t.get("open", 0.0)) < 0.5
+			if bare:
+				low = rng.randf_range(0.30, 0.48)
+			_fir(p, x, z, g, h, yaw, rng, green, (7 if bare else 9) if near else 3, rng.randf_range(0.125, 0.165), low, near)
+			if bare and near:
+				_dead_twigs(p, x, z, g, h * 0.08, h * (low + 0.06), r, rng)
 		"pine":
 			var th := h * 0.86
 			_trunk(p.pine, p.pine_cols, x, z, g, r, th, yaw, rng, 0.05, Color(1.3, 0.92, 0.66) * rng.randf_range(0.9, 1.05))
@@ -184,8 +203,11 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 				col.a = 1.0
 				p.cone_cols.append(col)
 		"beech":
-			var th := h * 0.52
+			var th := h * 0.56
 			_trunk(p.smooth, p.smooth_cols, x, z, g, r, th, yaw, rng, 0.03, Color(1.15, 1.12, 1.0) * rng.randf_range(0.9, 1.15))
+			if bare_crowns():
+				_bare_beech(p, x, z, g, h, th, r, yaw, rng, near)
+				return _foot(t, near, p, body, rng)
 			_crown(p, x, z, g + th - 0.2, rng, 15 if near else 4, Vector2(2.6, 3.9), Vector3(3.1, 2.2, 3.1),
 					Color(0.6, 0.82, 0.45), Color(0.78, 0.9, 0.5), near)
 		"birch":
@@ -199,7 +221,7 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 				var s := rng.randf_range(1.3, 2.1) * (1.0 if near else 1.5)
 				p.crowns.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))).scaled(Vector3(s, s * 1.2, s)),
 						Vector3(x, g + th, z) + off))
-				var lc := Color(0.95, 1.08, 0.62) * rng.randf_range(0.85, 1.1)
+				var lc := (Color(0.95, 0.72, 0.68) if bare_crowns() else Color(0.95, 1.08, 0.62)) * rng.randf_range(0.85, 1.1)
 				lc.a = 1.0
 				p.crown_cols.append(lc)
 		"leaf":
@@ -273,13 +295,126 @@ static func build(t: Dictionary, lod: int, p: Parts, body: StaticBody3D) -> void
 				var col := green * lerpf(0.9, 1.15, f)
 				col.a = 1.0
 				p.cone_cols.append(col)
+		"young_thicket":
+			# Dickicht: dicht stehende, bis zum Boden grüne Jungfichten – wenige Etagen, weil es viele sind
+			# (eigenes, lichtes Netz mit Astquirlen: ein Stück je Bäumchen)
+			var green := Color(0.78, 0.86, 0.80).lerp(Color(1.05, 1.08, 0.86), rng.randf())
+			var wide := h * rng.randf_range(0.85, 1.15)
+			p.saplings.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), yaw, rng.randf_range(-0.05, 0.05))).scaled(Vector3(wide, h, wide)), Vector3(x, g - 0.03, z)))
+			green.a = 1.0
+			p.sapling_cols.append(green)
 		"young_spruce":
 			var green := Color(0.08, 0.15, 0.08).lerp(Color(0.13, 0.21, 0.1), rng.randf())
 			_fir(p, x, z, g - 0.05, h, yaw, rng, green, 5 if near else 2, rng.randf_range(0.2, 0.26), 0.05, near)
 		"young_leaf":
 			_trunk(p.trunks, p.trunk_cols, x, z, g, 0.035, h * 0.8, yaw, rng, 0.08, Color(1.0, 0.9, 0.8))
-			_crown(p, x, z, g + h * 0.75, rng, 3 if near else 1, Vector2(0.7, 1.15), Vector3(0.6, 0.5, 0.6),
-					Color(0.7, 0.88, 0.5), Color(0.9, 1.0, 0.6), near)
+			if bare_crowns():
+				# junge Buchen behalten ihr kupferfarbenes Laub den ganzen Winter
+				for i in (4 if near else 1):   # flache, waagrechte Zweige in Etagen
+					var cs := rng.randf_range(0.6, 1.1)
+					p.copper.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(cs, cs * 0.34, cs)), Vector3(x, g + h * 0.72, z) + Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.28, 0.2) * h, rng.randf_range(-0.5, 0.5))))
+					var cc := Color(1.0, 0.62, 0.42) * rng.randf_range(0.8, 1.1)
+					cc.a = 1.0
+					p.copper_cols.append(cc)
+			else:
+				_crown(p, x, z, g + h * 0.75, rng, 3 if near else 1, Vector2(0.7, 1.15), Vector3(0.6, 0.5, 0.6),
+						Color(0.7, 0.88, 0.5), Color(0.9, 1.0, 0.6), near)
+	_foot(t, near, p, body, rng)
+
+
+## Kahle Laubkronen (nur im klaren Stil, dort gibt es das gezeichnete Gezweig)
+static func bare_crowns() -> bool:
+	return Look.smooth and Look.forest_photo
+
+
+## Buche im Winter: der Stamm teilt sich in steil aufstrebende Äste, daran Fächer aus feinem, rötlichem Gezweig.
+static func _bare_beech(p: Parts, x: float, z: float, g: float, h: float, th: float, r: float, yaw: float, rng: RandomNumberGenerator, near: bool) -> void:
+	var fork := Vector3(x, g + th - 0.5, z)
+	var n := rng.randi_range(4, 5) if near else 3
+	for i in n:
+		var ang := yaw + TAU * i / float(n) + rng.randf_range(-0.35, 0.35)
+		var tilt := rng.randf_range(0.14, 0.5) if i > 0 else 0.05
+		var len := (h - th) * rng.randf_range(0.55, 0.8)
+		var b := Basis(Vector3.UP, ang) * Basis(Vector3.RIGHT, tilt)
+		var low := Vector3(0, -th * rng.randf_range(0.0, 0.22), 0)   # nicht alle Äste aus einem Punkt
+		var tip := fork + low + b * Vector3(0, len, 0)
+		if near:
+			p.smooth.append(Transform3D(b.scaled_local(Vector3(r * 0.42, len, r * 0.42)), fork + low + b * Vector3(0, len * 0.5, 0)))
+			p.smooth_cols.append(Color(0.95, 0.93, 0.88))
+		for k in (2 if near else 1):
+			var s := (h - th) * rng.randf_range(0.62, 0.82) * (1.0 if near else 1.35)
+			var at := tip.lerp(fork + low, 0.1 + 0.35 * k)
+			var lean := Basis(Vector3.UP, ang + k * 2.1) * Basis(Vector3.RIGHT, tilt * 1.3 + rng.randf_range(-0.1, 0.25))
+			_twig_fan(p, at + lean * Vector3(0, s * 0.42, 0), lean, s, rng)
+
+
+static func _twig_fan(p: Parts, at: Vector3, b: Basis, s: float, rng: RandomNumberGenerator) -> void:
+	p.crowns.append(Transform3D(b.scaled_local(Vector3(s, s, s)), at))
+	var c := Color(0.92, 0.86, 0.8).lerp(Color(1.15, 1.0, 0.9), rng.randf())
+	c.a = 1.0
+	p.crown_cols.append(c)
+
+
+static var _sapling: ArrayMesh
+
+
+## Junge Tanne, 1 m hoch: fünf Astquirle aus Zweigkarten, dazwischen sieht man hindurch, oben der Leittrieb (Christians Foto 01.01.2027)
+static func sapling_mesh() -> ArrayMesh:
+	if _sapling:
+		return _sapling
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	for w in 6:
+		var f := float(w) / 5.0
+		var y := lerpf(0.08, 0.84, f)
+		var r := lerpf(0.52, 0.17, f)
+		for i in 6:
+			var a := TAU * (float(i) / 6.0 + 0.5 * (w % 2) * 0.2) + w * 0.7 + rng.randf_range(-0.15, 0.15)
+			var out := Vector3(cos(a), 0, sin(a))
+			var roll := rng.randf_range(-0.5, 0.5)
+			var side := (Vector3(-sin(a), 0, cos(a)) * cos(roll) + Vector3.UP * sin(roll))
+			var long := r * rng.randf_range(0.85, 1.15)
+			var hw := long * 0.40
+			var p0 := Vector3(0, y, 0)
+			var p1 := Vector3(0, y + long * rng.randf_range(0.05, 0.38), 0) + out * long
+			for q: Array in [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]:
+				var tip: bool = q[0] == 1
+				st.set_color(Color(1, 1, 1) * lerpf(0.42, 0.85, f) * (1.35 if tip else 0.7))
+				st.set_normal((Vector3.UP + out * 0.5).normalized())
+				st.set_uv(Vector2(0.985 if tip else 0.0, 0.375 + float(q[1]) * 0.245))
+				st.add_vertex((p1 if tip else p0) + side * float(q[1]) * hw)
+	for k in 2:   # Leittrieb
+		var side := Vector3(1, 0, 0) if k == 0 else Vector3(0, 0, 1)
+		for q: Array in [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]:
+			st.set_color(Color(1, 1, 1) * 1.1)
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(float(q[0]) * 0.985, 0.885 + float(q[1]) * 0.05))
+			st.add_vertex(Vector3(0, lerpf(0.0, 1.06, float(q[0])), 0) + side * float(q[1]) * 0.05)
+	_sapling = st.commit()
+	return _sapling
+
+
+## Dürre, leicht hängende Äste am kahlen Stammstück
+static func _dead_twigs(p: Parts, x: float, z: float, g: float, from: float, to: float, r: float, rng: RandomNumberGenerator) -> void:
+	for i in rng.randi_range(9, 15):
+		var len := lerpf(0.25, 1.25, pow(rng.randf(), 1.6))
+		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(1.45, 1.95))
+		(p.twigs["bark"][0] as Array[Transform3D]).append(Transform3D(b.scaled_local(Vector3(0.012, len, 0.012)),
+				Vector3(x, g + rng.randf_range(from, to), z) + b * Vector3(0, len * 0.5 + r * 0.5, 0)))
+		(p.twigs["bark"][1] as Array[Color]).append(Color(0.55, 0.52, 0.49))
+
+
+## Stammfuß, Wurzeln und Körper eines Baums
+static func _foot(t: Dictionary, near: bool, p: Parts, body: StaticBody3D, rng: RandomNumberGenerator) -> void:
+	var x: float = t["x"]
+	var z: float = t["z"]
+	var g: float = t["g"]
+	var h: float = t["h"]
+	var r: float = t["r"]
+	var yaw: float = t["yaw"]
+	var kind := String(t["kind"])
 	# Wurzelanläufe am Stammfuß (nur nah) und dürre Aststummel unten an Fichten
 	if near and r > 0.15 and kind != "birch":
 		var smooth_bark := kind == "beech" or kind == "hute"
@@ -399,6 +534,12 @@ static func _fir(p: Parts, x: float, z: float, g: float, h: float, yaw: float, r
 
 static func _crown(p: Parts, x: float, z: float, top: float, rng: RandomNumberGenerator, count: int, size: Vector2, spread: Vector3,
 		c0: Color, c1: Color, near: bool) -> void:
+	if bare_crowns():
+		# kahl: weniger, aufrechte Fächer
+		for i in maxi(roundi(count * 0.5), 1):
+			var at := Vector3(x, top, z) + Vector3(rng.randf_range(-spread.x, spread.x), rng.randf_range(-spread.y * 0.6, spread.y), rng.randf_range(-spread.z, spread.z)) * 0.8
+			_twig_fan(p, at, Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))), rng.randf_range(size.x, size.y) * (1.15 if near else 1.5), rng)
+		return
 	for i in count:
 		var off := Vector3(rng.randf_range(-spread.x, spread.x), rng.randf_range(-spread.y * 0.8, spread.y), rng.randf_range(-spread.z, spread.z))
 		var s := rng.randf_range(size.x, size.y) * (1.0 if near else 1.4)

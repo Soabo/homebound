@@ -26,7 +26,7 @@ static var _deadwood: Array = []         ## {pos, r, dead, young}
 static var _blockfields: Array = []      ## {pos, r, big}
 static var _schachten: Array = []        ## {id, name, pos, r, trees}
 static var _cuts: Array = []             ## Einschnitte für Tunnel: {pos, half: Vector2, yaw, place}
-static var _segments: Array = []         ## [a: Vector2, b: Vector2, half_w, kind]
+static var _segments: Array = []         ## [a: Vector2, b: Vector2, half_w, kind, Weg-Kennung]
 static var _buckets: Dictionary = {}     ## Vector2i -> PackedInt32Array
 static var _cable_segs: Array = []       ## Kabeltrassen (Story): [a: Vector2, b: Vector2, lo: Vector2, hi: Vector2]
 static var _noise: FastNoiseLite
@@ -141,7 +141,7 @@ static func ensure() -> void:
 			var a := _v2(pts[i])
 			var b := _v2(pts[i + 1])
 			var idx := _segments.size()
-			_segments.append([a, b, hw, kind])
+			_segments.append([a, b, hw, kind, String(t["id"])])
 			var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * 24.0
 			var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * 24.0
 			for bx in range(int(floorf(lo.x / BUCKET)), int(floorf(hi.x / BUCKET)) + 1):
@@ -645,6 +645,85 @@ static func trail_info(x: float, z: float) -> Vector2:
 			best = d
 			kind = s[3]
 	return Vector2(best, kind)
+
+
+## Fahrweg neben diesem Punkt (für die Gräben): x = Abstand vom Rand (INF = keiner), y = Seite (−1/1), z = Abstand zum nächsten ANDEREN Weg.
+static func track_side(x: float, z: float) -> Vector3:
+	var key := Vector2i(int(floorf(x / BUCKET)), int(floorf(z / BUCKET)))
+	if not _buckets.has(key):
+		return Vector3(INF, 0, INF)
+	var q := Vector2(x, z)
+	var best := INF
+	var which: Array = []
+	for idx in _buckets[key]:
+		var s: Array = _segments[idx]
+		var d := _seg_dist(q, s[0], s[1]) - float(s[2])
+		if int(s[3]) == 1 and d < best:
+			best = d
+			which = s
+	if which.is_empty():
+		return Vector3(INF, 0, INF)
+	var other := INF
+	for idx in _buckets[key]:
+		var s: Array = _segments[idx]
+		if s[4] != which[4]:
+			other = minf(other, _seg_dist(q, s[0], s[1]) - float(s[2]))
+	var along: Vector2 = which[1] - which[0]
+	return Vector3(best, signf(along.cross(q - (which[0] as Vector2))), other)
+
+
+## 1 mitten in einem Ort (Lichtung), läuft nach außen auf 0 aus.
+static func place_near(x: float, z: float) -> float:
+	var q := Vector2(x, z)
+	var f := 0.0
+	for p: Dictionary in _cell(x, z)["places"]:
+		var r := maxf(maxf(float(p["clear"]), float(p.get("flat", 0.0))), 6.0)
+		f = maxf(f, 1.0 - smoothstep(r, r + 8.0, (p["pos"] as Vector2).distance_to(q)))
+	return f
+
+
+static var _spots: Array[Vector2] = []
+
+
+## Was am Wegrand steht und ebenen Boden braucht (Marterl, Wegweiser, Rastplätze): dort kein Graben
+static func roadside_spots() -> Array[Vector2]:
+	if _spots.is_empty():
+		var found: Array[Vector2] = []
+		for e: Dictionary in (data().get("marterl", {}) as Dictionary).get("list", []) + data().get("signs", []) + data().get("rest_spots", []):
+			if e.has("pos"):
+				found.append(Vector2(float(e["pos"][0]), float(e["pos"][1])))
+		_spots = found
+	return _spots
+
+
+# --- Buchenbestände und Dickicht (Christians Waldfotos 01.01.2027) -----------------------------------------
+
+static var _stand: FastNoiseLite
+static var _thick: FastNoiseLite
+
+
+static func _ensure_stands() -> void:
+	if _stand == null:
+		_stand = FastNoiseLite.new()
+		_stand.seed = 2027
+		_stand.frequency = 0.0105
+		_stand.fractal_octaves = 2
+		_thick = FastNoiseLite.new()
+		_thick.seed = 401
+		_thick.frequency = 0.03
+		_thick.fractal_octaves = 2
+
+
+## 0..1: Buchenbestand – hier stehen viele Buchen, und der Boden ist voll von ihrem Laub. Oben am Berg hört er auf.
+static func beech_at(x: float, z: float, h: float) -> float:
+	_ensure_stands()
+	return smoothstep(-0.12, 0.2, _stand.get_noise_2d(x, z)) * (1.0 - smoothstep(45.0, 90.0, h))
+
+
+## 0..1: Dickicht aus jungen Fichten (Naturverjüngung), in dichten Gruppen
+static func thicket_at(x: float, z: float) -> float:
+	_ensure_stands()
+	return smoothstep(0.06, 0.22, _thick.get_noise_2d(x, z))
 
 
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> float:

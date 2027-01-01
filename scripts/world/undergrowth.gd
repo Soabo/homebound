@@ -9,7 +9,7 @@ extends Node3D
 
 const TILE := 8.0
 const BUDGET_USEC := 900
-const KINDS := ["blueberry", "seedling", "moss", "stump", "twigs", "tuft"]
+const KINDS := ["blueberry", "seedling", "moss", "stump", "twigs", "tuft", "bramble"]
 
 static var current: Undergrowth
 
@@ -72,6 +72,7 @@ static func amount() -> float:
 static func mesh(kind: String) -> Mesh:
 	match kind:
 		"blueberry": return _fan_mesh()
+		"bramble": return _fan_mesh(0.5)
 		"seedling": return _seedling_mesh()
 		"moss": return _dome_mesh()
 		"stump": return _stump_mesh()
@@ -80,7 +81,8 @@ static func mesh(kind: String) -> Mesh:
 
 
 ## Strauch: fünf Karten, die wie Blütenblätter aus der Mitte nach außen kippen – von der Seite buschig, von oben kein Kartenkreuz
-static func _fan_mesh() -> ArrayMesh:
+## top = oberer Bildrand, der benutzt wird (die Brombeere füllt nur die untere Hälfte)
+static func _fan_mesh(top_v: float = 0.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in 5:
@@ -90,7 +92,7 @@ static func _fan_mesh() -> ArrayMesh:
 		var foot := out * -0.06
 		var top := out * (0.52 if k % 2 == 0 else 0.34) + Vector3.UP * (0.78 if k % 2 == 0 else 1.0)
 		var pts := [foot - side * 0.8, foot + side * 0.8, top + side, top - side]
-		var uvs := [Vector2(0.05, 1), Vector2(0.95, 1), Vector2(1, 0), Vector2(0, 0)]
+		var uvs := [Vector2(0.05, 1), Vector2(0.95, 1), Vector2(1, top_v), Vector2(0, top_v)]
 		for idx: int in [0, 1, 2, 0, 2, 3]:
 			st.set_color(Color(1, 1, 1) * (0.5 if idx < 2 else 1.05))
 			st.set_normal((Vector3.UP + out * 0.35).normalized())
@@ -186,6 +188,13 @@ static func material(kind: String) -> Material:
 			m.set_shader_parameter("snow_hold", 0.95)
 			m.set_shader_parameter("snow_bury", 0.3)
 			m.set_shader_parameter("tint", Color(1.75, 1.7, 1.45))
+		"bramble":
+			# Brombeere bleibt im Winter grün: dunkle, dreizählige Blätter (Christians Fotos 01.01.2027)
+			m = BuildKit.foliage_mat("bramble", 0.05, 1.0, 0.0, true, false, 1.0, 0.02).duplicate()
+			m.set_shader_parameter("dabs", 1.0)
+			m.set_shader_parameter("snow_hold", 0.95)
+			m.set_shader_parameter("snow_bury", 0.25)
+			m.set_shader_parameter("tint", Color(0.85, 0.9, 0.85))
 		"seedling":
 			m = Forest.plant_mat("needles_small").duplicate()
 			m.set_shader_parameter("sway", 0.05)
@@ -224,7 +233,9 @@ func _process(delta: float) -> void:
 	focus(cam.global_position)
 	var limit := Time.get_ticks_usec() + BUDGET_USEC
 	while not _queue.is_empty() and Time.get_ticks_usec() < limit:
-		_build(_queue.pop_front())
+		# je Bild nur eine Pflanzenart einer Kachel (Christian 01.01.2027: im Graben ist das Ausrechnen teurer)
+		if _build(_queue[0], 1):
+			_queue.pop_front()
 	_show_t -= delta
 	if _dirty and (_show_t <= 0.0 or _queue.is_empty()):
 		_show_t = 0.35
@@ -260,6 +271,10 @@ func focus(eye: Vector3) -> void:
 		if float(near.call(k)) > radius + TILE * 1.6:
 			_tiles.erase(k)
 			_dirty = true
+	# angefangene Kachel verwerfen, sonst gälte sie als fertig
+	if _work.has("k") and int(_work["next"]) < KINDS.size():
+		_tiles.erase(_work["k"])
+		_work = {}
 	_queue.clear()
 	for x in range(c.x - reach, c.x + reach + 1):
 		for z in range(c.y - reach, c.y + reach + 1):
@@ -291,13 +306,22 @@ func allowed(x: float, z: float) -> bool:
 	return WorldMap.tree_density(x, z, g, false) > 0.3
 
 
-func _build(k: Vector2i) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(k) + 9137
-	var out := {}
-	for kind: String in KINDS:
-		out[kind] = PackedFloat32Array()
-	_tiles[k] = out
+var _work: Dictionary = {}   ## angefangene Kachel: Zufall, nächste Art
+
+
+## Kachel wachsen lassen, höchstens `kinds` Arten auf einmal; true = fertig
+func _build(k: Vector2i, kinds: int = 99) -> bool:
+	if _work.get("k") != k or not _tiles.has(k):
+		var fresh := RandomNumberGenerator.new()
+		fresh.seed = hash(k) + 9137
+		_work = {"k": k, "rng": fresh, "next": 0}
+		var empty := {}
+		for kind: String in KINDS:
+			empty[kind] = PackedFloat32Array()
+		_tiles[k] = empty
+	var rng: RandomNumberGenerator = _work["rng"]
+	var out: Dictionary = _tiles[k]
+	_dirty = true
 	var x0 := k.x * TILE
 	var z0 := k.y * TILE
 	var share := TILE * TILE / 100.0 * _amount
@@ -307,7 +331,9 @@ func _build(k: Vector2i) -> void:
 			var q := (n as Node3D).global_position if n is Node3D else Vector3.INF
 			if absf(q.x - x0) < 16.0 and absf(q.z - z0) < 16.0:
 				keep_off.append(Vector3(q.x, 4.0 if g == "tent_camp" else 1.8, q.z))
-	for kind: String in KINDS:
+	var from: int = _work["next"]
+	var to := mini(from + kinds, KINDS.size())
+	for kind: String in KINDS.slice(from, to):
 		var want := float(_cfg(kind, 0.0)) * share
 		var n := int(want) + (1 if rng.randf() < fmod(want, 1.0) else 0)
 		for i in n:
@@ -321,7 +347,26 @@ func _build(k: Vector2i) -> void:
 			var berry := smoothstep(-0.18, 0.22, _patch.get_noise_2d(x, z))
 			var damp := smoothstep(-0.25, 0.3, _wet.get_noise_2d(x, z))
 			var chance: float = {"blueberry": berry, "moss": damp, "tuft": 1.0 - berry * 0.8, "seedling": 0.35 + 0.65 * (1.0 - berry)}.get(kind, 1.0)
-			if roll > chance or not allowed(x, z):
+			if roll > chance:
+				continue
+			# Waldrand, Gräben und Lücken gehören der Brombeere und dem dürren Gras, im Buchenlaub wächst sonst wenig
+			var li := Vector2.ZERO
+			var verge := 0.0
+			if kind in ["bramble", "tuft", "blueberry", "moss"]:
+				li = Terrain.leaf_info(x, z, 0.0)
+				verge = maxf(li.y, 1.0 - smoothstep(1.5, 6.0, minf(WorldMap.trail_info(x, z).x, Terrain.road_distance(x, z) - Terrain.ROAD_HALF if z > 14.0 else INF)))
+			var again := rng.randf()
+			match kind:
+				"bramble":
+					if again > maxf(0.1 * berry, 0.95 * verge):
+						continue
+				"tuft":
+					if again > maxf(1.0 - li.x * 0.75, verge):
+						continue
+				"blueberry", "moss":
+					if again < li.x * 0.85:
+						continue
+			if not allowed(x, z):
 				continue
 			var off := false
 			for q in keep_off:
@@ -329,10 +374,13 @@ func _build(k: Vector2i) -> void:
 			if off:
 				continue
 			_put(out, kind, x, z, yaw, s, tone, rng)
+	_work["next"] = to
+	return to >= KINDS.size()
 
 
 func _put(out: Dictionary, kind: String, x: float, z: float, yaw: float, s: float, tone: float, rng: RandomNumberGenerator) -> void:
-	var y := Terrain.height_at(x, z)
+	var gr := SnowTracks.ground(Vector3(x, 0, z))
+	var y: float = gr[0]   # wirkliche Bodenfläche (im Graben weicht das 1-m-Netz ab)
 	var b := Basis(Vector3.UP, yaw)
 	match kind:
 		"blueberry":
@@ -342,9 +390,12 @@ func _put(out: Dictionary, kind: String, x: float, z: float, yaw: float, s: floa
 			var h := lerpf(0.3, 1.0, s * s)
 			var green := Color(0.10, 0.17, 0.09).lerp(Color(0.15, 0.22, 0.11), rng.randf()) * tone
 			_add(out, kind, b.scaled_local(Vector3(h, h, h)), Vector3(x, y - 0.03, z), green)
+		"bramble":
+			var w := lerpf(0.5, 1.05, s)
+			_add(out, kind, _on_slope(gr[1]) * b.scaled_local(Vector3(w, lerpf(0.28, 0.55, rng.randf()), w)), Vector3(x, y - 0.04, z), Color(tone, tone, tone))
 		"moss":
 			var r := lerpf(0.22, 0.7, s * s)
-			_add(out, kind, _on_slope(x, z) * b.scaled_local(Vector3(r, lerpf(0.05, 0.13, s), r * rng.randf_range(0.7, 1.2))), Vector3(x, y, z), Color(tone, tone, tone))
+			_add(out, kind, _on_slope(gr[1]) * b.scaled_local(Vector3(r, lerpf(0.05, 0.13, s), r * rng.randf_range(0.7, 1.2))), Vector3(x, y, z), Color(tone, tone, tone))
 		"stump":
 			var r := lerpf(0.13, 0.24, s)
 			var h := lerpf(0.16, 0.30, rng.randf())
@@ -354,7 +405,7 @@ func _put(out: Dictionary, kind: String, x: float, z: float, yaw: float, s: floa
 			_add(out, "moss", b.scaled_local(Vector3(r * 1.3, 0.09, r)), Vector3(x, y, z) + b * Vector3(r * 1.1, 0, 0), Color(tone, tone, tone))
 		"twigs":
 			var len := lerpf(0.4, 1.7, s)
-			var lie := _on_slope(x, z) * b * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.12, 0.12))
+			var lie := _on_slope(gr[1]) * b * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.12, 0.12))
 			var th := lerpf(0.008, 0.022, s)
 			_add(out, kind, lie.scaled_local(Vector3(th, len, th)), Vector3(x, y + 0.025, z), Color(tone, tone, tone))
 		_:
@@ -362,8 +413,7 @@ func _put(out: Dictionary, kind: String, x: float, z: float, yaw: float, s: floa
 			_add(out, kind, b.scaled_local(Vector3(w, w * 0.75, w)), Vector3(x, y - 0.02, z), Color(tone, tone, tone * 0.9))
 
 
-static func _on_slope(x: float, z: float) -> Basis:
-	var up: Vector3 = SnowTracks.ground(Vector3(x, 0, z))[1]
+static func _on_slope(up: Vector3) -> Basis:
 	return Basis(Quaternion(Vector3.UP, up)) if up.y < 0.9999 else Basis()
 
 

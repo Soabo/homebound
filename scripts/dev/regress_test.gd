@@ -2312,7 +2312,7 @@ func _t_batch5_1511() -> void:
 		# dünne Teile (keine Stämme): höchstens so hoch wie lang schräg
 		var w := t.basis.x.length()
 		var up := absf(t.basis.y.y)
-		if w < 0.08 and up > 1.2 and t.origin.y < 1.0:
+		if w < 0.08 and up > 1.2 and t.origin.y < 1.0 and t.origin.y + up * 0.5 > 0.25:   # ganz im Boden (Kellergrube) zählt nicht
 			spikes += 1
 	_ok("Wald: keine senkrechten Stacheln an Bäumen (%d)" % spikes, spikes == 0)
 	# Zerfleischer zieht im Morgengrauen ab
@@ -9012,7 +9012,7 @@ func _t_under_2312() -> void:
 	var plain := true
 	for m in u._mmis.values():
 		plain = plain and (m as GeometryInstance3D).cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ok("Unterholz: höchstens 6 Zeichenaufrufe, ohne Schatten", u._mmis.size() <= 6 and plain)
+	_ok("Unterholz: höchstens 7 Zeichenaufrufe, ohne Schatten", u._mmis.size() <= 7 and plain)
 	u.set_process(true)
 	# Schneepolster: gleiche Zahl wie Astebenen, ohne Schatten, nur nah
 	var pads := _scene().find_children("SnowPads_*", "MultiMeshInstance3D", true, false)
@@ -12249,6 +12249,7 @@ func _t_list_2812() -> void:
 	await _t_patience_3112()
 	await _t_intruder_3112()
 	await _t_yard_others_3112()
+	_t_forest_0101()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -13847,6 +13848,74 @@ func _t_intruder_3112() -> void:
 
 
 ## Christian 31.12. („Fahre mit den anderen Wesen fort“): Zaun, Steinwall, Spieße, Dosen und Fallen gelten für alle
+## Wald nach Christians Fotos (01.01.2027): Gräben an den Wegen, Buchenbestände, Dickicht, Laubboden, Moos, Schneestangen
+func _t_forest_0101() -> void:
+	var wet := 0
+	var road_ditch := 0
+	var steep := 0.0
+	var on_track := 0.0
+	for z in range(60, 1040, 4):
+		var x := Terrain.road_x_at(z)
+		on_track = maxf(on_track, Terrain.ditch_at(x, z))
+		for s: float in [-1.0, 1.0]:
+			var best := 0.0
+			for k in 8:
+				best = maxf(best, Terrain.ditch_at(x + s * (2.5 + k * 0.4), z))
+			if best > 0.5:
+				road_ditch += 1
+	var at_places := 0.0
+	for id: String in WorldMap.places():
+		var p: Dictionary = WorldMap.places()[id]
+		at_places = maxf(at_places, Terrain.ditch_at(float(p["pos"][0]), float(p["pos"][1])))
+	for i in 4000:
+		var x := -500.0 + fposmod(i * 61.803, 1000.0)
+		var z := -500.0 + fposmod(i * 38.197 * 7.0, 1000.0)
+		if Terrain.ditch_at(x, z) > 0.1:
+			wet += 1
+			for d: Vector2 in [Vector2(0.4, 0), Vector2(0, 0.4)]:
+				var da := (Terrain.ditch_at(x + d.x, z + d.y) - Terrain.ditch_at(x - d.x, z - d.y)) * TreeKit.cfg().ditch_depth / 0.8
+				steep = maxf(steep, absf(da))
+	_ok("Wald: Gräben an der Zufahrt (%d Stellen) und an Forstwegen (%d)" % [road_ditch, wet], road_ditch > 60 and wet > 8)
+	_ok("Wald: kein Graben auf der Fahrbahn (%.2f) und an Orten (%.2f), Böschung begehbar (%.2f)" % [on_track, at_places, steep], on_track < 0.05 and at_places < 0.05 and steep < 1.1)
+	_ok("Wald: kein Graben am Hof", Terrain.ditch_at(-3.0, 20.0) == 0.0 and Terrain.ditch_at(-6.0, 22.0) == 0.0)
+	var low := 0
+	for m: Vector3 in WorldTrails.markers:
+		if Terrain.ditch_at(m.x, m.z) > 0.45:
+			low += 1
+	var bench_low := 0
+	for m: Vector3 in WorldTrails.benches:
+		if Terrain.ditch_at(m.x, m.z) > 0.25:
+			bench_low += 1
+	_ok("Wald: Wegpfosten (%d) und Bänke (%d) nicht im Graben" % [low, bench_low], low == 0 and bench_low == 0)
+	var n := {0.0: 0, 1.0: 0}
+	for b: float in [0.0, 1.0]:
+		for i in 200:
+			if TreeKit.pick_kind((i + 0.5) / 200.0, 10.0, 0.0, 0.0, b) == "beech":
+				n[b] += 1
+	_ok("Wald: Buchenbestand hat viel mehr Buchen (%d gegen %d)" % [n[1.0], n[0.0]], n[1.0] > n[0.0] * 3)
+	var gm := load("res://assets/textures/ground/ground_color_array.jpg") as TextureLayered
+	_ok("Wald: Bodenstapel hat die Laub-Lage", gm != null and gm.get_layers() == 7)
+	for f: String in ["ground/bark_moss.jpg", "gen/fir_young.png", "gen/beech_twigs.png", "gen/bramble.png"]:
+		var t := load("res://assets/textures/" + f) as Texture2D
+		_ok("Wald: %s mit Verkleinerungsstufen" % f, t != null and t.get_image().has_mipmaps())
+	var thick := 0
+	var on_way := 0
+	for c in _scene().find_child("WildForest", true, false).find_children("Thicket*", "MultiMeshInstance3D", true, false):
+		var mm := (c as MultiMeshInstance3D).multimesh
+		thick += mm.instance_count
+		for i in mm.instance_count:
+			var o := (c as Node3D).global_transform * mm.get_instance_transform(i).origin
+			if WorldMap.trail_info(o.x, o.z).x < 0.4:
+				on_way += 1
+	_ok("Wald: Dickicht aus jungen Fichten (%d), keins auf Wegen (%d)" % [thick, on_way], on_way == 0)
+	_ok("Wald: junge Tanne ist sparsam (%d Dreiecke)" % (TreeKit.sapling_mesh().get_faces().size() / 3), TreeKit.sapling_mesh().get_faces().size() / 3 <= 90)
+	var bad := 0
+	for q: Vector2 in WorldTrails.poles:
+		if absf(q.x - Terrain.road_x_at(q.y)) < 2.2:
+			bad += 1
+	_ok("Zufahrt: Schneestangen am Rand (%d)" % WorldTrails.poles.size(), WorldTrails.poles.size() > 25 and bad == 0)
+
+
 func _t_yard_others_3112() -> void:
 	var g := Garden.current(get_tree())
 	var gk := g.get_state()

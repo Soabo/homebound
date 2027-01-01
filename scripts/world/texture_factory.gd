@@ -7,6 +7,9 @@ const SIZE := 64
 
 const DRAWN := {
 	"grass_blades": "res://assets/textures/gen/grass_blades.png",
+	"beech_twigs": "res://assets/textures/gen/beech_twigs.png",
+	"bramble": "res://assets/textures/gen/bramble.png",
+	"fir_young": "res://assets/textures/gen/fir_young.png",
 	"fern": "res://assets/textures/gen/fern.png",
 	"blueberry": "res://assets/textures/gen/blueberry.png",
 	"leaves": "res://assets/textures/gen/leaves.png",
@@ -53,7 +56,8 @@ static func get_texture(kind: String) -> Texture2D:
 		"grass_ground": img = _ground()
 		"path_ground": img = _path_ground()
 		"litter": img = _litter()
-		"fern", "blueberry": img = _fern()
+		"fern", "blueberry", "bramble", "fir_young": img = _fern()
+		"beech_twigs": img = _leaves()
 		"grass_blades": img = _grass_blades()
 		"water": img = _water()
 		"needles": img = _needles()

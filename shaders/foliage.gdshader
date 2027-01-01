@@ -30,6 +30,7 @@ uniform bool use_alpha = true;
 uniform float sky_normal = 0.35;       // so weit neigt sich die Beleuchtung der Karten nach oben
 uniform float glow_through = 0.45;     // Durchscheinen im Gegenlicht (0 = aus)
 uniform float alpha_cut = 0.5;
+uniform float mip_gain = 0.32;         // so viel Deckung bekommen ferne Verkleinerungen dazu (feines Gezweig: wenig, sonst wird die Krone eine Kugel)
 uniform bool triplanar = false;
 uniform float tex_scale = 1.0;
 // Ausschlag in Metern bei vollem Wind, ab welcher Höhe (lokal) voll, wie starr (1 = ganzes Teil bewegt sich gleich)
@@ -104,7 +105,7 @@ void fragment() {
 	if (use_alpha) {
 		// ferne Verkleinerungen verlieren Deckung (feine Farnfiedern, Halme lösten sich auf) → Alpha mit der Stufe anheben
 		vec2 px = fwidth(UV * tex_scale) * vec2(textureSize(albedo_tex, 0));
-		alpha = clamp(tex.a * (1.0 + 0.32 * max(log2(max(max(px.x, px.y), 0.001)), 0.0)), 0.0, 1.0);
+		alpha = clamp(tex.a * (1.0 + mip_gain * max(log2(max(max(px.x, px.y), 0.001)), 0.0)), 0.0, 1.0);
 		if (alpha < alpha_cut * 0.45) {
 			discard;   // Lücken gleich verwerfen, alles Weitere kostet nur
 		}

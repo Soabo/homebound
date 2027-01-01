@@ -27,6 +27,8 @@ static var benches: Array[Vector3] = []
 static var bench_yaw: Dictionary = {}   ## Ort der Bank -> Drehung (Wechselbalg stellt sich genauso hin)
 static var marterl: Array[Vector3] = []
 static var markers: Array[Vector3] = []
+static var poles: Array[Vector2] = []   ## Schneestangen an der Zufahrt
+var _pole_rng := RandomNumberGenerator.new()
 static var bridges: Array[Dictionary] = []
 
 
@@ -48,6 +50,8 @@ func _ready() -> void:
 	_rng.seed = 4711
 	benches.clear()
 	markers.clear()
+	poles.clear()
+	_pole_rng.seed = 1101
 	bridges.clear()
 	for s: Dictionary in WorldMap.data().get("signs", []):
 		_sign(Vector2(float(s["pos"][0]), float(s["pos"][1])), s["to"])
@@ -55,6 +59,7 @@ func _ready() -> void:
 	for t: Dictionary in WorldMap.data().get("trails", []):
 		if t.get("kind", "path") != "asphalt":
 			_furnish(t)
+	_snow_poles()
 	_flush_multimeshes()
 	_marterl()
 	_board()
@@ -383,6 +388,8 @@ static func _v(a: Array) -> Vector2:
 static func _free(q: Vector2, keep_off_trail: float, allow_on_trail: bool = false) -> bool:
 	if not allow_on_trail and WorldMap.trail_info(q.x, q.y).x < keep_off_trail:
 		return false
+	if keep_off_trail >= 1.0 and Terrain.ditch_at(q.x, q.y) > 0.15:   # Bänke und Holzstöße nicht in den Graben
+		return false
 	if Terrain.yard_distance(q.x, q.y) < 3.0 or z_on_road(q) or Terrain.stream_distance(q.x, q.y) < 5.0:
 		return false
 	var g := Terrain.height_at(q.x, q.y)
@@ -426,7 +433,11 @@ func _flush_multimeshes() -> void:
 	step.height = 1.0
 	step.radial_segments = 6
 	step.rings = 1
-	var meshes := {"post": [pm[0], paint], "step": [step, BuildKit.tex_mat("logs", 0.6)]}
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.vertex_color_use_as_albedo = true
+	pole_mat.roughness = 0.8
+	pole_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var meshes := {"pole": [pole_mesh(), pole_mat], "post": [pm[0], paint], "step": [step, BuildKit.tex_mat("logs", 0.6)]}
 	for key: String in _mm:
 		var kind := key.get_slice("|", 0)
 		var data: Array = _mm[key]
@@ -455,6 +466,54 @@ func _marker(q: Vector2, dir: Vector2, col: Color) -> void:
 	var b := Basis(Vector3.UP, atan2(dir.x, dir.y) + _rng.randf_range(-0.2, 0.2)) * Basis(Vector3.RIGHT, _rng.randf_range(-0.04, 0.04))
 	_add_mm("post", q, b, g - 0.14, col)   # gut eine Handbreit im Boden
 	markers.append(Vector3(q.x, g, q.y))
+
+
+## Schneestangen an der Zufahrt (Christians Foto 01.01.2027): abwechselnd links und rechts, orange-schwarz, damit der Räumdienst
+## die Kante findet. Einige stehen schief – der Räumdienst hat sie gestreift.
+func _snow_poles() -> void:
+	var z := 46.0
+	var right := true
+	while z < 1050.0:
+		var s := 1.0 if right else -1.0
+		right = not right
+		var slope := 7.0 / 22.0 * cos((z - 18.0) / 22.0)
+		var nrm := Vector2(1.0, -slope).normalized() * s
+		var q := Vector2(Terrain.road_x_at(z), z) + nrm * 2.35
+		z += _pole_rng.randf_range(19.0, 27.0)
+		if WorldMap.trail_info(q.x, q.y).x < 1.4 or WorldMap.place_near(q.x, q.y) > 0.2 or Terrain.stream_distance(q.x, q.y) < 7.0:
+			continue
+		var lean := 0.03 if _pole_rng.randf() < 0.8 else 0.2
+		var b := Basis.from_euler(Vector3(_pole_rng.randf_range(-lean, lean), _pole_rng.randf() * TAU, _pole_rng.randf_range(-lean, lean)))
+		_add_mm("pole", q, b, Terrain.height_at(q.x, q.y) - 0.1, Color.WHITE)
+		poles.append(q)
+
+
+static var _pole_mesh: ArrayMesh
+
+
+## Holzstange, 1,7 m, in Ringen gestrichen (Farbe in den Eckpunkten)
+static func pole_mesh() -> ArrayMesh:
+	if _pole_mesh:
+		return _pole_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bands := [[0.0, 0.52, Color(0.62, 0.15, 0.05)], [0.52, 0.86, Color(0.03, 0.03, 0.035)], [0.86, 1.3, Color(0.62, 0.15, 0.05)], [1.3, 1.7, Color(0.03, 0.03, 0.035)]]
+	var n := 7
+	for bd: Array in bands:
+		st.set_color(bd[2])
+		for i in n:
+			var a := Vector3(cos(TAU * i / n), 0, sin(TAU * i / n))
+			var c := Vector3(cos(TAU * (i + 1) / n), 0, sin(TAU * (i + 1) / n))
+			for v: Array in [[a, 0], [c, 1], [c, 0], [a, 0], [a, 1], [c, 1]]:
+				st.set_normal(v[0])
+				st.add_vertex((v[0] as Vector3) * 0.024 + Vector3.UP * float(bd[int(v[1])]))
+	st.set_color(Color(0.03, 0.03, 0.035))
+	st.set_normal(Vector3.UP)
+	for i in range(1, n - 1):
+		for k: int in [0, i, i + 1]:
+			st.add_vertex(Vector3(cos(TAU * k / n) * 0.024, 1.7, sin(TAU * k / n) * 0.024))
+	_pole_mesh = st.commit()
+	return _pole_mesh
 
 
 func _view_limit(n: Node) -> void:

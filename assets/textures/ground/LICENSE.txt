@@ -18,3 +18,4 @@ fab_sack_* : hessian_380 (CC0), fab_kids_* : stretch_poplin (CC0), fab_blanket_*
 Aufbereitung tools/textures_prep4.py
 plaster_*, corrugated_*, concrete_*, rust_* : berechnet (tools/textures_gen.py, 27.11.2026), frei verwendbar
 shingles_wood_* : aus furn_fine (Poly Haven fine_grained_wood, CC0) zusammengesetzt, gravel_* : Lage 4 des Bodenstapels (ambientCG Gravel040, CC0)
+bark_beech_*, bark_spruce_*, bark_moss, Lage 7 des Bodenstapels (Buchenlaub): aus Christians eigenen Fotos (01.01.2027), tools/textures_forest_photo_0101.py

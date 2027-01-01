@@ -113,9 +113,25 @@ func _build_trees() -> void:
 				continue
 			var wet := 1.0 - smoothstep(3.0, 14.0, Terrain.stream_distance(x, z))
 			var edge := 1.0 - smoothstep(4.0, 14.0, Terrain.yard_distance(x, z))
-			t = TreeKit.make(x, z, g, TreeKit.pick_kind(kind_roll, g, wet, edge), size, yaw, seed_value)
+			t = TreeKit.make(x, z, g, TreeKit.pick_kind(kind_roll, g, wet, edge, WorldMap.beech_at(x, z, g)), size, yaw, seed_value)
+			t["open"] = edge
 			TreeKit.build(t, 2, p, colliders)
 			trees.append(Vector4(x, g, z, float(t["r"])))
+
+	# Dickicht aus jungen Fichten, in Gruppen (Christians Waldfotos 01.01.2027)
+	var trng := RandomNumberGenerator.new()
+	trng.seed = SEED + 401
+	var tn := int(LIMIT * 2.0 / 2.2)
+	for gz in tn:
+		for gx in tn:
+			var x := -LIMIT + gx * 2.2 + trng.randf_range(-0.8, 0.8)
+			var z := -LIMIT + gz * 2.2 + trng.randf_range(-0.8, 0.8)
+			var tr := trng.randf()
+			var ts := trng.randf()
+			var tk := trng.randi()
+			if tr > cfg.thicket_fill * WorldMap.thicket_at(x, z) or not _tree_allowed(x, z) or on_trail(x, z, 1.3) or Terrain.yard_distance(x, z) < 9.0:
+				continue
+			TreeKit.build(TreeKit.make(x, z, Terrain.height_at(x, z), "young_thicket", ts, tr * 9.0, tk), 2, p, null)
 
 	var bark_mat := TreeKit.bark_mat("bark")
 	var birch_mat := TreeKit.bark_mat("birch")
@@ -133,6 +149,8 @@ func _build_trees() -> void:
 	if SnowPads.on():
 		_add_multimesh("SnowPads", SnowPads.mesh(), p.cones, p.cone_cols, SnowPads.material(), false)
 	_add_multimesh("Crowns", crown_mesh, p.crowns, p.crown_cols, leaf_mat, true)
+	_add_multimesh("Thicket", TreeKit.sapling_mesh(), p.saplings, p.sapling_cols, plant_mat("sapling"), false)
+	_add_multimesh("Copper", crown_mesh, p.copper, p.copper_cols, plant_mat("copper"), false)
 
 
 func _build_rocks() -> void:
@@ -747,12 +765,18 @@ static func plant_mat(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("snow_bury", 0.35)
 			m.set_shader_parameter("snow_hold", 0.3)
 		"fern":
-			m.set_shader_parameter("tint", Color(1.35, 0.85, 0.5))
+			m.set_shader_parameter("tint", Color(1.0, 0.68, 0.48))   # im Winter braun und niedergedrückt (Fotos 01.01.2027)
 			m.set_shader_parameter("snow_bury", 0.55)
 			m.set_shader_parameter("snow_hold", 0.5)
 		"crowns":
-			m.set_shader_parameter("tint", Color(1.4, 0.88, 0.5))
+			m.set_shader_parameter("tint", Color(1, 1, 1) if TreeKit.bare_crowns() else Color(1.4, 0.88, 0.5))
+			m.set_shader_parameter("mip_gain", 0.07 if TreeKit.bare_crowns() else 0.32)
 			m.set_shader_parameter("snow_hold", 0.55)
+		"sapling":
+			m.set_shader_parameter("mip_gain", 0.14)
+			m.set_shader_parameter("dabs", 1.0)
+			m.set_shader_parameter("dabs_height", 1.0)
+			m.set_shader_parameter("snow_hold", 0.95)
 		"bush_leaves":
 			m.set_shader_parameter("tint", Color(1.25, 0.9, 0.6))
 			m.set_shader_parameter("snow_hold", 0.7)
@@ -769,7 +793,9 @@ static func _plant_mat(kind: String) -> ShaderMaterial:
 		"grass": return BuildKit.foliage_mat("grass_blades", 0.2, 1.0, 0.0, true, false, 1.0, 0.05)
 		"reeds": return BuildKit.foliage_mat("grass_blades", 0.3, 1.0, 0.0, true, false, 1.0, 0.06)
 		"fern": return BuildKit.foliage_mat("fern", 0.15, 1.0, 0.0, true, false, 1.0, 0.04)
-		"crowns": return BuildKit.foliage_mat("leaves", 0.3, 1.0, 1.0, true, false, 1.0, 0.06)
+		"crowns": return BuildKit.foliage_mat("beech_twigs" if TreeKit.bare_crowns() else "leaves", 0.3, 1.0, 1.0, true, false, 1.0, 0.02 if TreeKit.bare_crowns() else 0.06)
+		"sapling": return BuildKit.foliage_mat("fir_young", 0.1, 1.0, 0.1, true, false, 1.0, 0.02)
+		"copper": return BuildKit.foliage_mat("leaves", 0.14, 1.0, 1.0, true, false, 1.0, 0.07)
 		"needles", "needles_small" when fir_cards():
 			var near := kind == "needles_small"
 			return BuildKit.foliage_mat("fir_branch", 0.12 if near else 0.22, 1.0, 0.3 if near else 0.55, true, false, 1.0, 0.025)

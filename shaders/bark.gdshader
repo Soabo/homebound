@@ -20,6 +20,9 @@ uniform float fade_len = 8.0;
 
 uniform float plates = 0.0;    // senkrechte Borkenplatten (Fichte), dunkle Furchen dazwischen
 uniform float moss = 0.0;      // Moos und Flechten auf der Nordseite
+uniform float lichen = 0.0;    // helle Krustenflechten (Buche: weißlich-graue Flecken, Christians Fotos 01.01.2027)
+uniform float foot_moss = 0.0; // Moosfuß: unten am Stamm grün, auf einer Seite höher hinauf
+uniform sampler2D moss_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // Christians Foto: hängendes Moos
 uniform float snow_side = 0.0; // angewehter Schnee auf der Wetterseite
 global uniform float snow;
 global uniform float wetness;
@@ -32,11 +35,13 @@ float vnoise(vec3 p) {
 }
 
 varying vec3 v_wn;
+varying float v_up;            // Höhe über dem Stammfuß (m)
 
 void vertex() {
 	if (fade_end > 0.0) {
 		VERTEX *= 1.0 - smoothstep(fade_end - fade_len, fade_end, distance(MODEL_MATRIX[3].xz, CAMERA_POSITION_WORLD.xz));
 	}
+	v_up = (VERTEX.y + 0.5) * length(MODEL_MATRIX[1].xyz) - 0.3 + 100.0 * step(MODEL_MATRIX[1].y, 0.9 * length(MODEL_MATRIX[1].xyz));
 	// Weltnormale mit der richtigen Matrix (gestreckte Stämme: sonst zeigt die Seitenfläche fast nach oben)
 	// MODEL_NORMAL_MATRIX enthält im Sammel-Netz die Streckung des einzelnen Stamms nicht – darum selbst rechnen
 	v_wn = normalize(transpose(inverse(mat3(MODEL_MATRIX))) * NORMAL);
@@ -48,6 +53,14 @@ vec4 tri(sampler2D t, vec3 wp, vec3 w) {
 	if (w.x > 0.01) { s += texture(t, vec2(wp.z / tile.x, -wp.y / tile.y)) * w.x; }
 	if (w.y > 0.01) { s += texture(t, wp.xz / tile.x) * w.y; }
 	if (w.z > 0.01) { s += texture(t, vec2(wp.x / tile.x, -wp.y / tile.y)) * w.z; }
+	return s / max(dot(w, step(vec3(0.01), w)), 0.001);
+}
+
+vec3 tri_at(sampler2D t, vec3 q, vec3 w) {
+	vec3 s = vec3(0.0);
+	if (w.x > 0.01) { s += texture(t, vec2(q.z, -q.y)).rgb * w.x; }
+	if (w.y > 0.01) { s += texture(t, q.xz).rgb * w.y; }
+	if (w.z > 0.01) { s += texture(t, vec2(q.x, -q.y)).rgb * w.z; }
 	return s / max(dot(w, step(vec3(0.01), w)), 0.001);
 }
 
@@ -75,6 +88,22 @@ void fragment() {
 		float mo = smoothstep(0.52, 0.74, mn + (-wn.z) * 0.17 + wn.y * 0.3) * moss;
 		col = mix(col, vec3(0.075, 0.105, 0.032) * (0.6 + 0.9 * mn), mo * 0.8);
 	}
+	if (lichen > 0.0) {
+		float la = vnoise(wp * vec3(2.1, 1.3, 2.1)) * 0.5 + vnoise(wp * vec3(7.0, 5.0, 7.0)) * 0.3 + vnoise(wp * 23.0) * 0.2;
+		float spots = smoothstep(0.66, 0.74, vnoise(wp * 15.0 + 7.0)) * seen;
+		float li = max(smoothstep(0.50, 0.60, la), spots * 0.8) * lichen;
+		col = mix(col, vec3(0.50, 0.52, 0.48) * (0.75 + 0.5 * vnoise(wp * 31.0)), li * 0.62);
+	}
+	float moss_cover = 0.0;
+	if (foot_moss > 0.0 && v_up < 4.0) {
+		float fn = vnoise(wp * vec3(5.0, 3.0, 5.0)) * 0.6 + vnoise(wp * 19.0) * 0.4;
+		float side = dot(wn.xz, normalize(vec2(-0.5, -0.85)));
+		vec3 mt = tri_at(moss_tex, wp / 0.62, w);
+		float tuft = clamp(dot(mt, vec3(4.5, 5.5, 1.0)), 0.0, 1.0);
+		float fm = smoothstep(0.0, 0.42, (0.62 + 0.38 * side) * (0.2 + 1.3 * fn) + 0.10 - v_up * 0.62 + (tuft - 0.5) * 0.35) * foot_moss;
+		col = mix(col, mt * (0.75 + 0.5 * fn), fm);
+		moss_cover = fm;
+	}
 	col *= mix(1.0, 0.66, wetness * 0.8);
 	if (snow_side > 0.0 && snow > 0.15) {
 		// vom Westwind angeklebt: Streifen auf einer Seite, dicker nach Schneefall
@@ -88,6 +117,6 @@ void fragment() {
 	ROUGHNESS = has_rough ? tri(rough_tex, wp, w).r * rough_value : rough_value;
 	if (has_normal) {
 		NORMAL_MAP = tri(normal_tex, wp, w).rgb;
-		NORMAL_MAP_DEPTH = normal_strength;
+		NORMAL_MAP_DEPTH = normal_strength * (1.0 - 0.7 * moss_cover);
 	}
 }
