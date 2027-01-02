@@ -912,6 +912,11 @@ func _build_living_room() -> void:
 	var clock := WallClock.new()
 	clock.position = Vector3(-1.4, y + 2.1, HALF_Z - CLAD - 0.03)
 	add_child(clock)
+	# Pinnwand über dem Schreibtisch (Christian 02.01.2027)
+	var pins := PinBoard.new()
+	pins.position = Vector3(1.925, y + 1.72, 2.98)
+	pins.rotation_degrees.y = -90.0
+	add_child(pins)
 	# Pflanzen in Tontöpfen
 	_plant(Vector3(-6.5, y, -1.5), 1.0)   # im Kinderzimmer an der Hauswand
 	_plant(Vector3(0.95, y, 4.1), 0.8)

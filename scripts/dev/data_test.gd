@@ -401,6 +401,36 @@ static func run(tree: SceneTree) -> int:
 		if not analyses.has(rid) and not links.has(rid) and not rid.ends_with("_"):
 			errs.append("Code benutzt Forschung %s, die es nicht gibt" % rid)
 
+	# --- Großes Lesen und Pinnwand (02.01.2027): angestrichene Sätze müssen auf dem Blatt stehen, Plätze und Fäden stimmen
+	var pb: Dictionary = NoteReader.data()
+	var pins: Dictionary = pb.get("pins", {})
+	for id: String in pb.get("papers", {}):
+		if not notes.has(id):
+			errs.append("Pinnwand: Notiz %s gibt es nicht" % id)
+			continue
+		for p: Dictionary in NoteReader.pages(id):
+			if not PaperSheet.STYLES.has(p["style"]):
+				errs.append("Pinnwand: %s hat die unbekannte Schrift %s" % [id, p["style"]])
+			if p["paper"] == "" and p["art"] == "":
+				errs.append("Pinnwand: %s hat ein leeres Blatt" % id)
+			if p["key"] != "" and p["paper"] != "" and not String(p["paper"]).contains(p["key"]):
+				errs.append("Pinnwand: %s – der Satz „%s“ steht nicht auf dem Blatt" % [id, p["key"]])
+	for id: String in pins:
+		if not pb["papers"].has(id):
+			errs.append("Pinnwand: %s hat einen Platz, aber kein Blatt" % id)
+		elif not code.contains("\"%s\"" % id) and not FileAccess.get_file_as_string("res://data/world/map.json").contains("\"%s\"" % id) and not JSON.stringify(Story.data()).contains("\"%s\"" % id):
+			errs.append("Pinnwand: %s ist im Spiel nirgends zu finden" % id)
+	for l: Array in pb.get("links", []):
+		if not pins.has(l[0]) or not pins.has(l[1]):
+			errs.append("Pinnwand: Faden %s – %s hängt in der Luft" % [l[0], l[1]])
+	for s: Dictionary in Story.data().get("steps", []):
+		if s.get("main", false) and not pb["questions"].has(s["id"]):
+			errs.append("Pinnwand: Hauptspur %s hat keine offene Frage" % s["id"])
+	for sid: String in pb.get("questions", {}):
+		var from := String(pb["questions"][sid][1])
+		if Story.step_def(sid).is_empty() or (from != "" and not pins.has(from)):
+			errs.append("Pinnwand: Frage zu %s stimmt nicht" % sid)
+
 	var real := 0
 	for e in errs:
 		if KNOWN_OPEN.has(e):

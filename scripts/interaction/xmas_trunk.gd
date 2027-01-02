@@ -41,4 +41,9 @@ func interact(_p: Node) -> void:
 		return
 	Research.read_note("stef_mappe")
 	Tasks.flag("mappe_found")
-	EventBus.notify("Diesmal hebe ich die Krippe heraus. Darunter klappert ein loses Brett … ein doppelter Boden. Stefanies Mappe. (Notizen auf dem Tablet)", 6.0)
+	var t := "Diesmal hebe ich die Krippe heraus. Darunter klappert ein loses Brett … ein doppelter Boden. Stefanies Mappe."
+	# der wichtigste Fund im Haus wird gleich aufgeschlagen (Christian 02.01.2027)
+	if GameState.slot >= 0:
+		get_tree().call_group("research_menu", "open_note", "stef_mappe")
+	else:
+		EventBus.notify(t, 6.0)

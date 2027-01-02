@@ -54,6 +54,11 @@ func _ready() -> void:
 	var cabin := Cabin.new()
 	cabin.name = "Cabin"
 	add_child(cabin)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pins="):   # Pinnwand mit Funden: all oder Namen mit Komma
+			var l := a.get_slice("=", 1)
+			PinBoard.current.pinned = NoteReader.data()["pins"].keys() if l == "all" else Array(l.split(","))
+			Story.steps_active["p2_messstelle"] = 1
 	# Schuppen dazu (wie in der Welt bei 14 | 6,5)
 	var shed := Shed.new()
 	shed.name = "Shed"

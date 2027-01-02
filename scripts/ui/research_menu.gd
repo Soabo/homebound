@@ -17,6 +17,15 @@ var _exp_running: String = ""   ## laufendes Experiment (ID)
 var _exp_left: float = 0.0
 
 
+var _panel: PanelContainer
+var _reader: NoteReader
+var _board_root: Control
+var board_view: PinBoardView
+var _board_age := 0.0
+var _from_board := false
+var _then := ""
+
+
 func _ready() -> void:
 	name = "ResearchMenu"
 	layer = 8
@@ -66,12 +75,30 @@ func _ready() -> void:
 	hint.add_theme_font_size_override("font_size", 15)
 	hint.add_theme_color_override("font_color", Color(0.5, 0.6, 0.6))
 	v.add_child(hint)
+	_panel = panel
+	_board_root = Control.new()
+	_board_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_board_root.visible = false
+	_root.add_child(_board_root)
+	_reader = NoteReader.new()
+	_reader.finished.connect(_back)
+	_root.add_child(_reader)
 	Research.changed.connect(_refresh)
 
 
 func _input(event: InputEvent) -> void:
-	if _mode != "" and (event.is_action_pressed("pause_menu") or event.is_action_pressed("inventory")):
-		close()
+	if _mode == "":
+		return
+	if event.is_action_pressed("pause_menu") or event.is_action_pressed("inventory"):
+		_back()
+		get_viewport().set_input_as_handled()
+	elif _reader.visible and (event.is_action_pressed("interact") or (event is InputEventMouseButton and event.is_pressed()
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)):
+		_reader.next()
+		get_viewport().set_input_as_handled()
+	elif _mode == "board" and event.is_action_pressed("interact"):
+		if _board_age > 0.35:
+			_back()
 		get_viewport().set_input_as_handled()
 
 
@@ -93,9 +120,64 @@ func open_lab() -> void:
 	_open("lab")
 
 
-func open_note(id: String) -> void:
+## Notiz aufschlagen: als Blatt in Handschrift (NoteReader), Merkzettel und Schilder als einfacher Text.
+## then = Gedanke, der erst nach dem Weglegen kommt (sonst geht er hinter dem Blatt unter).
+func open_note(id: String, then: String = "") -> void:
 	_note = id
+	_then = then
+	_from_board = _mode == "board"
 	_open("note")
+	if NoteReader.has_paper(id):
+		_panel.visible = false
+		_reader.open(id)
+
+
+## Pinnwand groß: Funde anklicken, um sie noch einmal zu lesen. fresh = gerade angeheftet.
+func open_board(fresh: Array = []) -> void:
+	_open("board")
+	_panel.visible = false
+	_board_root.visible = true
+	_board_age = 0.0
+	for c in _board_root.get_children():
+		c.queue_free()
+	var vs := _root.get_viewport_rect().size
+	var k := minf((vs.x - 90.0) / (PinBoardView.SIZE.x + 44.0), (vs.y - 76.0) / (PinBoardView.SIZE.y + 44.0))
+	var frame := ColorRect.new()
+	frame.color = Color(0.25, 0.16, 0.1)
+	frame.size = (PinBoardView.SIZE + Vector2(44, 44)) * k
+	frame.position = (vs - Vector2(0, 30) - frame.size) * 0.5
+	_board_root.add_child(frame)
+	var b := PinBoardView.new()
+	b.interactive = true
+	b.scale = Vector2.ONE * k
+	b.position = frame.position + Vector2(22, 22) * k
+	_board_root.add_child(b)
+	b.build(PinBoard.current.pinned if PinBoard.current else [], fresh)
+	b.picked.connect(open_note)
+	b.reveal(fresh)
+	board_view = b
+	var h := UiStyle.label(_board_root, "ui", 20, Color(1, 0.95, 0.85, 0.5), "Blatt anklicken: lesen     [E] zurücktreten")
+	h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	h.offset_top = -38
+	h.offset_bottom = -10
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiStyle.fade_in(_board_root, 0.3, 0.0)
+
+
+## Liegt ein Blatt oder die Pinnwand vor Augen? (Gedanken am Bildschirmrand warten so lange, siehe HUD)
+func reading() -> bool:
+	return _mode == "board" or _mode == "note"
+
+
+## Einen Schritt zurück: vom Blatt zur Pinnwand, sonst ins Spiel
+func _back() -> void:
+	if _mode == "note" and _from_board:
+		_from_board = false
+		_reader.close()
+		_mode = "board"
+		_board_age = 0.0
+		return
+	close()
 
 
 func is_open() -> bool:
@@ -106,6 +188,10 @@ func _open(m: String) -> void:
 	var was_open := _mode != ""
 	_mode = m
 	_root.visible = true
+	_panel.visible = true
+	_reader.close()
+	if m != "note" or not _from_board:
+		_board_root.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p and not was_open:
@@ -117,15 +203,32 @@ func _open(m: String) -> void:
 func close() -> void:
 	if _mode == "":
 		return
+	var was := _mode
 	_mode = ""
+	_from_board = false
 	_root.visible = false
+	_reader.close()
+	_board_root.visible = false
+	for c in _board_root.get_children():
+		c.queue_free()
+	board_view = null
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p:
 		p.input_locked = false
+	if was == "note":
+		if _then != "":
+			EventBus.notify(_then, clampf(_then.length() / 15.0, 4.0, 10.0))
+		# beim ersten wichtigen Fund: wohin damit
+		var pb := PinBoard.current
+		if pb and not pb.hinted and pb.waiting().has(_note):
+			pb.hinted = true
+			EventBus.notify(String(NoteReader.data().get("hint", "")), 5.0)
+	_then = ""
 
 
 func _process(delta: float) -> void:
+	_board_age += delta
 	if _exp_running != "":
 		_exp_left -= delta
 		if _exp_left <= 0.0 or _mode != "station":

@@ -44,6 +44,36 @@ func _ready() -> void:
 	var beast := "mauler"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--beast="): beast = a.get_slice("=", 1)
+	if what == "note" or what == "board":
+		# --note=ID [--page=n] bzw. --found=a,b,c | all, --step=ID (Spur), --day
+		var rm := ResearchMenu.new()
+		add_child(rm)
+		await get_tree().process_frame
+		var found: Array = []
+		for a in OS.get_cmdline_user_args():
+			if a == "--found=all": found = NoteReader.data()["pins"].keys()
+			elif a.begins_with("--found="): found = Array(a.get_slice("=", 1).split(","))
+			if a.begins_with("--step="): Story.steps_active[a.get_slice("=", 1)] = 1
+		if what == "note":
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--note="): rm.open_note(a.get_slice("=", 1))
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--page="): rm._reader._show(int(a.get_slice("=", 1)))
+			rm._reader._mark_t = 1.0
+			rm._reader._t = 5.0
+		else:
+			var pb := PinBoard.new()
+			pb.pinned = found
+			pb.visible = false
+			add_child(pb)
+			Tasks.unlocked = ["patch_house"]
+			TimeManager.day = 3
+			rm.open_board()
+		for i in 90:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(out)
+		get_tree().quit()
+		return
 	if what == "bestiary":
 		# Tablet-Reiter „Steckbriefe“ mit ein paar Erkenntnissen
 		for fl in ["creature_seen", "creature_repelled", "hidden", "mauler_seen", "mauler_repelled", "mauler_hit", "photo_mauler", "seeker_seen",

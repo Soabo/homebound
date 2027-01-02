@@ -168,3 +168,19 @@ Ausgelagert aus CLAUDE.md (18.12.2026). Neue Notizen zu diesem Thema hier unten 
 - **Reaktionen im Funk** (`radio.json`): `ev_ilse_wahrheit`, `ev_massnahme`, `ev_ilse_kerzen`, `ev_wild`. Noch ohne Aufnahme.
 - **Stilles Tal** (`HushedValley`, `hush_*`, `Story.phase_day(5)`): Tiere/Vögel werden weniger, ein Rudel zieht fort, Lampen flackern, erste Beben – bis der Schacht offen ist.
 - **Zweite Hinweise** für alle n4_*/n5_* (`hint_days`, `hint`; bewusst ohne `hint_ilse`, weil es dafür keine Aufnahmen gibt).
+
+## Großes Lesen und Pinnwand (Christian 02.01.2027: „erscheint immer nur als Text, ohne Bedeutung“ → „Ja, baue 1 und 2“)
+- **Daten** `data/story/pinboard.json`: `papers` (wie eine Notiz aus research.json als Blatt aussieht: `style`, `key` = angestrichener Satz, muss
+  wörtlich auf dem Blatt stehen, `art` = Zeichnung, `cut`/`paper`/`thought`/`pages`/`card`), `pins` (Platz am Brett, 1760 x 1000), `links` (roter Faden
+  mit Zettelchen), `questions` (offene Frage je Hauptspur + Fund, von dem der gestrichelte Faden ausgeht). Neue Hauptspur → Frage eintragen;
+  neue Notiz ohne Eintrag unter `papers` erscheint als einfacher Text wie früher (so gewollt bei Schildern und Merkzetteln).
+- **Blatt** `PaperSheet` (setzt Wörter selbst, Strich unter dem Satz, Schriften `STYLES`: stefanie, wendt, hand, firma, kind, eigen, ding, gelb/gruen/grau),
+  `PaperArt` (Zeichnungen: haus, haus2, see, spange, polaroid, dreieck, karte). Handschriften: auf dem Blatt steht nur, was zwischen » und « steht,
+  der Rest ist Christians Gedanke darunter.
+- **Großes Lesen** `NoteReader` im `ResearchMenu` (`open_note(id, then)`): [E]/Klick blättert bzw. legt weg, Töne `note_warm`/`note_cold` (selbst erzeugt, austauschbar),
+  nicht, wenn eine Aufnahme `note_<id>` läuft. Solange gelesen wird, warten die Gedanken am Rand (`Hud._update_notes` → `ResearchMenu.reading()`).
+  Stefanies Mappe (`XmasTrunk`) und die Einsatzmappe (`MovingBox`) werden jetzt gleich aufgeschlagen.
+- **Pinnwand** `PinBoard` (Stube, Wand über dem Schreibtisch, Knoten `Cabin/PinBoard`, im Spielstand `pinned`/`hinted`): Funde heften sich erst an, wenn man davor [E] drückt;
+  `PinBoardView` zeichnet groß und – als einmal gerendertes Bild – auf dem Brett. Gelb = erste aktive Hauptspur, grün = Ziele + Tagesaufgaben, grau = offene Frage.
+- Vorschau: `ui_preview --what=note --note=ID [--page=n]`, `--what=board --found=all --step=ID`; `cabin_preview --pins=all`.
+- Prüfung `_t_pinboard_0201`, Datenprüfung „Pinnwand“. **Nicht gebaut (Vorschlag 3):** Notizbuch statt Uhr – erst, wenn ihm das hier gefällt.

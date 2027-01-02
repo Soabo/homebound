@@ -7,6 +7,7 @@ extends CanvasLayer
 var _clock: Label
 var _prompt: Label
 var _thought: Label           ## Gedanke unten in Handschrift – immer nur einer (Christian 26.11.)
+var _menu: ResearchMenu
 var _queue: Array = []         ## wartende Gedanken [Text, Dauer]
 var _thought_t := 0.0          ## Restzeit des sichtbaren Gedankens
 var _thought_age := 0.0        ## so lange ist er schon zu sehen
@@ -292,6 +293,12 @@ func visible_thought() -> String:
 
 
 func _update_notes(delta: float) -> void:
+	# Liegt ein Brief oder die Pinnwand vor Augen, warten die Gedanken (Christian 02.01.2027: „vieles geht unter“)
+	if _menu == null or not is_instance_valid(_menu):
+		_menu = get_tree().get_first_node_in_group("research_menu") as ResearchMenu
+	if _menu and _menu.reading():
+		_thought.modulate.a = 0.0
+		return
 	if _thought_t > 0.0:
 		_thought_t -= delta
 		_thought_age += delta

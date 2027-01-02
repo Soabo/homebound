@@ -12270,6 +12270,7 @@ func _t_list_2812() -> void:
 	await _t_doubts_0101()
 	await _t_bear_trap_0101()
 	await _t_list_0101c()
+	await _t_pinboard_0201()
 
 
 ## Christian 28.12. abends: Kreuzbuche, dunklere Nacht, Wesen vor dem Fenster in der Belagerungsnacht
@@ -14651,3 +14652,124 @@ func _t_list_0101c() -> void:
 	TimeManager.hour = hour
 	p.global_position = at
 	p.set_physics_process(true)
+
+
+## Großes Lesen und Pinnwand (Christian 02.01.2027)
+func _t_pinboard_0201() -> void:
+	var p := _player()
+	var rm := get_tree().get_first_node_in_group("research_menu") as ResearchMenu
+	var pb := PinBoard.current
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var notes := Research.notes.duplicate()
+	var state := pb.get_state()
+	var active := Story.steps_active.duplicate()
+	var done := Story.steps_done.duplicate()
+	var at := p.global_position
+	Research.notes.clear()
+	pb.pinned = []
+	pb.hinted = false
+	rm.close()
+	# Trennen von Blatt und Gedanke
+	var s := NoteReader.split("Darunter klebt: »Für »L.« und B.« Mehr nicht, sage ich mir.")
+	_ok("Blatt: Geschriebenes und Gedanke werden getrennt", s[0] == "Für »L.« und B." and String(s[1]).begins_with("Darunter klebt") and not String(s[1]).contains("Für"), str(s))
+	# alle Blätter passen auf den Bildschirm
+	rm.open_note("stef_kapelle")
+	var bad := []
+	for id: String in NoteReader.data()["papers"]:
+		rm._reader.open(id)
+		for n in rm._reader._pages.size():
+			rm._reader._show(n)
+			var sh := rm._reader.sheet
+			if not sh.fits() or (rm._reader._pages[n]["key"] != "" and rm._reader._pages[n]["paper"] != "" and not sh.has_key()):
+				bad.append("%s/%d" % [id, n])
+	_ok("Blatt: jeder Fund passt ganz auf den Bildschirm und hat seinen angestrichenen Satz", bad.is_empty(), str(bad))
+	rm.close()
+	_ok("Blatt: danach ist man wieder frei", not rm.is_open() and not p.input_locked and not rm._reader.visible)
+	# Fund lesen: Gedanken warten, Hinweis auf die Pinnwand danach – nur einmal
+	Research.read_note("stef_mappe")
+	rm.open_note("stef_mappe")
+	await get_tree().process_frame
+	_ok("Blatt: Mappe liegt groß vor Augen", rm.reading() and rm._reader.visible and not rm._panel.visible and p.input_locked)
+	hud._show_thought("Ein Gedanke", 3.0)
+	var left: float = hud._thought_t
+	await _wait(0.5)
+	_ok("Blatt: Gedanken am Rand warten, bis man weglegt", hud._thought_t == left)
+	rm._input(_action("interact"))
+	_ok("Blatt: [E] blättert zum Brief", rm._reader.page == 1, str(rm._reader.page))
+	rm._input(_action("interact"))
+	_ok("Blatt: zu schnelles zweites [E] überspringt nichts", rm._reader.page == 1 and rm.is_open())
+	rm._reader.sheet.mark = 0.0
+	await _wait(3.8)
+	_ok("Blatt: der wichtige Satz ist angestrichen", rm._reader.sheet.mark >= 1.0)
+	rm._input(_action("interact"))
+	await _wait(0.5)
+	rm._input(_action("interact"))
+	_ok("Blatt: nach dem letzten Blatt legt [E] weg", not rm.is_open() and not p.input_locked)
+	_ok("Pinnwand: beim ersten wichtigen Fund ein Hinweis", pb.hinted)
+	# Schild bleibt einfacher Text
+	rm.open_note("moor_schild")
+	_ok("Blatt: Schilder bleiben einfacher Text", rm._panel.visible and not rm._reader.visible)
+	rm.close()
+	# Brett: erreichbar, Funde erst beim Davorstehen angeheftet
+	Research.read_note("ast_risiken")
+	Research.read_note("imkerei_notiz")
+	_ok("Pinnwand: zwei Funde warten (Nebensächliches nicht)", pb.waiting().size() == 2 and pb.get_prompt(p).contains("2 neue"), pb.get_prompt(p))
+	p.set_physics_process(false)
+	p.global_position = Vector3(0.95, Cabin.FLOOR_Y + 0.02, 2.75)
+	await _frames(3)
+	_aim(p, pb.global_position)
+	await _frames(3)
+	var q := PhysicsRayQueryParameters3D.create(p.camera.global_position, pb.global_position + Vector3(0.05, 0, 0))
+	q.collide_with_areas = true
+	q.exclude = [p.get_rid()]
+	var hit := get_world_3d_hit(q)
+	_ok("Pinnwand: vom Esstisch aus frei zu sehen", hit != null and (hit == pb or pb.is_ancestor_of(hit)), str(hit))
+	Story.steps_active = {"p4_truhe": 1}
+	pb.interact(p)
+	await get_tree().process_frame
+	var v := rm.board_view
+	_ok("Pinnwand: öffnet groß, beides hängt", rm.is_open() and v != null and v.cards.size() == 2 and pb.waiting().is_empty())
+	_ok("Pinnwand: Faden zwischen den Kopien und der Mappe, gestrichelter zur offenen Frage", v.threads.size() == 2 and v.threads[0]["tag"] == "die Kopien" and v.threads[1]["open"], str(v.threads))
+	_ok("Pinnwand: gelber Zettel zeigt die nächste Spur", v.notes_sheets.has("gelb") and (v.notes_sheets["gelb"] as PaperSheet).text.contains("Stefanies Kopien") and (v.notes_sheets["gelb"] as PaperSheet).text.contains("Wo: daheim"))
+	_ok("Pinnwand: neue Funde kommen erst einzeln dazu", not (v.cards["stef_mappe"] as PaperSheet).visible)
+	await _wait(3.5)
+	_ok("Pinnwand: dann hängen sie, die Fäden sind gezogen", (v.cards["stef_mappe"] as PaperSheet).visible and v.threads.all(func(t: Dictionary) -> bool: return float(t["part"]) >= 1.0))
+	v.picked.emit("ast_risiken")
+	await get_tree().process_frame
+	_ok("Pinnwand: Blatt anklicken öffnet es", rm._reader.visible and rm._reader.id == "ast_risiken")
+	rm._input(_action("pause_menu"))
+	_ok("Pinnwand: danach steht man wieder vor dem Brett", rm.is_open() and rm._mode == "board" and not rm._reader.visible)
+	rm._input(_action("pause_menu"))
+	_ok("Pinnwand: noch einmal zurück ins Spiel", not rm.is_open() and not p.input_locked)
+	# jede Hauptspur: Zettel passen
+	var long := []
+	for st: Dictionary in Story.data()["steps"]:
+		Story.steps_active = {st["id"]: 1}
+		var w := PinBoardView.new()
+		_scene().add_child(w)
+		w.build(NoteReader.data()["pins"].keys())
+		for k: String in w.notes_sheets:
+			if not (w.notes_sheets[k] as PaperSheet).fits():
+				long.append("%s %s" % [st["id"], k])
+		for k: String in w.cards:
+			if not (w.cards[k] as PaperSheet).fits() and not long.has(k):
+				long.append(k)
+		w.free()
+	_ok("Pinnwand: alle Karten und Klebezettel passen", long.is_empty(), str(long))
+	# Spielstand
+	var saved := pb.get_state()
+	pb.set_state({})
+	_ok("Pinnwand: alter Spielstand – alles Gelesene wartet aufs Anheften", pb.waiting().size() == 2)
+	pb.set_state(saved)
+	_ok("Pinnwand: Spielstand merkt sich das Brett", pb.pinned.size() == 2 and pb.hinted)
+	pb.set_state(state)
+	Research.notes = notes
+	Story.steps_active = active
+	Story.steps_done = done
+	p.global_position = at
+	p.set_physics_process(true)
+
+
+func get_world_3d_hit(q: PhysicsRayQueryParameters3D) -> Node:
+	var r := _player().get_world_3d().direct_space_state.intersect_ray(q)
+	return r.get("collider") as Node

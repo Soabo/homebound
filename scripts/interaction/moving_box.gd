@@ -111,7 +111,11 @@ func interact(_p: Node) -> void:
 		Research.read_note("karton_ausweis")
 		Research.read_note("karton_mappe")
 		Inventory.add("work_map", 1)
-		EventBus.notify("Mein alter Firmenausweis, der Helm, die Einsatzmappe … und meine alte Einsatzkarte [M]. (Notizen auf dem Tablet)", 4.5)
+		var t := "Mein alter Firmenausweis, der Helm, die Einsatzmappe … und meine alte Einsatzkarte [M]. (Notizen auf dem Tablet)"
+		if GameState.slot >= 0:
+			get_tree().call_group("research_menu", "open_note", "karton_mappe", t)
+		else:
+			EventBus.notify(t, 4.5)
 		return
 	if not w17_taken:
 		if Inventory.add("w17", 1) <= 0:

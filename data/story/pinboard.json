@@ -1,0 +1,731 @@
+{
+ "_info": "Großes Lesen und Pinnwand (Christian 02.01.2027: „Besondere Texte von Stefanie … erscheint immer nur als Text, ohne Bedeutung“). papers = wie eine Notiz aus research.json als Papier aussieht: style (Handschrift/Papier, siehe PaperSheet.STYLES), key = Satz, der angestrichen wird (muss genau so im Text stehen), art = Zeichnung oben, cut = ab hier ist es Christians Gedanke statt Papier, paper/thought = eigener Wortlaut, pages = mehrere Blätter, card = Blatt für die Pinnwand. In Handschriften steht nur das auf dem Papier, was im Text zwischen » und « steht. pins = Platz an der Pinnwand (Mitte, Brett 1760 x 1000) und Drehung in Grad. links = roter Faden [von, nach, Zettelchen]. questions = offene Frage je Hauptspur [Frage, Fund von dem der gestrichelte Faden ausgeht].",
+ "hint": "Das hänge ich daheim zu den anderen Sachen an die Pinnwand.",
+ "papers": {
+  "stef_spange": {
+   "style": "ding",
+   "key": "Wann war sie hier?",
+   "art": "spange"
+  },
+  "stef_kapelle": {
+   "style": "stefanie",
+   "key": "damit er nicht merkt, warum ich so oft herkomme"
+  },
+  "stef_polaroid": {
+   "style": "stefanie",
+   "key": "MP4 gibt es wirklich.",
+   "art": "polaroid"
+  },
+  "stef_gipfelbuch": {
+   "style": "stefanie",
+   "key": "Das sind Kabeltrassen."
+  },
+  "stef_dorf": {
+   "pages": [
+    {
+     "style": "stefanie",
+     "key": "Seit sechzig Jahren?",
+     "paper": "Gleicher Ort wie MP4?\nSeit sechzig Jahren?",
+     "thought": "In der Kirche, zwischen den verquollenen Gesangbüchern, steckt eine Klarsichthülle: »Das Leuchten von Altenreuth – 1962«. Am Rand Stefanies Bleistift."
+    }
+   ]
+  },
+  "stef_tunnel": {
+   "style": "stefanie",
+   "key": "Herausfinden, wer A. ist."
+  },
+  "stef_mappe": {
+   "card": 1,
+   "pages": [
+    {
+     "style": "ding",
+     "art": "karte",
+     "key": "genau dort, wo unsere Hütte steht",
+     "paper": "",
+     "thought": "Unter der Krippe, in einem doppelten Boden: Stefanies Mappe. Ein Kartenausschnitt mit »Messpunkt 4« – genau dort, wo unsere Hütte steht. Kopien meiner Einsatzpläne, die ich nie mit nach Hause genommen habe. Ihre Notizen, »A. Senn« dreimal eingekreist."
+    },
+    {
+     "style": "stefanie",
+     "key": "Die Akten liegen im Tunnel Ost, bei Senn",
+     "paper": "… Ich habe Angst, dass sie merken, dass ich frage.\n\nWenn mir etwas passiert:\nDie Akten liegen im Tunnel Ost, bei Senn …",
+     "thought": "Ein unfertiger Brief an eine Journalistin. Das Datum: drei Wochen vor der Regennacht."
+    },
+    {
+     "style": "firma",
+     "key": "Aktivierungscode MP4: 4-17-0-9",
+     "paper": "Anlage –\nAktivierungscode MP4: 4-17-0-9.\n\nA. Senn",
+     "thought": "Ganz hinten, zusammengefaltet, ein herausgerissenes Blatt mit Firmenkopf. Sie hat es an sich genommen und nie benutzt."
+    }
+   ]
+  },
+  "urlaubsliste": {
+   "pages": [
+    {
+     "style": "stefanie",
+     "key": "Überall was vergessen. Müssen wir noch mal hin.",
+     "paper": "Unser Sommer im Bayerischen Wald\n\n✓ Rachelsee (Ben: Schiffe bauen!)\n✓ Lena ins Ferienlager bringen / wieder abholen!!\n✓ Honig bei der Imkerei\n✓ Waldkapelle\n✓ die alte Glashütte, wenn sie offen hat (hat sie nie)\n✓ Lusenschutzhaus, 5 Std., Blasenpflaster!\n✓ Heimweg: Schnitzel im Rasthaus Waldblick\n\nÜberall was vergessen. Müssen wir noch mal hin.\n\nRest ist in den Kisten. Dachboden + Keller. Christian fragen, wo.",
+     "thought": "Ein kariertes Blatt, an das neue Regalbrett gezwickt. Der vorletzte Satz ist in Lenas Schrift."
+    }
+   ]
+  },
+  "dachboden_liste": {
+   "style": "stefanie",
+   "key": "Christians Unterlagen NICHT hier oben lassen"
+  },
+  "buero_kalender": {
+   "pages": [
+    {
+     "style": "stefanie",
+     "key": "Warum ist er nicht im Plan?",
+     "paper": "Schlüssel! Endlich!\n\nKeller ausmessen. Warum ist er nicht im Plan?",
+     "thought": "Ein Wandkalender, aufgeschlagen beim Monat des Umzugs. Ein Tag ist dick rot umkreist. Darunter, kleiner, Stefanies Schrift."
+    }
+   ]
+  },
+  "kinder_bild": {
+   "style": "kind",
+   "key": "UNSER WALDHAUS",
+   "art": "haus",
+   "paper": "UNSER WALDHAUS\nLENA",
+   "thought": "Eine Zeichnung mit Wachsmalkreide: ein Haus zwischen großen Bäumen, vier Strichmännchen davor, das kleinste hält einen Bären."
+  },
+  "kinder_bild2": {
+   "style": "kind",
+   "key": "",
+   "art": "haus2",
+   "paper": "",
+   "thought": "Auf dem Esstisch liegt eine Zeichnung, die gestern noch nicht da war. Wachsmalkreide, dieselbe Kinderhand: das Haus zwischen den Bäumen, vier Strichmännchen davor. Und hinter dem Haus, größer als die Bäume, eine fünfte Gestalt – dünn, mit vielen kleinen Punkten, wo die Augen sein müssten."
+  },
+  "lager_bild": {
+   "style": "kind",
+   "key": "Er winkt nur, wenn die Betreuer schlafen.",
+   "art": "see"
+  },
+  "katrin_karte": {
+   "style": "hand",
+   "key": "Alle vier Paar."
+  },
+  "ranger_map": {
+   "style": "ding",
+   "key": "In der Mitte, unterstrichen: die Hütte.",
+   "art": "dreieck"
+  },
+  "ranger_note": {
+   "style": "wendt",
+   "key": "Bleib bei da Nacht im Haus."
+  },
+  "ranger_note2": {
+   "style": "wendt",
+   "key": "Des suacht."
+  },
+  "ranger_note3": {
+   "style": "wendt",
+   "key": "Es wachst zur Hüttn hi"
+  },
+  "wendt_runde": {
+   "pages": [
+    {
+     "style": "wendt",
+     "key": "Abholung durch N.",
+     "paper": "Kontrollrunde Revier 4, wöchentlich.\nMeldekästen, rot markiert:\n1 Waldkapelle · 2 Hochstand-Lichtung · 3 Imkerei Brandl · 4 Totholzhang · 5 Spiegel-Lichtung · 6 Rachelsee.\nMeldung jeweils in den Kasten, Abholung durch N.\n\nSeit drei Wocha hoit koana mehr ab.",
+     "thought": "Mit Reißzwecken unter die Revierkarte geheftet. Der letzte Satz steht am Rand, später, mit zittrigem Stift."
+    }
+   ]
+  },
+  "wendt_kp1": {
+   "style": "wendt",
+   "key": "Koa Bsuach an da Hüttn."
+  },
+  "wendt_kp2": {
+   "style": "wendt",
+   "key": "Fragt nix."
+  },
+  "wendt_kp3": {
+   "style": "wendt",
+   "key": "As Amt hod's an N. weitergebn."
+  },
+  "wendt_kp4": {
+   "style": "wendt",
+   "key": "Olle vo oam Punkt weg."
+  },
+  "wendt_kp5": {
+   "style": "wendt",
+   "key": "I woaß nimmer, für wen i aufpass."
+  },
+  "wendt_kp6": {
+   "style": "wendt",
+   "key": "Beobachtung Einsiedler fortsetzen."
+  },
+  "hoehle_funkgeraet": {
+   "style": "firma",
+   "key": "Da Einsiedler weiterhin allein.",
+   "split": true
+  },
+  "funkmast_zettel": {
+   "style": "hand",
+   "key": "Kanal 7, jeden Abend um neun."
+  },
+  "ilse_logbuch": {
+   "style": "hand",
+   "key": "de sogt bloß mein Nam"
+  },
+  "imkerei_notiz": {
+   "style": "hand",
+   "key": "das kein Wachs ist"
+  },
+  "messstelle_log": {
+   "style": "firma",
+   "key": "Techniker: C., Pers.-Nr. 40817."
+  },
+  "ast_wurzelwerk": {
+   "style": "firma",
+   "key": "Messpunkt 4 zeigt die höchste Aktivität."
+  },
+  "ast_einsatzplan": {
+   "style": "firma",
+   "key": "MP4 Außenstelle, Schacht B – C. (40817), nachts, ohne Begleitung.",
+   "cut": "Dahinter Christians"
+  },
+  "ast_schutzstatus": {
+   "style": "firma",
+   "key": "Halten Sie den Aktivierungscode bereit.",
+   "cut": "Die Anlage fehlt."
+  },
+  "ast_risiken": {
+   "style": "firma",
+   "key": "Kopien der Ehefrau NICHT aufgefunden."
+  },
+  "ast_abschaltfolge1": {
+   "style": "firma",
+   "key": "Teil 2 liegt bei Tunnel Ost."
+  },
+  "tunnel_massnahme11": {
+   "style": "firma",
+   "key": "Zielpersonen: Ehefrau und Kinder C. (40817) – erledigt."
+  },
+  "tunnel_abschaltfolge2": {
+   "style": "firma",
+   "key": "Nicht loslassen, wenn sie zu sprechen beginnt."
+  },
+  "karton_ausweis": {
+   "style": "firma",
+   "key": "Pers.-Nr. 40817",
+   "cut": "Das Foto ist"
+  },
+  "karton_mappe": {
+   "card": 1,
+   "pages": [
+    {
+     "style": "firma",
+     "key": "",
+     "paper": "Prüfling W-17 – Ausschuss, Kopplung instabil.\n\nZur Verschrottung.",
+     "thought": "Lose Blätter aus der alten Arbeit: Schaltpläne, Prüfprotokolle, ein Laufzettel."
+    },
+    {
+     "style": "stefanie",
+     "key": "Warum bringst du so etwas mit nach Hause?",
+     "paper": "Warum bringst du so etwas mit nach Hause?",
+     "thought": "Daneben, in Stefanies Handschrift."
+    }
+   ]
+  },
+  "see_ausweis": {
+   "card": 1,
+   "pages": [
+    {
+     "style": "firma",
+     "key": "Gültig für: MP2, MP4, Tunnel Ost.",
+     "paper": "ReZort Industries – Abteilung Sondertechnik.\n\nMarkus Kessler, Projektleitung Messpunkte.\nGültig für: MP2, MP4, Tunnel Ost.",
+     "thought": ""
+    },
+    {
+     "style": "hand",
+     "key": "Ich höre auf.",
+     "paper": "Ich höre auf. Sollen sie doch selber runtersteigen.",
+     "thought": "Im Handschuhfach, ein Zettel."
+    }
+   ]
+  },
+  "gw_bericht": {
+   "style": "firma",
+   "key": "Weiterführen. Senn."
+  },
+  "lkw_raststation": {
+   "style": "eigen",
+   "key": "Unser Auto war blau."
+  },
+  "brunnen_hinweis": {
+   "style": "eigen",
+   "key": "»MP4 – B«"
+  },
+  "dorf_chronik": {
+   "style": "firma",
+   "key": "leuchtete der Talgrund drei Nächte lang von unten"
+  },
+  "wetter_log": {
+   "style": "hand",
+   "key": "als würde es einatmen"
+  },
+  "schaefer_tagebuch": {
+   "style": "hand",
+   "key": "Ich darf es nicht aufschreiben."
+  },
+  "spiegel_notiz": {
+   "style": "hand",
+   "key": "Ich komme zurück."
+  },
+  "rast_zettel": {
+   "style": "hand",
+   "key": "Sie glimmt."
+  },
+  "steinbruch_buch": {
+   "style": "hand",
+   "key": "Unter der Sohle klopft es zurück."
+  },
+  "kontrollpunkt_funk": {
+   "style": "firma",
+   "key": "Sie haben unsere Stimmen benutzt."
+  },
+  "glashuette_werkbuch": {
+   "style": "hand",
+   "key": "Es hat Knochen."
+  },
+  "grenze_dienstbuch": {
+   "style": "hand",
+   "key": "es kommt aus dem Boden"
+  },
+  "stollen_wurzeln": {
+   "style": "firma",
+   "key": "Richtung: Talsohle.",
+   "split": true
+  },
+  "kapelle_buch": {
+   "style": "hand",
+   "key": "Sie zählen UNS."
+  },
+  "friedhof_liste": {
+   "style": "hand",
+   "key": "Alle schauen zur Mitte."
+  },
+  "kapelle_xare": {
+   "style": "hand",
+   "key": "Mia lassn as Liacht brenna",
+   "cut": "(Daneben"
+  },
+  "perchten_aussage": {
+   "style": "firma",
+   "key": "und warn sieben"
+  },
+  "perchten_laufplan": {
+   "style": "firma",
+   "key": "An jeder Station durchzählen!",
+   "cut": "Darunter, mit"
+  },
+  "perchten_plakat": {
+   "style": "firma",
+   "key": "Wer hat Xare gesehen?"
+  },
+  "vereinsheim_chronik": {
+   "style": "firma",
+   "key": "der soll ned schaun, wer's is"
+  }
+ },
+ "pins": {
+  "ranger_map": {
+   "at": [
+    147,
+    127
+   ],
+   "turn": 0.3
+  },
+  "wendt_runde": {
+   "at": [
+    396,
+    124
+   ],
+   "turn": 0.9
+  },
+  "karton_mappe": {
+   "at": [
+    632,
+    109
+   ],
+   "turn": 2.9
+  },
+  "messstelle_log": {
+   "at": [
+    890,
+    117
+   ],
+   "turn": 0.4
+  },
+  "ast_wurzelwerk": {
+   "at": [
+    1126,
+    124
+   ],
+   "turn": 0.3
+  },
+  "stef_polaroid": {
+   "at": [
+    1377,
+    124
+   ],
+   "turn": -0.7
+  },
+  "stef_spange": {
+   "at": [
+    1606,
+    116
+   ],
+   "turn": 0.9
+  },
+  "wendt_kp6": {
+   "at": [
+    156,
+    313
+   ],
+   "turn": 1.7
+  },
+  "hoehle_funkgeraet": {
+   "at": [
+    387,
+    306
+   ],
+   "turn": 1.8
+  },
+  "see_ausweis": {
+   "at": [
+    648,
+    302
+   ],
+   "turn": -1.4
+  },
+  "ast_einsatzplan": {
+   "at": [
+    875,
+    309
+   ],
+   "turn": -0.2
+  },
+  "ast_risiken": {
+   "at": [
+    1132,
+    314
+   ],
+   "turn": -0.7
+  },
+  "stef_mappe": {
+   "at": [
+    1378,
+    315
+   ],
+   "turn": 3.2
+  },
+  "stef_kapelle": {
+   "at": [
+    1606,
+    312
+   ],
+   "turn": -2.8
+  },
+  "funkmast_zettel": {
+   "at": [
+    144,
+    506
+   ],
+   "turn": -2.0
+  },
+  "ast_abschaltfolge1": {
+   "at": [
+    643,
+    500
+   ],
+   "turn": -0.6
+  },
+  "kinder_bild": {
+   "at": [
+    887,
+    509
+   ],
+   "turn": -1.0
+  },
+  "tunnel_massnahme11": {
+   "at": [
+    1138,
+    504
+   ],
+   "turn": 0.6
+  },
+  "stef_tunnel": {
+   "at": [
+    1370,
+    491
+   ],
+   "turn": 2.5
+  },
+  "stef_gipfelbuch": {
+   "at": [
+    1621,
+    496
+   ],
+   "turn": 1.4
+  },
+  "tunnel_abschaltfolge2": {
+   "at": [
+    885,
+    698
+   ],
+   "turn": 2.8
+  },
+  "lkw_raststation": {
+   "at": [
+    1138,
+    684
+   ],
+   "turn": 1.5
+  },
+  "ast_schutzstatus": {
+   "at": [
+    1366,
+    699
+   ],
+   "turn": -1.6
+  },
+  "stef_dorf": {
+   "at": [
+    1605,
+    683
+   ],
+   "turn": -0.1
+  },
+  "brunnen_hinweis": {
+   "at": [
+    895,
+    886
+   ],
+   "turn": -2.9
+  },
+  "buero_kalender": {
+   "at": [
+    1122,
+    884
+   ],
+   "turn": 2.8
+  },
+  "gw_bericht": {
+   "at": [
+    1360,
+    880
+   ],
+   "turn": -0.5
+  },
+  "dorf_chronik": {
+   "at": [
+    1615,
+    874
+   ],
+   "turn": -3.2
+  }
+ },
+ "links": [
+  [
+   "ranger_map",
+   "hoehle_funkgeraet",
+   ""
+  ],
+  [
+   "wendt_runde",
+   "wendt_kp6",
+   "6 Kästen"
+  ],
+  [
+   "wendt_runde",
+   "hoehle_funkgeraet",
+   "N. = Nord"
+  ],
+  [
+   "hoehle_funkgeraet",
+   "messstelle_log",
+   "Nord"
+  ],
+  [
+   "karton_mappe",
+   "messstelle_log",
+   "W-17"
+  ],
+  [
+   "messstelle_log",
+   "ast_wurzelwerk",
+   ""
+  ],
+  [
+   "messstelle_log",
+   "ast_einsatzplan",
+   "40817 = ich"
+  ],
+  [
+   "stef_spange",
+   "stef_kapelle",
+   ""
+  ],
+  [
+   "ast_wurzelwerk",
+   "stef_polaroid",
+   "MP4"
+  ],
+  [
+   "wendt_kp6",
+   "see_ausweis",
+   "Kessler"
+  ],
+  [
+   "see_ausweis",
+   "ast_einsatzplan",
+   ""
+  ],
+  [
+   "ast_einsatzplan",
+   "ast_risiken",
+   ""
+  ],
+  [
+   "ast_risiken",
+   "stef_mappe",
+   "die Kopien"
+  ],
+  [
+   "stef_mappe",
+   "stef_kapelle",
+   ""
+  ],
+  [
+   "stef_mappe",
+   "stef_tunnel",
+   "Senn"
+  ],
+  [
+   "stef_mappe",
+   "tunnel_massnahme11",
+   ""
+  ],
+  [
+   "tunnel_massnahme11",
+   "kinder_bild",
+   ""
+  ],
+  [
+   "tunnel_massnahme11",
+   "lkw_raststation",
+   "DEG-RZ 117"
+  ],
+  [
+   "ast_abschaltfolge1",
+   "tunnel_abschaltfolge2",
+   "1 + 2"
+  ],
+  [
+   "stef_tunnel",
+   "ast_schutzstatus",
+   ""
+  ],
+  [
+   "stef_gipfelbuch",
+   "stef_dorf",
+   ""
+  ],
+  [
+   "stef_dorf",
+   "dorf_chronik",
+   "1962"
+  ],
+  [
+   "brunnen_hinweis",
+   "buero_kalender",
+   "der Keller"
+  ],
+  [
+   "hoehle_funkgeraet",
+   "funkmast_zettel",
+   "Kanal 7"
+  ]
+ ],
+ "questions": {
+  "p1_hochsitz": [
+   "Was weiß Wendt?",
+   "karton_mappe"
+  ],
+  "p2_saeulen": [
+   "Was summt da im Westen?",
+   "ranger_map"
+  ],
+  "p2_hoehle": [
+   "Wo ist Wendt?",
+   "ranger_map"
+  ],
+  "p2_messstelle": [
+   "Wer ist »Nord«?",
+   "hoehle_funkgeraet"
+  ],
+  "p2_suchgeraet": [
+   "Wozu gehört W-17?",
+   "karton_mappe"
+  ],
+  "p2_wendt": [
+   "Wem hat Wendt das alles gemeldet?",
+   "wendt_runde"
+  ],
+  "p3_funkmast": [
+   "Wer ist »I.«?",
+   "hoehle_funkgeraet"
+  ],
+  "p3_zelt": [
+   "Wohin laufen die Kabel?",
+   "messstelle_log"
+  ],
+  "p3_aussenstelle": [
+   "Wohin laufen die Kabel?",
+   "messstelle_log"
+  ],
+  "p3_schacht": [
+   "Was habe ich in Schacht B gemacht?",
+   "ast_einsatzplan"
+  ],
+  "p3_risiken": [
+   "Was wussten sie über uns?",
+   "ast_einsatzplan"
+  ],
+  "p4_truhe": [
+   "Wo hat Stefanie die Kopien versteckt?",
+   "ast_risiken"
+  ],
+  "p4_tunnel": [
+   "Was liegt bei Senn im Tunnel Ost?",
+   "stef_mappe"
+  ],
+  "p5_abschaltung": [
+   "Kann man es abschalten?",
+   "ast_wurzelwerk"
+  ],
+  "p5_saeulen": [
+   "Und wenn es dann still ist?",
+   "ast_abschaltfolge1"
+  ],
+  "p5_hoehle": [
+   "Und wenn es dann still ist?",
+   "ast_abschaltfolge1"
+  ],
+  "p5_brunnen": [
+   "Was wartet da unten?",
+   "brunnen_hinweis"
+  ],
+  "p1_absturz": [
+   "Was ist da heruntergekommen?",
+   ""
+  ],
+  "p1_karton": [
+   "Womit misst man so etwas?",
+   ""
+  ]
+ }
+}

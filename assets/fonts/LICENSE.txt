@@ -2,6 +2,8 @@ Schriften (alle frei, Google Fonts):
 - Special Elite (Astigmatic): Apache License 2.0
 - Caveat (Impallari Type): SIL Open Font License 1.1
 - Barlow Condensed (Jeremy Tribby): SIL Open Font License 1.1
+- Reenie Beanie (James Grieshaber), Nothing You Could Do (Kimberly Geswein), Swanky and Moo Moo (Kimberly Geswein),
+  Kalam (Indian Type Foundry): SIL Open Font License 1.1 (Handschriften der Zettel, 02.01.2027)
 
 ===== OFL =====
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
